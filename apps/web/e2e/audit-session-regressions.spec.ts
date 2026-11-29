@@ -1,3 +1,4 @@
+import { sessionCookieName } from './session';
 import { expect, test } from "@playwright/test";
 
 for (const failure of ["network", "500"] as const) {
@@ -18,28 +19,21 @@ for (const failure of ["network", "500"] as const) {
     let refreshRequests = 0;
     await context.addCookies([
       {
-        name: "upward_english_access_token",
+        name: sessionCookieName('access_token'),
         value: "synthetic-access",
         domain: "localhost",
         path: "/",
         httpOnly: true,
       },
       {
-        name: "upward_english_local_access_token",
-        value: "synthetic-access",
-        domain: "localhost",
-        path: "/",
-        httpOnly: true,
-      },
-      {
-        name: "upward_english_refresh_token",
+        name: sessionCookieName('refresh_token'),
         value: "synthetic-refresh",
         domain: "localhost",
         path: "/api/v1/auth",
         httpOnly: true,
       },
       {
-        name: "upward_english_session_hint",
+        name: sessionCookieName('session_hint'),
         value: "1",
         domain: "localhost",
         path: "/",
@@ -85,7 +79,7 @@ for (const failure of ["network", "500"] as const) {
     ).toContainText("No se pudo confirmar el cierre");
     expect(
       (await context.cookies()).some(
-        (cookie) => cookie.name === "upward_english_access_token" && cookie.httpOnly,
+        (cookie) => cookie.name === sessionCookieName('access_token') && cookie.httpOnly,
       ),
     ).toBe(true);
     expect(refreshRequests).toBe(0);
@@ -134,21 +128,14 @@ test("RT-04: multi-tab logout clears second tab immediately and removes private 
 
   await context.addCookies([
     {
-      name: "upward_english_access_token",
+      name: sessionCookieName('access_token'),
       value: makeUnsignedJwtCookie("teacher"),
       domain: "localhost",
       path: "/",
       httpOnly: true,
     },
     {
-      name: "upward_english_local_access_token",
-      value: makeUnsignedJwtCookie("teacher"),
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-    },
-    {
-      name: "upward_english_session_hint",
+      name: sessionCookieName('session_hint'),
       value: "1",
       domain: "localhost",
       path: "/",
@@ -185,8 +172,20 @@ test("RT-04: multi-tab logout clears second tab immediately and removes private 
 
   const page1 = await context.newPage();
   const page2 = await context.newPage();
+  const abortedLogoutRequests: string[] = [];
+  let logoutStatus: number | null = null;
   page1.on("pageerror", (err) => pageErrors.push(err.message));
   page2.on("pageerror", (err) => pageErrors.push(err.message));
+  page1.on("requestfailed", (req) => {
+    if (req.url().includes("/api/v1/auth/logout")) {
+      abortedLogoutRequests.push(`${req.url()} (${req.failure()?.errorText ?? "failed"})`);
+    }
+  });
+  page1.on("response", (res) => {
+    if (res.url().includes("/api/v1/auth/logout")) {
+      logoutStatus = res.status();
+    }
+  });
 
   await page1.goto("/inicio");
   await page2.goto("/inicio");
@@ -196,6 +195,8 @@ test("RT-04: multi-tab logout clears second tab immediately and removes private 
 
   await page1.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
   await expect(page1).toHaveURL(/\/login/);
+  expect(abortedLogoutRequests).toEqual([]);
+  expect(logoutStatus).toBe(204);
 
   await page2.bringToFront();
   await expect(page2).toHaveURL(/\/login/);
@@ -235,27 +236,14 @@ test("RT-04: multi-tab account switch clears stale teacher identity in backgroun
 
   await context.addCookies([
     {
-      name: "upward_english_access_token",
+      name: sessionCookieName('access_token'),
       value: makeUnsignedJwtCookie("teacher"),
       domain: "localhost",
       path: "/",
       httpOnly: true,
     },
     {
-      name: "upward_english_local_access_token",
-      value: makeUnsignedJwtCookie("teacher"),
-      domain: "localhost",
-      path: "/",
-      httpOnly: true,
-    },
-    {
-      name: "upward_english_session_hint",
-      value: "1",
-      domain: "localhost",
-      path: "/",
-    },
-    {
-      name: "upward_english_local_session_hint",
+      name: sessionCookieName('session_hint'),
       value: "1",
       domain: "localhost",
       path: "/",
@@ -307,27 +295,14 @@ test("RT-04: multi-tab account switch clears stale teacher identity in backgroun
     activeSession = studentSession;
     await context.addCookies([
       {
-        name: "upward_english_access_token",
+        name: sessionCookieName('access_token'),
         value: makeUnsignedJwtCookie("student"),
         domain: "localhost",
         path: "/",
         httpOnly: true,
       },
       {
-        name: "upward_english_local_access_token",
-        value: makeUnsignedJwtCookie("student"),
-        domain: "localhost",
-        path: "/",
-        httpOnly: true,
-      },
-      {
-        name: "upward_english_session_hint",
-        value: "1",
-        domain: "localhost",
-        path: "/",
-      },
-      {
-        name: "upward_english_local_session_hint",
+        name: sessionCookieName('session_hint'),
         value: "1",
         domain: "localhost",
         path: "/",

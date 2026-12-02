@@ -89,11 +89,8 @@ export function MatchGame({
     const rightTxt = shuffledRight.find((r) => r.id === rightId)?.text ?? '';
     setLiveStatus(`Pareja unida: ${leftTxt} con ${rightTxt}`);
 
-    // Sound & feedback
-    if (solution?.pairs) {
-      const isCorrect = solution.pairs[leftId] === rightId;
-      soundManager.play(isCorrect ? 'hit' : 'miss', soundEnabled);
-    }
+    // Neutral selection sound without revealing correctness
+    soundManager.play('select', soundEnabled);
 
     onEvent?.({ itemId: 'pairs', answer: next });
   };

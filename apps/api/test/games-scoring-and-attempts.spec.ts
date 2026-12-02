@@ -132,6 +132,70 @@ describe('SPEC-06 Microjuegos — ScoringService y AttemptsService (RF-7, RF-8, 
       expect((res.correction['pos_0'] as ItemCorrection).submitted).toBeNull();
     });
 
+    it('order_words multi-oración: califica múltiples oraciones y devuelve corrección por oración', () => {
+      const s1 = '11111111-1111-4111-8111-111111111101';
+      const s2 = '11111111-1111-4111-8111-111111111102';
+      const config: GameConfig = {
+        mechanic: GameMechanic.order_words,
+        settings: {
+          sentences: [
+            {
+              id: s1,
+              tokens: [
+                { id: '22222222-2222-4222-8222-222222222201', text: 'I' },
+                { id: '22222222-2222-4222-8222-222222222202', text: 'had' },
+                { id: '22222222-2222-4222-8222-222222222203', text: 'had' },
+                { id: '22222222-2222-4222-8222-222222222204', text: 'fun' },
+              ],
+            },
+            {
+              id: s2,
+              tokens: [
+                { id: '33333333-3333-4333-8333-333333333301', text: 'Dogs' },
+                { id: '33333333-3333-4333-8333-333333333302', text: 'run' },
+              ],
+            },
+          ],
+        },
+      };
+      const answerKey: GameAnswerKey = {
+        solution: {
+          sentences: {
+            [s1]: [
+              '22222222-2222-4222-8222-222222222201',
+              '22222222-2222-4222-8222-222222222202',
+              '22222222-2222-4222-8222-222222222203',
+              '22222222-2222-4222-8222-222222222204',
+            ],
+            [s2]: [
+              '33333333-3333-4333-8333-333333333301',
+              '33333333-3333-4333-8333-333333333302',
+            ],
+          },
+        },
+      };
+
+      // Sentence 1 exact (even with swapped duplicate "had"), Sentence 2 reversed (0/2) -> fraction 0.5, score 2.5
+      const resPartial = scoringService.calculateGame(config, answerKey, {
+        sentenceTokenIds: {
+          [s1]: [
+            '22222222-2222-4222-8222-222222222201',
+            '22222222-2222-4222-8222-222222222203',
+            '22222222-2222-4222-8222-222222222202',
+            '22222222-2222-4222-8222-222222222204',
+          ],
+          [s2]: [
+            '33333333-3333-4333-8333-333333333302',
+            '33333333-3333-4333-8333-333333333301',
+          ],
+        },
+      });
+      expect(resPartial.fraction).toBe(0.5);
+      expect(resPartial.score).toBe(2.5);
+      expect((resPartial.correction[s1] as ItemCorrection).correct).toBe(true);
+      expect((resPartial.correction[s2] as ItemCorrection).correct).toBe(false);
+    });
+
     it('drag_drop: califica ubicación de objetos en contenedores destino', () => {
       const config: GameConfig = {
         mechanic: GameMechanic.drag_drop,

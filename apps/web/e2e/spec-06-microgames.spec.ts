@@ -241,7 +241,7 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     await expect(page.getByText('1 de 2 parejas formadas')).toBeVisible();
     await page.reload();
     await expect(page.getByText('1 de 2 parejas formadas')).toBeVisible();
-    await page.getByRole('link', { name: 'Juegos', exact: true }).click();
+    await page.getByRole('link', { name: 'Microjuegos', exact: true }).click();
     persistedPairs = { ...persistedPairs, '22222222-2222-4222-8222-222222222222': '44444444-4444-4444-8444-444444444444' };
     await page.locator('a:has-text("Reanudar partida"), a:has-text("Continuar juego")').click();
     await expect(page.getByText('2 de 2 parejas formadas')).toBeVisible();

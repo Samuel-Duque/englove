@@ -6,7 +6,6 @@ import {
   GamePublicConfig,
   GameAnswers,
   DragDropSettingsSchema,
-  DragDropSolutionSchema,
   deterministicShuffle,
 } from '@upward-english/shared';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
@@ -25,8 +24,6 @@ export function DragDropGame({
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
   const parsedSettings = DragDropSettingsSchema.safeParse(config.settings);
   const settings = parsedSettings.success ? parsedSettings.data : null;
-  const parsedSol = DragDropSolutionSchema.safeParse(config.answerKey?.solution);
-  const solution = parsedSol.success ? parsedSol.data : undefined;
 
   const originalObjects = settings?.objects || [];
   const targets = settings?.targets || [];
@@ -82,10 +79,8 @@ export function DragDropGame({
     const target = targets.find((t) => t.id === targetId);
     setLiveStatus(`Ítem ${obj?.text ?? ''} colocado en categoría ${target?.text ?? 'categoría'}`);
 
-    if (solution?.placements) {
-      const isCorrect = solution.placements[objectId] === targetId;
-      soundManager.play(isCorrect ? 'hit' : 'miss', soundEnabled);
-    }
+    // Neutral placement sound without revealing correctness
+    soundManager.play('select', soundEnabled);
   };
 
   const handleReturnToTray = (objectId: string) => {

@@ -58,7 +58,7 @@ export async function seedMinimal() {
     create: {
       organization_id: org.id,
       key: 'games',
-      enabled: false,
+      enabled: true,
       config: {
         passing_score: 3.0,
         retention_days: 30,

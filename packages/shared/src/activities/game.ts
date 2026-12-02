@@ -27,13 +27,44 @@ export const OrderWordsTokenSchema = z.object({
   text: z.string().trim().min(1).max(200),
 });
 
-export const OrderWordsSettingsSchema = z.object({
+export type OrderWordsToken = z.infer<typeof OrderWordsTokenSchema>;
+
+export const OrderWordsSentenceSchema = z.object({
+  id: z.string().uuid(),
   tokens: z.array(OrderWordsTokenSchema).min(2).max(100),
 });
 
-export const OrderWordsSolutionSchema = z.object({
-  tokenIds: z.array(z.string().uuid()).min(2),
-});
+export type OrderWordsSentence = z.infer<typeof OrderWordsSentenceSchema>;
+
+export const OrderWordsSettingsSchema = z
+  .object({
+    tokens: z.array(OrderWordsTokenSchema).min(2).max(100).optional(),
+    sentences: z.array(OrderWordsSentenceSchema).min(1).max(50).optional(),
+  })
+  .refine(
+    (val) =>
+      (Array.isArray(val.sentences) && val.sentences.length >= 1) ||
+      (Array.isArray(val.tokens) && val.tokens.length >= 2),
+    {
+      message: 'Debe incluir al menos una oración con 2 o más palabras',
+      path: ['sentences'],
+    },
+  );
+
+export const OrderWordsSolutionSchema = z
+  .object({
+    tokenIds: z.array(z.string().uuid()).min(2).optional(),
+    sentences: z.record(z.string().uuid(), z.array(z.string().uuid()).min(2)).optional(),
+  })
+  .refine(
+    (val) =>
+      (val.sentences !== undefined && Object.keys(val.sentences).length >= 1) ||
+      (Array.isArray(val.tokenIds) && val.tokenIds.length >= 2),
+    {
+      message: 'La solución de order_words debe incluir tokenIds o sentences',
+      path: ['sentences'],
+    },
+  );
 
 // 3. Drag and Drop
 export const DragDropObjectSchema = z.object({
@@ -178,9 +209,49 @@ export interface GamePublicConfig {
 export interface GameAnswers {
   pairs?: Record<string, string>;
   tokenIds?: string[];
+  sentenceTokenIds?: Record<string, string[]>;
   placements?: Record<string, string>;
   selections?: Array<[string, string]>;
   choices?: Record<string, string | null>;
+}
+
+export interface NormalizedOrderWordsSentence {
+  id: string;
+  tokens: OrderWordsToken[];
+  expectedTokenIds: string[];
+  isLegacy: boolean;
+}
+
+/**
+ * Normalizes both multi-sentence and legacy single-sentence order_words formats.
+ */
+export function getOrderWordsSentences(
+  settings: OrderWordsSettings | null | undefined,
+  solution?: OrderWordsSolution | null,
+): NormalizedOrderWordsSentence[] {
+  if (!settings) return [];
+
+  if (Array.isArray(settings.sentences) && settings.sentences.length > 0) {
+    return settings.sentences.map((s) => ({
+      id: s.id,
+      tokens: s.tokens,
+      expectedTokenIds: solution?.sentences?.[s.id] ?? [],
+      isLegacy: false,
+    }));
+  }
+
+  if (Array.isArray(settings.tokens) && settings.tokens.length > 0) {
+    return [
+      {
+        id: 'default',
+        tokens: settings.tokens,
+        expectedTokenIds: solution?.tokenIds ?? [],
+        isLegacy: true,
+      },
+    ];
+  }
+
+  return [];
 }
 
 export const GAME_MECHANIC_LABELS: Record<GameMechanic, string> = {

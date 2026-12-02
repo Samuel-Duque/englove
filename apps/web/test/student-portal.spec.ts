@@ -19,6 +19,9 @@ describe('QA-01 / SPEC-05 RF-1: navegación productiva del alumno', () => {
       expect(routes.has('/feedback')).toBe(true);
       expect(routes.has('/perfil')).toBe(true);
       expect(routes.has('/juegos')).toBe(gamesEnabled);
+      if (gamesEnabled) {
+        expect(html).toContain('Microjuegos');
+      }
       expect(routes.has('/extra')).toBe(extraContentEnabled);
       expect(routes.size - 1).toBeLessThanOrEqual(5);
       for (const teacherRoute of ['/alumnos', '/actividades', '/grupos']) expect(routes.has(teacherRoute)).toBe(false);

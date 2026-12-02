@@ -3,8 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, Compass, Flag, Gamepad2, MessageCircle, Shield } from 'lucide-react';
-import { StudentProgressViewSchema, type StudentProgressView, type AssignmentCard } from '@upward-english/shared';
+import {
+  GAME_MECHANIC_LABELS,
+  StudentProgressViewSchema,
+  scoreToGameStars,
+  type StudentProgressView,
+  type AssignmentCard,
+  type StudentGameCard,
+} from '@upward-english/shared';
+import { ArrowRight, Check, Compass, Flag, Gamepad2, MessageCircle, Play, RotateCcw, Shield, Star } from 'lucide-react';
 import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { ListenButton } from '../../components/listen-button';
 import { ErrorState } from '../../components/error-state';
@@ -25,7 +32,7 @@ const typeLabels = {
   open_question: 'Pregunta abierta',
   speaking: 'Speaking',
   exam: 'Examen',
-  game: 'Minijuego',
+  game: 'Microjuego',
 };
 
 export type AssignmentFilter = 'all' | 'pending' | 'completed';
@@ -166,8 +173,90 @@ function MissionCard({ card, position, startingCardId, onStart }: {
   );
 }
 
+function HomeMicrogameCard({
+  game,
+  startingGameId,
+  onStartGame,
+}: {
+  game: StudentGameCard;
+  startingGameId: string | null;
+  onStartGame: (game: StudentGameCard) => void;
+}) {
+  const stars =
+    game.bestStars ??
+    (game.bestScore == null ? (game.lastStars ?? 0) : scoreToGameStars(game.bestScore));
+  const isCompleted = game.status === 'completed';
+  const resumeId = game.status === 'in_progress' ? game.inProgressAttemptId : null;
+  const isStarting = startingGameId === game.id;
+
+  return (
+    <article className={styles.microgameCard} aria-labelledby={`kids-home-game-${game.id}`}>
+      <div className={styles.microgameStrip}>
+        <span>{game.mechanic ? GAME_MECHANIC_LABELS[game.mechanic] : 'Microjuego'}</span>
+        <span>Práctica libre · Nivel {game.level}</span>
+      </div>
+      <div className={styles.cardBody}>
+        <div className={styles.cardHeading}>
+          <div>
+            <h3 id={`kids-home-game-${game.id}`} lang="en">
+              {game.title}
+            </h3>
+            <p>Sin nota ni fecha límite</p>
+          </div>
+          <ListenButton text={game.title} />
+        </div>
+
+        <div className={styles.microgamePractice}>
+          <span className={styles.stars} role="img" aria-label={`Estrellas de práctica: ${stars} de 3`}>
+            {'★'.repeat(stars) + '☆'.repeat(3 - stars)}
+          </span>
+          <span className={styles.meta}>
+            {game.attemptsCount} {game.attemptsCount === 1 ? 'partida' : 'partidas'}
+          </span>
+        </div>
+
+        <div className={styles.cardAction}>
+          {resumeId ? (
+            <Link href={`/actividad/${resumeId}`} className="kids-button" data-tone="yellow">
+              <Play size={18} aria-hidden="true" /> Reanudar partida
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={startingGameId !== null}
+              className="kids-button"
+              data-tone="orange"
+              onClick={() => onStartGame(game)}
+            >
+              {isCompleted ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {isStarting ? 'Iniciando…' : isCompleted ? 'Jugar de nuevo' : 'Jugar'}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export function KidsInicio({
-  userId, name, level, cards, activeFilter, setFilter, startingCardId, onStart, isLoading, hasError, onRetry,
+  userId,
+  name,
+  level,
+  cards,
+  activeFilter,
+  setFilter,
+  startingCardId,
+  onStart,
+  isLoading,
+  hasError,
+  onRetry,
+  gamesEnabled: gamesEnabledProp,
+  games = [],
+  gamesLoading = false,
+  gamesError = false,
+  onRetryGames,
+  startingGameId = null,
+  onStartGame,
 }: {
   userId: string;
   name: string;
@@ -180,13 +269,21 @@ export function KidsInicio({
   isLoading: boolean;
   hasError: boolean;
   onRetry: () => void;
+  gamesEnabled?: boolean;
+  games?: StudentGameCard[];
+  gamesLoading?: boolean;
+  gamesError?: boolean;
+  onRetryGames?: () => void;
+  startingGameId?: string | null;
+  onStartGame?: (game: StudentGameCard) => void;
 }) {
   const { data: features } = useQuery({
     queryKey: ['feature-flags'],
     queryFn: () => fetchSharedFeatureFlags(),
     retry: false,
+    enabled: gamesEnabledProp === undefined,
   });
-  const gamesEnabled = features?.flags?.games === true;
+  const gamesEnabled = gamesEnabledProp ?? features?.flags?.games === true;
   const filter = filters[activeFilter];
   const visibleCards = cards.map((card, index) => ({ card, position: index + 1 })).filter(({ card }) => filter.matches(card));
 
@@ -256,6 +353,53 @@ export function KidsInicio({
           </>
         )}
       </section>
+
+      {gamesEnabled && (
+        <section className={styles.microgamesSection} aria-labelledby="kids-microgames-title">
+          <div className={styles.microgamesHeader}>
+            <div>
+              <h2 id="kids-microgames-title" className={styles.sectionTitle}>
+                <Gamepad2 size={22} aria-hidden="true" /> Microjuegos
+              </h2>
+              <p className={styles.microgamesSubtitle}>
+                Práctica libre 24/7 para ganar estrellas (independiente de tus actividades asignadas).
+              </p>
+            </div>
+            <Link href="/juegos" className="kids-button" data-tone="yellow">
+              <Star size={18} aria-hidden="true" /> Ver todos ({games.length})
+            </Link>
+          </div>
+
+          {gamesLoading ? (
+            <div role="status" className={styles.routeLoading}>
+              Cargando microjuegos…
+            </div>
+          ) : gamesError ? (
+            <ErrorState
+              variant="kids"
+              message="No pudimos cargar los microjuegos. Intenta de nuevo."
+              onRetry={() => onRetryGames?.()}
+            />
+          ) : games.length > 0 ? (
+            <div className={styles.cardGrid}>
+              {games.map((game) => (
+                <HomeMicrogameCard
+                  key={game.id}
+                  game={game}
+                  startingGameId={startingGameId}
+                  onStartGame={(g) => onStartGame?.(g)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <FoxExplorerIllustration className={styles.emptyFox} />
+              <h3>Todavía no hay microjuegos publicados.</h3>
+              <p className={styles.meta}>Cuando tu profesora publique un microjuego, aparecerá aquí.</p>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
   OrderWordsSettingsSchema,
   OrderWordsSolutionSchema,
   deterministicShuffle,
+  getOrderWordsSentences,
 } from '@upward-english/shared';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { soundManager } from '../../../lib/sound';
@@ -28,41 +29,74 @@ export function OrderWordsGame({
   const parsedSol = OrderWordsSolutionSchema.safeParse(config.answerKey?.solution);
   const solution = parsedSol.success ? parsedSol.data : undefined;
 
-  const originalTokens = settings?.tokens || [];
+  const normalizedSentences = useMemo(
+    () => getOrderWordsSentences(settings, solution),
+    [settings, solution],
+  );
+  const isLegacy = normalizedSentences.length === 1 && Boolean(normalizedSentences[0]?.isLegacy);
 
-  // Deterministic bank shuffle (RF-3, §4 Rule 5)
-  const initialBankTokens = useMemo(() => {
-    const seed = originalTokens.map((t) => t.id).join('-') + (solution?.tokenIds?.join('-') || 'seed');
-    let shuffled = deterministicShuffle(originalTokens, seed);
+  const [currentSentenceIdx, setCurrentSentenceIdx] = useState(0);
+  const safeSentenceIdx =
+    normalizedSentences.length === 0
+      ? 0
+      : Math.min(currentSentenceIdx, normalizedSentences.length - 1);
+  const currentSentence = normalizedSentences[safeSentenceIdx];
+  const currentSentenceId = currentSentence?.id ?? 'default';
+  const originalTokens = currentSentence?.tokens ?? [];
 
-    // If shuffled order matches solution, reverse or rotate to guarantee difference
-    if (solution?.tokenIds && shuffled.length >= 2) {
-      const shuffledIds = shuffled.map((t) => t.id);
-      const isIdentical = shuffledIds.every((id, idx) => id === solution.tokenIds[idx]);
-      if (isIdentical) {
-        shuffled = [...shuffled].reverse();
-      }
-    }
-    return shuffled;
-  }, [originalTokens, solution]);
+  // Deterministic bank shuffle per sentence (RF-3, §4 Rule 5)
+  const shuffledBySentence = useMemo(() => {
+    const map = new Map<string, Array<{ id: string; text: string }>>();
+    for (const s of normalizedSentences) {
+      const seed =
+        s.id +
+        '-' +
+        s.tokens.map((t) => t.id).join('-') +
+        '-' +
+        (s.expectedTokenIds.join('-') || 'seed');
+      let shuffled = deterministicShuffle(s.tokens, seed);
 
-  // Selected token IDs in the sentence line
-  const [tokenIds, setTokenIds] = useState<string[]>(() => {
-    if (initialState?.tokenIds && Array.isArray(initialState.tokenIds)) {
-      // Validate that each id exists in settings.tokens without duplicates
-      const validIds = new Set(originalTokens.map((t) => t.id));
-      const seen = new Set<string>();
-      const filtered: string[] = [];
-      for (const id of initialState.tokenIds) {
-        if (validIds.has(id) && !seen.has(id)) {
-          seen.add(id);
-          filtered.push(id);
+      // If shuffled order matches solution, reverse to guarantee difference
+      if (s.expectedTokenIds.length >= 2 && shuffled.length >= 2) {
+        const shuffledIds = shuffled.map((t) => t.id);
+        const isIdentical = shuffledIds.every((id, idx) => id === s.expectedTokenIds[idx]);
+        if (isIdentical) {
+          shuffled = [...shuffled].reverse();
         }
       }
-      return filtered;
+      map.set(s.id, shuffled);
     }
-    return [];
+    return map;
+  }, [normalizedSentences]);
+
+  const initialBankTokens = shuffledBySentence.get(currentSentenceId) ?? [];
+
+  // Selected token IDs per sentence
+  const [sentenceTokenIds, setSentenceTokenIds] = useState<Record<string, string[]>>(() => {
+    const result: Record<string, string[]> = {};
+    for (const s of normalizedSentences) {
+      const validIds = new Set(s.tokens.map((t) => t.id));
+      const rawSource =
+        initialState?.sentenceTokenIds?.[s.id] ??
+        (s.isLegacy && Array.isArray(initialState?.tokenIds) ? initialState.tokenIds : undefined);
+      if (Array.isArray(rawSource)) {
+        const seen = new Set<string>();
+        const filtered: string[] = [];
+        for (const id of rawSource) {
+          if (typeof id === 'string' && validIds.has(id) && !seen.has(id)) {
+            seen.add(id);
+            filtered.push(id);
+          }
+        }
+        result[s.id] = filtered;
+      } else {
+        result[s.id] = [];
+      }
+    }
+    return result;
   });
+
+  const tokenIds = sentenceTokenIds[currentSentenceId] ?? [];
   const [liveStatus, setLiveStatus] = useState<string>('');
 
   const tokenMap = useMemo(() => {
@@ -73,37 +107,47 @@ export function OrderWordsGame({
     return map;
   }, [originalTokens]);
 
-  // Tokens remaining in the bank
+  // Tokens remaining in the bank for the active sentence
   const bankTokens = useMemo(() => {
     const placedSet = new Set(tokenIds);
     return initialBankTokens.filter((t) => !placedSet.has(t.id));
   }, [initialBankTokens, tokenIds]);
 
+  const emitUpdatedSentence = (nextSentenceTokens: string[]) => {
+    const nextMap = { ...sentenceTokenIds, [currentSentenceId]: nextSentenceTokens };
+    setSentenceTokenIds(nextMap);
+    if (isLegacy) {
+      onEvent?.({ itemId: 'tokenIds', answer: nextSentenceTokens });
+    } else {
+      onEvent?.({ itemId: 'sentenceTokenIds', answer: nextMap });
+    }
+  };
+
   const handleAddToken = (tokenId: string) => {
     if (tokenIds.includes(tokenId)) return;
+    soundManager.play('select', soundEnabled);
     const next = [...tokenIds, tokenId];
-    setTokenIds(next);
+    emitUpdatedSentence(next);
     const tok = tokenMap.get(tokenId);
     setLiveStatus(`Palabra ${tok?.text ?? ''} añadida a la oración`);
-    onEvent?.({ itemId: 'tokenIds', answer: next });
   };
 
   const handleInsertBankToken = (tokenId: string, atIndex: number) => {
     if (tokenIds.includes(tokenId)) return;
+    soundManager.play('select', soundEnabled);
     const next = [...tokenIds];
     next.splice(atIndex, 0, tokenId);
-    setTokenIds(next);
+    emitUpdatedSentence(next);
     const tok = tokenMap.get(tokenId);
     setLiveStatus(`Palabra ${tok?.text ?? ''} insertada en la posición ${atIndex + 1}`);
-    onEvent?.({ itemId: 'tokenIds', answer: next });
   };
 
   const handleRemoveToken = (tokenId: string) => {
+    soundManager.play('select', soundEnabled);
     const next = tokenIds.filter((id) => id !== tokenId);
-    setTokenIds(next);
+    emitUpdatedSentence(next);
     const tok = tokenMap.get(tokenId);
     setLiveStatus(`Palabra ${tok?.text ?? ''} devuelta al banco`);
-    onEvent?.({ itemId: 'tokenIds', answer: next });
   };
 
   const handleMoveToken = (fromIndex: number, toIndex: number) => {
@@ -116,20 +160,24 @@ export function OrderWordsGame({
     ) {
       return;
     }
+    soundManager.play('select', soundEnabled);
     const next = [...tokenIds];
     const [moved] = next.splice(fromIndex, 1);
     if (moved) {
       next.splice(toIndex, 0, moved);
-      setTokenIds(next);
+      emitUpdatedSentence(next);
       const tok = tokenMap.get(moved);
       setLiveStatus(`Palabra ${tok?.text ?? ''} movida a la posición ${toIndex + 1}`);
-      onEvent?.({ itemId: 'tokenIds', answer: next });
     }
   };
 
   const handleComplete = () => {
     soundManager.play('complete', soundEnabled);
-    onComplete?.({ tokenIds });
+    if (isLegacy) {
+      onComplete?.({ tokenIds });
+    } else {
+      onComplete?.({ sentenceTokenIds });
+    }
   };
 
   // Sentence Line drop target
@@ -153,7 +201,7 @@ export function OrderWordsGame({
         }
       },
     });
-  }, [tokenIds]);
+  }, [currentSentenceId, sentenceTokenIds, isLegacy]);
 
   // Bank drop target (for dragging placed tokens back)
   const bankRef = useRef<HTMLDivElement>(null);
@@ -175,11 +223,15 @@ export function OrderWordsGame({
         }
       },
     });
-  }, [tokenIds]);
+  }, [currentSentenceId, sentenceTokenIds, isLegacy]);
 
   const isKids = theme === 'kids';
   const isTeens = theme === 'teens';
   const styles = isTeens ? teensStyles : kidsStyles;
+  const totalSentences = normalizedSentences.length;
+  const completedSentencesCount = normalizedSentences.filter(
+    (s) => (sentenceTokenIds[s.id]?.length ?? 0) === s.tokens.length,
+  ).length;
 
   return (
     <div
@@ -207,6 +259,53 @@ export function OrderWordsGame({
           <p className="text-sm sm:text-base font-semibold text-zinc-800 leading-relaxed">
             {config.instructions}
           </p>
+        </div>
+      )}
+
+      {/* Multi-sentence stepper */}
+      {totalSentences > 1 && (
+        <div className="mb-6 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
+                isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
+              }`}
+            >
+              Oración {safeSentenceIdx + 1} de {totalSentences}
+            </span>
+            <span className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
+              {completedSentencesCount} de {totalSentences} completas
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Seleccionar oración">
+            {normalizedSentences.map((s, idx) => {
+              const isCurrent = idx === safeSentenceIdx;
+              const isDone = (sentenceTokenIds[s.id]?.length ?? 0) === s.tokens.length;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-current={isCurrent ? 'step' : undefined}
+                  data-state={isCurrent ? 'selected' : isDone ? 'correct' : undefined}
+                  onClick={() => {
+                    setCurrentSentenceIdx(idx);
+                    setLiveStatus(`Mostrando oración ${idx + 1} de ${totalSentences}`);
+                  }}
+                  className={`${styles.piece} min-h-12 min-w-12 px-4 py-2 rounded-xl font-bold text-xs sm:text-sm cursor-pointer transition-colors ${
+                    isTeens
+                      ? ''
+                      : isCurrent
+                        ? 'bg-amber-400 border-amber-600 text-amber-950'
+                        : isDone
+                          ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
+                          : 'bg-white border-amber-200 text-zinc-700 hover:bg-amber-50'
+                  }`}
+                >
+                  Oración {idx + 1} {isDone ? '✓' : ''}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -317,37 +416,64 @@ export function OrderWordsGame({
       </div>
 
       {/* Footer */}
-    <div className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}>
+      <div className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex flex-wrap items-center justify-between gap-2`}>
         <button
           type="button"
           onClick={() => {
-            setTokenIds([]);
+            emitUpdatedSentence([]);
             setLiveStatus('Orden reiniciado');
-            onEvent?.({ itemId: 'tokenIds', answer: [] });
           }}
           disabled={tokenIds.length === 0}
           className={
             isTeens
               ? `${styles.secondaryBtn} text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer`
-              : 'text-xs font-bold text-zinc-500 hover:text-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer'
+              : 'min-h-12 min-w-12 px-3 text-xs font-bold text-zinc-500 hover:text-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer'
           }
         >
           Reiniciar orden
         </button>
 
-        <button
-          type="button"
-          onClick={handleComplete}
-          className={`${styles.finish} min-h-12 min-w-12 px-6 py-3 rounded-2xl font-black text-sm shadow-md transition-transform active:scale-95 touch-manipulation cursor-pointer ${
-            isKids
-              ? 'bg-amber-500 hover:bg-amber-400 text-amber-950 font-black'
-              : isTeens
-                ? ''
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold'
-          }`}
-        >
-          {isTeens ? 'Comprobar y finalizar' : 'Comprobar y finalizar ✨'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {totalSentences > 1 && safeSentenceIdx > 0 && (
+            <button
+              type="button"
+              onClick={() => setCurrentSentenceIdx(safeSentenceIdx - 1)}
+              className={
+                isTeens
+                  ? `${styles.secondaryBtn} text-xs cursor-pointer`
+                  : 'min-h-12 min-w-12 px-4 py-2 rounded-2xl border-2 border-amber-300 bg-white text-amber-950 font-bold text-xs cursor-pointer hover:bg-amber-50'
+              }
+            >
+              ← Anterior
+            </button>
+          )}
+          {totalSentences > 1 && safeSentenceIdx < totalSentences - 1 && (
+            <button
+              type="button"
+              onClick={() => setCurrentSentenceIdx(safeSentenceIdx + 1)}
+              className={
+                isTeens
+                  ? `${styles.secondaryBtn} text-xs cursor-pointer`
+                  : 'min-h-12 min-w-12 px-4 py-2 rounded-2xl border-2 border-amber-300 bg-white text-amber-950 font-bold text-xs cursor-pointer hover:bg-amber-50'
+              }
+            >
+              Siguiente oración →
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleComplete}
+            className={`${styles.finish} min-h-12 min-w-12 px-6 py-3 rounded-2xl font-black text-sm shadow-md transition-transform active:scale-95 touch-manipulation cursor-pointer ${
+              isKids
+                ? 'bg-amber-500 hover:bg-amber-400 text-amber-950 font-black'
+                : isTeens
+                  ? ''
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white font-bold'
+            }`}
+          >
+            {isTeens ? 'Comprobar y finalizar' : 'Comprobar y finalizar ✨'}
+          </button>
+        </div>
       </div>
     </div>
   );

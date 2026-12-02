@@ -8,6 +8,8 @@ import {
 } from '@upward-english/shared';
 import {
   buildSentencePromptWithMarkers,
+  toFriendlyBlankPrompt,
+  removeBlankFromFriendlyPrompt,
   parseInitialFillBlankItems,
   parseInitialExamItems,
   balanceExamWeights,
@@ -202,6 +204,41 @@ describe('WP-08: Student and Teacher Flows UI & Logic (P0-09, P1-03, P1-05, P1-0
         prompt: resClean,
       });
       expect(parsedCleanSchema.success).toBe(true);
+    });
+
+    it('friendly blank markers [espacio N] and ___ map cleanly without exposing UUIDs', () => {
+      const blankId1 = '11111111-1111-4111-8111-111111111111';
+      const blankId2 = '22222222-2222-4222-8222-222222222222';
+      const blanks = [
+        { id: blankId1, options: [{ id: 'o1', text: 'a' }, { id: 'o2', text: 'b' }], correctOptionId: 'o1' },
+        { id: blankId2, options: [{ id: 'o3', text: 'c' }, { id: 'o4', text: 'd' }], correctOptionId: 'o3' },
+      ];
+
+      // Default fill_blank items no longer expose UUIDs
+      const defaults = parseInitialFillBlankItems(null, null);
+      expect(defaults[0]!.prompt).toBe('The [espacio 1] is sleeping.');
+      expect(defaults[0]!.prompt).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/i);
+
+      // Existing UUID prompt converts to friendly markers
+      const friendly = toFriendlyBlankPrompt(
+        `Yesterday {{${blankId2}}} went to {{${blankId1}}}.`,
+        blanks,
+      );
+      expect(friendly).toBe('Yesterday [espacio 2] went to [espacio 1].');
+
+      // Rebuilds back to canonical UUIDs preserving order
+      const rebuilt = buildSentencePromptWithMarkers(friendly, blanks);
+      expect(rebuilt).toBe(`Yesterday {{${blankId2}}} went to {{${blankId1}}}.`);
+
+      // Underscore shorthand also resolves
+      expect(buildSentencePromptWithMarkers('The ___ is ___ today.', blanks)).toBe(
+        `The {{${blankId1}}} is {{${blankId2}}} today.`,
+      );
+
+      // Removing a blank renumbers subsequent friendly markers
+      expect(removeBlankFromFriendlyPrompt('A [espacio 1] B [espacio 2] C [espacio 3].', 0)).toBe(
+        'A B [espacio 1] C [espacio 2].',
+      );
     });
 
     it('balanceExamWeights evenly distributes 100% across all exam items', () => {

@@ -448,3 +448,56 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
 }
+
+.microgamesSection {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1.5px solid var(--border-rest);
+}
+
+.microgamesHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.microgamesHeader .sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.microgamesSubtitle {
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+
+.microgameCard {
+  min-width: 0;
+  min-height: 210px;
+  padding: 20px;
+  border: 1.5px solid var(--border-rest);
+  border-top: 3px solid var(--orange);
+  border-radius: var(--radius-card);
+  background: var(--surface-1);
+  box-shadow: 0 2px 8px rgb(43 21 10 / 5%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.microgameBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #543200;
+  font-size: 0.78rem;
+  font-weight: 700;
+}

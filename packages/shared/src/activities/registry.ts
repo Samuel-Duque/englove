@@ -358,33 +358,93 @@ export function validateActivityPayload(
           );
         }
       } else if (mechanic === 'order_words') {
-        if (!('tokenIds' in solution) || !Array.isArray(solution.tokenIds)) {
-          throw new ActivityValidationError(
-            'La clave para order_words debe contener solution.tokenIds como array',
-          );
-        }
-        const tokenIds = solution.tokenIds;
-        const configTokenIds = parsedConfig.data.settings.tokens.map(
-          (t) => t.id,
-        );
-
-        if (tokenIds.length !== configTokenIds.length) {
-          throw new ActivityValidationError(
-            'La clave debe incluir todos los tokens exactamente una vez',
-          );
-        }
-        const configSet = new Set(configTokenIds);
-        const solSet = new Set(tokenIds);
-        if (solSet.size !== tokenIds.length || solSet.size !== configSet.size) {
-          throw new ActivityValidationError(
-            'La solución de order_words debe ser una permutación completa sin duplicados',
-          );
-        }
-        for (const tId of tokenIds) {
-          if (!configSet.has(tId)) {
+        const settingsSentences = parsedConfig.data.settings.sentences;
+        if (Array.isArray(settingsSentences)) {
+          if (
+            !('sentences' in solution) ||
+            !isRecord(solution.sentences)
+          ) {
             throw new ActivityValidationError(
-              `Token desconocido en la clave: ${tId}`,
+              'La clave para order_words multi-oración debe contener solution.sentences como diccionario',
             );
+          }
+
+          const sentenceIdSet = new Set<string>();
+          for (const sentence of settingsSentences) {
+            if (sentenceIdSet.has(sentence.id)) {
+              throw new ActivityValidationError(
+                `ID de oración duplicado en order_words: ${sentence.id}`,
+              );
+            }
+            sentenceIdSet.add(sentence.id);
+          }
+
+          const solSentences = solution.sentences;
+          for (const kId of Object.keys(solSentences)) {
+            if (!sentenceIdSet.has(kId)) {
+              throw new ActivityValidationError(
+                `Oración desconocida en la clave de order_words: ${kId}`,
+              );
+            }
+          }
+
+          for (const sentence of settingsSentences) {
+            const rawSolIds = solSentences[sentence.id];
+            if (!Array.isArray(rawSolIds)) {
+              throw new ActivityValidationError(
+                `Falta la solución para la oración ${sentence.id} en order_words`,
+              );
+            }
+            const configTokenIds = sentence.tokens.map((t) => t.id);
+            if (rawSolIds.length !== configTokenIds.length) {
+              throw new ActivityValidationError(
+                'La clave debe incluir todos los tokens de cada oración exactamente una vez',
+              );
+            }
+            const configSet = new Set(configTokenIds);
+            const solSet = new Set(rawSolIds);
+            if (solSet.size !== rawSolIds.length || solSet.size !== configSet.size) {
+              throw new ActivityValidationError(
+                'La solución de cada oración en order_words debe ser una permutación completa sin duplicados',
+              );
+            }
+            for (const tId of rawSolIds) {
+              if (!configSet.has(tId)) {
+                throw new ActivityValidationError(
+                  `Token desconocido en la clave: ${tId}`,
+                );
+              }
+            }
+          }
+        } else {
+          if (!('tokenIds' in solution) || !Array.isArray(solution.tokenIds)) {
+            throw new ActivityValidationError(
+              'La clave para order_words debe contener solution.tokenIds como array',
+            );
+          }
+          const tokenIds = solution.tokenIds;
+          const configTokenIds = (parsedConfig.data.settings.tokens ?? []).map(
+            (t) => t.id,
+          );
+
+          if (tokenIds.length !== configTokenIds.length) {
+            throw new ActivityValidationError(
+              'La clave debe incluir todos los tokens exactamente una vez',
+            );
+          }
+          const configSet = new Set(configTokenIds);
+          const solSet = new Set(tokenIds);
+          if (solSet.size !== tokenIds.length || solSet.size !== configSet.size) {
+            throw new ActivityValidationError(
+              'La solución de order_words debe ser una permutación completa sin duplicados',
+            );
+          }
+          for (const tId of tokenIds) {
+            if (!configSet.has(tId)) {
+              throw new ActivityValidationError(
+                `Token desconocido en la clave: ${tId}`,
+              );
+            }
           }
         }
       } else if (mechanic === 'drag_drop') {

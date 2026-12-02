@@ -67,7 +67,18 @@ export function MemoryGame({
     return resolved;
   }, [selections, expectedPairKeys]);
 
+  const totalPairsCount = solution?.pairs ? solution.pairs.length : originalCards.length / 2;
+  const foundPairsCount = resolvedCardIds.size / 2;
+  const previewTotalSeconds = Math.min(12, Math.max(5, totalPairsCount * 2));
+  const hasInitialSelections = Boolean(
+    initialState?.selections && initialState.selections.length > 0,
+  );
+
   // Current turn: cards currently flipped in this round (0, 1, or 2)
+  const [isMemorizing, setIsMemorizing] = useState(
+    () => !hasInitialSelections && originalCards.length > 0,
+  );
+  const [previewSecondsLeft, setPreviewSecondsLeft] = useState(previewTotalSeconds);
   const [activeFlippedIds, setActiveFlippedIds] = useState<string[]>([]);
   const [isLocked, setIsLocked] = useState(false);
   const [liveStatus, setLiveStatus] = useState<string>('');
@@ -79,17 +90,44 @@ export function MemoryGame({
     };
   }, []);
 
-  const totalPairsCount = solution?.pairs ? solution.pairs.length : originalCards.length / 2;
-  const foundPairsCount = resolvedCardIds.size / 2;
+  // Initial memorization preview countdown before cards flip face down
+  useEffect(() => {
+    if (!isMemorizing) return;
+    setPreviewSecondsLeft(previewTotalSeconds);
+    setLiveStatus(
+      `Memoriza las parejas. Las tarjetas se voltearán en ${previewTotalSeconds} segundos.`,
+    );
+
+    const timer = setInterval(() => {
+      setPreviewSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          setIsMemorizing(false);
+          setLiveStatus('¡Tiempo de memorización terminado! Ahora encuentra las parejas.');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isMemorizing, previewTotalSeconds]);
+
+  const handleStartNow = () => {
+    setIsMemorizing(false);
+    setPreviewSecondsLeft(0);
+    setLiveStatus('¡Comienza! Encuentra las parejas.');
+  };
 
   const handleCardClick = (cardId: string) => {
-    if (isLocked) return;
+    if (isMemorizing || isLocked) return;
     if (resolvedCardIds.has(cardId)) return;
     if (activeFlippedIds.includes(cardId)) return;
 
     const clickedCard = shuffledCards.find((c) => c.id === cardId);
 
     if (activeFlippedIds.length === 0) {
+      soundManager.play('select', soundEnabled);
       setActiveFlippedIds([cardId]);
       setLiveStatus(`Primera carta volteada: ${clickedCard?.text ?? ''}`);
       return;
@@ -107,9 +145,9 @@ export function MemoryGame({
       onEvent?.({ itemId: 'selections', answer: nextSelections });
 
       const isMatch = expectedPairKeys.has(pairKey(firstCardId, cardId));
+      soundManager.play('select', soundEnabled);
 
       if (isMatch) {
-        soundManager.play('hit', soundEnabled);
         setIsLocked(false);
         setActiveFlippedIds([]);
         setLiveStatus(`¡Coincidencia correcta! Pareja de ${clickedCard?.text ?? ''} encontrada.`);
@@ -120,7 +158,6 @@ export function MemoryGame({
           setLiveStatus('¡Felicitaciones! Has encontrado todas las parejas.');
         }
       } else {
-        soundManager.play('miss', soundEnabled);
         setLiveStatus(`No coinciden: ${firstCard?.text ?? ''} y ${clickedCard?.text ?? ''}. Volteando cartas.`);
         // Flip back after 900 ms (RF-5 Acceptance Criterion 2)
         timeoutRef.current = setTimeout(() => {
@@ -169,13 +206,53 @@ export function MemoryGame({
         </div>
       )}
 
+      {/* Initial Memorization Preview Banner */}
+      {isMemorizing && (
+        <div
+          role="status"
+          className={`${styles.memoryBanner} mb-6 p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            isTeens
+              ? ''
+              : isKids
+                ? 'border-amber-400 bg-amber-100/80 text-amber-950'
+                : 'border-indigo-500 bg-indigo-950/60 text-indigo-100'
+          }`}
+        >
+          <div className="space-y-2 flex-1 min-w-0">
+            <p className="text-sm sm:text-base font-extrabold">
+              Memoriza las parejas — las tarjetas se voltearán en{' '}
+              <span className="tabular-nums">{previewSecondsLeft} s</span>
+            </p>
+            <div className={styles.memoryBannerTrack}>
+              <div
+                className={styles.memoryBannerFill}
+                style={{ width: `${(previewSecondsLeft / previewTotalSeconds) * 100}%` }}
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleStartNow}
+            className={`${styles.memoryStartBtn} min-h-12 min-w-12 px-5 py-2.5 rounded-xl font-black text-sm shadow-xs cursor-pointer shrink-0 ${
+              isTeens
+                ? ''
+                : isKids
+                  ? 'bg-amber-500 hover:bg-amber-400 text-amber-950'
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+            }`}
+          >
+            ¡Listo, empezar ahora!
+          </button>
+        </div>
+      )}
+
       {/* Grid of cards */}
       <div className={`${styles.memoryGrid} grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-8`}>
         {shuffledCards.map((card) => {
           const isResolved = resolvedCardIds.has(card.id);
           const isTurnFlipped = activeFlippedIds.includes(card.id);
-          const isFaceUp = isResolved || isTurnFlipped;
-          const isInactive = isFaceUp || isLocked;
+          const isFaceUp = isMemorizing || isResolved || isTurnFlipped;
+          const isInactive = isMemorizing || isFaceUp || isLocked;
 
           return (
             <button
@@ -187,7 +264,17 @@ export function MemoryGame({
                   handleCardClick(card.id);
                 }
               }}
-              data-state={isResolved ? 'correct' : isFaceUp ? (isLocked ? 'incorrect' : 'open') : 'covered'}
+              data-state={
+                isMemorizing
+                  ? 'preview'
+                  : isResolved
+                    ? 'correct'
+                    : isFaceUp
+                      ? isLocked
+                        ? 'incorrect'
+                        : 'open'
+                      : 'covered'
+              }
               className={`${styles.piece} ${styles.card} min-h-24 sm:min-h-28 rounded-2xl p-3 border-2 font-black text-sm sm:text-base flex items-center justify-center text-center shadow-xs transition-all touch-manipulation select-none ${
                 isTeens ? 'font-bold' : 'focus:outline-none focus:ring-2 focus:ring-amber-500'
               } ${
@@ -196,9 +283,11 @@ export function MemoryGame({
                 isTeens
                   ? ''
                   : isFaceUp
-                    ? isResolved
-                      ? 'border-emerald-400 bg-emerald-100/90 text-emerald-950 scale-102 ring-2 ring-emerald-300'
-                      : 'border-amber-400 bg-amber-100 text-amber-950 scale-105 ring-4 ring-amber-300'
+                    ? isMemorizing
+                      ? 'border-amber-400 bg-white text-amber-950 ring-2 ring-amber-200'
+                      : isResolved
+                        ? 'border-emerald-400 bg-emerald-100/90 text-emerald-950 scale-102 ring-2 ring-emerald-300'
+                        : 'border-amber-400 bg-amber-100 text-amber-950 scale-105 ring-4 ring-amber-300'
                     : isKids
                       ? 'border-amber-400 bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 hover:from-amber-400 hover:to-amber-500 active:scale-95'
                       : 'border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-750 active:scale-95'
@@ -208,8 +297,8 @@ export function MemoryGame({
               {isFaceUp ? (
                 <div className="flex flex-col items-center gap-1">
                   <span lang="en">{card.text}</span>
-                  {isResolved && <span className="text-xs" aria-hidden="true">✓</span>}
-                  {isLocked && !isResolved && <span className="text-xs" aria-hidden="true">✕</span>}
+                  {!isMemorizing && isResolved && <span className="text-xs" aria-hidden="true">✓</span>}
+                  {!isMemorizing && isLocked && !isResolved && <span className="text-xs" aria-hidden="true">✕</span>}
                 </div>
               ) : isTeens ? (
                 <svg
@@ -247,7 +336,8 @@ export function MemoryGame({
         <button
           type="button"
           onClick={handleComplete}
-          className={`${styles.finish} min-h-12 min-w-12 px-6 py-3 rounded-2xl font-black text-sm shadow-md transition-transform active:scale-95 touch-manipulation cursor-pointer ${
+          disabled={isMemorizing}
+          className={`${styles.finish} min-h-12 min-w-12 px-6 py-3 rounded-2xl font-black text-sm shadow-md transition-transform active:scale-95 touch-manipulation cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
             isKids
               ? 'bg-amber-500 hover:bg-amber-400 text-amber-950 font-black'
               : isTeens

@@ -93,7 +93,6 @@ export function TimedChoiceGame({
     setIsTimedOut(true);
     setIsWaitingFeedback(true);
     setLiveStatus('Se agotó el tiempo para esta pregunta.');
-    soundManager.play('miss', soundEnabledRef.current);
 
     const nextChoices = { ...choices, [currentQuestion.id]: null };
     setChoices(nextChoices);
@@ -122,7 +121,7 @@ export function TimedChoiceGame({
         ? `¡Correcto! Seleccionaste: ${opt?.text ?? ''}`
         : `Incorrecto. Seleccionaste: ${opt?.text ?? ''}`
     );
-    if (expectedOptionId) soundManager.play(isCorrect ? 'hit' : 'miss', soundEnabled);
+    soundManager.play('select', soundEnabled);
 
     const nextChoices = { ...choices, [currentQuestion.id]: optionId };
     setChoices(nextChoices);

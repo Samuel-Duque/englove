@@ -20,8 +20,10 @@ import {
   calculateExamScore,
   calculateMatchScore,
   calculateOrderWordsScore,
+  calculateMultiOrderWordsScore,
   calculateDragDropScore,
   calculateTimedChoiceScore,
+  getOrderWordsSentences,
   reconstructMemoryPlays,
   scoreToStars,
 } from '@upward-english/shared';
@@ -39,11 +41,11 @@ function isMatchSolution(val: unknown): val is MatchSolution {
 }
 
 function isOrderWordsSettings(val: unknown): val is OrderWordsSettings {
-  return isRecord(val) && Array.isArray(val.tokens);
+  return isRecord(val) && (Array.isArray(val.tokens) || Array.isArray(val.sentences));
 }
 
 function isOrderWordsSolution(val: unknown): val is OrderWordsSolution {
-  return isRecord(val) && Array.isArray(val.tokenIds);
+  return isRecord(val) && (Array.isArray(val.tokenIds) || isRecord(val.sentences));
 }
 
 function isDragDropSettings(val: unknown): val is DragDropSettings {
@@ -256,6 +258,58 @@ export class ScoringService {
       case GameMechanic.order_words: {
         const settings = isOrderWordsSettings(config.settings) ? config.settings : undefined;
         const solution = isOrderWordsSolution(answerKey.solution) ? answerKey.solution : undefined;
+
+        if (settings && Array.isArray(settings.sentences) && settings.sentences.length > 0) {
+          const normalized = getOrderWordsSentences(settings, solution);
+          const userSentenceMap: Record<string, string[]> = {};
+          const rawSentenceMap = userAnswers.sentenceTokenIds;
+          if (isRecord(rawSentenceMap)) {
+            for (const [sId, rawArr] of Object.entries(rawSentenceMap)) {
+              if (Array.isArray(rawArr)) {
+                userSentenceMap[sId] = rawArr.filter((t): t is string => typeof t === 'string');
+              }
+            }
+          } else if (normalized.length === 1 && Array.isArray(userAnswers.tokenIds)) {
+            const onlySentence = normalized[0];
+            if (onlySentence) {
+              userSentenceMap[onlySentence.id] = userAnswers.tokenIds.filter(
+                (t): t is string => typeof t === 'string',
+              );
+            }
+          }
+
+          fraction = calculateMultiOrderWordsScore(normalized, userSentenceMap);
+
+          const orderCorrection: Record<string, unknown> = {};
+          for (const sentence of normalized) {
+            const tokenMap = new Map<string, string>();
+            for (const t of sentence.tokens) {
+              tokenMap.set(t.id, t.text.trim());
+            }
+            const userIds = userSentenceMap[sentence.id] ?? [];
+            const sentenceFrac = calculateOrderWordsScore(
+              sentence.tokens,
+              sentence.expectedTokenIds,
+              userIds,
+            );
+            const expectedText = sentence.expectedTokenIds
+              .map((id) => tokenMap.get(id) || '')
+              .filter(Boolean)
+              .join(' ');
+            const submittedText = userIds
+              .map((id) => tokenMap.get(id) || '')
+              .filter(Boolean)
+              .join(' ');
+            orderCorrection[sentence.id] = {
+              correct: sentenceFrac === 1,
+              expected: expectedText,
+              submitted: submittedText || null,
+            };
+          }
+          correction = orderCorrection;
+          break;
+        }
+
         const rawTokens = Array.isArray(userAnswers.tokenIds)
           ? userAnswers.tokenIds
           : Array.isArray(userAnswers)

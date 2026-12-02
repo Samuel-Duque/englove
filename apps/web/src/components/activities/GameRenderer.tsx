@@ -8,8 +8,10 @@ import {
   GameMechanic,
   calculateMatchScore,
   calculateOrderWordsScore,
+  calculateMultiOrderWordsScore,
   calculateDragDropScore,
   calculateTimedChoiceScore,
+  getOrderWordsSentences,
   reconstructMemoryPlays,
   scoreToGameStars,
   getGameMotivationMessage,
@@ -58,11 +60,20 @@ export function GameRenderer(props: ActivityRuntimeProps<GamePublicConfig, GameA
       const parsedSettings = OrderWordsSettingsSchema.safeParse(config.settings);
       const parsedSol = OrderWordsSolutionSchema.safeParse(solution);
       if (parsedSettings.success && parsedSol.success) {
-        fraction = calculateOrderWordsScore(
-          parsedSettings.data.tokens,
-          parsedSol.data.tokenIds,
-          finalAnswers.tokenIds || [],
-        );
+        const normalized = getOrderWordsSentences(parsedSettings.data, parsedSol.data);
+        const first = normalized[0];
+        if (normalized.length === 1 && first?.isLegacy) {
+          fraction = calculateOrderWordsScore(
+            first.tokens,
+            first.expectedTokenIds,
+            finalAnswers.tokenIds || [],
+          );
+        } else {
+          fraction = calculateMultiOrderWordsScore(
+            normalized,
+            finalAnswers.sentenceTokenIds || {},
+          );
+        }
       }
     } else if (mechanic === GameMechanic.drag_drop && solution) {
       const parsedSol = DragDropSolutionSchema.safeParse(solution);

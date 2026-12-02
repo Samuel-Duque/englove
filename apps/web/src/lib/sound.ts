@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-export type SoundEvent = 'hit' | 'miss' | 'complete';
+export type SoundEvent = 'hit' | 'miss' | 'complete' | 'select';
 
 class SoundManager {
   private audioContext: AudioContext | null = null;
@@ -42,7 +42,23 @@ class SoundManager {
 
       const now = ctx.currentTime;
 
-      if (event === 'hit') {
+      if (event === 'select') {
+        // Soft, neutral tap tone for selecting/placing an option without hinting correctness
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now); // A4
+        osc.frequency.exponentialRampToValueAtTime(493.88, now + 0.06); // B4
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (event === 'hit') {
         // High, cheerful ascending chime (C5 -> E5)
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

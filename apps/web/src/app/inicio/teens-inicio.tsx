@@ -3,10 +3,13 @@
 import React from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, Flag, Gamepad2, MessageSquare, Shield } from 'lucide-react';
+import { ArrowRight, Check, Flag, Gamepad2, MessageSquare, Play, RotateCcw, Shield, Star } from 'lucide-react';
 import {
+  GAME_MECHANIC_LABELS,
   StudentProgressViewSchema,
+  scoreToGameStars,
   type AssignmentCard,
+  type StudentGameCard,
   type StudentProgressView,
 } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../components/fox-teens-illustration';
@@ -29,7 +32,7 @@ const typeLabels: Record<AssignmentCard['activity']['type'], string> = {
   open_question: 'Pregunta abierta',
   speaking: 'Speaking',
   exam: 'Examen',
-  game: 'Minijuego',
+  game: 'Microjuego',
 };
 
 const filters: Record<AssignmentFilter, { label: string; matches: (card: AssignmentCard) => boolean }> = {
@@ -249,6 +252,80 @@ function TeensAssignmentCard({
   );
 }
 
+function TeensHomeMicrogameCard({
+  game,
+  startingGameId,
+  onStartGame,
+}: {
+  game: StudentGameCard;
+  startingGameId: string | null;
+  onStartGame: (game: StudentGameCard) => void;
+}) {
+  const stars =
+    game.bestStars ??
+    (game.bestScore == null ? (game.lastStars ?? 0) : scoreToGameStars(game.bestScore));
+  const isCompleted = game.status === 'completed';
+  const resumeId = game.status === 'in_progress' ? game.inProgressAttemptId : null;
+  const isStarting = startingGameId === game.id;
+
+  return (
+    <article className={styles.microgameCard} aria-labelledby={`teens-home-game-${game.id}`}>
+      <div className="space-y-3">
+        <div className={styles.cardTop}>
+          <span className={styles.microgameBadge}>
+            {game.mechanic ? GAME_MECHANIC_LABELS[game.mechanic] : 'Microjuego'} · Nivel {game.level}
+          </span>
+          <span className={styles.statusPill}>Práctica libre</span>
+        </div>
+
+        <div className={styles.cardHeading}>
+          <h3 id={`teens-home-game-${game.id}`} lang="en">
+            {game.title}
+          </h3>
+          <p className={styles.meta}>Disponible 24/7 · Sin nota académica</p>
+        </div>
+
+        <div className={styles.grade}>
+          <span
+            className={styles.stars}
+            role="img"
+            aria-label={`Estrellas de práctica: ${stars} de 3`}
+          >
+            {'★'.repeat(stars) + '☆'.repeat(3 - stars)}
+          </span>
+          <span>
+            {game.attemptsCount} {game.attemptsCount === 1 ? 'partida' : 'partidas'}
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.cardAction}>
+        {resumeId ? (
+          <Link href={`/actividad/${resumeId}`} className="teens-button" data-tone="yellow">
+            <Play size={18} aria-hidden="true" />
+            <span>Reanudar partida</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled={startingGameId !== null}
+            className="teens-button"
+            data-tone="orange"
+            onClick={() => onStartGame(game)}
+          >
+            {isCompleted ? (
+              <RotateCcw size={18} aria-hidden="true" />
+            ) : (
+              <Play size={18} aria-hidden="true" />
+            )}
+            <span>{isStarting ? 'Iniciando…' : isCompleted ? 'Jugar de nuevo' : 'Jugar'}</span>
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function TeensInicio({
   userId,
   name,
@@ -261,6 +338,13 @@ export function TeensInicio({
   isLoading,
   hasError,
   onRetry,
+  gamesEnabled: gamesEnabledProp,
+  games = [],
+  gamesLoading = false,
+  gamesError = false,
+  onRetryGames,
+  startingGameId = null,
+  onStartGame,
 }: {
   userId: string;
   name: string;
@@ -273,13 +357,21 @@ export function TeensInicio({
   isLoading: boolean;
   hasError: boolean;
   onRetry: () => void;
+  gamesEnabled?: boolean;
+  games?: StudentGameCard[];
+  gamesLoading?: boolean;
+  gamesError?: boolean;
+  onRetryGames?: () => void;
+  startingGameId?: string | null;
+  onStartGame?: (game: StudentGameCard) => void;
 }) {
   const { data: features } = useQuery({
     queryKey: ['feature-flags'],
     queryFn: () => fetchSharedFeatureFlags(),
     retry: false,
+    enabled: gamesEnabledProp === undefined,
   });
-  const gamesEnabled = features?.flags?.games === true;
+  const gamesEnabled = gamesEnabledProp ?? features?.flags?.games === true;
   const filter = filters[activeFilter];
   const visibleCards = cards.filter((card) => filter.matches(card));
 
@@ -377,6 +469,56 @@ export function TeensInicio({
           </>
         )}
       </section>
+
+      {gamesEnabled && (
+        <section className={styles.microgamesSection} aria-labelledby="teens-microgames-title">
+          <div className={styles.microgamesHeader}>
+            <div>
+              <h2 id="teens-microgames-title" className={styles.sectionTitle}>
+                <Gamepad2 size={20} aria-hidden="true" /> Microjuegos
+              </h2>
+              <p className={styles.microgamesSubtitle}>
+                Práctica libre 24/7 con estrellas. No tienen fecha límite ni afectan tus notas.
+              </p>
+            </div>
+            <Link href="/juegos" className="teens-button" data-tone="yellow">
+              <Star size={18} aria-hidden="true" />
+              <span>Ver zona completa ({games.length})</span>
+            </Link>
+          </div>
+
+          {gamesLoading ? (
+            <div role="status">
+              <p className={styles.loadingNotice}>Cargando microjuegos…</p>
+            </div>
+          ) : gamesError ? (
+            <ErrorState
+              variant="teens"
+              message="No pudimos cargar los microjuegos. Revisa tu conexión e inténtalo de nuevo."
+              onRetry={() => onRetryGames?.()}
+            />
+          ) : games.length > 0 ? (
+            <div className={styles.cardGrid}>
+              {games.map((game) => (
+                <TeensHomeMicrogameCard
+                  key={game.id}
+                  game={game}
+                  startingGameId={startingGameId}
+                  onStartGame={(g) => onStartGame?.(g)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>
+              <FoxTeensIllustration size={88} />
+              <p>
+                Todavía no hay microjuegos publicados. Cuando tu profesora publique uno, aparecerá
+                aquí.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

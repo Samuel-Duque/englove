@@ -98,6 +98,7 @@
   border-radius: 8px;
   font-weight: 700;
   font-size: .875rem;
+  cursor: pointer;
 }
 .menuButton, .secondaryButton { border: 1px solid var(--border-control); background: var(--surface-card); }
 .menuButton { width: 48px; flex: 0 0 48px; }
@@ -203,7 +204,7 @@
 .dialog button[aria-disabled='true'] { opacity: .7; cursor: default; }
 .dialog :is(select, textarea, input:not([type='hidden'])) { border-color: var(--border-control); }
 .shell .dialog :is(button, input, select, textarea):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.dangerButton { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); border-radius: 8px; padding-inline: .875rem; background: var(--accent-danger); color: white; font-weight: 700; }
+.dangerButton { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); border-radius: 8px; padding-inline: .875rem; background: var(--accent-danger); color: white; font-weight: 700; cursor: pointer; }
 .dangerButton:hover { background: var(--accent-danger-hover); }
 .dialogActions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; margin-top: 1rem; }
 

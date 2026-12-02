@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   scoreToStars,
   calculateMatchScore,
   calculateOrderWordsScore,
+  calculateMultiOrderWordsScore,
   calculateDragDropScore,
   calculateTimedChoiceScore,
   reconstructMemoryPlays,
@@ -57,9 +60,67 @@ describe('SPEC-06: Microgames Components & Runtime Rules (ENG-080 to ENG-087)', 
 
   describe('Efectos de Sonido y Confeti (RF-9, ENG-086)', () => {
     it('playSound no arroja error cuando soundEnabled es false o en entorno Node', () => {
+      expect(() => playSound('select', false)).not.toThrow();
       expect(() => playSound('hit', false)).not.toThrow();
       expect(() => playSound('miss', false)).not.toThrow();
       expect(() => playSound('complete', false)).not.toThrow();
+    });
+
+    it('ningún microjuego reproduce sonidos diferenciales hit/miss al seleccionar respuestas', () => {
+      const gamesDir = path.resolve(__dirname, '../src/components/activities/games');
+      for (const file of [
+        'MatchGame.tsx',
+        'DragDropGame.tsx',
+        'OrderWordsGame.tsx',
+        'MemoryGame.tsx',
+        'TimedChoiceGame.tsx',
+      ]) {
+        const src = fs.readFileSync(path.join(gamesDir, file), 'utf8');
+        expect(src).not.toMatch(/soundManager\.play\(\s*['"](?:hit|miss)['"]/);
+        expect(src).not.toMatch(/soundManager\.play\([^)]*['"]hit['"][^)]*['"]miss['"]/);
+        expect(src).toContain("soundManager.play('select'");
+      }
+    });
+
+    it('MemoryGame incluye fase inicial de memorización con botón para empezar antes', () => {
+      const memorySrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/activities/games/MemoryGame.tsx'),
+        'utf8',
+      );
+      expect(memorySrc).toContain('isMemorizing');
+      expect(memorySrc).toContain('¡Listo, empezar ahora!');
+      expect(memorySrc).toContain('Memoriza las parejas');
+    });
+
+    it('teacher-portal.module.css define cursor: pointer en botones docentes incluyendo Cerrar sesión', () => {
+      const css = fs.readFileSync(
+        path.resolve(__dirname, '../src/components/teacher-portal.module.css'),
+        'utf8',
+      );
+      expect(css).toMatch(/\.secondaryButton[^{]*\{[^}]*cursor:\s*pointer/s);
+    });
+
+    it('calculateMultiOrderWordsScore evalúa múltiples oraciones', () => {
+      const s1Tokens = [{ id: 'a1', text: 'I' }, { id: 'a2', text: 'run' }];
+      const s2Tokens = [{ id: 'b1', text: 'Cats' }, { id: 'b2', text: 'sleep' }];
+      const sentences = [
+        { id: 's1', tokens: s1Tokens, expectedTokenIds: ['a1', 'a2'] },
+        { id: 's2', tokens: s2Tokens, expectedTokenIds: ['b1', 'b2'] },
+      ];
+      expect(
+        calculateMultiOrderWordsScore(sentences, { s1: ['a1', 'a2'], s2: ['b1', 'b2'] }),
+      ).toBe(1.0);
+      expect(
+        calculateMultiOrderWordsScore(sentences, { s1: ['a1', 'a2'], s2: ['b2', 'b1'] }),
+      ).toBe(0.5);
+    });
+
+    it('offline-queue incluye sentenceTokenIds junto con tokenIds para recuperación de eventos', () => {
+      const offlineQueueSrc = fs.readFileSync(
+        path.resolve(__dirname, '../src/lib/offline-queue.ts'),
+        'utf8',
+      );
+      expect(offlineQueueSrc).toMatch(/["']tokenIds["'][^)]*["']sentenceTokenIds["']/);
     });
 
     it('fireCelebrationConfetti se ejecuta sin errores en entornos sin canvas', () => {

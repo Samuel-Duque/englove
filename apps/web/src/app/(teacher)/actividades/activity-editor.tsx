@@ -106,7 +106,7 @@ const gameMechanicOptions: Array<{
   {
     value: 'order_words',
     label: 'Ordenar palabras',
-    description: 'Reconstruir una oración en inglés palabra por palabra.',
+    description: 'Reconstruir una o varias oraciones en inglés palabra por palabra.',
   },
   {
     value: 'match',
@@ -245,39 +245,127 @@ export interface FormSentenceItem {
   weight?: string;
 }
 
+export function toFriendlyBlankPrompt(
+  rawPrompt: string,
+  blanks: ReadonlyArray<{ id: string }>,
+): string {
+  if (!rawPrompt) return '';
+  const blankIndexMap = new Map<string, number>();
+  blanks.forEach((b, idx) => {
+    blankIndexMap.set(b.id, idx + 1);
+  });
+
+  return rawPrompt.replace(
+    /\{\{\s*([^}]+?)\s*\}\}|___\[([^\]]+?)\]___/g,
+    (match, curlyId?: string, bracketId?: string) => {
+      const id = (curlyId ?? bracketId ?? '').trim();
+      const num = blankIndexMap.get(id);
+      if (num !== undefined) {
+        return `[espacio ${num}]`;
+      }
+      return match;
+    },
+  );
+}
+
+export function removeBlankFromFriendlyPrompt(
+  prompt: string,
+  removedIndex: number,
+  removedBlankId?: string,
+): string {
+  let updated = prompt;
+  if (removedBlankId) {
+    updated = updated.replace(`{{${removedBlankId}}}`, '');
+  }
+  const removedNum = removedIndex + 1;
+  updated = updated.replace(new RegExp(String.raw`\[(?:espacio|hueco)\s*${removedNum}\]`, 'gi'), '');
+  updated = updated.replace(/\[(?:espacio|hueco)\s*(\d+)\]/gi, (match, numStr: string) => {
+    const num = parseInt(numStr, 10);
+    if (Number.isFinite(num) && num > removedNum) {
+      return `[espacio ${num - 1}]`;
+    }
+    return match;
+  });
+  return updated.replace(/\s+/g, ' ').trim();
+}
+
 export function buildSentencePromptWithMarkers(rawPrompt: string, blanks: FormBlank[]): string {
   let prompt = rawPrompt.trim();
   const blankIdSet = new Set(blanks.map((b) => b.id));
-  const usedBlankIds = new Set<string>();
+  const markerRegex = /\{\{\s*([^}]+?)\s*\}\}|\[(?:espacio|hueco)\s*(\d+)\]|_{3,}/gi;
 
-  // Find all markers in the prompt
-  const markers = prompt.match(/\{\{([^}]+)\}\}/g) || [];
+  interface TokenMatch {
+    start: number;
+    end: number;
+    raw: string;
+    curlyId?: string;
+    friendlyNum?: number;
+  }
+
+  const tokens: TokenMatch[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = markerRegex.exec(prompt)) !== null) {
+    const curlyId = match[1]?.trim();
+    const friendlyNum = match[2] ? parseInt(match[2], 10) : undefined;
+    tokens.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      raw: match[0],
+      curlyId,
+      friendlyNum,
+    });
+  }
+
+  const reservedTokenByPos = new Map<number, string>();
+  const reservedBlankIds = new Set<string>();
+
+  // First pass: claim explicit valid UUIDs and valid [espacio N] indices
+  tokens.forEach((tok, idx) => {
+    if (tok.curlyId && blankIdSet.has(tok.curlyId) && !reservedBlankIds.has(tok.curlyId)) {
+      reservedBlankIds.add(tok.curlyId);
+      reservedTokenByPos.set(idx, tok.curlyId);
+      return;
+    }
+    if (tok.friendlyNum !== undefined && tok.friendlyNum >= 1 && tok.friendlyNum <= blanks.length) {
+      const targetBlank = blanks[tok.friendlyNum - 1];
+      if (targetBlank && !reservedBlankIds.has(targetBlank.id)) {
+        reservedBlankIds.add(targetBlank.id);
+        reservedTokenByPos.set(idx, targetBlank.id);
+      }
+    }
+  });
+
+  const usedBlankIds = new Set<string>(reservedBlankIds);
   let nextUnassignedIdx = 0;
-
   const getNextUnassignedBlankId = (): string | null => {
     while (nextUnassignedIdx < blanks.length) {
       const b = blanks[nextUnassignedIdx++];
       if (b && !usedBlankIds.has(b.id)) {
+        usedBlankIds.add(b.id);
         return b.id;
       }
     }
     return null;
   };
 
-  for (const m of markers) {
-    const inner = m.slice(2, -2).trim();
-    if (blankIdSet.has(inner) && !usedBlankIds.has(inner)) {
-      usedBlankIds.add(inner);
-    } else {
-      const targetId = getNextUnassignedBlankId();
-      if (targetId) {
-        prompt = prompt.replace(m, `{{${targetId}}}`);
-        usedBlankIds.add(targetId);
+  if (tokens.length > 0) {
+    let rebuilt = '';
+    let cursor = 0;
+    tokens.forEach((tok, idx) => {
+      rebuilt += prompt.slice(cursor, tok.start);
+      const reservedId = reservedTokenByPos.get(idx);
+      if (reservedId) {
+        rebuilt += `{{${reservedId}}}`;
       } else {
-        // Orphaned or duplicate marker with no blanks left: remove cleanly
-        prompt = prompt.replace(m, '');
+        const fallbackId = getNextUnassignedBlankId();
+        if (fallbackId) {
+          rebuilt += `{{${fallbackId}}}`;
+        }
       }
-    }
+      cursor = tok.end;
+    });
+    rebuilt += prompt.slice(cursor);
+    prompt = rebuilt;
   }
 
   // Ensure every blank has its marker in the prompt exactly once
@@ -371,7 +459,7 @@ export function parseInitialFillBlankItems(cfg: unknown, ak: unknown): FormSente
 
       items.push({
         id: itemId,
-        prompt,
+        prompt: toFriendlyBlankPrompt(prompt, blanks),
         blanks,
       });
     }
@@ -382,7 +470,7 @@ export function parseInitialFillBlankItems(cfg: unknown, ak: unknown): FormSente
   return [
     {
       id: DEFAULT_FB_ITEM_ID,
-      prompt: `The {{${DEFAULT_FB_BLANK_ID}}} is sleeping.`,
+      prompt: 'The [espacio 1] is sleeping.',
       blanks: [
         {
           id: DEFAULT_FB_BLANK_ID,
@@ -463,7 +551,7 @@ export function parseInitialExamItems(cfg: unknown, ak: unknown): FormSentenceIt
 
       items.push({
         id: itemId,
-        prompt,
+        prompt: toFriendlyBlankPrompt(prompt, blanks),
         blanks,
         weight,
       });
@@ -475,7 +563,7 @@ export function parseInitialExamItems(cfg: unknown, ak: unknown): FormSentenceIt
   return [
     {
       id: DEFAULT_EXAM_ITEM1_ID,
-      prompt: `The {{${DEFAULT_EXAM_BLANK1_ID}}} is sleeping.`,
+      prompt: 'The [espacio 1] is sleeping.',
       blanks: [
         {
           id: DEFAULT_EXAM_BLANK1_ID,
@@ -490,7 +578,7 @@ export function parseInitialExamItems(cfg: unknown, ak: unknown): FormSentenceIt
     },
     {
       id: DEFAULT_EXAM_ITEM2_ID,
-      prompt: `She {{${DEFAULT_EXAM_BLANK2_ID}}} to school.`,
+      prompt: 'She [espacio 1] to school.',
       blanks: [
         {
           id: DEFAULT_EXAM_BLANK2_ID,
@@ -791,16 +879,34 @@ function parseInitialMatchPairs(
   ];
 }
 
-function parseInitialOrderWords(cfg: unknown): string {
+function parseInitialOrderWordsSentences(
+  cfg: unknown,
+): Array<{ id: string; text: string }> {
   const rec = asRecord(cfg);
   if (rec && rec['mechanic'] === 'order_words') {
     const settings = asRecord(rec['settings']);
+    if (settings && Array.isArray(settings['sentences']) && settings['sentences'].length > 0) {
+      const parsed: Array<{ id: string; text: string }> = [];
+      for (const rawSentence of settings['sentences']) {
+        const s = asRecord(rawSentence);
+        if (!s) continue;
+        const sId = typeof s['id'] === 'string' && s['id'] ? s['id'] : generateUuid();
+        const rawTokens = Array.isArray(s['tokens']) ? s['tokens'] : [];
+        const words = rawTokens.filter(isTextItem).map((t) => t.text);
+        if (words.length > 0) {
+          parsed.push({ id: sId, text: words.join(' ') });
+        }
+      }
+      if (parsed.length > 0) return parsed;
+    }
     if (settings && Array.isArray(settings['tokens'])) {
       const words = settings['tokens'].filter(isTextItem).map((t) => t.text);
-      if (words.length > 0) return words.join(' ');
+      if (words.length > 0) {
+        return [{ id: generateUuid(), text: words.join(' ') }];
+      }
     }
   }
-  return 'I like learning English';
+  return [{ id: generateUuid(), text: 'I like learning English' }];
 }
 
 function parseInitialDragDrop(
@@ -977,6 +1083,38 @@ export function ActivityEditorComponent({
     parseInitialExamItems(initialCfg, initialAk),
   );
 
+  const promptCursorRef = useRef<Map<string, { start: number; end: number }>>(new Map());
+
+  const recordPromptCursor = (key: string, el: HTMLTextAreaElement) => {
+    promptCursorRef.current.set(key, {
+      start: el.selectionStart ?? el.value.length,
+      end: el.selectionEnd ?? el.value.length,
+    });
+  };
+
+  const insertMarkerIntoPrompt = (key: string, currentPrompt: string, marker: string): string => {
+    const saved = promptCursorRef.current.get(key);
+    if (!saved) {
+      return `${currentPrompt.trimEnd()} ${marker}`.trim();
+    }
+    const start = Math.max(0, Math.min(saved.start, currentPrompt.length));
+    const end = Math.max(start, Math.min(saved.end, currentPrompt.length));
+    const before = currentPrompt.slice(0, start);
+    const after = currentPrompt.slice(end);
+    const needSpaceBefore = before.length > 0 && !/\s$/.test(before);
+    const needSpaceAfter = after.length > 0 && !/^[\s.,!?;:)]/.test(after);
+    const inserted = `${before}${needSpaceBefore ? ' ' : ''}${marker}${needSpaceAfter ? ' ' : ''}${after}`;
+    const nextPos = before.length + (needSpaceBefore ? 1 : 0) + marker.length;
+    promptCursorRef.current.set(key, { start: nextPos, end: nextPos });
+    return inserted;
+  };
+
+  const hasFriendlyBlankMarker = (prompt: string, blankIdx: number, blankId: string): boolean => {
+    const num = blankIdx + 1;
+    const friendlyRe = new RegExp(String.raw`\[(?:espacio|hueco)\s*${num}\]`, 'i');
+    return friendlyRe.test(prompt) || prompt.includes(`{{${blankId}}}`);
+  };
+
   const createDefaultBlank = (): FormBlank => {
     const blankId = generateUuid();
     const opt1Id = generateUuid();
@@ -995,7 +1133,7 @@ export function ActivityEditorComponent({
     const b = createDefaultBlank();
     return {
       id: generateUuid(),
-      prompt: `The cat {{${b.id}}} sleeping.`,
+      prompt: 'The cat [espacio 1] sleeping.',
       blanks: [b],
       ...(weight !== undefined ? { weight } : {}),
     };
@@ -1003,13 +1141,30 @@ export function ActivityEditorComponent({
 
   const handleAddBlank = (itemIdx: number, isExam: boolean) => {
     const newBlank = createDefaultBlank();
+    const cursorKey = `${isExam ? 'exam' : 'fb'}-${itemIdx}`;
+    const updateList = (prev: FormSentenceItem[]) =>
+      prev.map((it, idx) => {
+        if (idx !== itemIdx) return it;
+        const marker = `[espacio ${it.blanks.length + 1}]`;
+        return {
+          ...it,
+          blanks: [...it.blanks, newBlank],
+          prompt: insertMarkerIntoPrompt(cursorKey, it.prompt, marker),
+        };
+      });
+    if (isExam) setExamItems(updateList);
+    else setFbItems(updateList);
+  };
+
+  const handleInsertBlankMarker = (itemIdx: number, blankIdx: number, isExam: boolean) => {
+    const cursorKey = `${isExam ? 'exam' : 'fb'}-${itemIdx}`;
+    const marker = `[espacio ${blankIdx + 1}]`;
     const updateList = (prev: FormSentenceItem[]) =>
       prev.map((it, idx) => {
         if (idx !== itemIdx) return it;
         return {
           ...it,
-          blanks: [...it.blanks, newBlank],
-          prompt: `${it.prompt} {{${newBlank.id}}}`.trim(),
+          prompt: insertMarkerIntoPrompt(cursorKey, it.prompt, marker),
         };
       });
     if (isExam) setExamItems(updateList);
@@ -1022,9 +1177,11 @@ export function ActivityEditorComponent({
         if (idx !== itemIdx) return it;
         const targetBlank = it.blanks[blankIdx];
         const updatedBlanks = it.blanks.filter((_, bI) => bI !== blankIdx);
-        const updatedPrompt = targetBlank
-          ? it.prompt.replace(`{{${targetBlank.id}}}`, '').replace(/\s+/g, ' ').trim()
-          : it.prompt;
+        const updatedPrompt = removeBlankFromFriendlyPrompt(
+          it.prompt,
+          blankIdx,
+          targetBlank?.id,
+        );
         return {
           ...it,
           blanks: updatedBlanks,
@@ -1172,10 +1329,10 @@ export function ActivityEditorComponent({
   );
 
   // Game mechanics states
-  // 1. Order words
-  const [orderWordsText, setOrderWordsText] = useState(() =>
-    parseInitialOrderWords(initialCfg),
-  );
+  // 1. Order words (soporte multi-oración)
+  const [orderWordsSentences, setOrderWordsSentences] = useState<
+    Array<{ id: string; text: string }>
+  >(() => parseInitialOrderWordsSentences(initialCfg));
 
   // 2. Match
   const [matchPairs, setMatchPairs] = useState(() =>
@@ -1312,26 +1469,43 @@ export function ActivityEditorComponent({
       };
     } else if (type === ActivityType.game) {
       if (gameMechanic === 'order_words') {
-        const words = orderWordsText.trim().split(/\s+/).filter(Boolean);
-        if (words.length < 2) {
-          throw new Error('La oración a ordenar debe tener al menos 2 palabras');
+        if (orderWordsSentences.length < 1) {
+          throw new Error('Debes incluir al menos 1 oración para ordenar');
         }
 
-        const tokens = words.map((w) => ({
-          id: generateUuid(),
-          text: w,
-        }));
+        const sentencesPayload: Array<{
+          id: string;
+          tokens: Array<{ id: string; text: string }>;
+        }> = [];
+        const solutionSentences: Record<string, string[]> = {};
+
+        for (const [idx, s] of orderWordsSentences.entries()) {
+          const words = s.text.trim().split(/\s+/).filter(Boolean);
+          if (words.length < 2) {
+            throw new Error(`La oración ${idx + 1} debe tener al menos 2 palabras`);
+          }
+          const sentenceId = s.id || generateUuid();
+          const tokens = words.map((w) => ({
+            id: generateUuid(),
+            text: w,
+          }));
+          sentencesPayload.push({
+            id: sentenceId,
+            tokens,
+          });
+          solutionSentences[sentenceId] = tokens.map((t) => t.id);
+        }
 
         config = {
           mechanic: 'order_words',
           settings: {
-            tokens,
+            sentences: sentencesPayload,
           },
         };
 
         answerKey = {
           solution: {
-            tokenIds: tokens.map((t) => t.id),
+            sentences: solutionSentences,
           },
         };
       } else if (gameMechanic === 'match') {
@@ -2288,7 +2462,7 @@ export function ActivityEditorComponent({
 
                   <div className={styles.field}>
                     <label htmlFor={`fb-prompt-${idx}`} className={styles.labelCompact}>
-                      Texto de la oración (los huecos se marcan con <code>&#123;&#123;id&#125;&#125;</code>):
+                      Texto de la oración (usa «Añadir hueco» o escribe <code>[espacio 1]</code> donde va el espacio):
                     </label>
                     <textarea
                       id={`fb-prompt-${idx}`}
@@ -2296,9 +2470,19 @@ export function ActivityEditorComponent({
                       aria-label={`Texto con hueco oración ${idx + 1}`}
                       rows={2}
                       value={item.prompt}
-                      onChange={(e) => handlePromptChange(idx, e.target.value, false)}
-                      className={`${styles.textarea} ${styles.textareaMono}`}
+                      onChange={(e) => {
+                        recordPromptCursor(`fb-${idx}`, e.currentTarget);
+                        handlePromptChange(idx, e.target.value, false);
+                      }}
+                      onClick={(e) => recordPromptCursor(`fb-${idx}`, e.currentTarget)}
+                      onKeyUp={(e) => recordPromptCursor(`fb-${idx}`, e.currentTarget)}
+                      onSelect={(e) => recordPromptCursor(`fb-${idx}`, e.currentTarget)}
+                      className={styles.textarea}
                     />
+                    <p className={styles.helperText}>
+                      Vista para el alumno:{' '}
+                      <strong lang="en">{formatBlankPrompt(item.prompt, item.blanks)}</strong>
+                    </p>
                   </div>
 
                   <div className={styles.sectionBody}>
@@ -2321,9 +2505,16 @@ export function ActivityEditorComponent({
                         <div className={styles.blankHeader}>
                           <div className={styles.blankTitleGroup}>
                             <span className={styles.itemTitle}>Espacio {bIdx + 1}</span>
-                            <code className={styles.blankIdCode}>
-                              &#123;&#123;{blank.id}&#125;&#125;
-                            </code>
+                            <span className={styles.blankIdCode}>[espacio {bIdx + 1}]</span>
+                            {!hasFriendlyBlankMarker(item.prompt, bIdx, blank.id) && (
+                              <button
+                                type="button"
+                                onClick={() => handleInsertBlankMarker(idx, bIdx, false)}
+                                className={styles.inlineAccentButton}
+                              >
+                                Insertar en oración
+                              </button>
+                            )}
                           </div>
                           {item.blanks.length > 1 && (
                             <button
@@ -2518,7 +2709,7 @@ export function ActivityEditorComponent({
 
                   <div className={styles.field}>
                     <label htmlFor={`exam-prompt-${idx}`} className={styles.labelCompact}>
-                      Texto de la oración (los huecos se marcan con <code>&#123;&#123;id&#125;&#125;</code>):
+                      Texto de la oración (usa «Añadir hueco» o escribe <code>[espacio 1]</code> donde va el espacio):
                     </label>
                     <textarea
                       id={`exam-prompt-${idx}`}
@@ -2526,9 +2717,19 @@ export function ActivityEditorComponent({
                       aria-label={`Texto con hueco oración ${idx + 1}`}
                       rows={2}
                       value={item.prompt}
-                      onChange={(e) => handlePromptChange(idx, e.target.value, true)}
-                      className={`${styles.textarea} ${styles.textareaMono}`}
+                      onChange={(e) => {
+                        recordPromptCursor(`exam-${idx}`, e.currentTarget);
+                        handlePromptChange(idx, e.target.value, true);
+                      }}
+                      onClick={(e) => recordPromptCursor(`exam-${idx}`, e.currentTarget)}
+                      onKeyUp={(e) => recordPromptCursor(`exam-${idx}`, e.currentTarget)}
+                      onSelect={(e) => recordPromptCursor(`exam-${idx}`, e.currentTarget)}
+                      className={styles.textarea}
                     />
+                    <p className={styles.helperText}>
+                      Vista para el alumno:{' '}
+                      <strong lang="en">{formatBlankPrompt(item.prompt, item.blanks)}</strong>
+                    </p>
                   </div>
 
                   <div className={styles.sectionBody}>
@@ -2551,9 +2752,16 @@ export function ActivityEditorComponent({
                         <div className={styles.blankHeader}>
                           <div className={styles.blankTitleGroup}>
                             <span className={styles.itemTitle}>Espacio {bIdx + 1}</span>
-                            <code className={styles.blankIdCode}>
-                              &#123;&#123;{blank.id}&#125;&#125;
-                            </code>
+                            <span className={styles.blankIdCode}>[espacio {bIdx + 1}]</span>
+                            {!hasFriendlyBlankMarker(item.prompt, bIdx, blank.id) && (
+                              <button
+                                type="button"
+                                onClick={() => handleInsertBlankMarker(idx, bIdx, true)}
+                                className={styles.inlineAccentButton}
+                              >
+                                Insertar en oración
+                              </button>
+                            )}
                           </div>
                           {item.blanks.length > 1 && (
                             <button
@@ -2879,24 +3087,81 @@ export function ActivityEditorComponent({
               {/* 1. ORDER WORDS */}
               {gameMechanic === 'order_words' && (
                 <div className={styles.mechanicPanel}>
-                  <div className={styles.field}>
-                    <label htmlFor="order-words" className={styles.label}>
-                      Oración a ordenar (palabras separadas por espacios) *
-                    </label>
-                    <input
-                      id="order-words"
-                      lang="en"
-                      type="text"
-                      value={orderWordsText}
-                      onChange={(e) => setOrderWordsText(e.target.value)}
-                      placeholder="Ej. The dog plays in the garden"
-                      className={styles.input}
-                    />
-                    <p className={styles.helperText}>
-                      El alumno recibirá las palabras desordenadas y deberá organizarlas en el orden
-                      exacto.
-                    </p>
+                  <div className={styles.sectionToolbar}>
+                    <div>
+                      <h3 className={`${styles.sectionHeading} ${styles.tabular}`}>
+                        Oraciones a ordenar ({orderWordsSentences.length})
+                      </h3>
+                      <p className={styles.helperText}>
+                        Cada oración debe tener al menos 2 palabras separadas por espacios.
+                      </p>
+                    </div>
+                    {orderWordsSentences.length < 50 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOrderWordsSentences([
+                            ...orderWordsSentences,
+                            { id: generateUuid(), text: '' },
+                          ])
+                        }
+                        className={styles.inlineAccentButton}
+                      >
+                        <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                        Añadir oración
+                      </button>
+                    )}
                   </div>
+
+                  {orderWordsSentences.map((sentence, idx) => {
+                    const wordCount = sentence.text.trim().split(/\s+/).filter(Boolean).length;
+                    return (
+                      <div key={sentence.id || idx} className={styles.itemCard}>
+                        <div className={styles.itemCardHeader}>
+                          <h4 className={styles.itemTitle}>Oración {idx + 1}</h4>
+                          {orderWordsSentences.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOrderWordsSentences(
+                                  orderWordsSentences.filter((_, i) => i !== idx),
+                                )
+                              }
+                              className={styles.inlineDangerButton}
+                              aria-label={`Eliminar oración ${idx + 1}`}
+                            >
+                              <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+                              Eliminar oración
+                            </button>
+                          )}
+                        </div>
+                        <div className={styles.field}>
+                          <label htmlFor={`order-words-${idx}`} className={styles.labelCompact}>
+                            Palabras de la oración {idx + 1} *
+                          </label>
+                          <input
+                            id={`order-words-${idx}`}
+                            lang="en"
+                            type="text"
+                            value={sentence.text}
+                            onChange={(e) =>
+                              setOrderWordsSentences(
+                                orderWordsSentences.map((item, i) =>
+                                  i === idx ? { ...item, text: e.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="Ej. The dog plays in the garden"
+                            className={styles.input}
+                          />
+                          <p className={`${styles.helperText} ${styles.tabular}`}>
+                            {wordCount} {wordCount === 1 ? 'palabra' : 'palabras'} (el alumno las
+                            recibirá desordenadas para organizarlas en el orden exacto).
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 

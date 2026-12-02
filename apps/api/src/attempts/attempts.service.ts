@@ -950,7 +950,7 @@ export class AttemptsService {
     if (act) {
       const validItemIds = new Set<string>();
       if (act.type === ActivityType.game) {
-        ['pairs', 'tokenIds', 'placements', 'selections', 'choices'].forEach((k) =>
+        ['pairs', 'tokenIds', 'sentenceTokenIds', 'placements', 'selections', 'choices'].forEach((k) =>
           validItemIds.add(k),
         );
       } else if (act.type === ActivityType.open_question) {
@@ -1064,7 +1064,7 @@ export class AttemptsService {
         acceptedEventIds.push(ev.clientEventId);
         if (!processedSet.has(ev.clientEventId)) {
           processedSet.add(ev.clientEventId);
-          const isGameMap = ['pairs', 'tokenIds', 'placements', 'selections', 'choices'].includes(
+          const isGameMap = ['pairs', 'tokenIds', 'sentenceTokenIds', 'placements', 'selections', 'choices'].includes(
             ev.itemId,
           );
           if (!isGameMap && isRecord(ev.answer)) {

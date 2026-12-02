@@ -252,8 +252,50 @@
   animation: none;
 }
 
-.theme .piece[data-state='open'] {
+.theme .piece[data-state='open'],
+.theme .piece[data-state='preview'] {
   background: var(--surface-1);
+}
+
+.theme .piece[data-state='preview'] {
+  border-color: var(--orange);
+  color: var(--ink-1);
+}
+
+.theme .memoryBanner {
+  background: var(--surface-soft-yellow);
+  border-color: var(--orange);
+  color: var(--ink-1);
+  border-radius: 16px;
+}
+
+.theme .memoryBannerTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+
+.theme .memoryBannerFill {
+  height: 100%;
+  background: var(--orange);
+  transition: width 300ms linear;
+}
+
+.theme .memoryStartBtn {
+  min-height: 48px;
+  min-width: 48px;
+  background: var(--orange);
+  color: #ffffff;
+  border: 2px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 var(--border-strong);
+}
+
+.theme .memoryStartBtn:hover {
+  background: var(--orange-hover);
 }
 
 @media (min-width: 700px) {

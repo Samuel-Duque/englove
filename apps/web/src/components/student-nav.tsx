@@ -70,7 +70,7 @@ export function StudentNav({
   const navItems = [
     { label: "Inicio", href: "/inicio", icon: "🏠", TeensIcon: Home, ariaLabel: undefined },
     ...(gamesOn
-      ? [{ label: "Juegos", href: "/juegos", icon: "🎮", TeensIcon: Gamepad2, ariaLabel: undefined }]
+      ? [{ label: "Microjuegos", href: "/juegos", icon: "🎮", TeensIcon: Gamepad2, ariaLabel: undefined }]
       : []),
     { label: "Progreso", href: "/progreso", icon: "⭐", TeensIcon: TrendingUp, ariaLabel: undefined },
     { label: "Feedback", href: "/feedback", icon: "💬", TeensIcon: MessageSquare, ariaLabel: undefined },

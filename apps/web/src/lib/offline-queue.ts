@@ -254,7 +254,7 @@ export async function getPendingAttemptAnswers(userId: string, attemptId: string
         for (const event of events) {
           if (event.userId !== userId || event.attemptId !== attemptId || event.eventType !== "answered") continue;
           const itemId = event.payload.itemId;
-          if (typeof itemId === "string" && ["pairs", "tokenIds", "placements", "selections", "choices"].includes(itemId)) {
+          if (typeof itemId === "string" && ["pairs", "tokenIds", "sentenceTokenIds", "placements", "selections", "choices"].includes(itemId)) {
             answers[itemId] = event.payload.answer;
           }
         }

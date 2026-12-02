@@ -11,6 +11,9 @@ import {
   SpeakingConfigSchema,
   MatchSettingsSchema,
   OrderWordsSettingsSchema,
+  OrderWordsSolutionSchema,
+  getOrderWordsSentences,
+  calculateMultiOrderWordsScore,
   DragDropSettingsSchema,
   MemorySettingsSchema,
   TimedChoiceSettingsSchema,
@@ -820,6 +823,79 @@ describe('ENG-030 / SPEC-03: Activity schemas, scoring, weights and durations', 
           false,
         ),
       ).toThrow('La clave contiene un ítem sobrante: 99999999-9999-4999-8999-999999999999');
+    });
+  });
+
+  describe('OrderWords multi-sentence support', () => {
+    const s1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+    const s2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+    const t1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+    const t2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+    const t3 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3';
+    const t4 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4';
+
+    it('accepts multi-sentence OrderWordsSettingsSchema and OrderWordsSolutionSchema', () => {
+      const cfg = {
+        mechanic: GameMechanic.order_words,
+        settings: {
+          sentences: [
+            { id: s1, tokens: [{ id: t1, text: 'The' }, { id: t2, text: 'cat' }] },
+            { id: s2, tokens: [{ id: t3, text: 'I' }, { id: t4, text: 'run' }] },
+          ],
+        },
+      };
+      const ak = {
+        solution: {
+          sentences: {
+            [s1]: [t1, t2],
+            [s2]: [t3, t4],
+          },
+        },
+      };
+
+      expect(OrderWordsSettingsSchema.safeParse(cfg.settings).success).toBe(true);
+      expect(OrderWordsSolutionSchema.safeParse(ak.solution).success).toBe(true);
+      const res = validateActivityPayload(ActivityType.game, cfg, ak);
+      expect(res.validConfig).toBeDefined();
+      expect(res.validAnswerKey).toBeDefined();
+
+      const parsedSettings = OrderWordsSettingsSchema.parse(cfg.settings);
+      const parsedSolution = OrderWordsSolutionSchema.parse(ak.solution);
+      const normalized = getOrderWordsSentences(parsedSettings, parsedSolution);
+      expect(normalized).toHaveLength(2);
+      expect(normalized[0]?.isLegacy).toBe(false);
+      expect(calculateMultiOrderWordsScore(normalized, { [s1]: [t1, t2], [s2]: [t3, t4] })).toBe(1.0);
+      expect(calculateMultiOrderWordsScore(normalized, { [s1]: [t1, t2], [s2]: [t4, t3] })).toBe(0.5);
+    });
+
+    it('rejects multi-sentence order_words with missing or orphan sentence solutions', () => {
+      const cfg = {
+        mechanic: GameMechanic.order_words,
+        settings: {
+          sentences: [
+            { id: s1, tokens: [{ id: t1, text: 'The' }, { id: t2, text: 'cat' }] },
+            { id: s2, tokens: [{ id: t3, text: 'I' }, { id: t4, text: 'run' }] },
+          ],
+        },
+      };
+
+      expect(() =>
+        validateActivityPayload(ActivityType.game, cfg, {
+          solution: { sentences: { [s1]: [t1, t2] } },
+        }),
+      ).toThrow(/Falta la solución/);
+
+      expect(() =>
+        validateActivityPayload(ActivityType.game, cfg, {
+          solution: {
+            sentences: {
+              [s1]: [t1, t2],
+              [s2]: [t3, t4],
+              '99999999-9999-4999-8999-999999999999': [t1, t2],
+            },
+          },
+        }),
+      ).toThrow(/Oración desconocida/);
     });
   });
 });

@@ -114,6 +114,29 @@ export function calculateOrderWordsScore(
 }
 
 /**
+ * Multi-sentence order_words:
+ * Average of calculateOrderWordsScore across all sentences.
+ */
+export function calculateMultiOrderWordsScore(
+  sentences: Array<{
+    id: string;
+    tokens: Array<{ id: string; text: string }>;
+    expectedTokenIds: string[];
+  }>,
+  userSentenceTokenIds: Record<string, string[]> = {},
+): number {
+  if (!sentences || sentences.length === 0) return 0;
+
+  let totalFraction = 0;
+  for (const s of sentences) {
+    const userTokens = userSentenceTokenIds[s.id] ?? [];
+    totalFraction += calculateOrderWordsScore(s.tokens, s.expectedTokenIds, userTokens);
+  }
+
+  return totalFraction / sentences.length;
+}
+
+/**
  * Drag and drop:
  * Objects in correct destination / total objects.
  */

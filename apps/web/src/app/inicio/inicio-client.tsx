@@ -6,14 +6,19 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   AssignmentCardListResponseSchema,
   RuntimeViewSchema,
+  StudentGamesListResponseSchema,
+  z,
   type SessionView,
   type AssignmentCard,
   type AssignmentCardListResponse,
   type RuntimeView,
   type StudentProfileView,
+  type StudentGameCard,
+  type StudentGamesListResponse,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../lib/api';
 import { fetchSharedSession, fetchSharedProfile, requestSharedRefresh, clearSharedSession } from '../../lib/auth-session';
+import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import { TeacherHome } from './teacher-home';
 import { StudentShell } from '../../components/student-shell';
 import { KidsInicio, type AssignmentFilter } from './kids-inicio';
@@ -26,6 +31,7 @@ export function InicioClient() {
   const [attemptError, setAttemptError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<AssignmentFilter>('all');
   const [startingCardId, setStartingCardId] = useState<string | null>(null);
+  const [startingGameId, setStartingGameId] = useState<string | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: ['auth', 'session'],
@@ -64,6 +70,24 @@ export function InicioClient() {
     enabled: session?.user.role === 'student',
   });
 
+  const flagsQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: () => fetchSharedFeatureFlags(),
+    retry: false,
+    enabled: session?.user.role === 'student',
+  });
+
+  const gamesEnabled = flagsQuery.data?.flags?.games === true;
+
+  const gamesQuery = useQuery({
+    queryKey: ['student', 'games', activeUserId],
+    queryFn: () =>
+      apiFetch<StudentGamesListResponse>('/api/v1/me/games', {
+        schema: StudentGamesListResponseSchema,
+      }),
+    enabled: session?.user.role === 'student' && gamesEnabled,
+  });
+
   const startAttemptMutation = useMutation({
     mutationFn: (assignmentId: string) =>
       apiFetch<RuntimeView>(`/api/v1/assignments/${assignmentId}/attempts`, {
@@ -83,10 +107,44 @@ export function InicioClient() {
     },
   });
 
+  const startGameMutation = useMutation({
+    mutationFn: (gameId: string) =>
+      apiFetch<{ attempt: { id: string } }>(`/api/v1/activities/${gameId}/attempts`, {
+        method: 'POST',
+        schema: z.object({ attempt: z.object({ id: z.string() }) }),
+      }),
+    onSuccess: (res) => {
+      router.push(`/actividad/${res.attempt.id}`);
+    },
+    onError: (err: unknown, gameId: string) => {
+      const game = (gamesQuery.data?.items ?? []).find((g) => g.id === gameId);
+      if (err instanceof ApiError) {
+        if (err.code === 'ATTEMPT_ALREADY_EXISTS' && game?.inProgressAttemptId) {
+          router.push(`/actividad/${game.inProgressAttemptId}`);
+          return;
+        }
+        setAttemptError(err.message || 'No se pudo iniciar el microjuego.');
+      } else {
+        setAttemptError('Error de conexión al iniciar el microjuego. Verifica tu red y reintenta.');
+      }
+      setStartingGameId(null);
+    },
+  });
+
   const handleStartAttempt = (assignmentId: string) => {
     setStartingCardId(assignmentId);
     setAttemptError(null);
     startAttemptMutation.mutate(assignmentId);
+  };
+
+  const handleStartGame = (game: StudentGameCard) => {
+    if (game.status === 'in_progress' && game.inProgressAttemptId) {
+      router.push(`/actividad/${game.inProgressAttemptId}`);
+      return;
+    }
+    setStartingGameId(game.id);
+    setAttemptError(null);
+    startGameMutation.mutate(game.id);
   };
 
   const isNetworkError = sessionQuery.isError && sessionQuery.error instanceof Error &&
@@ -99,6 +157,7 @@ export function InicioClient() {
   const isLoading = sessionQuery.isLoading;
 
   const assignmentCards: AssignmentCard[] = cardsQuery.data?.items ?? [];
+  const studentGames: StudentGameCard[] = gamesQuery.data?.items ?? [];
   const profile: StudentProfileView | null = profileQuery.data ?? null;
 
   if (networkError) {
@@ -160,6 +219,13 @@ export function InicioClient() {
           isLoading={cardsQuery.isLoading}
           hasError={cardsQuery.isError && !cardsQuery.data}
           onRetry={() => void cardsQuery.refetch()}
+          gamesEnabled={gamesEnabled}
+          games={studentGames}
+          gamesLoading={gamesEnabled && gamesQuery.isLoading}
+          gamesError={gamesEnabled && gamesQuery.isError && !gamesQuery.data}
+          onRetryGames={() => void gamesQuery.refetch()}
+          startingGameId={startGameMutation.isPending ? startingGameId : null}
+          onStartGame={handleStartGame}
         />
       </StudentShell>
     );
@@ -205,6 +271,13 @@ export function InicioClient() {
           isLoading={cardsQuery.isLoading}
           hasError={cardsQuery.isError && !cardsQuery.data}
           onRetry={() => void cardsQuery.refetch()}
+          gamesEnabled={gamesEnabled}
+          games={studentGames}
+          gamesLoading={gamesEnabled && gamesQuery.isLoading}
+          gamesError={gamesEnabled && gamesQuery.isError && !gamesQuery.data}
+          onRetryGames={() => void gamesQuery.refetch()}
+          startingGameId={startGameMutation.isPending ? startingGameId : null}
+          onStartGame={handleStartGame}
         />
       )}
     </StudentShell>

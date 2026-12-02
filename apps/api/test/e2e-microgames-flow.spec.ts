@@ -525,4 +525,111 @@ describe.skipIf(!isPostgresAvailable)('SPEC-06: Flujo integral de microjuegos en
       },
     );
   });
+
+  it('Paso 11: Regresión — order_words multi-oración acepta evento sentenceTokenIds y califica 5.0 / 3 estrellas en PostgreSQL', async () => {
+    const s1Id = '11111111-1111-4111-8111-111111111201';
+    const s2Id = '11111111-1111-4111-8111-111111111202';
+    const t1 = '22222222-2222-4222-8222-222222222211';
+    const t2 = '22222222-2222-4222-8222-222222222212';
+    const t3 = '22222222-2222-4222-8222-222222222213';
+    const t4 = '22222222-2222-4222-8222-222222222214';
+
+    let multiActivityId = '';
+    await TenantContext.run(
+      { organizationId: orgId, userId: teacherId, role: Role.teacher },
+      async () => {
+        const created = await activitiesService.createActivity(orgId, teacherId, {
+          title: 'Order Words Multi Sentence E2E',
+          type: ActivityType.game,
+          level: Level.A1,
+          expectedDurationSeconds: 120,
+          minPlausibleSeconds: 15,
+          config: {
+            mechanic: GameMechanic.order_words,
+            instructions: 'Ordena cada oración correctamente',
+            settings: {
+              sentences: [
+                {
+                  id: s1Id,
+                  tokens: [
+                    { id: t1, text: 'Dogs' },
+                    { id: t2, text: 'run' },
+                  ],
+                },
+                {
+                  id: s2Id,
+                  tokens: [
+                    { id: t3, text: 'Cats' },
+                    { id: t4, text: 'sleep' },
+                  ],
+                },
+              ],
+            },
+          },
+          answerKey: {
+            solution: {
+              sentences: {
+                [s1Id]: [t1, t2],
+                [s2Id]: [t3, t4],
+              },
+            },
+          },
+        });
+        multiActivityId = created.id;
+        await activitiesService.publishActivity(orgId, multiActivityId);
+      },
+    );
+
+    await TenantContext.run(
+      { organizationId: orgId, userId: studentUserId, role: Role.student, studentId },
+      async () => {
+        const runtime = await attemptsService.startGameAttempt(orgId, studentId, multiActivityId);
+        const multiAttemptId = runtime.attempt.id;
+        const multiToken = runtime.attemptToken!;
+
+        const evRes = await attemptsService.submitEvents(orgId, studentId, multiAttemptId, multiToken, {
+          events: [
+            {
+              clientEventId: '33333333-3333-4333-8333-333333333301',
+              itemId: 'sentenceTokenIds',
+              answer: {
+                [s1Id]: [t1, t2],
+                [s2Id]: [t3, t4],
+              },
+            },
+          ],
+        });
+        expect(evRes.acceptedEventIds).toContain('33333333-3333-4333-8333-333333333301');
+
+        const afterEvent = await prisma!.attempt.findFirst({
+          where: { id: multiAttemptId, organization_id: orgId },
+        });
+        const evPayload = afterEvent?.payload as {
+          answers?: { sentenceTokenIds?: Record<string, string[]> };
+        };
+        expect(evPayload.answers?.sentenceTokenIds?.[s1Id]).toEqual([t1, t2]);
+        expect(evPayload.answers?.sentenceTokenIds?.[s2Id]).toEqual([t3, t4]);
+
+        await prisma!.attempt.update({
+          where: { id: multiAttemptId },
+          data: { started_at: new Date(Date.now() - 25000) },
+        });
+
+        const completion = await attemptsService.completeAttempt(
+          orgId,
+          studentId,
+          multiAttemptId,
+          multiToken,
+          {},
+        );
+        expect(completion.attempt.stars).toBe(3);
+        expect(completion.attempt.flags).toEqual([]);
+
+        const gradedInDb = await prisma!.attempt.findFirst({
+          where: { id: multiAttemptId, organization_id: orgId },
+        });
+        expect(Number(gradedInDb?.score)).toBe(5.0);
+      },
+    );
+  });
 });

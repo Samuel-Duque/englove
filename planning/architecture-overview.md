@@ -841,14 +841,15 @@ Las cookies de sesión requieren que frontend y API compartan dominio registrabl
 
 **Restricción de instancia única (Decidido, decisión 64).** El almacenamiento en memoria solo es aceptable porque la API corre en una única instancia: todos los usuarios comparten el mismo proceso y los contadores son globales. Consecuencias aceptadas: los contadores se reinician con cada reinicio o despliegue. Si alguna vez se despliegan varias instancias, el rate limiting en memoria deja de ser global y debe migrarse antes a un almacén compartido (Redis o el propio Postgres), con una decisión nueva en CONTEXT §14.
 
-| Endpoint / grupo             | Límite por defecto       | Clave                                                                |
-| ---------------------------- | ------------------------ | -------------------------------------------------------------------- |
-| `POST /auth/login`           | 10 intentos / 15 minutos | por IP (además del bloqueo por cuenta de 10 intentos / 10 min, §7.1) |
-| `POST /auth/signup`          | 10 registros / hora      | por IP                                                               |
-| `POST /auth/forgot-password` | 5 solicitudes / hora     | por IP **y** por correo                                              |
-| `POST /me/email-change`      | 5 solicitudes / hora     | por usuario                                                          |
-| API general autenticada      | 120 peticiones / minuto  | por usuario (`sub` del JWT)                                          |
-| API general no autenticada   | 30 peticiones / minuto   | por IP                                                               |
+| Endpoint / grupo | Límite por defecto | Clave |
+| --- | --- | --- |
+| `POST /auth/login` | 10 intentos fallidos / 15 minutos | por IP y por IP+correo (no penaliza logins exitosos tras NAT, decisión 148; además del bloqueo por cuenta de 10 intentos / 10 min, §7.1) |
+| `POST /auth/signup` | 40 registros / hora (IP) · 5 / hora (correo) | por IP y por correo normalizado (decisión 148) |
+| `POST /auth/forgot-password` | 5 solicitudes / hora | por IP **y** por correo |
+| `POST /me/email-change` | 5 solicitudes / hora | por usuario |
+| API general autenticada | 120 peticiones / minuto | por usuario (`sub` del JWT) |
+| Continuidad de sesión (`POST /auth/refresh`, `GET /auth/session`) | 120 peticiones / minuto | por IP tras NAT escolar (decisión 148) |
+| API general no autenticada | 30 peticiones / minuto | por IP |
 
 Al superar un límite la API responde `429 RATE_LIMITED` con `Retry-After`. Los valores viven en configuración con estos defaults. Además, todo formulario de entrada se valida estrictamente con `class-validator` (envoltura HTTP) y Zod (contenido) para prevenir inyecciones y datos malformados (§4.2).
 

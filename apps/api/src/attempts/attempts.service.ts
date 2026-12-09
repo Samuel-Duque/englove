@@ -1085,15 +1085,36 @@ export class AttemptsService {
           message: 'El intento superó el límite máximo de eventos permitidos',
         });
       }
+
+      // Acotar número de respuestas y tamaño total del payload JSONB acumulado (B1-07)
+      const MAX_ATTEMPT_ANSWER_KEYS = 200;
+      const MAX_ATTEMPT_PAYLOAD_BYTES = 128 * 1024;
+      if (Object.keys(answers).length > MAX_ATTEMPT_ANSWER_KEYS) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'El intento superó el límite máximo de respuestas permitidas',
+        });
+      }
+
       const finalProcessedEventIds = Array.from(processedSet);
+      const nextPayload = {
+        answers,
+        processedEventIds: finalProcessedEventIds,
+      };
+      const serializedPayloadBytes = Buffer.byteLength(JSON.stringify(nextPayload), 'utf8');
+      if (serializedPayloadBytes > MAX_ATTEMPT_PAYLOAD_BYTES) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'El intento superó el tamaño máximo permitido',
+        });
+      }
 
       await tx.attempt.update({
         where: { id: attempt.id, organization_id: organizationId },
         data: {
-          payload: toPrismaJson({
-            answers,
-            processedEventIds: finalProcessedEventIds,
-          }),
+          payload: toPrismaJson(nextPayload),
         },
       });
 

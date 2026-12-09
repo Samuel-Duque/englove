@@ -197,9 +197,9 @@ describe('SPEC-05: MediaService (ENG-062, RF-12 a RF-16)', () => {
       ], { maxBuffer: 2_000_000 });
       expect(audio.status).toBe(0);
       vi.spyOn(service['s3Client'], 'send').mockResolvedValueOnce({ Body: Readable.from(audio.stdout) } as never);
-      const duration = await service['probeDuration']('test.webm');
-      expect(duration).toBeGreaterThanOrEqual(2.9);
-      expect(duration).toBeLessThan(3.2);
+      const probe = await service['probeDuration']('test.webm');
+      expect(probe.duration).toBeGreaterThanOrEqual(2.9);
+      expect(probe.duration).toBeLessThan(3.2);
     }, 15000);
 
     // guardrails-ignore G-C06: prueba de duracion minima segun SPEC-05 RF-14
@@ -447,9 +447,9 @@ describe('SPEC-05: MediaService (ENG-062, RF-12 a RF-16)', () => {
 
     it('confirmUploadEndpoint valida x-attempt-token y retorna MediaConfirmResponse', async () => {
       vi.spyOn(
-        service as unknown as { probeDuration: (...args: unknown[]) => Promise<number> },
+        service as unknown as { probeDuration: (...args: unknown[]) => Promise<{ duration: number }> },
         'probeDuration',
-      ).mockResolvedValueOnce(15);
+      ).mockResolvedValueOnce({ duration: 15 });
 
       const response = await service.confirmUploadEndpoint(
         orgId,
@@ -1034,6 +1034,96 @@ describe('SPEC-05: MediaService (ENG-062, RF-12 a RF-16)', () => {
       } finally {
         if (prevJwtSecret === undefined) delete process.env.JWT_SECRET;
         else process.env.JWT_SECRET = prevJwtSecret;
+      }
+    });
+  });
+
+  describe('B1-04 & B1-10: Integridad staging R2 en confirmUpload y extensión real en descarga raw', () => {
+    it('B1-04: si $transaction falla tras probeDuration, conserva staging original, limpia _confirmed huérfano y permite reintentar', async () => {
+      const stagingKey = `${orgId}/${studentId}/${attemptId}/${mediaId}.webm`;
+      const confirmedKey = `${orgId}/${studentId}/${attemptId}/${mediaId}_confirmed_deadbeef12345678.webm`;
+
+      mockPrisma.mediaAsset.findFirst
+        .mockResolvedValueOnce({
+          id: mediaId,
+          organization_id: orgId,
+          student_id: studentId,
+          attempt_id: attemptId,
+          status: MediaAssetStatus.pending_upload,
+          key: stagingKey,
+          size_bytes: BigInt(4096),
+        })
+        .mockResolvedValueOnce({
+          id: mediaId,
+          organization_id: orgId,
+          student_id: studentId,
+          attempt_id: attemptId,
+          status: MediaAssetStatus.pending_upload,
+          key: stagingKey,
+          size_bytes: BigInt(4096),
+        });
+
+      const deletedKeys: string[] = [];
+      vi.spyOn(service['s3Client'], 'send').mockResolvedValue({ ContentLength: 4096 } as never);
+      vi.spyOn(service, 'deleteFile').mockImplementation(async (key: string) => {
+        deletedKeys.push(key);
+      });
+      vi.spyOn(
+        service as unknown as {
+          probeDuration: (...args: unknown[]) => Promise<{
+            duration: number;
+            confirmedKey?: string;
+            sha256?: string;
+            byteLength?: number;
+          }>;
+        },
+        'probeDuration',
+      ).mockResolvedValue({
+        duration: 4.2,
+        confirmedKey,
+        sha256: 'deadbeef12345678',
+        byteLength: 4096,
+      });
+
+      mockPrisma.$transaction
+        .mockRejectedValueOnce(new Error('Neon transient connection failure'))
+        .mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) => cb(mockPrisma));
+
+      await expect(
+        service.confirmUpload(orgId, studentId, attemptId, mediaId, 60),
+      ).rejects.toThrow('Neon transient connection failure');
+
+      // Primer intento fallido: limpia solo _confirmed huérfano y NO borra stagingKey
+      expect(deletedKeys).toEqual([confirmedKey]);
+      expect(deletedKeys).not.toContain(stagingKey);
+
+      // Segundo confirmUpload tiene éxito y entonces sí borra stagingKey
+      const secondResult = await service.confirmUpload(orgId, studentId, attemptId, mediaId, 60);
+      expect(secondResult.status).toBe(MediaAssetStatus.ready);
+      expect(deletedKeys).toEqual([confirmedKey, stagingKey]);
+    });
+
+    it('B1-10: getDownloadUrl deriva la extensión real (.mp4, .ogg, .webm) desde mime_type cuando format=raw', async () => {
+      const cases = [
+        { mimeType: 'audio/mp4', expectedExt: 'mp4' },
+        { mimeType: 'audio/ogg;codecs=opus', expectedExt: 'ogg' },
+        { mimeType: 'audio/webm', expectedExt: 'webm' },
+      ];
+
+      for (const { mimeType, expectedExt } of cases) {
+        mockPrisma.mediaAsset.findFirst.mockResolvedValueOnce({
+          id: mediaId,
+          organization_id: orgId,
+          status: MediaAssetStatus.ready,
+          key: `${orgId}/${studentId}/${attemptId}/${mediaId}.${expectedExt}`,
+          converted_key: null,
+          mime_type: mimeType,
+          duration_seconds: 5,
+        });
+
+        const download = await service.getDownloadUrl(orgId, mediaId);
+        expect(download.format).toBe('raw');
+        expect(download.url).toContain(`${mediaId}.${expectedExt}`);
       }
     });
   });

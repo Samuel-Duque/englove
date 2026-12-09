@@ -57,16 +57,36 @@ function isByteArrayTransformable(val: unknown): val is ByteArrayTransformable {
   return 'transformToByteArray' in val && typeof val.transformToByteArray === 'function';
 }
 
+export interface ProbeDurationResult {
+  duration: number;
+  confirmedKey?: string;
+  sha256?: string;
+  byteLength?: number;
+}
+
+export function resolveRawAudioExtension(mimeType?: string | null): string {
+  const normalized = (mimeType ?? '').toLowerCase().split(';')[0]?.trim() ?? '';
+  if (normalized === 'audio/mp4' || normalized === 'audio/aac' || normalized === 'audio/m4a' || normalized === 'audio/x-m4a') {
+    return 'mp4';
+  }
+  if (normalized === 'audio/ogg' || normalized === 'audio/opus') {
+    return 'ogg';
+  }
+  if (normalized === 'audio/wav' || normalized === 'audio/x-wav') {
+    return 'wav';
+  }
+  if (normalized === 'audio/mpeg' || normalized === 'audio/mp3') {
+    return 'mp3';
+  }
+  return 'webm';
+}
+
 @Injectable()
 export class MediaService implements OnModuleInit {
   private readonly logger = new Logger(MediaService.name);
   private readonly s3Client: S3Client;
   private readonly bucketName: string;
   private readonly transcodeQueue: string[] = [];
-  private readonly frozenProbeByKey = new Map<
-    string,
-    { confirmedKey: string; sha256: string; byteLength: number }
-  >();
   private isProcessingQueue = false;
 
   constructor(
@@ -585,20 +605,21 @@ export class MediaService implements OnModuleInit {
       });
     }
 
-    // Measure duration
-    let duration: number;
+    // Measure duration without deleting staging key prior to DB commit (B1-04)
+    const originalStagingKey = asset.key;
+    let probeResult: ProbeDurationResult;
     try {
-      duration =
+      probeResult =
         forcedDurationSeconds !== undefined
-          ? forcedDurationSeconds
-          : await this.probeDuration(asset.key, actualSize);
+          ? { duration: forcedDurationSeconds }
+          : await this.probeDuration(originalStagingKey, actualSize);
     } catch (err: unknown) {
       if (err instanceof ServiceUnavailableException) {
         // Procesador temporalmente indisponible (p. ej. ffprobe ausente): conservar asset para reintento sin culpar al alumno (RT-11)
         throw err;
       }
       if (err instanceof PayloadTooLargeException) {
-        await this.deleteFile(asset.key).catch(() => {});
+        await this.deleteFile(originalStagingKey).catch(() => {});
       }
       await this.prisma.mediaAsset.update({
         where: { id: asset.id, organization_id: organizationId, student_id: studentId },
@@ -607,12 +628,15 @@ export class MediaService implements OnModuleInit {
       throw err;
     }
 
-    const frozen = this.frozenProbeByKey.get(asset.key);
-    this.frozenProbeByKey.delete(asset.key);
+    const { duration } = probeResult;
+    const confirmedKeyToPromote =
+      probeResult.confirmedKey && probeResult.confirmedKey !== originalStagingKey
+        ? probeResult.confirmedKey
+        : undefined;
 
     if (duration < 2) {
-      if (frozen) {
-        await this.deleteFile(frozen.confirmedKey).catch(() => {});
+      if (confirmedKeyToPromote) {
+        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
       }
       await this.prisma.mediaAsset.update({
         where: { id: asset.id, organization_id: organizationId, student_id: studentId },
@@ -627,8 +651,8 @@ export class MediaService implements OnModuleInit {
     }
 
     if (duration > maxDurationSeconds) {
-      if (frozen) {
-        await this.deleteFile(frozen.confirmedKey).catch(() => {});
+      if (confirmedKeyToPromote) {
+        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
       }
       await this.prisma.mediaAsset.update({
         where: { id: asset.id, organization_id: organizationId, student_id: studentId },
@@ -642,36 +666,51 @@ export class MediaService implements OnModuleInit {
     }
 
     // Transition to ready under transaction, locking and marking previous ready assets as pending_delete (QA-05, T3.4)
-    const updated = await this.prisma.$transaction(async (tx) => {
-      // guardrails-ignore G-A06: Bloqueo transaccional anti-carrera P2002 para activos de speaking
-      const previousReady = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM media_assets
-        WHERE attempt_id = ${attemptId}::uuid
-          AND organization_id = ${organizationId}::uuid
-          AND status = 'ready'
-          AND id != ${asset.id}::uuid
-        FOR UPDATE
-      `;
+    let updated;
+    try {
+      updated = await this.prisma.$transaction(async (tx) => {
+        // guardrails-ignore G-A06: Bloqueo transaccional anti-carrera P2002 para activos de speaking
+        const previousReady = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM media_assets
+          WHERE attempt_id = ${attemptId}::uuid
+            AND organization_id = ${organizationId}::uuid
+            AND status = 'ready'
+            AND id != ${asset.id}::uuid
+          FOR UPDATE
+        `;
 
-      if (previousReady.length > 0) {
-        await tx.mediaAsset.updateMany({
-          where: {
-            id: { in: previousReady.map((r) => r.id) },
-            organization_id: organizationId,
+        if (previousReady.length > 0) {
+          await tx.mediaAsset.updateMany({
+            where: {
+              id: { in: previousReady.map((r) => r.id) },
+              organization_id: organizationId,
+            },
+            data: { status: MediaAssetStatus.pending_delete },
+          });
+        }
+
+        return await tx.mediaAsset.update({
+          where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+          data: {
+            ...(confirmedKeyToPromote && probeResult.byteLength !== undefined
+              ? { key: confirmedKeyToPromote, size_bytes: BigInt(probeResult.byteLength) }
+              : {}),
+            status: MediaAssetStatus.ready,
+            duration_seconds: Math.round(duration),
           },
-          data: { status: MediaAssetStatus.pending_delete },
         });
-      }
-
-      return await tx.mediaAsset.update({
-        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-        data: {
-          ...(frozen ? { key: frozen.confirmedKey, size_bytes: BigInt(frozen.byteLength) } : {}),
-          status: MediaAssetStatus.ready,
-          duration_seconds: Math.round(duration),
-        },
       });
-    });
+    } catch (txErr: unknown) {
+      // Si el commit en BD falla, limpiar el objeto _confirmed_* huérfano y conservar el staging original (B1-04)
+      if (confirmedKeyToPromote) {
+        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
+      }
+      throw txErr;
+    }
+
+    if (confirmedKeyToPromote) {
+      await this.deleteFile(originalStagingKey).catch(() => {});
+    }
 
     this.enqueueTranscode(updated.id);
     return updated;
@@ -752,10 +791,12 @@ export class MediaService implements OnModuleInit {
     const format = asset.converted_key ? 'converted' : 'raw';
     const compatibilityWarning = !asset.converted_key;
 
+    const downloadExtension =
+      format === 'converted' ? 'mp4' : resolveRawAudioExtension(asset.mime_type);
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: key,
-      ResponseContentDisposition: `attachment; filename="${asset.id}.${format === 'converted' ? 'mp4' : 'webm'}"`,
+      ResponseContentDisposition: `attachment; filename="${asset.id}.${downloadExtension}"`,
     });
 
     const expiresSeconds = 300;
@@ -1147,7 +1188,7 @@ export class MediaService implements OnModuleInit {
     });
   }
 
-  private async probeDuration(key: string, _sizeBytes?: number): Promise<number> {
+  private async probeDuration(key: string, _sizeBytes?: number): Promise<ProbeDurationResult> {
     const tmpDir = os.tmpdir();
     const tempFile = path.join(tmpDir, `probe_${randomUUID()}.tmp`);
 
@@ -1396,22 +1437,16 @@ export class MediaService implements OnModuleInit {
           } finally {
             await this.closeReadStreamSafely(putStream);
           }
-          await this.deleteFile(key).catch(() => {});
-          if (this.frozenProbeByKey.size >= 1000) {
-            const oldestKey = this.frozenProbeByKey.keys().next().value;
-            if (oldestKey !== undefined) {
-              this.frozenProbeByKey.delete(oldestKey);
-            }
-          }
-          this.frozenProbeByKey.set(key, {
+          return {
+            duration,
             confirmedKey,
             sha256: sha256Hex,
             byteLength: totalBytes,
-          });
+          };
         }
       }
 
-      return duration;
+      return { duration };
     } catch (err: unknown) {
       if (err instanceof PayloadTooLargeException || err instanceof ServiceUnavailableException) {
         throw err;

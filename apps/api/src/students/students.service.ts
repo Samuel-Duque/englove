@@ -695,7 +695,7 @@ export class StudentsService {
       });
     }
 
-    return await this.prisma.$transaction(async (tx) => {
+    await this.prisma.$transaction(async (tx) => {
       if (typeof tx.$queryRaw === 'function') {
         const lockedGroups = await tx.$queryRaw<Array<{ id: string; archived_at: Date | null }>>`
           SELECT id, archived_at
@@ -753,7 +753,7 @@ export class StudentsService {
 
       // Repeating active destination doesn't add history (RF-13)
       if (currentActive && currentActive.group_id === groupId) {
-        return this.getStudent(organizationId, studentId);
+        return;
       }
 
       const now = new Date();
@@ -858,9 +858,9 @@ export class StudentsService {
           left_at: null,
         },
       });
-
-      return this.getStudent(organizationId, studentId);
     });
+
+    return this.getStudent(organizationId, studentId);
   }
 
   async changeStudentEmail(

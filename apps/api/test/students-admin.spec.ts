@@ -652,4 +652,86 @@ describe('SPEC-03: Gestor de Contenidos — Students Admin Operations (ENG-040, 
       expect(mockMediaDeleteFile).toHaveBeenCalledWith('media/conv.mp4');
     });
   });
+
+  describe('B1-03: lecturas posteriores fuera de $transaction en transferStudentGroup', () => {
+    it('B1-03: no invoca getStudent dentro de $transaction y devuelve el nuevo groupId tras commit', async () => {
+      let insideTx = false;
+      let getStudentCalledInsideTx = false;
+      let findFirstCount = 0;
+
+      mockPrisma.$transaction = vi.fn(async (cb: (tx: any) => Promise<any>) => {
+        insideTx = true;
+        try {
+          return await cb(mockPrisma);
+        } finally {
+          insideTx = false;
+        }
+      });
+
+      const beforeStudent = {
+        id: studentId,
+        user_id: studentUserId,
+        organization_id: orgId,
+        approval_status: ApprovalStatus.approved,
+        level: Level.A1,
+        age_segment: AgeSegment.kids,
+        can_switch_interface: false,
+        birth_date: new Date('2015-05-10'),
+        guardian_name: 'Papá',
+        guardian_contact: 'papa@mail.com',
+        user: {
+          id: studentUserId,
+          name: 'Ana García',
+          email: 'ana@example.com',
+          role: 'student',
+          locked_until: null,
+        },
+        memberships: [
+          {
+            id: 'mem-old',
+            group_id: groupAId,
+            group: { id: groupAId, name: 'Grupo A' },
+            joined_at: new Date('2026-01-01'),
+            left_at: null,
+          },
+        ],
+      };
+
+      const afterStudent = {
+        ...beforeStudent,
+        memberships: [
+          {
+            id: 'mem-new',
+            group_id: groupBId,
+            group: { id: groupBId, name: 'Grupo B' },
+            joined_at: new Date(),
+            left_at: null,
+          },
+        ],
+      };
+
+      mockPrisma.student.findFirst = vi.fn().mockImplementation(async () => {
+        findFirstCount += 1;
+        // getStudent solo debe ejecutarse después de cerrar la transacción (llamada #2)
+        if (findFirstCount > 1 && insideTx) {
+          getStudentCalledInsideTx = true;
+        }
+        return findFirstCount === 1 ? beforeStudent : afterStudent;
+      });
+      mockPrisma.group.findFirst = vi.fn().mockResolvedValue({
+        id: groupBId,
+        organization_id: orgId,
+        archived_at: null,
+      });
+      mockPrisma.groupMembership.findFirst = vi.fn().mockResolvedValue({
+        id: 'mem-old',
+        group_id: groupAId,
+        student_id: studentId,
+      });
+
+      const result = await service.transferStudentGroup(orgId, studentId, groupBId);
+      expect(getStudentCalledInsideTx).toBe(false);
+      expect(result.groupId).toBe(groupBId);
+    });
+  });
 });

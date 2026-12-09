@@ -22,6 +22,8 @@ import { AllExceptionsFilter } from '../src/common/all-exceptions.filter';
 import { AttemptsService } from '../src/attempts/attempts.service';
 import { sanitizePinoReq } from '../src/app.module';
 import { GamificationService } from '../src/gamification/gamification.service';
+import { StudentsService } from '../src/students/students.service';
+import { randomUUID } from 'node:crypto';
 
 function createMockResponse(): {
   res: Response;
@@ -1075,6 +1077,98 @@ describe.skipIf(!isPostgresAvailable)('WP-02 / Fase F2: Seguridad, Identidad, Se
         // guardrails-ignore G-A06: limpieza de fixture aislada de prueba C-01
         await prisma.authSession.deleteMany({ where: { organization_id: orgBId, user_id: c01UserId } });
         await prisma.user.deleteMany({ where: { organization_id: orgBId, id: c01UserId } });
+      });
+    }
+  });
+
+  // ============================================================================
+  // B1-03: transferStudentGroup retorna nuevo groupId y 6 traslados concurrentes no bloquean el pool (max: 5)
+  // ============================================================================
+  it('B1-03: transferStudentGroup retorna el nuevo groupId y 6 traslados concurrentes no producen deadlock de pool', async () => {
+    expect(isPostgresAvailable).toBe(true);
+
+    const studentsService = new StudentsService(prisma, mailService, configService);
+    const groupFromId = randomUUID();
+    const groupToId = randomUUID();
+    const createdStudentIds: string[] = [];
+    const createdUserIds: string[] = [];
+
+    await TenantContext.run({ organizationId: orgAId }, async () => {
+      await prisma.group.createMany({
+        data: [
+          { id: groupFromId, organization_id: orgAId, name: `B1-03 From ${groupFromId.slice(0, 6)}` },
+          { id: groupToId, organization_id: orgAId, name: `B1-03 To ${groupToId.slice(0, 6)}` },
+        ],
+      });
+
+      for (let i = 0; i < 6; i++) {
+        const uId = randomUUID();
+        const sId = randomUUID();
+        createdUserIds.push(uId);
+        createdStudentIds.push(sId);
+
+        await prisma.user.create({
+          data: {
+            id: uId,
+            organization_id: orgAId,
+            name: `B1-03 Student ${i}`,
+            email: `b103-student-${i}-${uId.slice(0, 8)}@wp02.test`,
+            password_hash: 'hash',
+            role: Role.student,
+          },
+        });
+
+        await prisma.student.create({
+          data: {
+            id: sId,
+            organization_id: orgAId,
+            user_id: uId,
+            birth_date: new Date('2015-05-10'),
+            age_segment: AgeSegment.kids,
+            can_switch_interface: false,
+            approval_status: ApprovalStatus.approved,
+          },
+        });
+
+        await prisma.groupMembership.create({
+          data: {
+            organization_id: orgAId,
+            group_id: groupFromId,
+            student_id: sId,
+            joined_at: new Date(),
+            left_at: null,
+          },
+        });
+      }
+    });
+
+    try {
+      const results = await TenantContext.run({ organizationId: orgAId }, () =>
+        Promise.all(
+          createdStudentIds.map((sId) =>
+            studentsService.transferStudentGroup(orgAId, sId, groupToId),
+          ),
+        ),
+      );
+
+      expect(results).toHaveLength(6);
+      for (const view of results) {
+        expect(view.groupId).toBe(groupToId);
+      }
+    } finally {
+      await TenantContext.run({ organizationId: orgAId }, async () => {
+        await prisma.groupMembership.deleteMany({
+          where: { organization_id: orgAId, student_id: { in: createdStudentIds } },
+        });
+        await prisma.student.deleteMany({
+          where: { organization_id: orgAId, id: { in: createdStudentIds } },
+        });
+        await prisma.user.deleteMany({
+          where: { organization_id: orgAId, id: { in: createdUserIds } },
+        });
+        await prisma.group.deleteMany({
+          where: { organization_id: orgAId, id: { in: [groupFromId, groupToId] } },
+        });
       });
     }
   });

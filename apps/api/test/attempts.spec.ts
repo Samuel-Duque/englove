@@ -881,5 +881,65 @@ describe('SPEC-05: AttemptsService & Ciclo de Vida de Intentos (RF-1 a RF-11)', 
         }),
       );
     });
+
+    it('B1-07: rechaza con 422 VALIDATION_ERROR cuando el payload acumulado supera 128 KB o 200 claves', async () => {
+      const existingLargeAnswers: Record<string, string> = {};
+      for (let i = 0; i < 20; i++) {
+        existingLargeAnswers[`item_${i}`] = 'x'.repeat(6500);
+      }
+
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          status: AttemptStatus.in_progress,
+          payload: { answers: existingLargeAnswers, processedEventIds: [] },
+        },
+      ]);
+
+      await expect(
+        service.submitEvents(orgId, studentId, attemptId, validToken, {
+          events: [
+            {
+              clientEventId: '00000000-0000-4000-8000-000000000701',
+              itemId: 'item_21',
+              answer: 'y'.repeat(2000),
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          statusCode: 422,
+          code: 'VALIDATION_ERROR',
+        },
+      });
+
+      const twoHundredAnswers: Record<string, string> = {};
+      for (let i = 0; i < 200; i++) {
+        twoHundredAnswers[`k_${i}`] = 'ok';
+      }
+
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          status: AttemptStatus.in_progress,
+          payload: { answers: twoHundredAnswers, processedEventIds: [] },
+        },
+      ]);
+
+      await expect(
+        service.submitEvents(orgId, studentId, attemptId, validToken, {
+          events: [
+            {
+              clientEventId: '00000000-0000-4000-8000-000000000702',
+              itemId: 'k_201',
+              answer: 'overflow',
+            },
+          ],
+        }),
+      ).rejects.toMatchObject({
+        response: {
+          statusCode: 422,
+          code: 'VALIDATION_ERROR',
+        },
+      });
+    });
   });
 });

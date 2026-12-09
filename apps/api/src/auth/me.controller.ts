@@ -43,6 +43,7 @@ export class MeController {
   ) {}
 
   @Get()
+  @Roles(Role.student)
   @HttpCode(HttpStatus.OK)
   async getProfile(
     @CurrentUser() user: AuthenticatedUser,

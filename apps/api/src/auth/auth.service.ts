@@ -315,10 +315,26 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, ip: string, res: Response): Promise<SessionView> {
-    // Rate limit: 10 / 15 min per IP (Architecture §8.3, SPEC-02 §4)
-    this.rateLimiterService.check(`login:ip:${ip}`, 10, 15 * 60 * 1000);
-
     const normalizedEmail = normalizeEmail(dto.email);
+    const ipLimitKey = `login:ip:${ip}`;
+    const ipEmailLimitKey = `login:ip_email:${ip}:${normalizedEmail}`;
+    const loginWindowMs = 15 * 60 * 1000;
+
+    // B1-06: comprobar límite por IP y por IP+correo sin penalizar logins exitosos en aulas tras NAT
+    if (typeof this.rateLimiterService.assertNotExceeded === 'function') {
+      this.rateLimiterService.assertNotExceeded(ipLimitKey, 10, loginWindowMs);
+      this.rateLimiterService.assertNotExceeded(ipEmailLimitKey, 10, loginWindowMs);
+    } else {
+      this.rateLimiterService.check(ipLimitKey, 10, loginWindowMs);
+    }
+
+    const recordFailedLoginAttempt = () => {
+      if (typeof this.rateLimiterService.record === 'function') {
+        this.rateLimiterService.record(ipLimitKey, loginWindowMs);
+        this.rateLimiterService.record(ipEmailLimitKey, loginWindowMs);
+      }
+    };
+
     // guardrails-ignore G-A06: resolución de usuario por correo para identificar tenant en login público
     const user = await TenantContext.runBypass(() =>
       this.prisma.user.findUnique({
@@ -327,6 +343,7 @@ export class AuthService {
     );
 
     if (!user) {
+      recordFailedLoginAttempt();
       // Dummy verify to eliminate timing discrepancies with valid Argon2id hash
       await this
         .verifyPassword(
@@ -358,6 +375,7 @@ export class AuthService {
       const passwordValid = await this.verifyPassword(user.password_hash, dto.password);
 
       if (!passwordValid) {
+        recordFailedLoginAttempt();
         // Under active lock: neither counter nor deadline changes (RF-4)
         if (currentLockedUntil && currentLockedUntil > new Date()) {
           throw new UnauthorizedException({
@@ -786,8 +804,10 @@ export class AuthService {
   }
 
   async signup(dto: SignupDto, ip: string): Promise<MessageResponse> {
-    // Rate limit: 10 / hour per IP (Architecture §8.3, SPEC-02 §4)
-    this.rateLimiterService.check(`signup:ip:${ip}`, 10, 60 * 60 * 1000);
+    const normalizedEmail = normalizeEmail(dto.email);
+    // B1-06: tolera registro grupal de aula tras NAT (40 / hora por IP) con freno por correo (5 / hora)
+    this.rateLimiterService.check(`signup:ip:${ip}`, 40, 60 * 60 * 1000);
+    this.rateLimiterService.check(`signup:email:${normalizedEmail}`, 5, 60 * 60 * 1000);
 
     // Validate password policy BEFORE checking if email exists (RF-8, Decision 35)
     validatePasswordPolicy(dto.password);
@@ -802,8 +822,6 @@ export class AuthService {
         message: 'Debes aceptar los Términos y Condiciones',
       });
     }
-
-    const normalizedEmail = normalizeEmail(dto.email);
 
     const pilotOrg = await this.prisma.organization.findFirst();
     if (!pilotOrg) {

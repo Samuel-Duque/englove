@@ -88,7 +88,7 @@ export class JwtAuthGuard implements CanActivate {
       // Query session by sid to ensure session is active and not revoked (Decision 68)
       const session = await this.prisma.authSession.findFirst({
         where: { id: payload.sid, organization_id: payload.org },
-        include: { user: { select: { id: true, email: true, locked_until: true } } },
+        include: { user: { select: { id: true, email: true, role: true, locked_until: true } } },
       });
 
       if (!session || session.revoked_at !== null || session.expires_at <= new Date()) {
@@ -127,11 +127,23 @@ export class JwtAuthGuard implements CanActivate {
         });
       }
 
+      const sessionUserRole =
+        typeof session === 'object' &&
+        session !== null &&
+        'user' in session &&
+        session.user &&
+        typeof session.user === 'object' &&
+        'role' in session.user &&
+        (session.user.role === Role.teacher || session.user.role === Role.student)
+          ? session.user.role
+          : undefined;
+      const effectiveRole = sessionUserRole ?? payload.role;
+
       // Check current student approval status (RF-2: synthetic JWT cannot bypass approval)
       let studentId = payload.student_id;
       let ageSegment = payload.age_segment;
 
-      if (payload.role === 'student') {
+      if (effectiveRole === Role.student) {
         const student = await this.prisma.student.findFirst({
           where: { user_id: payload.sub, organization_id: payload.org },
         });
@@ -151,7 +163,7 @@ export class JwtAuthGuard implements CanActivate {
       const authUser: AuthenticatedUser = {
         id: payload.sub,
         email: session.user?.email ?? payload.email,
-        role: payload.role,
+        role: effectiveRole,
         organizationId: payload.org,
         studentId,
         ageSegment,

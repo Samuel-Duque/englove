@@ -1734,4 +1734,207 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
       expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
     });
   });
+
+  describe('B1-05 & B1-06: RateLimiter con windowMs por bucket y sin auto-DoS tras NAT escolar', () => {
+    it('B1-05: cleanupExpired no purga un bucket de 60 min a los 11 minutos y sí lo limpia al vencer los 60 min', () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date('2026-12-08T12:00:00.000Z'));
+        const limiter = new RateLimiterService();
+        const sixtyMinMs = 60 * 60 * 1000;
+        const key = 'signup:email:nat-check@school.edu';
+
+        for (let i = 0; i < 5; i++) {
+          limiter.check(key, 5, sixtyMinMs);
+        }
+        expect(() => limiter.check(key, 5, sixtyMinMs)).toThrow(RateLimitedException);
+
+        // Avanza 11 minutos (dispara cleanupExpired dos veces, a los 5 y 10 min)
+        vi.advanceTimersByTime(11 * 60 * 1000);
+        expect(() => limiter.check(key, 5, sixtyMinMs)).toThrow(RateLimitedException);
+
+        // Avanza 50 minutos más (total 61 min > 60 min) -> la ventana expira y se purga
+        vi.advanceTimersByTime(50 * 60 * 1000);
+        expect(() => limiter.check(key, 5, sixtyMinMs)).not.toThrow();
+
+        limiter.onModuleDestroy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('B1-06: 30 alumnos autenticándose con éxito desde la misma IP NAT no sufren 429, pero 10 fallos sí bloquean', async () => {
+      const passwordHash = await argon2.hash('Clase2026!');
+      const sharedNatIp = '200.10.20.30';
+      const mockPrisma = {
+        user: {
+          findUnique: vi.fn(async ({ where }: { where: { email: string } }) => ({
+            id: `user-${where.email}`,
+            organization_id: orgId,
+            name: 'Estudiante Aula',
+            email: where.email,
+            password_hash: passwordHash,
+            role: Role.student,
+            failed_login_count: 0,
+            locked_until: null,
+          })),
+          update: vi.fn().mockResolvedValue({}),
+        },
+        student: {
+          findFirst: vi.fn(async ({ where }: { where: { user_id: string } }) => ({
+            id: `stu-${where.user_id}`,
+            user_id: where.user_id,
+            organization_id: orgId,
+            age_segment: AgeSegment.kids,
+            can_switch_interface: false,
+            approval_status: ApprovalStatus.approved,
+          })),
+        },
+        authSession: {
+          create: vi.fn().mockResolvedValue({
+            id: sessionId,
+            expires_at: new Date(Date.now() + 90 * 86400 * 1000),
+          }),
+        },
+      } as unknown as PrismaService;
+
+      const authService = new AuthService(
+        mockPrisma,
+        mockConfigService,
+        jwtService,
+        mockMailService,
+        rateLimiter,
+      );
+
+      // 30 logins exitosos consecutivos desde la misma IP NAT escolar
+      for (let i = 1; i <= 30; i++) {
+        const res = createMockResponse();
+        const session = await authService.login(
+          { email: `alumno${i}@colegio.edu`, password: 'Clase2026!' },
+          sharedNatIp,
+          res,
+        );
+        expect(session.user.role).toBe(Role.student);
+      }
+
+      // 10 intentos fallidos desde la misma IP disparan 429 en el intento #11
+      for (let i = 1; i <= 10; i++) {
+        const res = createMockResponse();
+        await expect(
+          authService.login(
+            { email: `alumno1@colegio.edu`, password: 'WrongPassword!' },
+            sharedNatIp,
+            res,
+          ),
+        ).rejects.toThrow(UnauthorizedException);
+      }
+
+      const blockedRes = createMockResponse();
+      await expect(
+        authService.login(
+          { email: `alumno2@colegio.edu`, password: 'Clase2026!' },
+          sharedNatIp,
+          blockedRes,
+        ),
+      ).rejects.toThrow(RateLimitedException);
+    });
+
+    it('B1-06: signup permite registro grupal de 35 alumnos tras NAT y frena al #41 o al #6 al mismo correo', async () => {
+      const mockPrisma = {
+        organization: {
+          findFirst: vi.fn().mockResolvedValue({ id: orgId, name: 'Pilot' }),
+        },
+        user: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb({
+            user: {
+              create: vi.fn().mockResolvedValue({ id: studentUserId }),
+            },
+            student: {
+              create: vi.fn().mockResolvedValue({ id: studentId }),
+            },
+          }),
+        ),
+      } as unknown as PrismaService;
+
+      const authService = new AuthService(
+        mockPrisma,
+        mockConfigService,
+        jwtService,
+        mockMailService,
+        rateLimiter,
+      );
+
+      const classroomIp = '198.51.100.44';
+      for (let i = 1; i <= 35; i++) {
+        const res = await authService.signup(
+          {
+            name: `Estudiante ${i}`,
+            email: `nuevo${i}@colegio.edu`,
+            password: 'Password2026',
+            birthDate: '2016-05-10',
+            acceptTerms: true,
+          },
+          classroomIp,
+        );
+        expect(res.message).toContain('Recibimos tu solicitud');
+      }
+
+      // Completar hasta 40 para verificar límite IP
+      for (let i = 36; i <= 40; i++) {
+        await authService.signup(
+          {
+            name: `Estudiante ${i}`,
+            email: `nuevo${i}@colegio.edu`,
+            password: 'Password2026',
+            birthDate: '2016-05-10',
+            acceptTerms: true,
+          },
+          classroomIp,
+        );
+      }
+
+      await expect(
+        authService.signup(
+          {
+            name: 'Estudiante 41',
+            email: 'nuevo41@colegio.edu',
+            password: 'Password2026',
+            birthDate: '2016-05-10',
+            acceptTerms: true,
+          },
+          classroomIp,
+        ),
+      ).rejects.toThrow(RateLimitedException);
+
+      // Otra IP intentando repetir el mismo correo > 5 veces/hora también recibe 429
+      const secondIp = '198.51.100.99';
+      for (let i = 1; i <= 5; i++) {
+        await authService.signup(
+          {
+            name: 'Repetido',
+            email: 'abuso@colegio.edu',
+            password: 'Password2026',
+            birthDate: '2016-05-10',
+            acceptTerms: true,
+          },
+          secondIp,
+        );
+      }
+      await expect(
+        authService.signup(
+          {
+            name: 'Repetido 6',
+            email: 'abuso@colegio.edu',
+            password: 'Password2026',
+            birthDate: '2016-05-10',
+            acceptTerms: true,
+          },
+          secondIp,
+        ),
+      ).rejects.toThrow(RateLimitedException);
+    });
+  });
 });

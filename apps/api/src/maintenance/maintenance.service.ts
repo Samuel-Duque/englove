@@ -78,11 +78,25 @@ export class MaintenanceService {
     await this.runMonthlyAgeReview(periodKey);
   }
 
+  private async resolvePendingUploadCutoff(organizationId: string, now: Date): Promise<Date> {
+    let pendingUploadTtlDays = 7;
+    if (this.featureFlagsService) {
+      try {
+        const config = await this.featureFlagsService.getConfiguration(organizationId);
+        if (config?.config?.pending_upload_ttl_days && config.config.pending_upload_ttl_days > 0) {
+          pendingUploadTtlDays = config.config.pending_upload_ttl_days;
+        }
+      } catch {
+        pendingUploadTtlDays = 7;
+      }
+    }
+    return new Date(now.getTime() - pendingUploadTtlDays * 24 * 60 * 60 * 1000);
+  }
+
   async runIdentityMaintenance(periodKey: string): Promise<void> {
     const orgs = await this.prisma.organization.findMany();
     const now = new Date();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     for (const org of orgs) {
       await TenantContext.run({ organizationId: org.id }, async () => {
@@ -219,12 +233,13 @@ export class MaintenanceService {
 
         // 5. Purge expired pending_delete and abandoned pending_upload media assets
         if (this.prisma.mediaAsset) {
+          const pendingUploadCutoff = await this.resolvePendingUploadCutoff(org.id, now);
           const mediaToPurge = await this.prisma.mediaAsset.findMany({
             where: {
               organization_id: org.id,
               OR: [
                 { status: MediaAssetStatus.pending_delete },
-                { status: MediaAssetStatus.pending_upload, created_at: { lt: sevenDaysAgo } },
+                { status: MediaAssetStatus.pending_upload, created_at: { lt: pendingUploadCutoff } },
               ],
             },
           });
@@ -502,20 +517,7 @@ export class MaintenanceService {
 
     for (const org of orgs) {
       await TenantContext.run({ organizationId: org.id }, async () => {
-        let pendingUploadTtlDays = 7;
-        if (this.featureFlagsService) {
-          try {
-            const config = await this.featureFlagsService.getConfiguration(org.id);
-            if (config?.config?.pending_upload_ttl_days) {
-              pendingUploadTtlDays = config.config.pending_upload_ttl_days;
-            }
-          } catch {
-            pendingUploadTtlDays = 7;
-          }
-        }
-        const pendingUploadCutoff = new Date(
-          now.getTime() - pendingUploadTtlDays * 24 * 60 * 60 * 1000,
-        );
+        const pendingUploadCutoff = await this.resolvePendingUploadCutoff(org.id, now);
 
         const existingJob = await this.prisma.scheduledJobRun.findFirst({
           where: {

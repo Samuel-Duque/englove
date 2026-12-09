@@ -154,10 +154,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
         code = parserError.code;
         message = parserError.message;
       } else {
-        // Unexpected exception: log operational metadata without sensitive PII (Rule G-C10, P1-01)
+        // Unexpected exception: log operational metadata without sensitive PII or stack (Rule G-C10, B1-10)
         const rawUrl = request.originalUrl || request.url || '';
         const sanitizedUrl = rawUrl ? rawUrl.split('?')[0] : '';
-        this.logger.error(`Error no controlado procesando ${request.method} ${sanitizedUrl}`);
+        const errClass =
+          exception instanceof Error
+            ? exception.name || exception.constructor.name
+            : typeof exception;
+        const rawCode = isRecord(exception) ? exception.code : undefined;
+        const safeTechCode =
+          typeof rawCode === 'string' && /^[A-Z0-9_]{2,32}$/i.test(rawCode)
+            ? ` code=${rawCode}`
+            : '';
+        this.logger.error(
+          `Error no controlado procesando ${request.method} ${sanitizedUrl} [${errClass}${safeTechCode}]`,
+        );
       }
     }
 

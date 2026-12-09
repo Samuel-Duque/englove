@@ -10,6 +10,22 @@ function isUserWithId(val: unknown): val is { id: string } {
 
 const anonymousBudgetChecked = new WeakSet<object>();
 
+function isClassroomSessionPath(request: Request | undefined): boolean {
+  if (!request || typeof request !== 'object') {
+    return false;
+  }
+  const rawPath = (request.path || request.url || '').split('?')[0] ?? '';
+  const normalizedPath = rawPath.replace(/\/+$/, '');
+  const method = (request.method || '').toUpperCase();
+  if (method === 'POST' && (normalizedPath === '/api/v1/auth/refresh' || normalizedPath === '/auth/refresh')) {
+    return true;
+  }
+  if (method === 'GET' && (normalizedPath === '/api/v1/auth/session' || normalizedPath === '/auth/session')) {
+    return true;
+  }
+  return false;
+}
+
 export function consumeAnonymousIpBudgetOnce(
   rateLimiterService: RateLimiterService | undefined,
   request: Request | undefined,
@@ -23,6 +39,11 @@ export function consumeAnonymousIpBudgetOnce(
       return;
     }
     anonymousBudgetChecked.add(request);
+  }
+  // B1-06: en aulas escolares tras un único NAT, /auth/refresh y /auth/session usan una cubeta dedicada (120/min)
+  if (isClassroomSessionPath(request)) {
+    rateLimiterService.check(`api:ip:session:${ip}`, 120, 60 * 1000);
+    return;
   }
   rateLimiterService.check(`api:ip:${ip}`, 30, 60 * 1000);
 }

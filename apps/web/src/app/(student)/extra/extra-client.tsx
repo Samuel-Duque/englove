@@ -27,13 +27,11 @@ import {
 } from "./teens-extra";
 
 export function ExtraClient() {
-  // Offline detection (T-05, RF-8)
-  const [isOnline, setIsOnline] = useState<boolean>(() => {
-    if (typeof navigator !== "undefined") return navigator.onLine;
-    return true;
-  });
+  // Offline detection (T-05, RF-8): inicializar determinista en true para evitar hydration mismatch SSR
+  const [isOnline, setIsOnline] = useState<boolean>(true);
 
   useEffect(() => {
+    setIsOnline(navigator.onLine);
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
 

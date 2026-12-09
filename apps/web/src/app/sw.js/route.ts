@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { readSwFromWorkerAssets } from '../../lib/sw-assets';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,19 +14,22 @@ self.addEventListener('message', (event) => {
 });
 `;
 
-export async function GET(): Promise<Response> {
-  let content = DEV_SW_FALLBACK;
+export async function GET(request?: Request): Promise<Response> {
+  const requestUrl = request?.url ?? 'http://localhost/sw.js';
+  let content = await readSwFromWorkerAssets(requestUrl);
 
-  try {
-    const swPath = path.resolve(process.cwd(), 'dist/client/sw.js');
-    if (fs.existsSync(swPath)) {
-      content = fs.readFileSync(swPath, 'utf8');
+  if (!content) {
+    try {
+      const swPath = path.resolve(process.cwd(), 'dist/client/sw.js');
+      if (fs.existsSync(swPath)) {
+        content = fs.readFileSync(swPath, 'utf8');
+      }
+    } catch {
+      content = null;
     }
-  } catch {
-    content = DEV_SW_FALLBACK;
   }
 
-  return new Response(content, {
+  return new Response(content ?? DEV_SW_FALLBACK, {
     status: 200,
     headers: {
       'Content-Type': 'application/javascript; charset=utf-8',

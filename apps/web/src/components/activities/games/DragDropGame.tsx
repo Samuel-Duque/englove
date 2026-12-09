@@ -428,7 +428,7 @@ function TargetCategoryContainer({
                 className={
                   isTeens
                     ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-0.5 cursor-pointer`
-                    : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs font-black text-rose-600 hover:text-rose-800 ml-1 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-500'
+                    : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs font-black text-rose-600 hover:text-rose-800 ml-1 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-500'
                 }
                 title="Devolver a la bandeja"
                 aria-label={`Devolver ${obj.text} a la bandeja`}

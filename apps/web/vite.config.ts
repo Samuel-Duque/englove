@@ -27,17 +27,31 @@ export function resolveWebAppVersion(
   } catch {
     // Fallback determinista si no se puede leer package.json
   }
-  return "0.0.1";
+  return "0.1.0";
+}
+
+// B1-02 (SPEC-09): rota la revisión de /offline por despliegue sin alterar el formato SemVer de NEXT_PUBLIC_APP_VERSION.
+export function resolveOfflineRevision(
+  appVersion: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const commit = env.DEPLOY_COMMIT?.trim();
+  if (commit) {
+    return `${appVersion}-${commit.slice(0, 12)}`;
+  }
+  return appVersion;
 }
 
 const webRootDir = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig(({ mode }) => {
   const loadedPublicEnv = loadEnv(mode, webRootDir, "NEXT_PUBLIC_");
-  const appVersion = resolveWebAppVersion({
+  const combinedEnv = {
     ...loadedPublicEnv,
     ...process.env,
-  });
+  };
+  const appVersion = resolveWebAppVersion(combinedEnv);
+  const offlineRevision = resolveOfflineRevision(appVersion, combinedEnv);
 
   return {
     define: {
@@ -68,7 +82,7 @@ export default defineConfig(({ mode }) => {
           "**/*.map",
         ],
         additionalPrecacheEntries: [
-          { url: "/offline", revision: appVersion },
+          { url: "/offline", revision: offlineRevision },
         ],
         injectionPoint: "self.__SW_MANIFEST",
         rollupFormat: "iife",

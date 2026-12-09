@@ -22,6 +22,17 @@ import type { SessionView } from "@upward-english/shared";
 import { AuthAlert, AuthHeading, AuthLoading, AuthPage } from "../auth-page";
 import styles from "../auth-page.module.css";
 
+export function resolveClientCookiePrefix(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const configured = env.NEXT_PUBLIC_COOKIE_PREFIX?.trim();
+  if (configured) return configured;
+  const appEnv = env.NEXT_PUBLIC_APP_ENV || env.APP_ENV || "local";
+  if (appEnv === "production") return "upward_english_";
+  if (appEnv === "staging") return "upward_english_stg_";
+  return "upward_english_local_";
+}
+
 function isSafeNextDestination(next: string | null | undefined): boolean {
   if (
     !next ||
@@ -77,7 +88,7 @@ export function LoginClient({ demoAccounts }: { demoAccounts: readonly DemoAccou
         return false;
       }
       // Only attempt silent refresh if there is an active session hint (QA-02, P0-02)
-      const activeHintCookie = `${process.env.NEXT_PUBLIC_COOKIE_PREFIX || "upward_english_"}session_hint`;
+      const activeHintCookie = `${resolveClientCookiePrefix()}session_hint`;
       let hasStaleHint = false;
       const hasSessionHint =
         typeof window !== "undefined" &&

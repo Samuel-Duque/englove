@@ -166,7 +166,7 @@ for (const [width, height] of [
     await page.route('**/api/v1/media/asset-design-1/url', (route) =>
       route.fulfill({
         json: {
-          url: 'https://example.com/audio.mp4',
+          url: 'https://mock.r2.cloudflarestorage.com/audio.mp4',
           expiresAt: '2026-12-01T00:00:00.000Z',
           format: 'converted',
           compatibilityWarning: false,
@@ -314,7 +314,7 @@ test('Revisión docente: Speaking fallback, audio borrado, límite 3 stickers, i
   await page.route('**/api/v1/media/asset-design-1/url', (route) =>
     route.fulfill({
       json: {
-        url: 'https://example.com/raw-audio.webm',
+        url: 'https://mock.r2.cloudflarestorage.com/raw-audio.webm',
         expiresAt: '2026-12-01T00:00:00.000Z',
         format: 'raw',
         compatibilityWarning: true,

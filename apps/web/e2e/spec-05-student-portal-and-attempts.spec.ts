@@ -487,13 +487,13 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
         status: 201,
         json: {
           mediaId: 'asset-r2-mock-123',
-          uploadUrl: 'https://r2.upwardenglish.test/bucket/audio-mock.webm',
+          uploadUrl: 'https://mock.r2.cloudflarestorage.com/bucket/audio-mock.webm',
           expiresAt: '2026-12-01T19:00:00Z',
         },
       });
     });
 
-    await page.route('https://r2.upwardenglish.test/bucket/**', async (route) => {
+    await page.route('https://mock.r2.cloudflarestorage.com/bucket/**', async (route) => {
       await route.fulfill({ status: 200 });
     });
 

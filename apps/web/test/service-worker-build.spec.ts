@@ -67,4 +67,14 @@ describe('SPEC-11 RF-7, SPEC-09 RF-3, RF-4, Decisión 118, 135: Serwist Service 
     expect(content).toContain('SKIP_WAITING');
     expect(content).toContain('skipWaiting');
   });
+
+  it('B1-02: dist/client/_headers declara no-cache y Service-Worker-Allowed para /sw.js conservando /_next/static/*', () => {
+    const headersPath = path.resolve(distClientDir, '_headers');
+    expect(fs.existsSync(headersPath)).toBe(true);
+    const headersContent = fs.readFileSync(headersPath, 'utf8');
+    expect(headersContent).toContain('/_next/static/*');
+    expect(headersContent).toContain('/sw.js');
+    expect(headersContent).toContain('Cache-Control: no-cache, no-store, must-revalidate');
+    expect(headersContent).toContain('Service-Worker-Allowed: /');
+  });
 });

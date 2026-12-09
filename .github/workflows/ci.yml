@@ -214,6 +214,7 @@ jobs:
       NEXT_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
       STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
       NEXT_PUBLIC_APP_ENV: staging
+      NEXT_PUBLIC_APP_VERSION: ${{ vars.APP_VERSION || '0.1.0' }}
       COOKIE_PREFIX: upward_english_stg_
       NEXT_PUBLIC_COOKIE_PREFIX: upward_english_stg_
       DEPLOY_COMMIT: ${{ github.sha }}

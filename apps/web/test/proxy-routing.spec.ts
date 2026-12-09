@@ -418,4 +418,76 @@ describe("RF-17: proxy routing and redirect logic", () => {
       else process.env.NEXT_PUBLIC_APP_ENV = prevPublicAppEnv;
     }
   });
+
+  it("B1-08: endurece CSP sin Google Fonts ni https:/wss: abiertos y añade Permissions-Policy y HSTS fuera de local", async () => {
+    const prevPublicEnv = process.env.NEXT_PUBLIC_APP_ENV;
+    const prevAppEnv = process.env.APP_ENV;
+    const prevApiUrl = process.env.API_URL;
+    const prevPublicApiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    try {
+      delete process.env.API_URL;
+      delete process.env.NEXT_PUBLIC_API_URL;
+
+      // 1) local: permite localhost/127.0.0.1 + ws:, sin Google Fonts ni HSTS
+      process.env.NEXT_PUBLIC_APP_ENV = "local";
+      process.env.APP_ENV = "local";
+      const localRes = await proxy(new NextRequest("http://localhost:3000/login"));
+      const localCsp = localRes.headers.get("content-security-policy") ?? "";
+      expect(localCsp).not.toContain("fonts.googleapis.com");
+      expect(localCsp).not.toContain("fonts.gstatic.com");
+      expect(localCsp).toContain("http://localhost:3001");
+      expect(localCsp).toContain("ws:");
+      expect(localRes.headers.get("permissions-policy")).toBe(
+        "microphone=(self), camera=(), geolocation=()",
+      );
+      expect(localRes.headers.get("strict-transport-security")).toBeNull();
+
+      // 2) staging: restringe connect-src/media-src al API configurado y R2, sin https:/wss: abiertos, con HSTS
+      process.env.NEXT_PUBLIC_APP_ENV = "staging";
+      process.env.APP_ENV = "staging";
+      process.env.API_URL = "https://api-staging.upwardenglish.app";
+      const stagingRes = await proxy(new NextRequest("https://app-staging.upwardenglish.app/login"));
+      const stagingCsp = stagingRes.headers.get("content-security-policy") ?? "";
+      expect(stagingCsp).not.toContain("fonts.googleapis.com");
+      expect(stagingCsp).not.toContain("fonts.gstatic.com");
+      expect(stagingCsp).not.toMatch(/\bhttps:\b/);
+      expect(stagingCsp).not.toMatch(/\bwss:\b/);
+      expect(stagingCsp).toContain("img-src 'self' data: blob:");
+      expect(stagingCsp).toContain("media-src 'self' blob: https://*.r2.cloudflarestorage.com");
+      expect(stagingCsp).toContain(
+        "connect-src 'self' https://api-staging.upwardenglish.app https://*.r2.cloudflarestorage.com",
+      );
+      expect(stagingRes.headers.get("permissions-policy")).toBe(
+        "microphone=(self), camera=(), geolocation=()",
+      );
+      expect(stagingRes.headers.get("strict-transport-security")).toBe(
+        "max-age=31536000; includeSubDomains",
+      );
+
+      // 3) production: usa api.upwardenglish.app + R2 y HSTS
+      process.env.NEXT_PUBLIC_APP_ENV = "production";
+      process.env.APP_ENV = "production";
+      process.env.API_URL = "https://api.upwardenglish.app";
+      const prodRes = await proxy(new NextRequest("https://app.upwardenglish.app/login"));
+      const prodCsp = prodRes.headers.get("content-security-policy") ?? "";
+      expect(prodCsp).not.toMatch(/\bhttps:\b/);
+      expect(prodCsp).not.toMatch(/\bwss:\b/);
+      expect(prodCsp).toContain(
+        "connect-src 'self' https://api.upwardenglish.app https://*.r2.cloudflarestorage.com",
+      );
+      expect(prodRes.headers.get("strict-transport-security")).toBe(
+        "max-age=31536000; includeSubDomains",
+      );
+    } finally {
+      if (prevPublicEnv === undefined) delete process.env.NEXT_PUBLIC_APP_ENV;
+      else process.env.NEXT_PUBLIC_APP_ENV = prevPublicEnv;
+      if (prevAppEnv === undefined) delete process.env.APP_ENV;
+      else process.env.APP_ENV = prevAppEnv;
+      if (prevApiUrl === undefined) delete process.env.API_URL;
+      else process.env.API_URL = prevApiUrl;
+      if (prevPublicApiUrl === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+      else process.env.NEXT_PUBLIC_API_URL = prevPublicApiUrl;
+    }
+  });
 });

@@ -1,10 +1,11 @@
 {
   "name": "@upward-english/web",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "scripts": {
     "build": "vite build",
-    "dev": "next dev --turbopack",
+    "dev": "vite dev --port 3000",
+    "dev:next": "next dev --turbopack",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

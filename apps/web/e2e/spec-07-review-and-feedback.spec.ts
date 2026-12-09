@@ -153,7 +153,7 @@ test.describe('SPEC-07: Revisión Docente y Feedback de Alumno (ENG-094 / ENG-14
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          url: 'https://example.com/audio-mock.mp3',
+          url: 'https://mock.r2.cloudflarestorage.com/audio-mock.mp3',
           expiresIn: 300,
           isConverted: true,
         }),

@@ -622,7 +622,7 @@ function DraggablePlacedToken({
           className={
             isTeens
               ? `${styles.iconBtn} text-sm font-bold text-[#5E3E2C] hover:text-[#2B150A] cursor-pointer`
-              : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
+              : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
           }
           title="Mover a la izquierda"
           aria-label={`Mover ${text} a la izquierda`}
@@ -642,7 +642,7 @@ function DraggablePlacedToken({
           className={
             isTeens
               ? `${styles.iconBtn} text-sm font-bold text-[#5E3E2C] hover:text-[#2B150A] cursor-pointer`
-              : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
+              : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
           }
           title="Mover a la derecha"
           aria-label={`Mover ${text} a la derecha`}
@@ -661,7 +661,7 @@ function DraggablePlacedToken({
         className={
           isTeens
             ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-0.5 cursor-pointer`
-            : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-rose-600 hover:text-rose-800 font-black p-1 rounded-md ml-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500'
+            : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-rose-600 hover:text-rose-800 font-black p-1 rounded-md ml-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500'
         }
         title="Devolver al banco"
         aria-label={`Devolver ${text} al banco`}

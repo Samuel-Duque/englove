@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetPwaManagerState, applyUpdate, registerServiceWorker, setActiveAttemptState } from '../src/lib/pwa-manager';
 import { GET as getSwRoute } from '../src/app/sw.js/route';
-import viteConfig, { resolveWebAppVersion } from '../vite.config';
+import { fetchSwFromAssetsBinding } from '../src/lib/sw-assets';
+import viteConfig, { resolveOfflineRevision, resolveWebAppVersion } from '../vite.config';
 
 describe('PWA-01: recarga solo tras actualización solicitada y sin intento activo', () => {
   const reload = vi.fn();
@@ -123,5 +124,41 @@ describe('SEC-03: fallback de /sw.js sin activación automática e inyección de
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it('B1-02: fetchSwFromAssetsBinding obtiene el Service Worker compilado desde env.ASSETS sin devolver fallback', async () => {
+    const compiledSw = '// Serwist compiled worker\nself.__WB_MANIFEST=[];';
+    const fetchSpy = vi.fn(async (req: Request | string) => {
+      const url = typeof req === 'string' ? req : req.url;
+      expect(url).toBe('https://app-staging.upwardenglish.app/sw.js');
+      return new Response(compiledSw, { status: 200 });
+    });
+
+    const resolved = await fetchSwFromAssetsBinding(
+      { fetch: fetchSpy },
+      'https://app-staging.upwardenglish.app/sw.js',
+    );
+    expect(resolved).toBe(compiledSw);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const missing = await fetchSwFromAssetsBinding(
+      { fetch: async () => new Response('Not found', { status: 404 }) },
+      'https://app-staging.upwardenglish.app/sw.js',
+    );
+    expect(missing).toBeNull();
+    expect(await fetchSwFromAssetsBinding(undefined, 'http://localhost/sw.js')).toBeNull();
+  });
+
+  it('B1-02: resolveOfflineRevision rota por DEPLOY_COMMIT sin romper el SemVer de NEXT_PUBLIC_APP_VERSION', () => {
+    expect(resolveOfflineRevision('0.1.0', {})).toBe('0.1.0');
+    const rev1 = resolveOfflineRevision('0.1.0', {
+      DEPLOY_COMMIT: '111111111111aaaaaaa',
+    });
+    const rev2 = resolveOfflineRevision('0.1.0', {
+      DEPLOY_COMMIT: '222222222222bbbbbbb',
+    });
+    expect(rev1).toBe('0.1.0-111111111111');
+    expect(rev2).toBe('0.1.0-222222222222');
+    expect(rev1).not.toBe(rev2);
   });
 });

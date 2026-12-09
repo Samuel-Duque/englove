@@ -263,7 +263,7 @@ body:has(.student-shell-kids) [data-pwa-update-banner] button:hover { background
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .student-shell-kids, .student-shell-kids * { transition: none; }
+  .student-shell-kids, .student-shell-kids * { animation: none !important; transition: none !important; }
 }
 
 /* ==========================================================================

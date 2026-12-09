@@ -1,7 +1,6 @@
 /// <reference lib="webworker" />
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import {
-  CacheFirst,
   ExpirationPlugin,
   NetworkOnly,
   Serwist,
@@ -75,21 +74,7 @@ const serwist: Serwist = new Serwist({
         ],
       }),
     },
-    // 4. External fonts (e.g. Google Fonts):
-    {
-      matcher: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-      handler: new CacheFirst({
-        cacheName: "google-fonts",
-        plugins: [
-          new ExpirationPlugin({
-            maxEntries: 4,
-            maxAgeSeconds: 365 * 24 * 60 * 60,
-            maxAgeFrom: "last-used",
-          }),
-        ],
-      }),
-    },
-    // 5. Static font assets (local or external):
+    // 4. Static font assets (self-hosted fonts):
     {
       matcher: /\.(?:eot|otf|ttc|ttf|woff|woff2|font.css)$/i,
       handler: new StaleWhileRevalidate({
@@ -103,7 +88,7 @@ const serwist: Serwist = new Serwist({
         ],
       }),
     },
-    // 6. Static image assets (excluding API and R2/MinIO media):
+    // 5. Static image assets (excluding API and R2/MinIO media):
     {
       matcher: ({ url }) =>
         /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i.test(url.pathname) &&

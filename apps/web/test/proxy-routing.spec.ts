@@ -22,6 +22,18 @@ describe("RF-17: proxy routing and redirect logic", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("allows optimized landing .avif and .webp assets without auth redirect", async () => {
+    for (const assetPath of [
+      "/landing/hero-expedition.avif",
+      "/landing/hero-expedition.webp",
+    ]) {
+      const req = new NextRequest(`http://localhost:3000${assetPath}`);
+      const res = await proxy(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+
   it("allows public routes like / without redirecting to login", async () => {
     const req = new NextRequest("http://localhost:3000/");
     const res = await proxy(req);

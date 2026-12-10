@@ -119,7 +119,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith("/icons/") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
-    /\.(?:ico|png|jpg|jpeg|svg|css|js|woff|woff2|ttf|eot|webp|map|txt|webmanifest|json)$/i.test(
+    /\.(?:ico|png|jpg|jpeg|svg|css|js|woff|woff2|ttf|eot|webp|avif|map|txt|webmanifest|json)$/i.test(
       pathname,
     )
   ) {

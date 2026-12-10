@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AgeSegment, Role } from '../enums';
+import { AgeSegment, Level, Role } from '../enums';
 
 export interface SessionView {
   user: {
@@ -12,7 +12,7 @@ export interface SessionView {
     id: string;
     ageSegment: AgeSegment;
     canSwitchInterface: boolean;
-    level?: string | null;
+    level?: Level | null;
   } | null;
   organizationId?: string;
 }

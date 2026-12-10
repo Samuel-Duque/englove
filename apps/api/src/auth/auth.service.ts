@@ -8,6 +8,7 @@ import {
   Role,
   ApprovalStatus,
   AgeSegment,
+  Level,
   SessionView,
   MessageResponse,
 } from '@upward-english/shared';
@@ -496,6 +497,7 @@ export class AuthService {
         age_segment: AgeSegment;
         can_switch_interface: boolean;
         approval_status: ApprovalStatus;
+        level?: Level | null;
       } | null = null;
 
       if (user.role === Role.student) {
@@ -544,6 +546,7 @@ export class AuthService {
                 id: student.id,
                 ageSegment: student.age_segment,
                 canSwitchInterface: student.can_switch_interface,
+                level: student.level ?? null,
               }
             : null,
       };
@@ -647,6 +650,7 @@ export class AuthService {
       age_segment: AgeSegment;
       can_switch_interface: boolean;
       approval_status: ApprovalStatus;
+      level?: Level | null;
     } | null = null;
 
     if (user.role === Role.student) {
@@ -715,6 +719,7 @@ export class AuthService {
               id: student.id,
               ageSegment: student.age_segment,
               canSwitchInterface: student.can_switch_interface,
+              level: student.level ?? null,
             }
           : null,
     };
@@ -1354,6 +1359,7 @@ export class AuthService {
       id: string;
       ageSegment: AgeSegment;
       canSwitchInterface: boolean;
+      level?: Level | null;
     } | null = null;
 
     if (user.role === Role.student) {
@@ -1365,6 +1371,7 @@ export class AuthService {
           id: dbStudent.id,
           ageSegment: dbStudent.age_segment,
           canSwitchInterface: dbStudent.can_switch_interface,
+          level: dbStudent.level ?? null,
         };
       }
     }

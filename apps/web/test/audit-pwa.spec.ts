@@ -161,4 +161,35 @@ describe('SEC-03: fallback de /sw.js sin activación automática e inyección de
     expect(rev2).toBe('0.1.0-222222222222');
     expect(rev1).not.toBe(rev2);
   });
+
+  it('B3-03 (PERF-PWA-01): vite.config excluye landing/** e incluye woff2; sw.ts sube maxEntries de fuentes a 16 y soporta avif; auth-session importa /api', () => {
+    const viteConfigText = fs.readFileSync(
+      path.resolve(__dirname, '../vite.config.ts'),
+      'utf8',
+    );
+    expect(viteConfigText).toContain('woff2');
+    expect(viteConfigText).toContain('"landing/**"');
+
+    const swText = fs.readFileSync(
+      path.resolve(__dirname, '../src/sw.ts'),
+      'utf8',
+    );
+    expect(swText).toMatch(/cacheName:\s*["']static-font-assets["'][\s\S]*?maxEntries:\s*16/);
+    expect(swText).toContain('avif');
+    expect(swText).not.toContain('google-fonts');
+
+    const authSessionText = fs.readFileSync(
+      path.resolve(__dirname, '../src/lib/auth-session.ts'),
+      'utf8',
+    );
+    expect(authSessionText).toContain('from "@upward-english/shared/api"');
+
+    const landingDir = path.resolve(__dirname, '../public/landing');
+    const landingFiles = fs.readdirSync(landingDir);
+    expect(landingFiles.some((f) => f.endsWith('.png'))).toBe(false);
+    for (const file of landingFiles) {
+      const size = fs.statSync(path.join(landingDir, file)).size;
+      expect(size).toBeLessThan(180 * 1024);
+    }
+  });
 });

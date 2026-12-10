@@ -81,7 +81,7 @@ const serwist: Serwist = new Serwist({
         cacheName: "static-font-assets",
         plugins: [
           new ExpirationPlugin({
-            maxEntries: 8,
+            maxEntries: 16,
             maxAgeSeconds: 7 * 24 * 60 * 60,
             maxAgeFrom: "last-used",
           }),
@@ -91,7 +91,7 @@ const serwist: Serwist = new Serwist({
     // 5. Static image assets (excluding API and R2/MinIO media):
     {
       matcher: ({ url }) =>
-        /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i.test(url.pathname) &&
+        /\.(?:jpg|jpeg|gif|png|svg|ico|webp|avif)$/i.test(url.pathname) &&
         !url.pathname.startsWith("/api/") &&
         !url.hostname.includes("r2.cloudflarestorage.com") &&
         !url.pathname.includes("/media/") &&

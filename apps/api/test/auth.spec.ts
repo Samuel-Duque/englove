@@ -1937,4 +1937,82 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
       ).rejects.toThrow(RateLimitedException);
     }, 15_000);
   });
+
+  describe('B3-03 (PERF-WEB-01): SessionView incluye student.level en login, refresh y getSession', () => {
+    it('devuelve student.level en getSession y refresh', async () => {
+      const mockPrisma = {
+        user: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: studentUserId,
+            organization_id: orgId,
+            name: 'Sofía Prueba',
+            email: 'sofia@colegio.edu',
+            role: Role.student,
+            locked_until: null,
+          }),
+          findUnique: vi.fn().mockResolvedValue({
+            id: studentUserId,
+            organization_id: orgId,
+            name: 'Sofía Prueba',
+            email: 'sofia@colegio.edu',
+            role: Role.student,
+            locked_until: null,
+          }),
+        },
+        student: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: studentId,
+            organization_id: orgId,
+            user_id: studentUserId,
+            age_segment: AgeSegment.kids,
+            can_switch_interface: false,
+            approval_status: ApprovalStatus.approved,
+            level: Level.A2,
+          }),
+        },
+        authSession: {
+          findFirst: vi.fn(),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+      } as unknown as PrismaService;
+
+      const authService = new AuthService(
+        mockPrisma,
+        mockConfigService,
+        jwtService,
+        mockMailService,
+        rateLimiter,
+      );
+
+      const sessionView = await authService.getSession({
+        id: studentUserId,
+        email: 'sofia@colegio.edu',
+        role: Role.student,
+        organizationId: orgId,
+        studentId,
+        ageSegment: AgeSegment.kids,
+        sessionId: 'sid-1',
+      });
+      expect(sessionView.student?.level).toBe(Level.A2);
+
+      const sid = '11111111-1111-4111-8111-111111111199';
+      const refreshSecret = authService['generateSessionRefreshSecret'](sid);
+      const { createHash } = await import('node:crypto');
+      const refreshHash = createHash('sha256').update(refreshSecret).digest('hex');
+
+      (mockPrisma.authSession.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: sid,
+        organization_id: orgId,
+        user_id: studentUserId,
+        refresh_token_hash: refreshHash,
+        expires_at: new Date(Date.now() + 86_400_000),
+        rotated_at: null,
+        revoked_at: null,
+      });
+
+      const mockRes = { cookie: vi.fn(), clearCookie: vi.fn() } as unknown as Response;
+      const refreshedView = await authService.refresh(`${sid}.${refreshSecret}`, mockRes);
+      expect(refreshedView.student?.level).toBe(Level.A2);
+    });
+  });
 });

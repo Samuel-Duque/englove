@@ -49,14 +49,17 @@ export default function HomePage() {
 
               <div className="hero-visual">
                 <div className="art-frame art-frame--hero">
-                  <img
-                    src="/landing/hero-expedition.png"
-                    width={1376}
-                    height={768}
-                    loading="eager"
-                    decoding="async"
-                    alt="Ilustración del Zorro Explorador de Upward English con pañoleta amarilla guiando a una niña y a un niño por un sendero soleado hacia un campamento, con burbujas flotantes de brújula, estrella, nota musical y micrófono"
-                  />
+                  <picture>
+                    <source srcSet="/landing/hero-expedition.avif" type="image/avif" />
+                    <img
+                      src="/landing/hero-expedition.webp"
+                      width={1376}
+                      height={768}
+                      loading="eager"
+                      decoding="async"
+                      alt="Ilustración del Zorro Explorador de Upward English con pañoleta amarilla guiando a una niña y a un niño por un sendero soleado hacia un campamento, con burbujas flotantes de brújula, estrella, nota musical y micrófono"
+                    />
+                  </picture>
                 </div>
               </div>
             </div>
@@ -135,14 +138,17 @@ export default function HomePage() {
 
             <div className="split-showcase">
               <div className="art-frame art-frame--feature">
-                <img
-                  src="/landing/games-adventure.png"
-                  width={1200}
-                  height={896}
-                  loading="lazy"
-                  decoding="async"
-                  alt="Ilustración del Zorro Explorador celebrando junto a una tableta luminosa sobre un escritorio de madera con fichas táctiles, tarjetas de memoria de animales, rompecabezas y estrellas doradas"
-                />
+                <picture>
+                  <source srcSet="/landing/games-adventure.avif" type="image/avif" />
+                  <img
+                    src="/landing/games-adventure.webp"
+                    width={1200}
+                    height={896}
+                    loading="lazy"
+                    decoding="async"
+                    alt="Ilustración del Zorro Explorador celebrando junto a una tableta luminosa sobre un escritorio de madera con fichas táctiles, tarjetas de memoria de animales, rompecabezas y estrellas doradas"
+                  />
+                </picture>
               </div>
 
               <div className="benefits-stack">
@@ -352,14 +358,17 @@ export default function HomePage() {
               </ol>
 
               <div className="art-frame art-frame--feature">
-                <img
-                  src="/landing/speaking-journey.png"
-                  width={1200}
-                  height={896}
-                  loading="lazy"
-                  decoding="async"
-                  alt="Ilustración de un estudiante sonriente con tableta practicando inglés con un micrófono de ondas cálidas, rodeado de estrellas, escudo dorado e insignias mientras el Zorro Explorador lo anima"
-                />
+                <picture>
+                  <source srcSet="/landing/speaking-journey.avif" type="image/avif" />
+                  <img
+                    src="/landing/speaking-journey.webp"
+                    width={1200}
+                    height={896}
+                    loading="lazy"
+                    decoding="async"
+                    alt="Ilustración de un estudiante sonriente con tableta practicando inglés con un micrófono de ondas cálidas, rodeado de estrellas, escudo dorado e insignias mientras el Zorro Explorador lo anima"
+                  />
+                </picture>
               </div>
             </div>
 

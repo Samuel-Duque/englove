@@ -2,7 +2,7 @@ import {
   StudentProfileViewSchema,
   type SessionView,
   type StudentProfileView,
-} from "@upward-english/shared";
+} from "@upward-english/shared/api";
 import { apiFetch } from "./api";
 import {
   resumeOfflineQueueAfterAuth,

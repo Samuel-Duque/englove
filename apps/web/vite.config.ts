@@ -73,13 +73,14 @@ export default defineConfig(({ mode }) => {
         swDest: "client/sw.js",
         globDirectory: "dist/client",
         globPatterns: [
-          "**/*.{js,css,ico,png,webmanifest}",
+          "**/*.{js,css,ico,png,woff2,webmanifest}",
         ],
         globIgnores: [
           "**/sw.js",
           "**/.vite/**",
           "**/vinext-client-entry-manifest.json",
           "**/*.map",
+          "landing/**",
         ],
         additionalPrecacheEntries: [
           { url: "/offline", revision: offlineRevision },

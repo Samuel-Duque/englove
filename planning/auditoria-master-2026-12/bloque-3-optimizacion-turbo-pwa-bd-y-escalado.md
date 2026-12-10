@@ -1,8 +1,9 @@
 # Bloque 3 — Optimización de Monorepo, PWA, BD, Monolitos y Hoja de Ruta de Escalado
 
+- **Estado en `work/desarrollo` (`2026-12-09`):** **`B3-01` a `B3-06` implementados** (`0dc5242`, `b2c4008`, `7fce562`, `db91f18`, `ada1b74`, `e80f894`, `8f1b7de`, `f0bbda9`); **`B3-07` NO implementado** (conservado estrictamente como hoja de ruta post-piloto pendiente de decisiones nuevas en `CONTEXT.md §14`). Pendiente en entorno con Docker activo: corrida de integración Postgres 18/MinIO (`EXPLAIN ANALYZE`) y `docker build`.
 - **Objetivo:** Llevar el repositorio a su forma operativa más eficiente dentro de la arquitectura actual (caché Turborepo, 512 MB en Render, precaché PWA en tablets, índices/consultas PostgreSQL 18 y observabilidad piloto) y dejar trazada la hoja de ruta técnica para escalar más allá del piloto (500 → 5.000+ alumnos y multi-colegio).
 - **Alcance:** Tareas de optimización pre/post-piloto (`B3-01` a `B3-06`) + guía arquitectónica de escalado (`B3-07`).
-- **Regla SDD:** `B3-01` a `B3-05` no alteran invariantes ni reglas de negocio; `B3-06` es refactor interno modular recomendado post-estabilización de staging; **`B3-07` requiere decisiones nuevas aprobadas en [CONTEXT.md](../../.agents/CONTEXT.md) §14** antes de implementarse (p. ej. Redis, workers separados, multi-colegio o `Role.admin`).
+- **Regla SDD:** `B3-01` a `B3-05` no alteran invariantes ni reglas de negocio; `B3-06` es refactor interno modular ejecutado sin cambiar contratos HTTP ni UI; **`B3-07` requiere decisiones nuevas aprobadas en [CONTEXT.md](../../.agents/CONTEXT.md) §14** antes de implementarse (p. ej. Redis, workers separados, multi-colegio o `Role.admin`).
 
 ---
 
@@ -22,52 +23,58 @@
 
 ## Detalle ejecutable (`B3-01` a `B3-06`)
 
-### `B3-01` — Optimizar pipeline y caché en `turbo.json`
-- **Evidencia:** En [turbo.json](../../turbo.json#L5-L40), `db:generate` tiene `"cache": false` (`L39`) y bloquea caché de `build` y `typecheck`; `test` depende de `"build"` (`L28`) obligando a compilar el Worker Vite/Serwist en cada `pnpm test`; `build.outputs` conserva `.next/**` muerto; y ninguna tarea filtra `inputs` (editar `README.md` o `e2e/` invalida `build` y `lint`).
-- **Acción:**
-  1. Habilitar caché en `db:generate` con `inputs: ["prisma/schema.prisma", "prisma.config.ts"]` y `outputs: ["node_modules/.prisma/**"]` (verificando resolución en `node_modules/.pnpm` o manteniendo script idempotente rápido).
-  2. Cambiar `test.dependsOn` de `["build", "^build"]` a `["^build", "db:generate"]` (CI sigue ejecutando `pnpm build` antes de `pnpm test` explícitamente en [ci.yml](../../.github/workflows/ci.yml#L96-L98)).
-  3. Retirar `.next/**` de `build.outputs`, definir `outputs: []` en `typecheck`, añadir `inputs` acotados a código fuente en `build`/`lint`/`typecheck` y declarar `globalDependencies: [".nvmrc", "pnpm-workspace.yaml"]`.
+### `B3-01` — Optimizar pipeline y caché en `turbo.json` (**Implementado en `0dc5242`**)
+- **Evidencia original:** En [turbo.json](../../turbo.json), `db:generate` tenía `"cache": false` bloqueando caché de `build` y `typecheck`; `test` dependía de `"build"`; `build.outputs` conservaba `.next/**` muerto; y ninguna tarea filtraba `inputs`.
+- **Acción ejecutada:**
+  1. Caché habilitada en `db:generate` con `inputs: ["prisma/schema.prisma", "prisma.config.ts"]` y `outputs: ["node_modules/.prisma/**", "$TURBO_ROOT$/node_modules/.pnpm/@prisma+client*/node_modules/.prisma/**"]`.
+  2. `test.dependsOn` actualizado de `["build", "^build"]` a `["^build", "db:generate"]` (CI sigue ejecutando `pnpm build` antes de `pnpm test`).
+  3. Retirado `.next/**` de `build.outputs`, definido `outputs: []` en `lint`/`typecheck`, añadidos `inputs` acotados y `globalDependencies: [".nvmrc", "pnpm-workspace.yaml"]`. Validado con pruebas en [scripts/ci-pipeline.test.mjs](../../scripts/ci-pipeline.test.mjs).
 
-### `B3-02` — Presupuesto de 512 MB en Render, `MediaService` y Docker (`PERF-MEM-01`)
-- **Evidencia:** [apps/api/Dockerfile](../../apps/api/Dockerfile#L2-L40) usa `node:24-alpine` sin digest `@sha256:`, fija `--max-old-space-size=320` y carece de `HEALTHCHECK`; [.dockerignore](../../.dockerignore) no excluye ~20 MB de `.agents/.claude/.kiro`, `design-proposals/`, `apps/web/`, `planning/`, `specs/` ni PDFs; [media.service.ts](../../apps/api/src/media/media.service.ts#L1150) ejecuta `probeDuration` sin límite de concurrencia (escribiendo hasta 10 MiB c/u en `/tmp` sobre RAM) y `processQueue` (`L878-L911`) reintenta a `0 ms`.
-- **Acción:**
-  1. Fijar digest `@sha256:` en `FROM node:24-alpine` (`Dockerfile:2,32`), bajar `NODE_OPTIONS="--max-old-space-size=256"` y añadir `HEALTHCHECK` contra `/health`.
-  2. Excluir en [.dockerignore](../../.dockerignore) raíces no requeridas por la API (`apps/web/`, `.agents/`, `.claude/`, `.kiro/`, `design-proposals/`, `planning/`, `specs/`, `HU/`, `*.pdf`, `test-results/`, `playwright-report/`).
-  3. Añadir semáforo `max = 2` en `MediaService.probeDuration`, backoff exponencial corto (`2 s`, `5 s`) entre reintentos de `processQueue` y tope de lote en la recuperación al arranque (`media.service.ts:102`).
-  4. Añadir servicio/notas de producción en [render.yaml](../../render.yaml).
+### `B3-02` — Presupuesto de 512 MB en Render, `MediaService` y Docker (`PERF-MEM-01`) (**Implementado en `b2c4008`**)
+- **Evidencia original:** [apps/api/Dockerfile](../../apps/api/Dockerfile) usaba `node:24-alpine` sin digest `@sha256:`, `--max-old-space-size=320` y sin `HEALTHCHECK`; [.dockerignore](../../.dockerignore) no excluía `~20 MB` ajenos a la API; `MediaService.probeDuration` y `processQueue` carecían de límite de concurrencia/backoff.
+- **Acción ejecutada:**
+  1. Fijado digest `node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4`, `NODE_OPTIONS="--max-old-space-size=256"` y `HEALTHCHECK` contra `/health`.
+  2. Excluidos en [.dockerignore](../../.dockerignore) artefactos web, skills, propuestas de diseño, `planning/`, `specs/`, PDFs y reportes Playwright.
+  3. Añadidos `OnModuleDestroy`, semáforo `maxConcurrentProbes = 2`, backoff corto (`2 s`, `5 s`) y tope de lote `50` en recuperación al arranque de [MediaService](../../apps/api/src/media/media.service.ts).
+  4. Definidos los servicios `upward-english-api-staging` (Free) y `upward-english-api-production` (Starter, instancia única, `autoDeployTrigger: 'off'`) en [render.yaml](../../render.yaml).
 
-### `B3-03` — Precaché PWA (`~2 MB`), fuentes offline y bundle Web (`PERF-PWA-01`, `PERF-WEB-01`)
-- **Evidencia:** El build actual genera `dist/client/sw.js` (`45.888 B`) precacheando `6.946 KiB`, de los cuales `5.186.326 B` (74 %) son 3 PNGs de `apps/web/public/landing/` que el portal autenticado no necesita, mientras `globPatterns` en [vite.config.ts](../../apps/web/vite.config.ts#L61-L69) omite `woff2` (12 fuentes auto-hospedadas). Además, [sw.ts](../../apps/web/src/sw.ts#L99) limita `static-font-assets` a `maxEntries: 8` (expulsando 4 de 12 fuentes), y [auth-session.ts](../../apps/web/src/lib/auth-session.ts#L1) importa desde el barrel `@upward-english/shared` inflando el chunk compartido (`158,8 KB`).
-- **Acción:**
-  1. Convertir `hero-expedition.png`, `speaking-journey.png` y `games-adventure.png` a WebP/AVIF (<180 KB c/u) y actualizar referencias en la landing.
-  2. En [vite.config.ts](../../apps/web/vite.config.ts#L61-L69), añadir `"landing/**"` a `globIgnores` e incluir `woff2` en `globPatterns` (`"**/*.{js,css,ico,png,woff2,webmanifest}"`).
-  3. En [sw.ts](../../apps/web/src/sw.ts#L78-L125), retirar la regla muerta `google-fonts`, subir `static-font-assets` `maxEntries` a `16` y soportar `.avif` en `static-image-assets`.
-  4. Cambiar [auth-session.ts](../../apps/web/src/lib/auth-session.ts#L1) para importar desde `@upward-english/shared/api`, e incluir `level` en `SessionStudent` para evitar la cascada de 3 oleadas en `/inicio` (`inicio-client.tsx`).
-  5. Evaluar eliminar `next dev --turbopack` + `@tailwindcss/postcss` en favor de `dev:vinext` único (una vez resuelto `B1-01`), garantizando 100 % de paridad con React Compiler y Workers.
+### `B3-03` — Precaché PWA (`~2 MB`), fuentes offline y bundle Web (`PERF-PWA-01`, `PERF-WEB-01`) (**Implementado en `7fce562`**)
+- **Evidencia original:** `dist/client/sw.js` precacheaba `6.946 KiB` (74 % por 3 PNGs de `public/landing/`), omitía `.woff2`, limitaba `static-font-assets` a `8` y `auth-session.ts` importaba el barrel completo de `@upward-english/shared`.
+- **Acción y métricas verificadas:**
+  1. Imágenes de `apps/web/public/landing/` convertidas a `<picture>` con AVIF y WebP (`hero-expedition`: `42.157 B` AVIF / `102.770 B` WebP; `speaking-journey`: `39.249 B` AVIF / `105.150 B` WebP; `games-adventure`: `30.659 B` AVIF / `82.270 B` WebP).
+  2. En [vite.config.ts](../../apps/web/vite.config.ts), añadido `"landing/**"` a `globIgnores` e incluido `woff2` en `globPatterns`. Resultado observado tras `pnpm build`: `dist/client/sw.js` (`45.655 B`) precachea **`147` entradas (`2.213,3 KiB`)**, con **`19` fuentes `.woff2`** y **`0` archivos de `/landing/`**; Worker comprimido **`625.777 bytes` gzip** (`< 3 MiB`).
+  3. En [sw.ts](../../apps/web/src/sw.ts), retirada la regla `google-fonts`, ampliado `static-font-assets` a `maxEntries: 16` y añadido soporte `.avif` en `static-image-assets`.
+  4. [auth-session.ts](../../apps/web/src/lib/auth-session.ts) importa ahora desde `@upward-english/shared/api`, e `inicio-client.tsx` aprovecha `SessionStudent.level` evitando la cascada extra a `/api/v1/me` en `/inicio`.
+  5. Evaluación de `dev:vinext` para E2E: tras medir `mocked-ci` contra `vite dev` (13 fallos), se conserva `pnpm dev:next` (`next dev --turbopack` + `@tailwindcss/postcss`) en [playwright.config.ts](../../apps/web/playwright.config.ts) y [apps/web/package.json](../../apps/web/package.json).
 
-### `B3-04` — PostgreSQL 18, `pg.Pool`, índices faltantes y consultas (`PERF-DB-01`, `PERF-DB-02`)
-- **Evidencia:** [schema.prisma](../../apps/api/prisma/schema.prisma) omite índices en tablas de tenant y FKs `ON DELETE RESTRICT`, y mantiene un índice duplicado `@@index([previous_attempt_id])` (`L436` sobre columna ya `@unique` en `L414`); [prisma.service.ts](../../apps/api/src/prisma/prisma.service.ts#L12-L13) abre `new Pool({ connectionString, max: 5 })` sin timeouts y con puerto fallback `5432`; [stats.service.ts](../../apps/api/src/stats/stats.service.ts#L85-L106) no acota rango máximo de fechas ni proyecta columnas mínimas (`include: { user: true }` carga `password_hash` en memoria); y [jwt-auth.guard.ts](../../apps/api/src/common/guards/jwt-auth.guard.ts#L89-L149) hace 2 queries secuenciales por request de alumno.
-- **Acción:**
-  1. Crear migración SQL aditiva con índices faltantes: `Group(organization_id, archived_at)`, `ExternalResource(organization_id, position)`, `Assignment(organization_id, cancelled_at, due_at)`, `GroupMembership(student_id)` / `(organization_id, student_id)` e índices en FKs `ON DELETE RESTRICT` (`Activity.parent_id`, `Activity.created_by`, `Review.reviewer_id`, `BadgeAward.badge_rule_id`), y eliminar `attempts_previous_attempt_id_idx`.
-  2. Configurar `connectionTimeoutMillis: 10_000`, `idleTimeoutMillis: 30_000` y puerto local fallback `5433` en [prisma.service.ts](../../apps/api/src/prisma/prisma.service.ts#L12-L13).
-  3. Limitar `parseDateRange` a `<= 366` días y reemplazar `include: { user: true }` / `activity: true` por `select` mínimos en `stats.service.ts`, `reviews.service.ts`, `students.service.ts` y `me.controller.ts`.
-  4. Anidar `student: { select: { id: true, approval_status: true } }` dentro de la consulta de `authSession` en `JwtAuthGuard` (reduce a la mitad las consultas a Neon en rutas de alumnos).
+### `B3-04` — PostgreSQL 18, `pg.Pool`, índices faltantes y consultas (`PERF-DB-01`, `PERF-DB-02`) (**Implementado en `db91f18`**)
+- **Acción ejecutada:**
+  1. Creada migración SQL aditiva [20261209000000_b3_04_perf_indexes/migration.sql](../../apps/api/prisma/migrations/20261209000000_b3_04_perf_indexes/migration.sql) con `9` índices (`groups(organization_id, archived_at)`, `group_memberships(organization_id, student_id)`, `group_memberships(student_id)`, `activities(parent_id)`, `activities(created_by)`, `assignments(organization_id, cancelled_at, due_at)`, `reviews(reviewer_id)`, `badge_awards(badge_rule_id)`, `external_resources(organization_id, position)`) y eliminación del índice redundante `attempts_previous_attempt_id_idx`.
+  2. Configurados `connectionTimeoutMillis: 10_000`, `idleTimeoutMillis: 30_000`, métricas del pool y puerto local fallback `5433` en [prisma.service.ts](../../apps/api/src/prisma/prisma.service.ts) y [prisma.config.ts](../../apps/api/prisma.config.ts).
+  3. Acotado rango máximo en `parseDateRange` (`<= 366` días) en estadísticas y reemplazados `include: { user: true }` / `activity: true` por `select` mínimos.
+  4. Anidado `student: { select: { id: true, approval_status: true } }` en la consulta de `authSession` en [jwt-auth.guard.ts](../../apps/api/src/common/guards/jwt-auth.guard.ts).
 
-### `B3-05` — Observabilidad mínima de piloto (`ENG-131`)
-- **Evidencia:** Actualmente hay `0` integración con Sentry o métricas, y `AllExceptionsFilter` no expone contexto interno de fallos 500.
-- **Acción:** Configurar Sentry en `apps/api` y `apps/web` con `sendDefaultPii: false` (`G-C10`), redacción de tokens/cookies y alerta ante errores 500 o fallos repetidos en `MediaService` / `MaintenanceService`.
+### `B3-05` — Observabilidad mínima de piloto (`ENG-131`) (**Implementado en `ada1b74`**)
+- **Acción ejecutada:** Integrado reporte Sentry sin PII (`sendDefaultPii: false`, saneamiento de query strings, correos, headers `Bearer` y JWT) en backend ([observability.service.ts](../../apps/api/src/common/observability/observability.service.ts), [observability.interceptor.ts](../../apps/api/src/common/observability/observability.interceptor.ts), [sentry-envelope.ts](../../apps/api/src/common/observability/sentry-envelope.ts)) y frontend ([observability.ts](../../apps/web/src/lib/observability.ts)), con tags de `role` y versión/entorno, buffer circular de latencias HTTP (`p50`/`p95`), métricas de pool PG / cola de media y alertas ante `5xx` y fallos repetidos en `MediaService` / `MaintenanceService`.
 
-### `B3-06` — Plan de descomposición de monolitos (> 1.000 líneas — `15` archivos)
-Ejecutar **solo después** de cerrar el lanzamiento/estabilización de staging, sin cambiar contratos HTTP ni UI:
-1. [activity-editor.tsx](../../apps/web/src/app/%28teacher%29/actividades/activity-editor.tsx) (`3.904` líneas) → extraer editores por `ActivityType` (`FillBlankEditor`, `OpenQuestionEditor`, `SpeakingEditor`, `GameEditor`, `ExamEditor`) + hook de estado/borrador.
-2. [attempts.service.ts](../../apps/api/src/attempts/attempts.service.ts) (`2.176` líneas) → separar `AttemptLifecycleService`, `AttemptEventsService` y `StudentAssignmentsQueryService`.
-3. [stats.service.ts](../../apps/api/src/stats/stats.service.ts) (`1.943` líneas) → separar por vista (`OverviewStatsService`, `GroupStatsService`, `LeaderboardStatsService`).
-4. [actividad-runner.tsx](../../apps/web/src/app/%28student%29/actividad/%5BattemptId%5D/actividad-runner.tsx) (`1.692` líneas), [media.service.ts](../../apps/api/src/media/media.service.ts) (`1.450`), [auth.service.ts](../../apps/api/src/auth/auth.service.ts) (`1.365`), [revision-client.tsx](../../apps/web/src/app/%28teacher%29/revision/revision-client.tsx) (`1.370`), [estadisticas-client.tsx](../../apps/web/src/app/%28teacher%29/estadisticas/estadisticas-client.tsx) (`1.329`), [reviews.service.ts](../../apps/api/src/reviews/reviews.service.ts) (`1.259`), [students.service.ts](../../apps/api/src/students/students.service.ts) (`1.176`), [offline-queue.ts](../../apps/web/src/lib/offline-queue.ts) (`1.090`), [alumno-detail-client.tsx](../../apps/web/src/app/%28teacher%29/alumnos/%5Bid%5D/alumno-detail-client.tsx) (`1.064`).
+### `B3-06` — Descomposición modular de monolitos (`12` archivos originales > 1.000 líneas) (**Implementado en `e80f894`, `8f1b7de`, `f0bbda9`**)
+Refactor interno modular completado sin alterar contratos HTTP, textos de UI, reglas de tenant ni aserciones estrictas (`0` `as Type`):
+1. [activity-editor.tsx](../../apps/web/src/app/%28teacher%29/actividades/activity-editor.tsx): `3.903 → 920` líneas (`editor/types.ts`, `activity-editor-helpers.ts`, `sentence-ops.ts`, `ActivityMetadataSection.tsx`, `FillBlankExamEditor.tsx`, `OpenQuestionSpeakingEditor.tsx`, `GameEditor.tsx`, `ActivityPreviewModal.tsx`).
+2. [attempts.service.ts](../../apps/api/src/attempts/attempts.service.ts): `2.175 → 162` líneas (`attempts-helpers.ts`, `attempt-lifecycle.service.ts`, `attempt-completion.service.ts`, `attempt-events.service.ts`, `student-assignments-query.service.ts`).
+3. [stats.service.ts](../../apps/api/src/stats/stats.service.ts): `1.942 → 103` líneas (`stats-helpers.ts`, `overview-stats.service.ts`, `group-stats.service.ts`, `student-stats.service.ts`, `leaderboard-stats.service.ts`).
+4. [actividad-runner.tsx](../../apps/web/src/app/%28student%29/actividad/%5BattemptId%5D/actividad-runner.tsx): `1.691 → 990` líneas (`runner/runner-helpers.ts`, `AttemptReceiptView.tsx`, `FillBlankExamRunner.tsx`, `OpenQuestionSpeakingRunner.tsx`).
+5. [media.service.ts](../../apps/api/src/media/media.service.ts): `1.449 → 945` líneas (`media-storage.helper.ts`, `media-probe.helper.ts`, `media-transcode.helper.ts`).
+6. [auth.service.ts](../../apps/api/src/auth/auth.service.ts): `1.364 → 740` líneas (`auth-cookies.helper.ts`, `auth-recovery.service.ts`).
+7. [revision-client.tsx](../../apps/web/src/app/%28teacher%29/revision/revision-client.tsx): `1.369 → 740` líneas (`revision/components/revision-helpers.ts`, `RevisionQueuePanel.tsx`, `RevisionInspectorPanel.tsx`).
+8. [estadisticas-client.tsx](../../apps/web/src/app/%28teacher%29/estadisticas/estadisticas-client.tsx): `1.328 → 404` líneas (`components/stats-formatters.tsx`, `OverviewTab.tsx`, `GroupsTab.tsx`, `LeaderboardsTab.tsx`).
+9. [reviews.service.ts](../../apps/api/src/reviews/reviews.service.ts): `1.258 → 714` líneas (`reviews-mapper.helper.ts`, `student-feedback.service.ts`).
+10. [students.service.ts](../../apps/api/src/students/students.service.ts): `1.175 → 447` líneas (`student-cascade.helper.ts`, `student-group-transfer.service.ts`).
+11. [offline-queue.ts](../../apps/web/src/lib/offline-queue.ts): `1.089 → 618` líneas (`offline-queue-db.ts`).
+12. [alumno-detail-client.tsx](../../apps/web/src/app/%28teacher%29/alumnos/%5Bid%5D/alumno-detail-client.tsx): `1.063 → 535` líneas (`components/StudentDetailCards.tsx`, `StudentDetailModals.tsx`).
 
 ---
 
-## `B3-07` — Qué tener en cuenta para Escalar el Proyecto (500 → 5.000+ Alumnos y Multi-Colegio)
+## `B3-07` — Hoja de ruta post-piloto (**NO implementada**): Qué tener en cuenta para Escalar el Proyecto (500 → 5.000+ Alumnos y Multi-Colegio)
 
 > **Nota arquitectónica:** La arquitectura actual fue diseñada intencionalmente para el piloto (`1` colegio, `1` profesora, `10–30` concurrentes, techo `100` alumnos en Render Starter `512 MB` con instancia única). Al superar esos límites se rompen los siguientes componentes en orden de impacto; cada cambio requiere primero una decisión en [CONTEXT.md](../../.agents/CONTEXT.md) §14.
 
@@ -108,8 +115,8 @@ Ejecutar **solo después** de cerrar el lanzamiento/estabilización de staging, 
 
 ## Verificación del bloque (Checklist DoD)
 
-- [ ] `pnpm build` + `node scripts/check-worker-size.mjs` → bundle comprimido del Worker en presupuesto y `dist/client/sw.js` bajando de `6,95 MB` a `~2 MB` con fuentes `.woff2` precacheadas.
-- [ ] `pnpm db:migrate` en base PostgreSQL 18 efímera + `EXPLAIN ANALYZE` en consultas de `StatsService`, `Assignments` y `JwtAuthGuard` sin *Sequential Scans* innecesarios.
-- [ ] `pnpm lint`, `pnpm typecheck` y `pnpm test` completos en verde tras cada cambio.
-- [ ] Contexto Docker de `apps/api` reducido y `docker build -f apps/api/Dockerfile .` exitoso con `HEALTHCHECK` operativo.
-- [ ] Cualquier punto de `B3-07` que se decida abordar cuenta primero con su decisión aprobada en [CONTEXT.md](../../.agents/CONTEXT.md) §14 y spec actualizada.
+- [x] `pnpm build` + `node scripts/check-worker-size.mjs` → Worker comprimido en `625.777 bytes` gzip (`< 3 MiB`) y `dist/client/sw.js` bajando de `6.946 KiB` a `2.213,3 KiB` (`147` entradas, `19` `.woff2`, `0` `/landing/`).
+- [ ] `pnpm db:migrate` en base PostgreSQL 18 efímera + `EXPLAIN ANALYZE` en consultas de `StatsService`, `Assignments` y `JwtAuthGuard` — **pendiente en CI / host con Docker Desktop activo** (la migración SQL `20261209000000_b3_04_perf_indexes` está creada y verificada por lint/unitarios; el daemon de Docker Desktop no estaba iniciado en este host Windows).
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm guardrails` (`0` errores) y suites unitarias/E2E `mocked-ci` en verde (con `10` suites de integración Postgres/MinIO omitidas localmente mientras Docker Desktop esté inactivo).
+- [ ] Contexto Docker de `apps/api` reducido en `.dockerignore` y `docker build -f apps/api/Dockerfile .` — `.dockerignore`, digest y `HEALTHCHECK` implementados; la corrida de `docker build` queda **pendiente de Docker activo / CI**.
+- [x] `B3-07` conservado íntegramente sin implementar como hoja de ruta post-piloto, supeditado a decisiones nuevas en [CONTEXT.md](../../.agents/CONTEXT.md) §14.

@@ -6,7 +6,7 @@
 >
 > Estados: **Decidido**, **Propuesto**, **Pendiente**, como en CONTEXT.
 >
-> Estado vigente: consultar [CONTEXT](../.agents/CONTEXT.md) y [taskboard](./taskboard.md). Los conteos siguientes son evidencia histórica fechada, no el resultado de la ejecución actual. La remediación de la auditoría de 2026-11-11 se sigue en [el documento de trabajo](../odd/tasks/audit-2026-11-11.md).
+> Estado vigente: consultar [CONTEXT](../.agents/CONTEXT.md) y [taskboard](./taskboard.md). Los conteos siguientes son evidencia histórica fechada, no el resultado de la ejecución actual. La remediación de la auditoría de 2026-11-11 se sigue en el historial de auditoría (`odd/tasks/audit-2026-11-11.md`, archivado en Git; ver diagnóstico vigente en [`auditoria-master-2026-12/README.md`](./auditoria-master-2026-12/README.md)).
 >
 > Registro histórico: 2026-11-08. La **Etapa 12 «Calidad y remediación»** y la spec [`SPEC-11`](../specs/SPEC-11-calidad-y-correcciones.md) se encuentran **Completadas y Verificadas** (decisiones 127 a 137 de CONTEXT §14 formalizadas; tareas ENG-150 a ENG-162, DOC-09 y ENG-143 en Hecho con 566/566 tests en monorepo: 65 shared, 353 api, 148 web; 0 errores en guardrails); se ejecuta antes de cerrar la Etapa 11 (§2.1, §4). `SPEC-01` a `SPEC-11` en `Verificada`. Habilita el paso al aprovisionamiento de staging y lanzamiento.
 >

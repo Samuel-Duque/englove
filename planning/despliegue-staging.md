@@ -37,6 +37,6 @@ El código de promoción se prueba con respuestas sintéticas en `scripts/deploy
 - Si falla la migración, el job no despliega. Conservar diagnóstico y estado de Prisma; no reescribir migraciones aplicadas ni repetir procedimientos destructivos por ensayo/error.
 - Si la API o el Worker fallan después de migrar, el job falla y no revierte automáticamente el esquema. No hay publicación atómica entre proveedores. Revisar compatibilidad con la versión anterior y corregir hacia adelante; una restauración requiere el procedimiento y respaldo ensayados de ENG-132.
 - Si Render llega a otro SHA, no se publica el Worker. Si se supera el tiempo de espera, comprobar el despliegue existente antes de lanzar otro.
-- Nunca asumir que volver al commit anterior revierte datos o migraciones. La migración histórica de descarte de juegos mantiene el tratamiento de DAT-01 descrito en la [remediación anterior](remediacion-auditoria-2026-11-11.md); los tests del envoltorio no autorizan SQL manual sobre una base existente.
+- Nunca asumir que volver al commit anterior revierte datos o migraciones. La migración histórica de descarte de juegos mantiene el tratamiento de DAT-01 descrito en la remediación anterior (`remediacion-auditoria-2026-11-11.md`, archivo histórico en Git); los tests del envoltorio no autorizan SQL manual sobre una base existente.
 
 No se dispara esta promoción como parte de corregir código local. La primera ejecución real queda pendiente de infraestructura, configuración y decisión de despliegue del equipo.

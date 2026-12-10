@@ -1,5 +1,8 @@
 # Auditoría Integral 360° del Estado Actual — Upward English
 
+> [!NOTE] Documento histórico superado
+> Este informe (`2026-11-26`, rama `UI-2@35db103`) se conserva únicamente como referencia histórica. El diagnóstico vigente y plan de ejecución sobre `master` vive en [`planning/auditoria-master-2026-12/README.md`](./auditoria-master-2026-12/README.md).
+
 - **Fecha de ejecución:** `2026-11-26`
 - **Rama y commit auditados:** `UI-2` (`35db103`, `ahead 3` respecto a `origin/UI-2`, `ahead 10` respecto a `origin/develop`; ramas locales adicionales: `develop` `behind 2`, `master` `behind 32`, `backup/etapa12-pre-reset` y `backup/ui-redesign-stash-20260417`)
 - **Estado del árbol de código de producción:** `100 % limpio` (cero modificaciones sobre código de producción; auditoría estrictamente diagnóstica con verificación empírica)

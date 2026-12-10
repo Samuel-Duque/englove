@@ -1046,7 +1046,7 @@ Antes de que el líder apruebe SPEC-01, una prueba desechable de 1–2 días (sd
 | 6 | Despertar de Neon Free: primera consulta tras 5+ minutos de inactividad | Latencia medida y aceptable para la demo; anotada para el protocolo de calentamiento |
 | 7 | Restauración: `pg_dump` a R2 y restauración en un proyecto Neon vacío, y restauración al punto en el tiempo de Neon | Datos recuperados completos; pasos documentados (CONTEXT §11.2) |
 
-Resultado: un informe breve en [`planning/poc-eng-140-informe.md`](./poc-eng-140-informe.md) con cada comprobación, la evidencia y el veredicto (**Completado 2026-10-10: 7 de 7 comprobaciones en VERDE, Veredicto GO, decisión 85**). El PoC no creó CRUD, pantallas ni esquema de producción.
+Resultado: un informe breve en `planning/poc-eng-140-informe.md` (archivo histórico retirado al historial de Git) con cada comprobación, la evidencia y el veredicto (**Completado 2026-10-10: 7 de 7 comprobaciones en VERDE, Veredicto GO, decisión 85**). El PoC no creó CRUD, pantallas ni esquema de producción.
 
 ---
 

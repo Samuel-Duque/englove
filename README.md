@@ -98,20 +98,20 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 | ------------------------- | ------------------------ | --------------------- | --------------------------------------------------------------- |
 | **Runtime & Gestor**      | Node.js                  | `>=24.0.0` (LTS)      | Entorno de ejecución estándar del backend y tooling             |
 |                           | pnpm                     | `11.5.1`              | Gestor de paquetes eficiente y estructuración de monorepo       |
-|                           | Turborepo                | `^2.4.4`              | Orquestación de compilación, caché remota y tareas cruzadas     |
-| **Frontend (`apps/web`)** | Next.js                  | `16.4.2`              | Framework fullstack (App Router, Turbopack, React Compiler)     |
+|                           | Turborepo                | `^2.11.14`            | Orquestación de compilación, caché remota y tareas cruzadas     |
+| **Frontend (`apps/web`)** | Next.js                  | `16.5.1`              | Framework fullstack (App Router, RSC y compatibilidad `vinext`) |
 |                           | React                    | `19.3.1`              | Biblioteca de interfaz de usuario reactiva                      |
-|                           | Tailwind CSS             | `^4.0.9`              | Sistema de estilos CSS atómico moderno                          |
+|                           | Tailwind CSS             | `^4.3.5`              | Sistema de estilos CSS atómico moderno                          |
 |                           | Pragmatic Drag and Drop  | `^1.5.0`              | Motor accesible de arrastrar y soltar para ejercicios           |
-|                           | vinext / Wrangler        | `^1.2.1` / `^4.149.0` | Adaptador y CLI para despliegue en Cloudflare Workers           |
+|                           | vinext / Wrangler        | `^1.4.8` / `^4.172.1` | Adaptador y CLI para despliegue en Cloudflare Workers           |
 | **Backend (`apps/api`)**  | NestJS                   | `^11.0.11`            | Arquitectura modular orientada a servicios, guards y DI         |
 |                           | Express                  | `^5.3.0`              | Servidor HTTP subyacente para el framework NestJS               |
-|                           | Prisma ORM               | `^7.0.0`              | Mapeo objeto-relacional y migraciones tipadas                   |
+|                           | Prisma ORM               | `^7.10.1`             | Mapeo objeto-relacional y migraciones tipadas                   |
 |                           | `@prisma/adapter-pg`     | `^7.10.1`             | Adaptador nativo PostgreSQL para poolers y servidor             |
-|                           | Argon2                   | `^0.41.1`             | Algoritmo resistente para hash seguro de contraseñas            |
+|                           | Argon2                   | `^0.45.2`             | Algoritmo resistente para hash seguro de contraseñas            |
 |                           | Pino / nestjs-pino       | `^9.6.0` / `^4.3.1`   | Logger estructurado de alto rendimiento sin fugas de PII        |
 |                           | ffmpeg (CLI)             | Binario / spawn       | Transcodificación de audio en servidor con child_process.spawn  |
-|                           | AWS SDK S3               | `^3.750.0`            | Cliente S3 para generación de URLs prefirmadas en Cloudflare R2 |
+|                           | AWS SDK S3               | `^3.1187.0`           | Cliente S3 para generación de URLs prefirmadas en Cloudflare R2 |
 |                           | Resend SDK               | `^4.1.2`              | Envío de correos transaccionales institucionales                |
 | **Tipado y Compartido**   | `@upward-english/shared` | `0.0.1`               | Contratos de actividad, enums canónicos y DTOs comunes          |
 |                           | TypeScript               | `~5.9.3`              | Tipado estricto sin comodines `any` en todo el repositorio      |
@@ -119,8 +119,8 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 | **Base de Datos & Infra** | PostgreSQL               | `18`                  | Base de datos relacional (Neon en la nube / Docker en local)    |
 |                           | Cloudflare R2            | S3 Compatible         | Almacenamiento seguro de objetos multimedia privados            |
 |                           | ffmpeg / ffprobe         | Binario del SO        | Validación técnica, métricas de decibelios y transcodificación  |
-| **Testing & Calidad**     | Vitest                   | `^3.0.7`              | Ejecutor ultrarrápido de pruebas unitarias e integración        |
-|                           | ESLint / Prettier        | `^9.21.0` / `^3.5.3`  | Análisis estático y formateo estricto del código fuente         |
+| **Testing & Calidad**     | Vitest                   | `^4.1.12`             | Ejecutor ultrarrápido de pruebas unitarias e integración        |
+|                           | ESLint / Prettier        | `^9.21.0` / `^3.10.2` | Análisis estático y formateo estricto del código fuente         |
 
 ---
 
@@ -129,7 +129,7 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 ```
 upward-english/
 ├── .agents/
-│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–137)
+│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–148)
 │ └── skills/ # Habilidades del proyecto (guardrails, spec, UX Kids/Teens)
 ├── apps/
 │ ├── api/ # Backend NestJS 11
@@ -351,12 +351,12 @@ Para conocer en detalle el proceso y las especificaciones activas:
 | [SPEC-05](./specs/SPEC-05-portal-e-intentos.md)      | Portal del alumno y resolución de intentos            | **Verificada**                                                   | Etapa 5  |
 | [SPEC-06](./specs/SPEC-06-microjuegos.md)            | Microjuegos formativos autónomos                      | **Verificada**                                                   | Etapa 6  |
 | [SPEC-07](./specs/SPEC-07-revision-y-feedback.md)    | Revisión docente, retroalimentación y nuevo intento   | **Verificada**                                                   | Etapa 7  |
-| [SPEC-08](./specs/SPEC-08-estadisticas.md)           | Estadísticas de rendimiento, constancia y leaderboard | **Implementada** (enmienda NEG-01; re-verificación CI pendiente) | Etapa 8  |
+| [SPEC-08](./specs/SPEC-08-estadisticas.md)           | Estadísticas de rendimiento, constancia y leaderboard | **Verificada**                                                   | Etapa 8  |
 | [SPEC-09](./specs/SPEC-09-pwa-offline-a11y.md)       | PWA, offline y accesibilidad                          | **Verificada**                                                   | Etapa 9  |
 | [SPEC-10](./specs/SPEC-10-contenido-extra.md)        | Contenido extra                                       | **Verificada**                                                   | Etapa 10 |
 | [SPEC-11](./specs/SPEC-11-calidad-y-correcciones.md) | Calidad, correcciones y verificación                  | **Verificada**                                                   | Etapa 12 |
 
-El cierre histórico de Etapa 12 consta en SPEC-11. Las correcciones de la auditoría posterior del 2026-11-12 se registran por separado en su informe de remediación; no constituyen aceptación operativa ni cierre de Etapa 11.
+El cierre histórico de Etapa 12 consta en SPEC-11. Las auditorías y remediaciones vigentes se siguen en [`planning/auditoria-master-2026-12/README.md`](./planning/auditoria-master-2026-12/README.md); no sustituyen la aceptación operativa en staging/tablets reales para el cierre de Etapa 11.
 
 ---
 

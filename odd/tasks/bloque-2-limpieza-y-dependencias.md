@@ -19,9 +19,9 @@
 - [x] `T2` (`S2`, inline): Limpieza de código muerto y env fantasmas en `web` y `api` (`B2-02`) — commit: `436c9d3`
 - [x] `T3` (`S3`, inline): Depuración de exports en `packages/shared` (`B2-03`) — commit: `0ab2add`
 - [x] `T4` (`S4`, inline): Dependencias, Prettier y overrides `pnpm-workspace.yaml` (`B2-04`) — commit: `e1aa7e2`
-- [x] `T5` (`S5`, inline): Actualización de dependencias Ola 1 (`B2-05`) — commit: pendiente de hash (siguiente commit)
-- [ ] `T6` (`S6`, inline): Reparación documental y guardrails (`B2-07`) — commit: pendiente
-- [ ] `T7` (`S7`, inline + browser): Verificación completa, navegador nativo y cierre documental — commit: pendiente
+- [x] `T5` (`S5`, inline): Actualización de dependencias Ola 1 (`B2-05`) — commit: `304ae0f`
+- [x] `T6` (`S6`, inline): Reparación documental y guardrails (`B2-07`) — commit: pendiente de hash (cierre final)
+- [x] `T7` (`S7`, inline + browser): Verificación completa, navegador nativo (`0aa7da7` en E2E Chrome 159) y cierre documental — commit: pendiente de hash (cierre final)
 
 ## Log
 

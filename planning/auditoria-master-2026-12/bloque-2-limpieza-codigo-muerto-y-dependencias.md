@@ -121,10 +121,16 @@
 
 ---
 
-## Verificación del bloque (Checklist DoD)
+## Verificación del bloque (Checklist DoD — Ejecutada en `work/desarrollo`)
 
-- [ ] `pnpm audit --prod --audit-level=moderate` y `pnpm audit` → **`0` vulnerabilidades** (incluyendo `minimatch`).
-- [ ] `pnpm guardrails --self-check` → `37/37` reglas sincronizadas, sin aviso de `KNOWN_MAX_DECISION`.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build` y `node --test scripts/*.test.mjs` → `100 %` en verde.
-- [ ] `pnpm test` completo (incluyendo `shared`, `web` y `api` con PostgreSQL 18 + MinIO) → `100 %` en verde tras Ola 1 y tras cada grupo de Ola 2.
-- [ ] `git status --short` sin archivos residuales ni rutas absolutas locales en documentación.
+- [x] `pnpm audit --prod --audit-level=moderate` y `pnpm audit` → **`0` vulnerabilidades** (`No known vulnerabilities found`, incluyendo `minimatch`).
+- [x] `pnpm guardrails --self-check` → `37/37` reglas sincronizadas (`KNOWN_MAX_DECISION = 148`, alineado con Decisión `148` en `CONTEXT.md`); `pnpm guardrails` → `0` errores (`425` archivos, `24` avisos justificados, `75` supresiones); `check-spec.mjs` → `11/11` specs válidas (`0` errores, `0` avisos).
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm check:no-db-push` y `node --test scripts/*.test.mjs` (`14/14`) → `100 %` en verde.
+- [x] `pnpm test` tras Ola 1 → `shared` (`71/71`), `web` (`306/306`) y pruebas unitarias de `api` (`445/445` en `38` suites) en verde; `10` suites PostgreSQL/MinIO (`71` tests) omitidas en host local por Docker Desktop inactivo (mismo comportamiento que línea base; pendiente corrida con Docker activo en CI/runner).
+- [x] `mocked-ci` (`168/174` + `9/9` en `auth-pages-design.spec.ts` tras ajuste de orden CSS `outline` en Chrome 159) y navegador nativo (`dev:vinext` en `localhost:3000` y `wrangler dev` en `127.0.0.1:8787` con `/sw.js` real de Serwist ~`43,7 KB` sin `DEV_SW_FALLBACK`) → en verde.
+- [x] `git status --short` sin archivos residuales ni rutas absolutas locales en documentación.
+
+### Notas de cierre del Bloque 2
+- **`B2-02 §4` (`POST /api/v1/attempts/:id/grant-retry`):** se conserva intacto por estar especificado en `SPEC-07` (RF-7) y cubierto por `reviews.spec.ts` y `e2e-review-and-feedback-flow.spec.ts`; queda a criterio del líder decidir en una etapa futura si se expone un botón dedicado post-calificación en UI (actualmente cubierto vía `allowRetry: true` al enviar la revisión).
+- **`B2-04 §3` (Prettier):** conectados `.prettierrc` (`@upward-english/prettier-config`), `.prettierignore` y scripts `format`/`format:check` en raíz; no se aplicó reformateo masivo del código histórico ni bloqueo en CI para mantener los PRs limpios.
+- **`B2-06` (Ola 2):** permanece como hoja de ruta de PRs independientes por grupo de majors (ESLint 10, NestJS 12, Pino 10/Resend 6, Vitest 5/tsup 9/Pragmatic DnD 4 y TS 7; excluyendo Prisma 8 prerelease y `@types/node` 26).

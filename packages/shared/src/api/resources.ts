@@ -55,25 +55,3 @@ export const ExternalResourceListResponseSchema = z.object({
 });
 
 export type ExternalResourceListResponse = z.infer<typeof ExternalResourceListResponseSchema>;
-
-export interface CreateExternalResourceRequest {
-  title: string;
-  url: string;
-  description?: string | null;
-  level?: Level | null;
-}
-
-export interface UpdateExternalResourceRequest {
-  title?: string;
-  url?: string;
-  description?: string | null;
-  level?: Level | null;
-}
-
-export interface ReorderExternalResourcesRequest {
-  resourceIds: string[];
-}
-
-export interface UpdateExtraContentFlagRequest {
-  enabled: boolean;
-}

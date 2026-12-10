@@ -19,21 +19,7 @@ export const GroupListResponseSchema = z.object({
 
 export type GroupListResponse = z.infer<typeof GroupListResponseSchema>;
 
-export interface GroupListQuery {
-  offset?: number;
-  limit?: number;
-  archived?: boolean;
-}
-
-export interface CreateGroupInput {
-  name: string;
-}
-
-export interface UpdateGroupInput {
-  name: string;
-}
-
-export const MembershipViewSchema = z.object({
+const MembershipViewSchema = z.object({
   id: z.string(),
   groupId: z.string(),
   groupName: z.string(),

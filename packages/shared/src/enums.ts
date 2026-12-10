@@ -98,6 +98,7 @@ export const AssignmentAvailability = {
 export type AssignmentAvailability =
   (typeof AssignmentAvailability)[keyof typeof AssignmentAvailability];
 
+// Exportado para soporte de pruebas unitarias
 export const AttemptFlag = {
   // guardrails-ignore G-C06: constante de negocio para duracion inverosimil segun SPEC-05 RF-10 y SPEC-09 §6
   implausible_duration: 'implausible_duration',

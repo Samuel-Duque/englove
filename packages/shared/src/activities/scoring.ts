@@ -9,6 +9,7 @@ import { AgeSegment } from '../enums';
  * Fill in the blanks:
  * Correct blanks / total blanks.
  */
+// Exportado para soporte de pruebas unitarias
 export function calculateFillBlankScore(
   blanksSolution: Record<string, string>,
   userAnswers: Record<string, string> = {},
@@ -162,6 +163,7 @@ export function calculateDragDropScore(
  * Pairs found / (total pairs + failed selections).
  * (SPEC-03 §4, RF-6: "memory: dos parejas / un fallo = 2/3")
  */
+// Exportado para soporte de pruebas unitarias
 export function calculateMemoryScore(
   totalPairs: number,
   resolvedPairs: number,
@@ -280,6 +282,7 @@ export function scoreToStars(score: number | null | undefined): number {
  * percent < 90 => 2 stars
  * percent >= 90 => 3 stars
  */
+// Exportado para soporte de pruebas unitarias
 export function gamePercentToStars(percent: number): number {
   if (percent >= 90) return 3;
   if (percent >= 60) return 2;

@@ -35,30 +35,3 @@ export const ActivityListResponseSchema = z.object({
 });
 
 export type ActivityListResponse = z.infer<typeof ActivityListResponseSchema>;
-
-export interface ActivityListQuery {
-  offset?: number;
-  limit?: number;
-  level?: Level;
-  type?: ActivityType;
-  status?: ActivityStatus;
-}
-
-export interface CreateActivityInput {
-  title: string;
-  type: ActivityType;
-  level: Level;
-  config: unknown;
-  answerKey?: unknown;
-  expectedDurationSeconds?: number | null;
-  minPlausibleSeconds?: number | null;
-}
-
-export interface UpdateActivityInput {
-  title?: string;
-  level?: Level;
-  config?: unknown;
-  answerKey?: unknown;
-  expectedDurationSeconds?: number | null;
-  minPlausibleSeconds?: number | null;
-}

@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
-export const FillBlankOptionSchema = z.object({
+const FillBlankOptionSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
 
-export type FillBlankOption = z.infer<typeof FillBlankOptionSchema>;
+type FillBlankOption = z.infer<typeof FillBlankOptionSchema>;
 
+// Exportado para soporte de pruebas unitarias
 export const FillBlankBlankSchema = z
   .object({
     id: z.string().uuid(),
@@ -25,6 +26,7 @@ export const FillBlankBlankSchema = z
 
 export type FillBlankBlank = z.infer<typeof FillBlankBlankSchema>;
 
+// Exportado para soporte de pruebas unitarias
 export const FillBlankItemSchema = z
   .object({
     id: z.string().uuid(),
@@ -84,12 +86,6 @@ export const FillBlankAnswerKeySchema = z.object({
 
 export type FillBlankAnswerKey = z.infer<typeof FillBlankAnswerKeySchema>;
 
-export const FillBlankAnswersSchema = z.object({
-  items: z.record(z.string(), z.record(z.string(), z.string())),
-});
-
-export type FillBlankAnswers = z.infer<typeof FillBlankAnswersSchema>;
-
 declare const crypto: {
   randomUUID?: () => string;
 };
@@ -104,6 +100,7 @@ function defaultUuid(): string {
   return '00000000-0000-4000-8000-' + Math.random().toString(16).substring(2, 14).padStart(12, '0');
 }
 
+// Exportado para soporte de pruebas unitarias
 export function parseFillBlankSimpleSyntax(
   rawPrompt: string,
   generateUuid: () => string = defaultUuid,

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ActivityType, AttemptStatus, Level, Role, AgeSegment, GameMechanic } from '../enums';
 
-export const AttemptViewSchema = z.object({
+const AttemptViewSchema = z.object({
   id: z.string(),
   assignmentId: z.string().nullable().optional(),
   activityId: z.string().nullable().optional(),
@@ -27,7 +27,7 @@ export const AttemptViewSchema = z.object({
 
 export type AttemptView = z.infer<typeof AttemptViewSchema>;
 
-export const StudentGameCardSchema = z.object({
+const StudentGameCardSchema = z.object({
   id: z.string(),
   title: z.string(),
   mechanic: z.nativeEnum(GameMechanic),
@@ -74,7 +74,7 @@ export const RuntimeViewSchema = z.object({
 
 export type RuntimeView = z.infer<typeof RuntimeViewSchema>;
 
-export const BadgeAwardViewSchema = z.object({
+const BadgeAwardViewSchema = z.object({
   id: z.string(),
   key: z.string(),
   name: z.string(),
@@ -86,15 +86,13 @@ export const BadgeAwardViewSchema = z.object({
 
 export type BadgeAwardView = z.infer<typeof BadgeAwardViewSchema>;
 
-export const CompletionViewSchema = z.object({
-  attempt: AttemptViewSchema,
-  correction: z.record(z.string(), z.unknown()).nullable().optional().default(null),
-  newBadges: z.array(BadgeAwardViewSchema).optional().default([]),
-});
+export interface CompletionView {
+  attempt: AttemptView;
+  correction: Record<string, unknown> | null;
+  newBadges: BadgeAwardView[];
+}
 
-export type CompletionView = z.infer<typeof CompletionViewSchema>;
-
-export const AssignmentCardSchema = z.object({
+const AssignmentCardSchema = z.object({
   id: z.string(),
   activity: z.object({
     id: z.string(),
@@ -129,39 +127,7 @@ export const AssignmentCardListResponseSchema = z.object({
 
 export type AssignmentCardListResponse = z.infer<typeof AssignmentCardListResponseSchema>;
 
-export interface StartAttemptInput {
-  assignmentId?: string;
-}
-
-export interface SubmitAnswerEventItem {
-  itemId: string;
-  answer: unknown;
-  clientEventId: string;
-}
-
-export interface SubmitEventsInput {
-  events: SubmitAnswerEventItem[];
-}
-
-export interface SubmitEventsResponse {
-  acceptedEventIds: string[];
-}
-
-export interface CompleteAttemptInput {
-  mediaId?: string;
-  clientFinishedNotice?: boolean;
-  answers?: Record<string, unknown>;
-}
-
-export interface AttemptResponse {
-  id: string;
-  assignmentId: string;
-  studentId: string;
-  attemptNumber: number;
-  status: AttemptStatus;
-}
-
-export const StudentProgressActivityItemSchema = z.object({
+const StudentProgressActivityItemSchema = z.object({
   assignmentId: z.string().nullable().optional(),
   attemptId: z.string(),
   activityTitle: z.string().optional(),
@@ -170,8 +136,6 @@ export const StudentProgressActivityItemSchema = z.object({
   score: z.number().nullable().optional().default(0),
   stars: z.number().int().optional().default(0),
 });
-
-export type StudentProgressActivityItem = z.infer<typeof StudentProgressActivityItemSchema>;
 
 export const StudentProgressViewSchema = z.object({
   activities: z.array(StudentProgressActivityItemSchema).default([]),
@@ -212,10 +176,6 @@ export const StudentProfileViewSchema = z.object({
 
 export type StudentProfileView = z.infer<typeof StudentProfileViewSchema>;
 
-export interface UpdateInterfaceInput {
-  ageSegment: AgeSegment;
-}
-
 export interface MediaUploadUrlInput {
   attemptId: string;
   mimeType: string;
@@ -228,21 +188,6 @@ export interface MediaUploadUrlResponse {
   expiresAt: string;
   id?: string;
 }
-
-export const MediaUploadUrlResponseSchema: z.ZodType<MediaUploadUrlResponse> = z
-  .object({
-    mediaId: z.string().optional(),
-    id: z.string().optional(),
-    uploadUrl: z.string(),
-    // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor en respuesta de intento
-    expiresAt: z.string().optional().default(''),
-  })
-  .transform((data): MediaUploadUrlResponse => ({
-    mediaId: data.mediaId ?? data.id ?? '',
-    id: data.id ?? data.mediaId ?? '',
-    uploadUrl: data.uploadUrl,
-    expiresAt: data.expiresAt,
-  }));
 
 export const MediaPlaybackUrlResponseSchema = z.object({
   url: z.string(),

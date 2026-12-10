@@ -36,30 +36,6 @@ export class ActivityValidationError extends Error {
   }
 }
 
-export const ActivitySchemas = {
-  [ActivityType.fill_blank]: {
-    config: FillBlankConfigSchema,
-    answerKey: FillBlankAnswerKeySchema,
-  },
-  [ActivityType.open_question]: {
-    config: OpenQuestionConfigSchema,
-    answerKey: null,
-  },
-  [ActivityType.speaking]: {
-    config: SpeakingConfigSchema,
-    answerKey: null,
-  },
-  [ActivityType.game]: {
-    config: GameConfigSchema,
-    answerKey: GameAnswerKeySchema,
-  },
-  [ActivityType.exam]: {
-    config: ExamConfigSchema,
-    publishConfig: ExamPublishConfigSchema,
-    answerKey: ExamAnswerKeySchema,
-  },
-} as const;
-
 export interface ValidatedActivityContent {
   validConfig:
     | FillBlankConfig

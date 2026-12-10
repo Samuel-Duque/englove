@@ -126,3 +126,18 @@ test('CI-BLOCK-01: overrides de supply chain parchan effect >= 3.22.1 y esbuild 
   assert.doesNotMatch(lockfile, /^\s*effect@(?:[0-2]\.|3\.(?:[01]?\d\.|2[01]\.|22\.0\b))/m);
   assert.doesNotMatch(lockfile, /^\s*tinypool@(?:[01]\.|2\.0\.|2\.1\.[01]\b)/m);
 });
+test('B3-01: turbo.json optimiza caché de db:generate, inputs acotados y test sin depender de build', () => {
+  assert.deepEqual(turbo.globalDependencies, ['.nvmrc', 'pnpm-workspace.yaml']);
+  assert.deepEqual(turbo.tasks.build.outputs, ['dist/**']);
+  assert.ok(!turbo.tasks.build.outputs.some(pattern => pattern.includes('.next')));
+  assert.deepEqual(turbo.tasks.typecheck.outputs, []);
+  assert.deepEqual(turbo.tasks.lint.outputs, []);
+  assert.deepEqual(turbo.tasks.test.dependsOn, ['^build', 'db:generate']);
+  assert.ok(!turbo.tasks.test.dependsOn.includes('build'));
+  assert.notEqual(turbo.tasks['db:generate'].cache, false);
+  assert.deepEqual(turbo.tasks['db:generate'].inputs, ['prisma/schema.prisma', 'prisma.config.ts']);
+  assert.ok(turbo.tasks['db:generate'].outputs.some(pattern => pattern.includes('.prisma')));
+  for (const name of ['build', 'lint', 'typecheck']) {
+    assert.ok(Array.isArray(turbo.tasks[name].inputs) && turbo.tasks[name].inputs.length > 0, `${name} debe declarar inputs`);
+  }
+});

@@ -1,17 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalDependencies": [".nvmrc", "pnpm-workspace.yaml"],
   "tasks": {
     "build": {
       "env": ["CLOUDFLARE_ENV", "API_URL", "COOKIE_PREFIX", "DEPLOY_COMMIT", "NEXT_PUBLIC_*"],
       "dependsOn": ["^build", "db:generate"],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "dist/**"]
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!e2e/**", "!test/**", "!**/*.spec.*", "!**/*.test.*"],
+      "outputs": ["dist/**"]
     },
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!e2e/**"],
+      "outputs": []
     },
     "typecheck": {
-      "dependsOn": ["^build", "db:generate"]
+      "dependsOn": ["^build", "db:generate"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!e2e/**"],
+      "outputs": []
     },
     "test": {
       "cache": false,
@@ -24,7 +30,7 @@
         "WEB_BASE_URL",
         "MAIL_FROM"
       ],
-      "dependsOn": ["build", "^build"]
+      "dependsOn": ["^build", "db:generate"]
     },
     "dev": {
       "cache": false,
@@ -35,7 +41,11 @@
       "cache": false
     },
     "db:generate": {
-      "cache": false
+      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
+      "outputs": [
+        "node_modules/.prisma/**",
+        "$TURBO_ROOT$/node_modules/.pnpm/@prisma+client*/node_modules/.prisma/**"
+      ]
     },
     "seed": {
       "cache": false

@@ -16,17 +16,12 @@ import {
   z,
 } from "@upward-english/shared";
 import { apiFetch, ApiError } from "../../../../lib/api";
-import {
-  ConfirmDialog,
-  AccessibleModal,
-} from "../../../../components/ui/modal";
 import styles from "./student-detail.module.css";
-
-const membershipDate = new Intl.DateTimeFormat("es-CO", {
-  dateStyle: "short",
-  timeZone: "America/Bogota",
-});
-const emailFormat = z.string().email();
+import { StudentDetailCards } from "./components/StudentDetailCards";
+import {
+  AffectedRetryActivity,
+  StudentDetailModals,
+} from "./components/StudentDetailModals";
 
 export function StudentDetailSkeleton() {
   return (
@@ -75,12 +70,6 @@ const retryWarningSchema = z.object({
     .optional(),
 });
 
-function isLevel(val: string): val is Level {
-  return (
-    val === Level.A1 || val === Level.A2 || val === Level.B1 || val === Level.B2
-  );
-}
-
 export function AlumnoDetailClient({ id }: { id: string }) {
   const queryClient = useQueryClient();
 
@@ -120,16 +109,13 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     membershipsQuery.isLoading ||
     groupsQuery.isLoading;
 
-  // UI state
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Group transfer state
   const [selectedDestinationGroup, setSelectedDestinationGroup] =
     useState<string>("");
   const syncedGroupIdRef = useRef<string | null>(null);
 
-  // Profile edit state
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editName, setEditName] = useState("");
   const [editBirthDate, setEditBirthDate] = useState("");
@@ -137,31 +123,19 @@ export function AlumnoDetailClient({ id }: { id: string }) {
   const [editGuardianName, setEditGuardianName] = useState("");
   const [editGuardianContact, setEditGuardianContact] = useState("");
 
-  // Change Email Modal state (RF-18, RF-19, Decision 63)
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [identityConfirmed, setIdentityConfirmed] = useState(false);
   const [changeEmailError, setChangeEmailError] = useState<string | null>(null);
 
-  // Delete Student state (ENG-070, Decision 103)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // UNCONSUMED_RETRY_WARNING Modal state (P0-09, QA-07, Decision 131)
   const [retryWarningModalOpen, setRetryWarningModalOpen] = useState(false);
   const [affectedActivities, setAffectedActivities] = useState<
-    Array<
-      | string
-      | {
-          assignmentId: string;
-          activityId: string;
-          activityTitle: string;
-          effectiveDueAt: string;
-          attemptNumber: number;
-        }
-    >
+    AffectedRetryActivity[]
   >([]);
 
   useEffect(() => {
@@ -209,7 +183,6 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     deleteStudentMutation.mutate();
   };
 
-  // Group transfer handler (P0-09, QA-07, RF-9, Decision 131)
   const transferGroupMutation = useMutation({
     mutationFn: ({
       groupId,
@@ -282,7 +255,6 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     });
   };
 
-  // Profile update handler
   const saveProfileMutation = useMutation({
     mutationFn: (payload: Record<string, unknown>) =>
       apiFetch<StudentView>(`/api/v1/students/${id}`, {
@@ -324,11 +296,6 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     saveProfileMutation.mutate(payload);
   };
 
-  // Password reset handler
-  const handleSendPasswordReset = () => {
-    setShowResetConfirm(true);
-  };
-
   const resetPasswordMutation = useMutation({
     mutationFn: () =>
       apiFetch<MessageResponse>(`/api/v1/students/${id}/reset-password`, {
@@ -356,7 +323,6 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     resetPasswordMutation.mutate();
   };
 
-  // Change Email handler (RF-18, RF-19, Decision 63)
   const changeEmailMutation = useMutation({
     mutationFn: (email: string) =>
       apiFetch<MessageResponse>(`/api/v1/students/${id}/change-email`, {
@@ -495,568 +461,74 @@ export function AlumnoDetailClient({ id }: { id: string }) {
         </div>
       )}
 
-      <div className={styles.cards}>
-        <section className={styles.card} aria-labelledby="student-profile">
-          <div className={styles.cardHeader}>
-            <h2 id="student-profile">Datos personales y acudiente</h2>
-            {!isEditingProfile && (
-              <button
-                type="button"
-                onClick={() => setIsEditingProfile(true)}
-                className={styles.button}
-                data-tone="primary"
-              >
-                Editar datos
-              </button>
-            )}
-          </div>
+      <StudentDetailCards
+        student={student}
+        memberships={memberships}
+        activeGroups={activeGroups}
+        currentGroupName={currentGroupName}
+        isMembershipsError={membershipsQuery.isError}
+        isGroupsError={groupsQuery.isError}
+        isEditingProfile={isEditingProfile}
+        isSavingProfile={isSavingProfile}
+        isTransferringGroup={isTransferringGroup}
+        isResettingPassword={resetPasswordMutation.isPending}
+        editName={editName}
+        editBirthDate={editBirthDate}
+        editLevel={editLevel}
+        editGuardianName={editGuardianName}
+        editGuardianContact={editGuardianContact}
+        selectedDestinationGroup={selectedDestinationGroup}
+        onStartEditProfile={() => setIsEditingProfile(true)}
+        onCancelEditProfile={() => setIsEditingProfile(false)}
+        onSaveProfile={handleSaveProfile}
+        onEditNameChange={setEditName}
+        onEditBirthDateChange={setEditBirthDate}
+        onEditLevelChange={setEditLevel}
+        onEditGuardianNameChange={setEditGuardianName}
+        onEditGuardianContactChange={setEditGuardianContact}
+        onDestinationGroupChange={setSelectedDestinationGroup}
+        onGroupTransfer={() => handleGroupTransfer(false)}
+        onSendPasswordReset={() => setShowResetConfirm(true)}
+        onOpenChangeEmail={() => {
+          setChangeEmailError(null);
+          setIdentityConfirmed(false);
+          setNewEmail("");
+          setIsChangeEmailOpen(true);
+        }}
+        onOpenDeleteModal={() => {
+          setDeleteConfirmText("");
+          setDeleteError(null);
+          setIsDeleteModalOpen(true);
+        }}
+      />
 
-          {isEditingProfile ? (
-            <form onSubmit={handleSaveProfile} className={styles.form}>
-              <div className={styles.fields}>
-                <div className={styles.field}>
-                  <label htmlFor="edit-name">Nombre completo *</label>
-                  <input
-                    id="edit-name"
-                    type="text"
-                    required
-                    maxLength={100}
-                    className={styles.control}
-                    value={editName}
-                    onChange={(event) => setEditName(event.target.value)}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="edit-bdate">Fecha de nacimiento</label>
-                  <input
-                    id="edit-bdate"
-                    type="date"
-                    className={styles.control}
-                    value={editBirthDate}
-                    onChange={(event) => setEditBirthDate(event.target.value)}
-                  />
-                </div>
-                <div className={styles.field}>
-                  {student.approvalStatus === "approved" ? (
-                    <>
-                      <label htmlFor="edit-lvl">Nivel MCER *</label>
-                      <select
-                        id="edit-lvl"
-                        value={editLevel}
-                        className={styles.control}
-                        onChange={(event) => {
-                          if (isLevel(event.target.value))
-                            setEditLevel(event.target.value);
-                        }}
-                      >
-                        <option value={Level.A1}>A1</option>
-                        <option value={Level.A2}>A2</option>
-                        <option value={Level.B1}>B1</option>
-                        <option value={Level.B2}>B2</option>
-                      </select>
-                    </>
-                  ) : (
-                    <p className={styles.muted}>
-                      El nivel MCER se asigna al aprobar la solicitud.
-                    </p>
-                  )}
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="edit-gname">Nombre del acudiente</label>
-                  <input
-                    id="edit-gname"
-                    type="text"
-                    maxLength={200}
-                    className={styles.control}
-                    value={editGuardianName}
-                    onChange={(event) =>
-                      setEditGuardianName(event.target.value)
-                    }
-                  />
-                </div>
-                <div className={`${styles.field} ${styles.wide}`}>
-                  <label htmlFor="edit-gcontact">
-                    Contacto del acudiente (teléfono o correo)
-                  </label>
-                  <input
-                    id="edit-gcontact"
-                    type="text"
-                    maxLength={200}
-                    className={styles.control}
-                    value={editGuardianContact}
-                    onChange={(event) =>
-                      setEditGuardianContact(event.target.value)
-                    }
-                  />
-                </div>
-              </div>
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  disabled={isSavingProfile}
-                  onClick={() => setIsEditingProfile(false)}
-                  className={styles.button}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingProfile}
-                  className={styles.button}
-                  data-tone="primary"
-                >
-                  {isSavingProfile ? "Guardando…" : "Guardar"}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <dl className={styles.details}>
-              <div>
-                <dt>Nombre completo</dt>
-                <dd>{student.name}</dd>
-              </div>
-              <div>
-                <dt>Fecha de nacimiento</dt>
-                <dd className={styles.date}>
-                  {student.birthDate ? (
-                    <time dateTime={student.birthDate}>
-                      {student.birthDate}
-                    </time>
-                  ) : (
-                    "Sin registrar"
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt>Nombre del acudiente</dt>
-                <dd>{student.guardianName || "Sin registrar"}</dd>
-              </div>
-              <div>
-                <dt>Contacto del acudiente</dt>
-                <dd>{student.guardianContact || "Sin registrar"}</dd>
-              </div>
-            </dl>
-          )}
-        </section>
-
-        <section className={styles.card} aria-labelledby="student-group">
-          <div className={styles.cardHeader}>
-            <h2 id="student-group">Grupo asignado</h2>
-          </div>
-          <dl className={styles.details}>
-            <div>
-              <dt>Grupo actual</dt>
-              <dd>
-                {currentGroupName ??
-                  (membershipsQuery.isError
-                    ? "No disponible"
-                    : "Sin grupo activo")}
-              </dd>
-            </div>
-          </dl>
-          {groupsQuery.isError ? (
-            <p role="alert" className={styles.error}>
-              No se pudieron cargar los grupos disponibles.
-            </p>
-          ) : (
-            <div className={styles.transfer}>
-              <div className={styles.field}>
-                <label htmlFor="destination-group-select">
-                  Seleccionar grupo de destino
-                </label>
-                <select
-                  id="destination-group-select"
-                  name="destinationGroupId"
-                  value={
-                    activeGroups.some(
-                      (group) => group.id === selectedDestinationGroup,
-                    )
-                      ? selectedDestinationGroup
-                      : ""
-                  }
-                  onChange={(event) =>
-                    setSelectedDestinationGroup(event.target.value)
-                  }
-                  disabled={isTransferringGroup || activeGroups.length === 0}
-                  className={styles.control}
-                >
-                  <option value="" disabled>
-                    {activeGroups.length
-                      ? "Elige un grupo"
-                      : "No hay grupos activos"}
-                  </option>
-                  {activeGroups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleGroupTransfer(false)}
-                disabled={
-                  isTransferringGroup ||
-                  selectedDestinationGroup === student.groupId ||
-                  !activeGroups.some(
-                    (group) => group.id === selectedDestinationGroup,
-                  )
-                }
-                className={styles.button}
-                data-tone="primary"
-              >
-                {isTransferringGroup ? "Trasladando…" : "Cambiar de grupo"}
-              </button>
-            </div>
-          )}
-
-          <div className={styles.history}>
-            <h3 id="membership-history">Historial de membresías</h3>
-            {membershipsQuery.isError ? (
-              <p role="alert" className={styles.error}>
-                No se pudo cargar el historial de membresías.
-              </p>
-            ) : memberships.length === 0 ? (
-              <p className={styles.muted}>No registra historial de grupos.</p>
-            ) : (
-              <table
-                className={styles.table}
-                aria-labelledby="membership-history"
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">Grupo</th>
-                    <th scope="col">Fecha de ingreso</th>
-                    <th scope="col">Fecha de salida</th>
-                    <th scope="col">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {memberships.map((membership) => (
-                    <tr key={membership.id}>
-                      <th scope="row">{membership.groupName}</th>
-                      <td className={styles.date}>
-                        <time dateTime={membership.joinedAt}>
-                          {membershipDate.format(new Date(membership.joinedAt))}
-                        </time>
-                      </td>
-                      <td className={styles.date}>
-                        {membership.leftAt ? (
-                          <time dateTime={membership.leftAt}>
-                            {membershipDate.format(new Date(membership.leftAt))}
-                          </time>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={styles.badge}
-                          data-tone={
-                            membership.leftAt === null ? "active" : undefined
-                          }
-                        >
-                          {membership.leftAt === null
-                            ? "Vigente"
-                            : "Finalizada"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </section>
-
-        <section className={styles.card} aria-labelledby="student-access">
-          <div className={styles.cardHeader}>
-            <h2 id="student-access">Seguridad y soporte de acceso</h2>
-          </div>
-          <dl className={styles.details}>
-            <div className={styles.wide}>
-              <dt>Correo de acceso</dt>
-              <dd>{student.email ?? "Sin registrar"}</dd>
-            </div>
-          </dl>
-          <div className={`${styles.actions} ${styles.accessActions}`}>
-            <button
-              type="button"
-              onClick={handleSendPasswordReset}
-              disabled={resetPasswordMutation.isPending}
-              className={styles.button}
-            >
-              {resetPasswordMutation.isPending
-                ? "Enviando enlace…"
-                : "Enviar enlace de recuperación de contraseña"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setChangeEmailError(null);
-                setIdentityConfirmed(false);
-                setNewEmail("");
-                setIsChangeEmailOpen(true);
-              }}
-              className={styles.button}
-            >
-              Cambiar correo de acceso
-            </button>
-          </div>
-        </section>
-
-        <section
-          className={`${styles.card} ${styles.danger}`}
-          aria-labelledby="student-danger"
-        >
-          <h2 id="student-danger">Zona de peligro</h2>
-          <p>
-            La baja elimina de forma definitiva la cuenta, las respuestas y los
-            audios del estudiante.
-          </p>
-          <div className={`${styles.actions} ${styles.accessActions}`}>
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteConfirmText("");
-                setDeleteError(null);
-                setIsDeleteModalOpen(true);
-              }}
-              className={styles.button}
-              data-tone="danger"
-            >
-              Dar de baja al estudiante
-            </button>
-          </div>
-        </section>
-      </div>
-
-      <AccessibleModal
-        isOpen={isChangeEmailOpen}
-        onClose={() => setIsChangeEmailOpen(false)}
-        title="Cambiar correo de acceso"
-        dialogClassName={styles.criticalDialog}
-        dismissible={!isSubmittingEmail}
-      >
-        <form onSubmit={handleChangeEmail} className={styles.dialogBody}>
-          <div className={styles.field}>
-            <label htmlFor="current-access-email">Correo actual</label>
-            <input
-              id="current-access-email"
-              type="email"
-              value={student.email ?? ""}
-              readOnly
-              className={styles.control}
-            />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="change-new-email">Nuevo correo electrónico *</label>
-            <input
-              id="change-new-email"
-              type="email"
-              required
-              maxLength={255}
-              value={newEmail}
-              disabled={isSubmittingEmail}
-              aria-describedby={
-                changeEmailError ? "change-email-error" : undefined
-              }
-              onChange={(event) => setNewEmail(event.target.value)}
-              className={styles.control}
-            />
-            {changeEmailError && (
-              <p id="change-email-error" role="alert" className={styles.error}>
-                {changeEmailError}
-              </p>
-            )}
-          </div>
-          <p className={styles.callout}>
-            El cambio cierra las sesiones activas del estudiante, envía avisos
-            al correo anterior y al nuevo y queda registrado en la bitácora de
-            auditoría.
-          </p>
-          <label className={styles.checkbox}>
-            <input
-              type="checkbox"
-              required
-              checked={identityConfirmed}
-              disabled={isSubmittingEmail}
-              onChange={(event) => setIdentityConfirmed(event.target.checked)}
-            />
-            <span>
-              Confirmo que verifiqué la identidad del alumno fuera de la
-              plataforma.
-            </span>
-          </label>
-          <div className={`${styles.actions} ${styles.dialogActions}`}>
-            <button
-              type="button"
-              disabled={isSubmittingEmail}
-              onClick={() => setIsChangeEmailOpen(false)}
-              className={styles.button}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={
-                isSubmittingEmail ||
-                !identityConfirmed ||
-                !emailFormat.safeParse(newEmail.trim()).success
-              }
-              className={styles.button}
-              data-tone="primary"
-            >
-              {isSubmittingEmail ? "Actualizando…" : "Confirmar cambio"}
-            </button>
-          </div>
-        </form>
-      </AccessibleModal>
-
-      <AccessibleModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        title="Confirmar baja definitiva"
-        dialogClassName={styles.criticalDialog}
-        dismissible={!isDeletingStudent}
-      >
-        <div className={styles.dialogBody}>
-          <p className={styles.error}>
-            La baja de <strong>{student.name}</strong> es irreversible.
-          </p>
-          <ul>
-            <li>
-              Se conserva el número histórico de alumnos en las asignaciones
-              abiertas y cerradas.
-            </li>
-            <li>
-              Se eliminan las referencias a su correo en los registros de
-              auditoría.
-            </li>
-            <li>Se borran los audios guardados en Cloudflare R2.</li>
-            <li>
-              Se eliminan la cuenta, las membresías y los intentos del
-              estudiante.
-            </li>
-          </ul>
-          <div className={styles.field}>
-            <label htmlFor="delete-confirm-input">
-              Escribe <strong>ELIMINAR</strong> para confirmar la baja
-            </label>
-            <input
-              id="delete-confirm-input"
-              type="text"
-              value={deleteConfirmText}
-              disabled={isDeletingStudent}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="ELIMINAR"
-              onChange={(event) => setDeleteConfirmText(event.target.value)}
-              className={styles.control}
-            />
-          </div>
-          {deleteError && (
-            <p role="alert" className={styles.error}>
-              {deleteError}
-            </p>
-          )}
-          <div className={`${styles.actions} ${styles.dialogActions}`}>
-            <button
-              type="button"
-              disabled={isDeletingStudent}
-              onClick={() => setIsDeleteModalOpen(false)}
-              className={styles.button}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={isDeletingStudent || deleteConfirmText !== "ELIMINAR"}
-              onClick={handleDeleteStudent}
-              className={styles.button}
-              data-tone="danger"
-            >
-              {isDeletingStudent
-                ? "Dando de baja…"
-                : "Confirmar baja definitiva"}
-            </button>
-          </div>
-        </div>
-      </AccessibleModal>
-
-      <AccessibleModal
-        isOpen={retryWarningModalOpen}
-        onClose={closeRetryWarning}
-        title="Pérdida definitiva de reintentos"
-        dialogClassName={styles.criticalDialog}
-        dismissible={!isTransferringGroup}
-      >
-        <div className={styles.dialogBody}>
-          <p className={styles.error}>
-            El traslado revocará definitivamente los reintentos pendientes en el
-            grupo actual, incluso si el alumno vuelve a ese grupo.
-          </p>
-          {affectedActivities.length > 0 && (
-            <div className={styles.callout}>
-              <p>
-                <strong>Actividades con reintentos que se revocarán</strong>
-              </p>
-              <ul>
-                {affectedActivities.map((activity, index) => (
-                  <li
-                    key={
-                      typeof activity === "string"
-                        ? index
-                        : activity.assignmentId
-                    }
-                  >
-                    {typeof activity === "string"
-                      ? activity
-                      : activity.activityTitle}
-                    {typeof activity !== "string" && activity.attemptNumber
-                      ? ` (Intento #${activity.attemptNumber})`
-                      : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {error && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-          <div className={`${styles.actions} ${styles.dialogActions}`}>
-            <button
-              type="button"
-              disabled={isTransferringGroup}
-              onClick={closeRetryWarning}
-              className={styles.button}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={isTransferringGroup}
-              onClick={() => handleGroupTransfer(true)}
-              className={styles.button}
-              data-tone="danger"
-            >
-              {isTransferringGroup
-                ? "Trasladando…"
-                : "Confirmar traslado definitivo"}
-            </button>
-          </div>
-        </div>
-      </AccessibleModal>
-
-      <ConfirmDialog
-        isOpen={showResetConfirm}
-        title="Recuperación de contraseña"
-        message="¿Deseas enviar un enlace de recuperación de contraseña al correo del alumno?"
-        confirmText="Enviar enlace"
-        onConfirm={handleConfirmSendPasswordReset}
-        onCancel={() => setShowResetConfirm(false)}
+      <StudentDetailModals
+        student={student}
+        isChangeEmailOpen={isChangeEmailOpen}
+        isSubmittingEmail={isSubmittingEmail}
+        newEmail={newEmail}
+        identityConfirmed={identityConfirmed}
+        changeEmailError={changeEmailError}
+        isDeleteModalOpen={isDeleteModalOpen}
+        isDeletingStudent={isDeletingStudent}
+        deleteConfirmText={deleteConfirmText}
+        deleteError={deleteError}
+        retryWarningModalOpen={retryWarningModalOpen}
+        isTransferringGroup={isTransferringGroup}
+        affectedActivities={affectedActivities}
+        error={error}
+        showResetConfirm={showResetConfirm}
+        onCloseChangeEmail={() => setIsChangeEmailOpen(false)}
+        onSubmitChangeEmail={handleChangeEmail}
+        onNewEmailChange={setNewEmail}
+        onIdentityConfirmedChange={setIdentityConfirmed}
+        onCloseDeleteModal={() => setIsDeleteModalOpen(false)}
+        onDeleteConfirmTextChange={setDeleteConfirmText}
+        onDeleteStudent={handleDeleteStudent}
+        onCloseRetryWarning={closeRetryWarning}
+        onConfirmTransferWithRetryLoss={() => handleGroupTransfer(true)}
+        onConfirmSendPasswordReset={handleConfirmSendPasswordReset}
+        onCancelResetConfirm={() => setShowResetConfirm(false)}
       />
     </div>
   );

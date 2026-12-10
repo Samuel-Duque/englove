@@ -59,6 +59,19 @@ import { FillBlankExamEditor } from './editor/FillBlankExamEditor';
 import { OpenQuestionEditor, SpeakingEditor } from './editor/OpenQuestionSpeakingEditor';
 import { GameEditor } from './editor/GameEditor';
 import { ActivityPreviewModal } from './editor/ActivityPreviewModal';
+import {
+  SavedCursorRange,
+  addBlankToSentenceItem,
+  addOptionInSentenceList,
+  createDefaultBlank,
+  createDefaultSentence,
+  hasFriendlyBlankMarker,
+  insertMarkerInSentenceList,
+  removeBlankInSentenceList,
+  removeOptionInSentenceList,
+  updateCorrectOptionInSentenceList,
+  updateOptionTextInSentenceList,
+} from './editor/sentence-ops';
 import styles from './activity-editor.module.css';
 
 export type { FormOption, FormBlank, FormSentenceItem };
@@ -130,60 +143,13 @@ export function ActivityEditorComponent({
     parseInitialExamItems(initialCfg, initialAk),
   );
 
-  const promptCursorRef = useRef<Map<string, { start: number; end: number }>>(new Map());
+  const promptCursorRef = useRef<Map<string, SavedCursorRange>>(new Map());
 
   const recordPromptCursor = (key: string, el: HTMLTextAreaElement) => {
     promptCursorRef.current.set(key, {
       start: el.selectionStart ?? el.value.length,
       end: el.selectionEnd ?? el.value.length,
     });
-  };
-
-  const insertMarkerIntoPrompt = (key: string, currentPrompt: string, marker: string): string => {
-    const saved = promptCursorRef.current.get(key);
-    if (!saved) {
-      return `${currentPrompt.trimEnd()} ${marker}`.trim();
-    }
-    const start = Math.max(0, Math.min(saved.start, currentPrompt.length));
-    const end = Math.max(start, Math.min(saved.end, currentPrompt.length));
-    const before = currentPrompt.slice(0, start);
-    const after = currentPrompt.slice(end);
-    const needSpaceBefore = before.length > 0 && !/\s$/.test(before);
-    const needSpaceAfter = after.length > 0 && !/^[\s.,!?;:)]/.test(after);
-    const inserted = `${before}${needSpaceBefore ? ' ' : ''}${marker}${needSpaceAfter ? ' ' : ''}${after}`;
-    const nextPos = before.length + (needSpaceBefore ? 1 : 0) + marker.length;
-    promptCursorRef.current.set(key, { start: nextPos, end: nextPos });
-    return inserted;
-  };
-
-  const hasFriendlyBlankMarker = (prompt: string, blankIdx: number, blankId: string): boolean => {
-    const num = blankIdx + 1;
-    const friendlyRe = new RegExp(String.raw`\[(?:espacio|hueco)\s*${num}\]`, 'i');
-    return friendlyRe.test(prompt) || prompt.includes(`{{${blankId}}}`);
-  };
-
-  const createDefaultBlank = (): FormBlank => {
-    const blankId = generateUuid();
-    const opt1Id = generateUuid();
-    const opt2Id = generateUuid();
-    return {
-      id: blankId,
-      options: [
-        { id: opt1Id, text: '' },
-        { id: opt2Id, text: '' },
-      ],
-      correctOptionId: opt1Id,
-    };
-  };
-
-  const createDefaultSentence = (weight?: string): FormSentenceItem => {
-    const b = createDefaultBlank();
-    return {
-      id: generateUuid(),
-      prompt: 'The cat [espacio 1] sleeping.',
-      blanks: [b],
-      ...(weight !== undefined ? { weight } : {}),
-    };
   };
 
   const updateSentenceList = (
@@ -200,74 +166,41 @@ export function ActivityEditorComponent({
     updateSentenceList(isExam, (prev) =>
       prev.map((it, idx) => {
         if (idx !== itemIdx) return it;
-        const marker = `[espacio ${it.blanks.length + 1}]`;
-        return {
-          ...it,
-          blanks: [...it.blanks, newBlank],
-          prompt: insertMarkerIntoPrompt(cursorKey, it.prompt, marker),
-        };
+        const { item, nextCursor } = addBlankToSentenceItem(
+          it,
+          newBlank,
+          promptCursorRef.current.get(cursorKey),
+        );
+        if (nextCursor) promptCursorRef.current.set(cursorKey, nextCursor);
+        return item;
       }),
     );
   };
 
   const handleInsertBlankMarker = (itemIdx: number, blankIdx: number, isExam: boolean) => {
     const cursorKey = `${isExam ? 'exam' : 'fb'}-${itemIdx}`;
-    const marker = `[espacio ${blankIdx + 1}]`;
     updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) =>
-        idx === itemIdx ? { ...it, prompt: insertMarkerIntoPrompt(cursorKey, it.prompt, marker) } : it,
+      insertMarkerInSentenceList(
+        prev,
+        itemIdx,
+        blankIdx,
+        promptCursorRef.current.get(cursorKey),
+        (nextCursor) => promptCursorRef.current.set(cursorKey, nextCursor),
       ),
     );
   };
 
   const handleRemoveBlank = (itemIdx: number, blankIdx: number, isExam: boolean) => {
-    updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) => {
-        if (idx !== itemIdx) return it;
-        const targetBlank = it.blanks[blankIdx];
-        return {
-          ...it,
-          blanks: it.blanks.filter((_, bI) => bI !== blankIdx),
-          prompt: removeBlankFromFriendlyPrompt(it.prompt, blankIdx, targetBlank?.id),
-        };
-      }),
-    );
+    updateSentenceList(isExam, (prev) => removeBlankInSentenceList(prev, itemIdx, blankIdx));
   };
 
   const handleAddOption = (itemIdx: number, blankIdx: number, isExam: boolean) => {
     const newOpt: FormOption = { id: generateUuid(), text: '' };
-    updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) => {
-        if (idx !== itemIdx) return it;
-        return {
-          ...it,
-          blanks: it.blanks.map((b, bI) =>
-            bI === blankIdx && b.options.length < 6 ? { ...b, options: [...b.options, newOpt] } : b,
-          ),
-        };
-      }),
-    );
+    updateSentenceList(isExam, (prev) => addOptionInSentenceList(prev, itemIdx, blankIdx, newOpt));
   };
 
   const handleRemoveOption = (itemIdx: number, blankIdx: number, optIdx: number, isExam: boolean) => {
-    updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) => {
-        if (idx !== itemIdx) return it;
-        return {
-          ...it,
-          blanks: it.blanks.map((b, bI) => {
-            if (bI !== blankIdx || b.options.length <= 2) return b;
-            const targetOpt = b.options[optIdx];
-            const updatedOptions = b.options.filter((_, oI) => oI !== optIdx);
-            const correctId =
-              targetOpt && b.correctOptionId === targetOpt.id
-                ? (updatedOptions[0]?.id ?? '')
-                : b.correctOptionId;
-            return { ...b, options: updatedOptions, correctOptionId: correctId };
-          }),
-        };
-      }),
-    );
+    updateSentenceList(isExam, (prev) => removeOptionInSentenceList(prev, itemIdx, blankIdx, optIdx));
   };
 
   const handleOptionTextChange = (
@@ -278,17 +211,7 @@ export function ActivityEditorComponent({
     isExam: boolean,
   ) => {
     updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) => {
-        if (idx !== itemIdx) return it;
-        return {
-          ...it,
-          blanks: it.blanks.map((b, bI) =>
-            bI === blankIdx
-              ? { ...b, options: b.options.map((o, oI) => (oI === optIdx ? { ...o, text } : o)) }
-              : b,
-          ),
-        };
-      }),
+      updateOptionTextInSentenceList(prev, itemIdx, blankIdx, optIdx, text),
     );
   };
 
@@ -299,13 +222,7 @@ export function ActivityEditorComponent({
     isExam: boolean,
   ) => {
     updateSentenceList(isExam, (prev) =>
-      prev.map((it, idx) => {
-        if (idx !== itemIdx) return it;
-        return {
-          ...it,
-          blanks: it.blanks.map((b, bI) => (bI === blankIdx ? { ...b, correctOptionId: optId } : b)),
-        };
-      }),
+      updateCorrectOptionInSentenceList(prev, itemIdx, blankIdx, optId),
     );
   };
 

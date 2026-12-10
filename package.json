@@ -21,14 +21,14 @@
     "db:generate": "pnpm --filter @upward-english/api db:generate",
     "postinstall": "pnpm --filter @upward-english/api db:generate",
     "guardrails": "node .agents/skills/upward-english-guardrails/scripts/check-guardrails.mjs --all",
-    "check:no-db-push": "node scripts/check-no-db-push.mjs"
+    "check:no-db-push": "node scripts/check-no-db-push.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "prettier": "^3.5.3",
     "turbo": "^2.4.4",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.71.2",
     "yaml": "^2.9.1"
   }
 }

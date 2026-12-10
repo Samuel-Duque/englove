@@ -5,13 +5,13 @@ packages:
 
 # Versiones corregidas de dependencias transitivas (SEG-01, auditoría 2026-11-12).
 overrides:
-  'body-parser@>=2.0.0 <2.4.0': '2.4.0'
+  'body-parser@>=2.0.0 <2.4.0': '>=2.4.0'
   'multer@>=2.0.0 <2.5.0': '2.5.0'
   'fflate@>=0.7.0 <0.7.5': '0.7.5'
   'js-yaml@>=5.0.0 <5.4.1': '5.4.1'
-  'fast-uri@>=3.0.0 <3.1.9': '3.1.9'
-  'minimatch@>=7.0.0 <11.0.8': '>=11.0.8'
-  'cross-spawn@>=7.0.0 <7.1.0': '>=7.1.0'
+  'fast-uri@>=3.0.0 <3.1.9': '>=3.1.9'
+  'minimatch@>=7.0.0 <11.0.10': '>=11.0.10'
+  'cross-spawn@>=7.0.0 <7.1.0': '^7.1.0'
   'ws@>=8.0.0 <8.23.0': '>=8.23.0'
   'terser@>=5.0.0 <5.51.3': '>=5.51.3'
   # CI-BLOCK-01 (auditoría 2026-11-26): GHSA-7589-6fvf-x4pw vía prisma > @prisma/config (fija effect 3.20.0)

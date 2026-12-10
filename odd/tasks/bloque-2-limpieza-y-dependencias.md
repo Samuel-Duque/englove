@@ -16,9 +16,9 @@
 ## Tasks
 
 - [x] `T1` (`S1`, inline): Higiene de repositorio y ramas (`B2-01`) — commit: `046b5bc`
-- [x] `T2` (`S2`, inline): Limpieza de código muerto y env fantasmas en `web` y `api` (`B2-02`) — commit: pendiente de hash (siguiente commit)
-- [ ] `T3` (`S3`, inline): Depuración de exports en `packages/shared` (`B2-03`) — commit: pendiente
-- [ ] `T4` (`S4`, inline): Dependencias, Prettier y overrides `pnpm-workspace.yaml` (`B2-04`) — commit: pendiente
+- [x] `T2` (`S2`, inline): Limpieza de código muerto y env fantasmas en `web` y `api` (`B2-02`) — commit: `436c9d3`
+- [x] `T3` (`S3`, inline): Depuración de exports en `packages/shared` (`B2-03`) — commit: `0ab2add`
+- [x] `T4` (`S4`, inline): Dependencias, Prettier y overrides `pnpm-workspace.yaml` (`B2-04`) — commit: pendiente de hash (siguiente commit)
 - [ ] `T5` (`S5`, inline): Actualización de dependencias Ola 1 (`B2-05`) — commit: pendiente
 - [ ] `T6` (`S6`, inline): Reparación documental y guardrails (`B2-07`) — commit: pendiente
 - [ ] `T7` (`S7`, inline + browser): Verificación completa, navegador nativo y cierre documental — commit: pendiente

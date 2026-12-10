@@ -5,8 +5,10 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { ObservabilityService } from './observability/observability.service';
 
 interface StandardErrorResponse {
   statusCode: number;
@@ -98,6 +100,8 @@ function mapParserError(exception: unknown): {
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
+  constructor(@Optional() private readonly observability?: ObservabilityService) {}
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -169,6 +173,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
         this.logger.error(
           `Error no controlado procesando ${request.method} ${sanitizedUrl} [${errClass}${safeTechCode}]`,
         );
+        const reqUser = isRecord(request) && isRecord(request.user) ? request.user : undefined;
+        this.observability?.captureUnhandledException(exception, {
+          method: request.method,
+          url: sanitizedUrl,
+          statusCode,
+          role: typeof reqUser?.role === 'string' ? reqUser.role : undefined,
+          organizationId: typeof reqUser?.organizationId === 'string' ? reqUser.organizationId : undefined,
+          safeTechCode:
+            typeof rawCode === 'string' && /^[A-Z0-9_]{2,32}$/i.test(rawCode) ? rawCode : undefined,
+        });
       }
     }
 

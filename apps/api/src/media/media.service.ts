@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   OnModuleInit,
   OnModuleDestroy,
   NotFoundException,
@@ -31,6 +32,7 @@ import { spawn } from 'child_process';
 import { PrismaService } from '../prisma/prisma.service';
 import { AttemptStatus } from '@prisma/client';
 import { TenantContext } from '../common/tenant/tenant.context';
+import { ObservabilityService } from '../common/observability/observability.service';
 import { MediaUploadUrlDto } from './dto/media.dto';
 import {
   MediaAssetStatus,
@@ -101,7 +103,9 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly jwtService?: JwtService,
+    @Optional() private readonly observability?: ObservabilityService,
   ) {
+    this.observability?.registerMediaMetricsProvider(() => this.getQueueMetrics());
     const accountId = this.configService.get<string>('R2_ACCOUNT_ID') || 'mock-account';
     const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID') || 'mock-key';
     const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY') || 'mock-secret';
@@ -965,10 +969,17 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
           // guardrails-ignore G-A06: procesamiento serial de transcodificación en background worker sin contexto HTTP
           await TenantContext.runBypass(() => this.transcodeAsset(assetId));
           this.consecutiveTranscodeFailures = 0;
+          this.observability?.resetAlertCounter('media', 'transcode_consecutive_failures');
         } catch {
           this.totalTranscodeFailures += 1;
           this.consecutiveTranscodeFailures += 1;
           this.logger.error(`Error transcodificando asset ${assetId}`);
+          this.observability?.captureOperationalAlert(
+            'media',
+            'transcode_consecutive_failures',
+            { assetId, totalTranscodeFailures: this.totalTranscodeFailures },
+            3,
+          );
           // Re-enqueue if transcode_attempts < 3 (P1-03) with short exponential backoff (B3-02)
           try {
             // guardrails-ignore G-A06: reintento del worker serial con ID interno, fuera del contexto HTTP
@@ -1049,6 +1060,10 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       await this.prisma.mediaAsset.update({
         where: { id: asset.id, organization_id: asset.organization_id },
         data: { transcode_failed_at: new Date() },
+      });
+      this.observability?.captureOperationalAlert('media', 'transcode_exhausted', {
+        assetId: asset.id,
+        organizationId: asset.organization_id,
       });
       return;
     }

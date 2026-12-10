@@ -37,6 +37,12 @@ const baseEnvSchema = z.object({
     .string()
     .regex(/^\d+\.\d+\.\d+$/, 'APP_MIN_VERSION must be valid SemVer (MAJOR.MINOR.PATCH)')
     .optional(),
+  APP_VERSION: z.string().optional(),
+  SENTRY_DSN: z
+    .string()
+    .optional()
+    .default('')
+    .refine((val) => val.trim() === '' || /^https?:\/\/.+/.test(val.trim()), 'SENTRY_DSN must be a valid URL'),
   TRUST_PROXY: z.string().optional(),
 });
 

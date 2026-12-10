@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +15,7 @@ import {
   Role,
 } from '@upward-english/shared';
 import { TenantContext } from '../common/tenant/tenant.context';
+import { ObservabilityService } from '../common/observability/observability.service';
 
 function getErrorCode(err: unknown): string | undefined {
   if (typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string') {
@@ -48,6 +49,7 @@ export class MaintenanceService {
     private readonly featureFlagsService: FeatureFlagsService,
     private readonly pendingSummaryService: PendingSummaryService,
     private readonly mailService: MailService,
+    @Optional() private readonly observability?: ObservabilityService,
   ) {}
 
   @Cron('0 0 0 * * *', { timeZone: 'America/Bogota' })
@@ -625,6 +627,10 @@ export class MaintenanceService {
           this.logger.error(
             `[MaintenanceService:audio_retention] Error en retención de audios para organización ${org.id}: ${getErrorMessage(err)}`,
           );
+          this.observability?.captureOperationalAlert('maintenance', 'audio_retention_failed', {
+            organizationId: org.id,
+            periodKey,
+          });
           await this.prisma.scheduledJobRun.updateMany({
             where: {
               organization_id: org.id,
@@ -799,6 +805,11 @@ export class MaintenanceService {
           }
           this.logger.error(
             `[MaintenanceService:teacher_pending_summary] Error en resumen de pendientes para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          this.observability?.captureOperationalAlert(
+            'maintenance',
+            'teacher_pending_summary_failed',
+            { organizationId: org.id, periodKey },
           );
           try {
             await this.prisma.scheduledJobRun.updateMany({

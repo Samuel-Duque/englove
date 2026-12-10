@@ -27,13 +27,7 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', {
   minute: '2-digit',
 });
 
-const typeLabels = {
-  fill_blank: 'Completar espacios',
-  open_question: 'Pregunta abierta',
-  speaking: 'Speaking',
-  exam: 'Examen',
-  game: 'Microjuego',
-};
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../lib/activity-labels';
 
 export type AssignmentFilter = 'all' | 'pending' | 'completed';
 

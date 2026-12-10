@@ -223,24 +223,9 @@
   background: var(--surface-2);
 }
 
-.teenLoading,
-.teensError {
-  display: none;
-}
-
-.teenLoading {
-  padding-block: 80px;
-  text-align: center;
-}
-
 :global([data-theme='teens']) .loading,
 :global([data-theme='teens']) .kidsError {
   display: none;
-}
-
-:global([data-theme='teens']) .teenLoading,
-:global([data-theme='teens']) .teensError {
-  display: block;
 }
 
 @media (min-width: 640px) {

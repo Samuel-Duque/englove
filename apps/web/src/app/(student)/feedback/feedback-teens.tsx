@@ -3,15 +3,8 @@ import { ChevronDown, Star } from 'lucide-react';
 import type { StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
 import { AccessibleModal } from '../../../components/ui/modal';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './feedback-teens.module.css';
-
-const typeLabels: Record<StudentFeedbackItemView['activityType'], string> = {
-  fill_blank: 'Espacios en blanco',
-  speaking: 'Expresión oral',
-  open_question: 'Pregunta abierta',
-  exam: 'Examen',
-  game: 'Juego',
-};
 
 const gradeFormat = new Intl.NumberFormat('es-CO', {
   minimumFractionDigits: 1,

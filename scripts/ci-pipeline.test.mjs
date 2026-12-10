@@ -54,9 +54,8 @@ test('CI-BLOCK-02: las pruebas de calidad disponen de MinIO privado y herramient
 test('CI-BLOCK-02: la API puede inicializar su configuración en las pruebas bajo Turbo strict', () => {
   const { env } = workflow.jobs['quality-gates'];
   assert.equal(env.WEB_BASE_URL, 'http://localhost:3000');
-  assert.equal(env.NEXT_PUBLIC_API_URL, 'http://localhost:3001');
   assert.equal(env.MAIL_FROM, 'ci@example.invalid');
-  for (const key of ['WEB_BASE_URL', 'NEXT_PUBLIC_API_URL', 'MAIL_FROM']) {
+  for (const key of ['WEB_BASE_URL', 'MAIL_FROM']) {
     assert.ok(turbo.tasks.test.passThroughEnv.includes(key));
   }
 });

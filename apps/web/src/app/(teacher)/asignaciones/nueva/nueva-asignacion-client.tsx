@@ -21,15 +21,8 @@ import {
 } from '@upward-english/shared';
 import { ErrorState } from '../../../../components/error-state';
 import { apiFetch, ApiError } from '../../../../lib/api';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../../lib/activity-labels';
 import styles from './nueva-asignacion.module.css';
-
-const typeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 interface FieldErrors {
   activity?: string;

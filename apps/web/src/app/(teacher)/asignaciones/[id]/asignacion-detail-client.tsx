@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActivityStatus,
-  ActivityType,
   AgeSegment,
   AssignmentAvailability,
   AssignmentView,
@@ -33,15 +32,8 @@ import {
 import { EditorialBadge, TeacherStatusBadge } from '../../../../components/teacher-editorial';
 import { AccessibleModal } from '../../../../components/ui/modal';
 import { ApiError, apiFetch } from '../../../../lib/api';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../../lib/activity-labels';
 import styles from './asignacion-detail.module.css';
-
-const typeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 const availabilityBadgeKinds: Record<
   AssignmentAvailability,

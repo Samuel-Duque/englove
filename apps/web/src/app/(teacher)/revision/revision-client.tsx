@@ -54,15 +54,9 @@ const BOGOTA_DATE_TIME_FORMATTER = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',
 });
 
-const OVERDUE_THRESHOLD_MS = 3 * 24 * 60 * 60 * 1000;
+import { getActivityTypeLabel } from '../../../lib/activity-labels';
 
-const ACTIVITY_TYPE_BADGE_LABELS: Readonly<Record<string, string>> = {
-  fill_blank: 'Espacios',
-  open_question: 'Pregunta abierta',
-  speaking: 'Speaking',
-  exam: 'Examen',
-  game: 'Minijuego',
-};
+const OVERDUE_THRESHOLD_MS = 3 * 24 * 60 * 60 * 1000;
 
 function formatScore(score: number): string {
   return score.toFixed(1).replace('.', ',');
@@ -830,8 +824,7 @@ export function RevisionClient() {
                   'Sin fecha';
                 const formattedScore =
                   item.attempt.score !== null ? formatScore(item.attempt.score) : null;
-                const typeLabel =
-                  ACTIVITY_TYPE_BADGE_LABELS[item.activity.type] ?? item.activity.type;
+                const typeLabel = getActivityTypeLabel(item.activity.type);
 
                 return (
                   <li key={item.attempt.attemptId}>
@@ -919,8 +912,7 @@ export function RevisionClient() {
                         Intento #{detail.attempt.attemptNumber}
                       </span>
                       <span className={styles.typePill}>
-                        {ACTIVITY_TYPE_BADGE_LABELS[detail.activity.type] ??
-                          detail.activity.type}
+                        {getActivityTypeLabel(detail.activity.type)}
                       </span>
                     </div>
                     <h2 className={styles.inspectorTitle} lang="en">

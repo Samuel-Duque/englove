@@ -237,8 +237,7 @@
 .calloutBanner,
 .archivedBanner,
 .errorBanner,
-.successBanner,
-.speakingGuide {
+.successBanner {
   display: grid;
   gap: 10px;
   padding: 12px 16px;
@@ -248,8 +247,7 @@
   min-width: 0;
 }
 
-.calloutBanner,
-.speakingGuide {
+.calloutBanner {
   background: var(--surface-callout);
   border: 1px solid var(--border-hairline);
   color: var(--ink-primary);
@@ -553,10 +551,6 @@
 .textarea {
   min-height: 82px;
   resize: vertical;
-}
-
-.textareaMono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .input:hover:not(:disabled),

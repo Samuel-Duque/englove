@@ -38,15 +38,8 @@ import { formatBlankPrompt } from '../../../lib/blank-prompt';
 import { GameRenderer } from '../../../components/activities/GameRenderer';
 import { AccessibleModal } from '../../../components/ui/modal';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
+import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../lib/activity-labels';
 import styles from './activity-editor.module.css';
-
-const activityTypeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 const statusBadgeKinds = {
   [ActivityStatus.published]: 'activityPublished',

@@ -101,7 +101,7 @@ describe('SPEC-07: ReviewsService — Calificación, feedback, retención y nuev
 
     mockConfig = {
       get: vi.fn((key: string, defaultValue?: string) => {
-        if (key === 'APP_PUBLIC_URL') return 'http://localhost:3000';
+        if (key === 'WEB_BASE_URL') return 'http://localhost:3000';
         return defaultValue;
       }),
     };

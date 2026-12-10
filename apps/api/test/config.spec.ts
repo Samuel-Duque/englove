@@ -13,7 +13,6 @@ describe('RF-3: arranque rechaza variables inválidas sin revelar secretos', () 
     R2_SECRET_ACCESS_KEY: 'fake_r2_secret_key',
     R2_BUCKET_NAME: 'upward-english-dev',
     WEB_BASE_URL: 'http://localhost:3000',
-    NEXT_PUBLIC_API_URL: 'http://localhost:3001',
     MAIL_FROM: 'Upward English <notificaciones@upwardenglish.app>',
   };
 

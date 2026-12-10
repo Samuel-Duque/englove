@@ -75,10 +75,6 @@ export function subscribeSessionEpoch(listener: () => void): () => void {
   };
 }
 
-export function getSessionEpochSnapshot(): string {
-  return currentEpochSnapshot;
-}
-
 export function getTabBoundEpoch(): SessionEpoch | null {
   return tabBoundEpoch;
 }
@@ -602,12 +598,6 @@ export async function fetchSharedProfile(
   })();
 
   return inFlightProfilePromise;
-}
-
-export function setSharedProfile(profile: StudentProfileView): void {
-  if (isLogoutPending()) return;
-  cachedProfile = { data: profile, timestamp: Date.now() };
-  inFlightProfilePromise = null;
 }
 
 export function clearSharedProfile(): void {

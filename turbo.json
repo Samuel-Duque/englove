@@ -22,7 +22,6 @@
         "AUDIT_MIGRATION_ADMIN_URL",
         "R2_*",
         "WEB_BASE_URL",
-        "NEXT_PUBLIC_API_URL",
         "MAIL_FROM"
       ],
       "dependsOn": ["build", "^build"]

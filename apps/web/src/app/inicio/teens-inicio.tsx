@@ -27,13 +27,7 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', {
   minute: '2-digit',
 });
 
-const typeLabels: Record<AssignmentCard['activity']['type'], string> = {
-  fill_blank: 'Completar espacios',
-  open_question: 'Pregunta abierta',
-  speaking: 'Speaking',
-  exam: 'Examen',
-  game: 'Microjuego',
-};
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../lib/activity-labels';
 
 const filters: Record<AssignmentFilter, { label: string; matches: (card: AssignmentCard) => boolean }> = {
   all: { label: 'Todas', matches: () => true },

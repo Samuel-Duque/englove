@@ -6,11 +6,18 @@ import { createTenantPrismaExtension } from '../common/tenant/tenant-prisma.exte
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  private readonly pool: Pool;
+
   constructor() {
     const connectionString =
       process.env.DATABASE_URL ||
-      'postgresql://postgres:postgres@localhost:5432/upward_english_dev?schema=public';
-    const pool = new Pool({ connectionString, max: 5 });
+      'postgresql://postgres:postgres@localhost:5433/upward_english_dev?schema=public';
+    const pool = new Pool({
+      connectionString,
+      max: 5,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
+    });
     const adapter = new PrismaPg(pool);
 
     // guardrails-ignore G-C04: configuracion de omit global de answer_key en PrismaService (decision 75)
@@ -31,6 +38,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         },
       },
     });
+    this.pool = pool;
 
     const extended = this.$extends(createTenantPrismaExtension());
     Object.defineProperties(extended, {
@@ -49,9 +57,26 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         writable: true,
         configurable: true,
       },
+      getPoolMetrics: {
+        value: () => ({
+          totalCount: pool.totalCount,
+          idleCount: pool.idleCount,
+          waitingCount: pool.waitingCount,
+        }),
+        writable: true,
+        configurable: true,
+      },
     });
     // guardrails-ignore G-C12: el constructor de PrismaService debe devolver la instancia extendida con los middlewares de tenant
     return extended as unknown as PrismaService;
+  }
+
+  getPoolMetrics(): { totalCount: number; idleCount: number; waitingCount: number } {
+    return {
+      totalCount: this.pool.totalCount,
+      idleCount: this.pool.idleCount,
+      waitingCount: this.pool.waitingCount,
+    };
   }
 
   async onModuleInit() {

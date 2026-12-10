@@ -29,6 +29,40 @@ interface JwtPayload {
   typ?: string;
 }
 
+function extractNestedStudent(user: unknown): {
+  present: boolean;
+  student: { id: string; approval_status: ApprovalStatus; age_segment: AgeSegment } | null;
+} {
+  if (typeof user !== 'object' || user === null || !('student' in user)) {
+    return { present: false, student: null };
+  }
+  const raw = Reflect.get(user, 'student');
+  if (raw === null) {
+    return { present: true, student: null };
+  }
+  if (typeof raw === 'object' && raw !== null) {
+    const id = Reflect.get(raw, 'id');
+    const approvalStatus = Reflect.get(raw, 'approval_status');
+    const ageSegment = Reflect.get(raw, 'age_segment');
+    if (
+      typeof id === 'string' &&
+      (approvalStatus === ApprovalStatus.approved ||
+        approvalStatus === ApprovalStatus.pending_approval) &&
+      (ageSegment === AgeSegment.kids || ageSegment === AgeSegment.teens)
+    ) {
+      return {
+        present: true,
+        student: {
+          id,
+          approval_status: approvalStatus,
+          age_segment: ageSegment,
+        },
+      };
+    }
+  }
+  return { present: false, student: null };
+}
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   private readonly cookiePrefix: string;
@@ -85,10 +119,26 @@ export class JwtAuthGuard implements CanActivate {
         });
       }
 
-      // Query session by sid to ensure session is active and not revoked (Decision 68)
+      // Query session by sid with nested user + student in 1 query (Decision 68, B3-04)
       const session = await this.prisma.authSession.findFirst({
         where: { id: payload.sid, organization_id: payload.org },
-        include: { user: { select: { id: true, email: true, role: true, locked_until: true } } },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              role: true,
+              locked_until: true,
+              student: {
+                select: {
+                  id: true,
+                  approval_status: true,
+                  age_segment: true,
+                },
+              },
+            },
+          },
+        },
       });
 
       if (!session || session.revoked_at !== null || session.expires_at <= new Date()) {
@@ -144,9 +194,15 @@ export class JwtAuthGuard implements CanActivate {
       let ageSegment = payload.age_segment;
 
       if (effectiveRole === Role.student) {
-        const student = await this.prisma.student.findFirst({
-          where: { user_id: payload.sub, organization_id: payload.org },
-        });
+        const nested = extractNestedStudent(
+          typeof session === 'object' && session !== null && 'user' in session ? session.user : null,
+        );
+        const student = nested.present
+          ? nested.student
+          : await this.prisma.student.findFirst({
+              where: { user_id: payload.sub, organization_id: payload.org },
+              select: { id: true, approval_status: true, age_segment: true },
+            });
 
         if (!student || student.approval_status === ApprovalStatus.pending_approval) {
           throw new ForbiddenException({

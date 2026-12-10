@@ -51,7 +51,7 @@ export class MeController {
     const student = user.studentId
       ? await this.prisma.student.findFirst({
           where: { organization_id: user.organizationId, id: user.studentId },
-          include: { user: true },
+          include: { user: { select: { id: true, name: true, email: true } } },
         })
       : null;
 
@@ -59,6 +59,7 @@ export class MeController {
       student?.user ||
       (await this.prisma.user.findFirst({
         where: { id: user.id, organization_id: user.organizationId },
+        select: { id: true, name: true, email: true },
       }));
 
     return {
@@ -96,7 +97,7 @@ export class MeController {
 
     const student = await this.prisma.student.findFirst({
       where: { organization_id: user.organizationId, id: user.studentId },
-      include: { user: true },
+      select: { id: true, can_switch_interface: true },
     });
 
     if (!student) {
@@ -118,7 +119,9 @@ export class MeController {
     const updated = await this.prisma.student.update({
       where: { id: student.id, organization_id: user.organizationId },
       data: { age_segment: dto.ageSegment },
-      include: { user: true },
+      include: {
+        user: { select: { id: true, name: true, email: true, role: true, organization_id: true } },
+      },
     });
 
     // Re-issue access token cookie with updated age_segment (RF-23)

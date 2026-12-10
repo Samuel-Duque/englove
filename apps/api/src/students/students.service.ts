@@ -213,7 +213,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
         memberships: {
           where: { left_at: null },
         },
@@ -242,7 +242,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
         memberships: {
           where: { left_at: null },
         },
@@ -356,7 +356,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
       },
     });
 
@@ -536,7 +536,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
       },
     });
 
@@ -567,7 +567,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
       },
     });
 
@@ -675,7 +675,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
       },
     });
 
@@ -875,7 +875,7 @@ export class StudentsService {
         organization_id: organizationId,
       },
       include: {
-        user: true,
+        user: { select: { name: true, email: true, locked_until: true } },
       },
     });
 
@@ -997,12 +997,12 @@ export class StudentsService {
     const student = await this.prisma.student.findFirst({
       where: { id: studentId, organization_id: organizationId },
       include: {
-        user: true,
-        memberships: true,
+        user: { select: { id: true, name: true, email: true, locked_until: true } },
+        memberships: { select: { id: true, group_id: true, joined_at: true, left_at: true } },
         attempts: {
           select: { id: true },
         },
-        media_assets: true,
+        media_assets: { select: { id: true, key: true, converted_key: true } },
       },
     });
 

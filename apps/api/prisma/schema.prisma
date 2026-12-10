@@ -245,6 +245,7 @@ model Group {
   memberships  GroupMembership[]
   assignments  Assignment[]
 
+  @@index([organization_id, archived_at])
   @@map("groups")
 }
 
@@ -263,6 +264,8 @@ model GroupMembership {
   student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
 
   @@index([group_id, student_id])
+  @@index([organization_id, student_id])
+  @@index([student_id])
   @@map("group_memberships")
 }
 
@@ -295,6 +298,8 @@ model Activity {
   attempts             Attempt[]
 
   @@index([organization_id, level, type, status])
+  @@index([parent_id])
+  @@index([created_by])
   @@map("activities")
 }
 
@@ -394,6 +399,7 @@ model Assignment {
 
   @@index([group_id, opens_at, due_at])
   @@index([activity_id])
+  @@index([organization_id, cancelled_at, due_at])
   @@map("assignments")
 }
 
@@ -433,7 +439,6 @@ model Attempt {
   @@unique([activity_id, student_id, attempt_number])
   @@index([organization_id, activity_id, status, graded_at])
   @@index([student_id, finished_at])
-  @@index([previous_attempt_id])
   @@index([organization_id, status, graded_at])
   @@index([organization_id, status, finished_at])
   @@map("attempts")
@@ -453,6 +458,7 @@ model Review {
   attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
   reviewer     User         @relation("ReviewAuthor", fields: [reviewer_id], references: [id], onDelete: Restrict)
 
+  @@index([reviewer_id])
   @@map("reviews")
 }
 
@@ -512,6 +518,7 @@ model BadgeAward {
   badge_rule   BadgeRule    @relation(fields: [badge_rule_id], references: [id], onDelete: Restrict)
 
   @@unique([student_id, badge_rule_id])
+  @@index([badge_rule_id])
   @@map("badge_awards")
 }
 
@@ -594,6 +601,7 @@ model ExternalResource {
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   creator      User         @relation("ExternalResourceCreator", fields: [created_by], references: [id], onDelete: Restrict)
 
+  @@index([organization_id, position])
   @@map("external_resources")
 }
 

@@ -124,12 +124,17 @@ export class ReviewsService {
         skip: query.offset || 0,
         take: query.limit || 20,
         include: {
-          student: { include: { user: true } },
-          assignment: { include: { activity: true, group: true } },
+          student: { include: { user: { select: { name: true } } } },
+          assignment: {
+            include: {
+              activity: { select: { id: true, title: true, type: true } },
+              group: { select: { id: true, name: true } },
+            },
+          },
           review: true,
           media_assets: true,
           previous_attempt: { select: { retry_extend_until: true } },
-          next_attempt: true,
+          next_attempt: { select: { id: true } },
         },
       }),
     ]);
@@ -202,12 +207,17 @@ export class ReviewsService {
         skip: query.offset || 0,
         take: query.limit || 20,
         include: {
-          student: { include: { user: true } },
-          assignment: { include: { activity: true, group: true } },
+          student: { include: { user: { select: { name: true } } } },
+          assignment: {
+            include: {
+              activity: { select: { id: true, title: true, type: true } },
+              group: { select: { id: true, name: true } },
+            },
+          },
           review: true,
           media_assets: true,
           previous_attempt: { select: { retry_extend_until: true } },
-          next_attempt: true,
+          next_attempt: { select: { id: true } },
         },
       }),
     ]);
@@ -237,18 +247,21 @@ export class ReviewsService {
         organization_id: organizationId,
       },
       include: {
-        student: { include: { user: true } },
+        student: { include: { user: { select: { name: true } } } },
         assignment: {
           include: {
-            group: true,
+            group: { select: { id: true, name: true } },
             activity: {
-              include: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
                 fill_blank_detail: {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },
                 },
-                open_question_detail: true,
-                speaking_detail: true,
+                open_question_detail: { select: { id: true, config: true } },
+                speaking_detail: { select: { id: true, prompt: true, max_duration_seconds: true } },
                 exam_detail: {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },
@@ -260,7 +273,7 @@ export class ReviewsService {
         review: true,
         media_assets: true,
         previous_attempt: { select: { retry_extend_until: true } },
-        next_attempt: true,
+        next_attempt: { select: { id: true } },
       },
     });
 
@@ -437,11 +450,11 @@ export class ReviewsService {
         organization_id: organizationId,
       },
       include: {
-        student: { include: { user: true } },
+        student: { include: { user: { select: { name: true, email: true } } } },
         assignment: {
           include: {
-            activity: true,
-            group: true,
+            activity: { select: { id: true, title: true, type: true } },
+            group: { select: { id: true, name: true } },
           },
         },
         review: true,

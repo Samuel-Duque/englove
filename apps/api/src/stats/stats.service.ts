@@ -102,6 +102,15 @@ export class StatsService {
       });
     }
 
+    const maxRangeMs = 366 * 24 * 60 * 60 * 1000;
+    if (to.getTime() - from.getTime() > maxRangeMs) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'El rango de fechas no puede superar 366 días',
+      });
+    }
+
     return { from, to };
   }
 
@@ -205,9 +214,9 @@ export class StatsService {
         approval_status: ApprovalStatus.approved,
       },
       include: {
-        user: true,
+        user: { select: { name: true } },
         memberships: {
-          include: { group: true },
+          include: { group: { select: { id: true, name: true } } },
         },
       },
     });
@@ -225,7 +234,7 @@ export class StatsService {
       },
       include: {
         assignment: {
-          include: { activity: true },
+          include: { activity: { select: { id: true, type: true, title: true, level: true, expected_duration_seconds: true } } },
         },
       },
       orderBy: { attempt_number: 'desc' },
@@ -251,9 +260,9 @@ export class StatsService {
       },
       include: {
         assignment: {
-          include: { activity: true },
+          include: { activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } } },
         },
-        activity: true,
+        activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } },
       },
     });
 
@@ -564,7 +573,7 @@ export class StatsService {
         memberships: {
           include: {
             student: {
-              include: { user: true },
+              include: { user: { select: { name: true } } },
             },
           },
         },
@@ -698,8 +707,8 @@ export class StatsService {
         finished_at: { gte: from, lte: to },
       },
       include: {
-        assignment: { include: { activity: true } },
-        activity: true,
+        assignment: { include: { activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } } } },
+        activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } },
       },
     });
 
@@ -929,10 +938,10 @@ export class StatsService {
           : {}),
       },
       include: {
-        user: true,
+        user: { select: { name: true } },
         memberships: {
           where: { left_at: null },
-          include: { group: true },
+          include: { group: { select: { id: true, name: true } } },
         },
         badge_awards: true,
       },
@@ -1093,9 +1102,9 @@ export class StatsService {
     const student = await this.prisma.student.findFirst({
       where: { id: studentId, organization_id: organizationId },
       include: {
-        user: true,
+        user: { select: { name: true } },
         memberships: {
-          include: { group: true },
+          include: { group: { select: { id: true, name: true } } },
           orderBy: { joined_at: 'desc' },
         },
       },
@@ -1328,8 +1337,8 @@ export class StatsService {
         finished_at: { gte: from, lte: to },
       },
       include: {
-        assignment: { include: { activity: true } },
-        activity: true,
+        assignment: { include: { activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } } } },
+        activity: { select: { id: true, type: true, title: true, expected_duration_seconds: true } },
       },
     });
 
@@ -1486,9 +1495,9 @@ export class StatsService {
       },
       include: {
         assignment: {
-          include: { activity: true },
+          include: { activity: { select: { id: true, type: true, title: true } } },
         },
-        previous_attempt: true,
+        previous_attempt: { select: { retry_extend_until: true } },
       },
       orderBy: { started_at: 'desc' },
     });
@@ -1759,10 +1768,10 @@ export class StatsService {
           : {}),
       },
       include: {
-        user: true,
+        user: { select: { name: true } },
         memberships: {
           where: { left_at: null },
-          include: { group: true },
+          include: { group: { select: { id: true, name: true } } },
         },
       },
     });
@@ -1792,8 +1801,28 @@ export class StatsService {
         ],
       },
       include: {
-        activity: true,
-        assignment: { include: { activity: true } },
+        activity: {
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            expected_duration_seconds: true,
+            game_detail: { select: { mechanic: true } },
+          },
+        },
+        assignment: {
+          include: {
+            activity: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                expected_duration_seconds: true,
+                game_detail: { select: { mechanic: true } },
+              },
+            },
+          },
+        },
       },
       orderBy: { graded_at: 'desc' },
     });

@@ -1543,6 +1543,85 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
       await expect(guard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
     });
 
+    it('B3-04 (PERF-DB-02): JwtAuthGuard resuelve sesión y estado del estudiante en 1 sola consulta Prisma', async () => {
+      const token = jwtService.sign(
+        { sub: studentUserId, email: 'carlos@student.edu', role: Role.student, org: orgId, sid: sessionId, typ: 'access' },
+        { secret: JWT_SECRET },
+      );
+
+      const studentFindFirst = vi.fn();
+      const mockPrisma = {
+        authSession: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: sessionId,
+            user_id: studentUserId,
+            organization_id: orgId,
+            revoked_at: null,
+            expires_at: new Date(Date.now() + 100000),
+            user: {
+              id: studentUserId,
+              email: 'carlos@student.edu',
+              role: Role.student,
+              locked_until: null,
+              student: {
+                id: studentId,
+                approval_status: ApprovalStatus.approved,
+                age_segment: AgeSegment.teens,
+              },
+            },
+          }),
+        },
+        student: { findFirst: studentFindFirst },
+      } as unknown as PrismaService;
+
+      const guard = new JwtAuthGuard(
+        new Reflector(),
+        jwtService,
+        mockConfigService,
+        mockPrisma,
+      );
+
+      const req: Record<string, unknown> = {
+        cookies: { upward_english_access_token: token },
+        headers: {},
+      };
+      const mockContext = {
+        switchToHttp: () => ({ getRequest: () => req }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as unknown as import('@nestjs/common').ExecutionContext;
+
+      await expect(guard.canActivate(mockContext)).resolves.toBe(true);
+      expect(studentFindFirst).not.toHaveBeenCalled();
+      expect(req.user).toMatchObject({
+        id: studentUserId,
+        studentId,
+        ageSegment: AgeSegment.teens,
+      });
+
+      // Also rejects pending_approval using the same single nested query
+      (mockPrisma.authSession.findFirst as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        id: sessionId,
+        user_id: studentUserId,
+        organization_id: orgId,
+        revoked_at: null,
+        expires_at: new Date(Date.now() + 100000),
+        user: {
+          id: studentUserId,
+          email: 'carlos@student.edu',
+          role: Role.student,
+          locked_until: null,
+          student: {
+            id: studentId,
+            approval_status: ApprovalStatus.pending_approval,
+            age_segment: AgeSegment.teens,
+          },
+        },
+      });
+      await expect(guard.canActivate(mockContext)).rejects.toThrow(ForbiddenException);
+      expect(studentFindFirst).not.toHaveBeenCalled();
+    });
+
     it('RolesGuard permite rol autorizado y rechaza no autorizado con 403', () => {
       const reflector = new Reflector();
       vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Role.teacher]);

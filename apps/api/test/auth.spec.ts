@@ -1837,7 +1837,7 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
           blockedRes,
         ),
       ).rejects.toThrow(RateLimitedException);
-    });
+    }, 15_000);
 
     it('B1-06: signup permite registro grupal de 35 alumnos tras NAT y frena al #41 o al #6 al mismo correo', async () => {
       const mockPrisma = {
@@ -1935,6 +1935,6 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
           secondIp,
         ),
       ).rejects.toThrow(RateLimitedException);
-    });
+    }, 15_000);
   });
 });

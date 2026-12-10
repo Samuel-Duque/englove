@@ -52,7 +52,6 @@ coverage/
 scratch/
 
 test-evidence/
- 
 HU/
 .playwright-mcp/
 test-results/

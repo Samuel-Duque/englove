@@ -160,7 +160,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else {
         // Unexpected exception: log operational metadata without sensitive PII or stack (Rule G-C10, B1-10)
         const rawUrl = request.originalUrl || request.url || '';
-        const sanitizedUrl = rawUrl ? rawUrl.split('?')[0] : '';
+        const sanitizedUrl = rawUrl ? (rawUrl.split('?')[0] ?? '') : '';
         const errClass =
           exception instanceof Error
             ? exception.name || exception.constructor.name

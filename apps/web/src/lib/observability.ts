@@ -48,8 +48,8 @@ export function sanitizeWebObservabilityText(raw: string): string {
   return raw
     .replace(QUERY_RE, '?[redacted]')
     .replace(EMAIL_RE, '[email-redacted]')
-    .replace(JWT_RE, '[jwt-redacted]')
     .replace(BEARER_RE, 'Bearer [redacted]')
+    .replace(JWT_RE, '[jwt-redacted]')
     .slice(0, 512);
 }
 

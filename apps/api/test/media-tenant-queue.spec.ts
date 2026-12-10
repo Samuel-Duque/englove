@@ -64,7 +64,10 @@ function createService() {
   return { service, prisma, recovered, retry, errors };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('AUD-01/02: cola de audio con autorización tenant real', () => {
   it('AUD-01 recupera pendientes al arrancar sin contexto HTTP y sin duplicados', async () => {
@@ -82,6 +85,8 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
         transcode_failed_at: null,
         transcode_attempts: { lt: 3 },
       },
+      orderBy: { created_at: 'asc' },
+      take: 50,
     });
     expect(service['transcodeQueue']).toEqual(['asset-startup']);
   });
@@ -99,6 +104,7 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
   });
 
   it('AUD-02 reencola el primer fallo transitorio usando la extensión real', async () => {
+    vi.useFakeTimers();
     const { service, retry } = createService();
     const attempt = vi
       .fn()
@@ -106,7 +112,9 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       .mockResolvedValue(undefined);
     service['transcodeAsset'] = attempt;
     service['transcodeQueue'].push('asset-retry');
-    await service['processQueue']();
+    const queuePromise = service['processQueue']();
+    await vi.runAllTimersAsync();
+    await queuePromise;
     expect(retry).toHaveBeenCalledOnce();
     expect(attempt).toHaveBeenCalledTimes(2);
     expect(service['transcodeQueue']).toEqual([]);
@@ -129,6 +137,7 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
   });
 
   it('AUD-02 limita a tres intentos reales y conserva raw con fallback definitivo', async () => {
+    vi.useFakeTimers();
     const { service, prisma, retry } = createService();
     let attempts = 0;
     let failedAt: Date | null = null;
@@ -163,7 +172,9 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       .mockRejectedValue(new Error('S3 transitorio'));
     const remove = vi.spyOn(service, 'deleteFile');
     service['transcodeQueue'].push('asset-three');
-    await service['processQueue']();
+    const firstRun = service['processQueue']();
+    await vi.runAllTimersAsync();
+    await firstRun;
     expect(attempts).toBe(3);
     expect(failedAt).toBeInstanceOf(Date);
     expect(send).toHaveBeenCalledTimes(3);
@@ -201,5 +212,67 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       service.deleteFile('synthetic/audio.webm'),
     ).resolves.toBeUndefined();
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('B3-02 (PERF-MEM-01): probeDuration limita concurrencia a max=2 y libera el slot ante error', async () => {
+    const { service } = createService();
+    let active = 0;
+    let maxActive = 0;
+    const resolvers: Array<() => void> = [];
+
+    vi.spyOn(service['s3Client'], 'send').mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          active += 1;
+          maxActive = Math.max(maxActive, active);
+          resolvers.push(() => {
+            active -= 1;
+            reject(new Error('simulated s3 error'));
+          });
+        }),
+    );
+
+    const probes = [
+      service['probeDuration']('k1').catch(() => 'err'),
+      service['probeDuration']('k2').catch(() => 'err'),
+      service['probeDuration']('k3').catch(() => 'err'),
+      service['probeDuration']('k4').catch(() => 'err'),
+    ];
+
+    await new Promise((r) => setTimeout(r, 15));
+    expect(maxActive).toBe(2);
+    expect(resolvers).toHaveLength(2);
+    expect(service.getQueueMetrics().activeProbes).toBe(2);
+
+    while (resolvers.length > 0) {
+      resolvers.shift()?.();
+      await new Promise((r) => setTimeout(r, 10));
+    }
+
+    await Promise.all(probes);
+    expect(maxActive).toBe(2);
+    expect(service.getQueueMetrics().activeProbes).toBe(0);
+  });
+
+  it('B3-02 (PERF-MEM-01): processQueue aplica backoff exponencial corto (2s y 5s) entre reintentos', async () => {
+    vi.useFakeTimers();
+    const { service, retry } = createService();
+    const backoffSpy = vi.spyOn(
+      service as unknown as { waitForRetryBackoff: (ms: number) => Promise<void> },
+      'waitForRetryBackoff',
+    );
+    retry
+      .mockResolvedValueOnce({ transcode_attempts: 1, transcode_failed_at: null })
+      .mockResolvedValueOnce({ transcode_attempts: 2, transcode_failed_at: null })
+      .mockResolvedValueOnce({ transcode_attempts: 3, transcode_failed_at: new Date() });
+
+    service['transcodeAsset'] = vi.fn().mockRejectedValue(new Error('transitorio'));
+    service['transcodeQueue'].push('asset-backoff');
+    const queuePromise = service['processQueue']();
+    await vi.runAllTimersAsync();
+    await queuePromise;
+
+    expect(backoffSpy.mock.calls.map((c) => c[0])).toEqual([2000, 5000]);
+    expect(service.getQueueMetrics().totalTranscodeFailures).toBe(3);
   });
 });

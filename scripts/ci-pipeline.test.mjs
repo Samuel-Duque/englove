@@ -141,3 +141,28 @@ test('B3-01: turbo.json optimiza caché de db:generate, inputs acotados y test s
     assert.ok(Array.isArray(turbo.tasks[name].inputs) && turbo.tasks[name].inputs.length > 0, `${name} debe declarar inputs`);
   }
 });
+test('B3-02 (PERF-MEM-01): Dockerfile fija digest sha256, heap 256MB, HEALTHCHECK y .dockerignore excluye raíces web/docs', () => {
+  const dockerfile = readFileSync(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8');
+  const fromLines = dockerfile.match(/^FROM\s+.+$/gm) ?? [];
+  assert.equal(fromLines.length, 4);
+  const externalFromLines = fromLines.filter(line => line.includes('node:24-alpine'));
+  assert.equal(externalFromLines.length, 2);
+  for (const line of externalFromLines) {
+    assert.match(line, /^FROM\s+node:24-alpine@sha256:[0-9a-f]{64}\s+AS\s+(base|runner)$/);
+  }
+  assert.match(dockerfile, /ENV NODE_OPTIONS="--max-old-space-size=256"/);
+  assert.match(dockerfile, /HEALTHCHECK\s+.*\/health/);
+
+  const dockerignore = readFileSync(new URL('../.dockerignore', import.meta.url), 'utf8');
+  for (const required of ['apps/web/**', '!apps/web/package.json', '.agents/', 'planning/', 'specs/', 'design-proposals/']) {
+    assert.ok(dockerignore.includes(required), `.dockerignore debe incluir ${required}`);
+  }
+
+  const renderConfig = parse(readFileSync(new URL('../render.yaml', import.meta.url), 'utf8'));
+  assert.equal(renderConfig.services.length, 2);
+  for (const svc of renderConfig.services) {
+    assert.equal(svc.numInstances, 1);
+    assert.equal(svc.autoDeployTrigger, 'off');
+    assert.equal(svc.healthCheckPath, '/health');
+  }
+});

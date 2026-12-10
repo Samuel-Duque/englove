@@ -14,23 +14,14 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-  HeadObjectCommand,
-  DeleteObjectCommand,
-} from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createHash, randomUUID } from 'node:crypto';
-import * as os from 'os';
-import * as path from 'path';
-import * as fs from 'fs';
-import { Transform } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import { spawn } from 'child_process';
+import { randomUUID } from 'node:crypto';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as fs from 'node:fs';
 import { PrismaService } from '../prisma/prisma.service';
-import { AttemptStatus } from '@prisma/client';
+import { AttemptStatus, MediaAsset } from '@prisma/client';
 import { TenantContext } from '../common/tenant/tenant.context';
 import { ObservabilityService } from '../common/observability/observability.service';
 import { MediaUploadUrlDto } from './dto/media.dto';
@@ -41,48 +32,23 @@ import {
   MediaConfirmResponse,
   ActivityType,
 } from '@upward-english/shared';
+import {
+  assertConvertedObjectAvailableHelper,
+  closeReadStreamSafely,
+  deleteStorageObjectWithStaging,
+  downloadObjectToTempFile,
+  extractConfirmedHashPrefix,
+  isRecord,
+  isS3NotFoundError,
+  resolveRawAudioExtension,
+  toConvertedKey,
+  unlinkFileSilently,
+} from './media-storage.helper';
+import { ProbeDurationResult, executeProbeDuration } from './media-probe.helper';
+import { checkFfmpegBinaryAvailable, runFfmpegAudioTranscode } from './media-transcode.helper';
 
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-}
-
-function isReadableStream(val: unknown): val is NodeJS.ReadableStream {
-  if (typeof val !== 'object' || val === null) return false;
-  return 'pipe' in val && typeof val.pipe === 'function';
-}
-
-interface ByteArrayTransformable {
-  transformToByteArray: () => Promise<Uint8Array>;
-}
-
-function isByteArrayTransformable(val: unknown): val is ByteArrayTransformable {
-  if (typeof val !== 'object' || val === null) return false;
-  return 'transformToByteArray' in val && typeof val.transformToByteArray === 'function';
-}
-
-export interface ProbeDurationResult {
-  duration: number;
-  confirmedKey?: string;
-  sha256?: string;
-  byteLength?: number;
-}
-
-export function resolveRawAudioExtension(mimeType?: string | null): string {
-  const normalized = (mimeType ?? '').toLowerCase().split(';')[0]?.trim() ?? '';
-  if (normalized === 'audio/mp4' || normalized === 'audio/aac' || normalized === 'audio/m4a' || normalized === 'audio/x-m4a') {
-    return 'mp4';
-  }
-  if (normalized === 'audio/ogg' || normalized === 'audio/opus') {
-    return 'ogg';
-  }
-  if (normalized === 'audio/wav' || normalized === 'audio/x-wav') {
-    return 'wav';
-  }
-  if (normalized === 'audio/mpeg' || normalized === 'audio/mp3') {
-    return 'mp3';
-  }
-  return 'webm';
-}
+export type { ProbeDurationResult };
+export { resolveRawAudioExtension };
 
 @Injectable()
 export class MediaService implements OnModuleInit, OnModuleDestroy {
@@ -111,22 +77,17 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     const secretAccessKey = this.configService.get<string>('R2_SECRET_ACCESS_KEY') || 'mock-secret';
     this.bucketName = this.configService.get<string>('R2_BUCKET_NAME') || 'upward-english-dev';
     const r2Endpoint = this.configService.get<string>('R2_ENDPOINT');
-
     const endpoint = r2Endpoint || `https://${accountId}.r2.cloudflarestorage.com`;
 
     this.s3Client = new S3Client({
       endpoint,
       region: 'auto',
-      credentials: {
-        accessKeyId,
-        secretAccessKey,
-      },
+      credentials: { accessKeyId, secretAccessKey },
       forcePathStyle: Boolean(r2Endpoint),
     });
   }
 
   async onModuleInit(): Promise<void> {
-    // Recovery routine on startup (Decision 64, Decision 84, SPEC-05 RF-14, B3-02 bounded batch)
     try {
       // guardrails-ignore G-A06: recuperacion de arranque entre organizaciones en instancia unica
       const pendingConversions = await TenantContext.runBypass(() =>
@@ -150,7 +111,6 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
         this.logger.log(`Recuperación de arranque: ${pendingConversions.length} conversiones encoladas`);
       }
     } catch {
-      // El arranque continúa, pero la recuperación pendiente debe ser observable sin datos del proveedor.
       this.logger.error('No se pudieron recuperar las conversiones de audio pendientes al arrancar');
     }
   }
@@ -210,10 +170,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     };
 
     try {
-      payload = jwt.verify(token, {
-        secret: jwtSecret,
-        ignoreExpiration: true,
-      });
+      payload = jwt.verify(token, { secret: jwtSecret, ignoreExpiration: true });
     } catch {
       throw new UnauthorizedException({
         statusCode: 401,
@@ -238,6 +195,27 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     return payload;
   }
 
+  private async markExpiredSpeakingAttemptAbandoned(
+    organizationId: string,
+    studentId: string,
+    attempt: { id: string; status: AttemptStatus; flags: string[] },
+  ): Promise<void> {
+    if (
+      attempt.status === AttemptStatus.in_progress ||
+      attempt.status === AttemptStatus.abandoned
+    ) {
+      const currentFlags = attempt.flags || [];
+      const newFlags = currentFlags.includes('offline_sync')
+        ? currentFlags
+        : [...currentFlags, 'offline_sync'];
+
+      await this.prisma.attempt.update({
+        where: { id: attempt.id, organization_id: organizationId, student_id: studentId },
+        data: { status: 'abandoned', flags: newFlags },
+      });
+    }
+  }
+
   async createUploadUrl(
     organizationId: string,
     studentId: string,
@@ -257,17 +235,9 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     }
 
     const attempt = await this.prisma.attempt.findFirst({
-      where: {
-        id: dto.attemptId,
-        student_id: studentId,
-        organization_id: organizationId,
-      },
+      where: { id: dto.attemptId, student_id: studentId, organization_id: organizationId },
       include: {
-        assignment: {
-          include: {
-            activity: true,
-          },
-        },
+        assignment: { include: { activity: true } },
         previous_attempt: true,
       },
     });
@@ -289,29 +259,11 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    const effectiveDueAt =
-      attempt.previous_attempt?.retry_extend_until ?? assignment.due_at;
+    const effectiveDueAt = attempt.previous_attempt?.retry_extend_until ?? assignment.due_at;
     const completeUntil = new Date(effectiveDueAt.getTime() + 24 * 60 * 60 * 1000);
 
     if (new Date() > completeUntil) {
-      if (
-        attempt.status === AttemptStatus.in_progress ||
-        attempt.status === AttemptStatus.abandoned
-      ) {
-        const currentFlags = attempt.flags || [];
-        const newFlags = currentFlags.includes('offline_sync')
-          ? currentFlags
-          : [...currentFlags, 'offline_sync'];
-
-        await this.prisma.attempt.update({
-          where: { id: attempt.id, organization_id: organizationId, student_id: studentId },
-          data: {
-            status: 'abandoned',
-            flags: newFlags,
-          },
-        });
-      }
-
+      await this.markExpiredSpeakingAttemptAbandoned(organizationId, studentId, attempt);
       throw new ConflictException({
         statusCode: 409,
         code: 'ATTEMPT_CLOSED',
@@ -327,7 +279,6 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    // Cuota de pending_upload: máximo 5 pendientes por intento (QA-05, T3.4)
     const pendingAssets = await this.prisma.mediaAsset.findMany({
       where: {
         attempt_id: attempt.id,
@@ -340,10 +291,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     if (pendingAssets.length >= 5) {
       const toDelete = pendingAssets.slice(0, pendingAssets.length - 4);
       await this.prisma.mediaAsset.updateMany({
-        where: {
-          id: { in: toDelete.map((a) => a.id) },
-          organization_id: organizationId,
-        },
+        where: { id: { in: toDelete.map((a) => a.id) }, organization_id: organizationId },
         data: { status: MediaAssetStatus.pending_delete },
       });
     }
@@ -375,14 +323,12 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       ContentLength: dto.sizeBytes,
     });
 
-    const expiresSeconds = 600; // 10 minutes (SPEC-05 RF-12)
+    const expiresSeconds = 600;
     const uploadUrl = await getSignedUrl(this.s3Client, command, { expiresIn: expiresSeconds });
-    const expiresAt = new Date(Date.now() + expiresSeconds * 1000).toISOString();
-
     return {
       mediaId: assetId,
       uploadUrl,
-      expiresAt,
+      expiresAt: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
     };
   }
 
@@ -394,26 +340,10 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   ): Promise<MediaConfirmResponse> {
     const payload = this.verifyAttemptToken(attemptToken, studentId, organizationId);
     const attempt = await this.prisma.attempt.findFirst({
-      where: {
-        id: payload.attemptId,
-        student_id: studentId,
-        organization_id: organizationId,
-      },
+      where: { id: payload.attemptId, student_id: studentId, organization_id: organizationId },
       include: {
-        assignment: {
-          include: {
-            activity: {
-              include: {
-                speaking_detail: true,
-              },
-            },
-          },
-        },
-        activity: {
-          include: {
-            speaking_detail: true,
-          },
-        },
+        assignment: { include: { activity: { include: { speaking_detail: true } } } },
+        activity: { include: { speaking_detail: true } },
         previous_attempt: true,
       },
     });
@@ -436,29 +366,11 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    const effectiveDueAt =
-      attempt.previous_attempt?.retry_extend_until ?? assignment?.due_at;
+    const effectiveDueAt = attempt.previous_attempt?.retry_extend_until ?? assignment?.due_at;
     if (effectiveDueAt) {
       const completeUntil = new Date(effectiveDueAt.getTime() + 24 * 60 * 60 * 1000);
       if (new Date() > completeUntil) {
-        if (
-          attempt.status === AttemptStatus.in_progress ||
-          attempt.status === AttemptStatus.abandoned
-        ) {
-          const currentFlags = attempt.flags || [];
-          const newFlags = currentFlags.includes('offline_sync')
-            ? currentFlags
-            : [...currentFlags, 'offline_sync'];
-
-          await this.prisma.attempt.update({
-            where: { id: attempt.id, organization_id: organizationId, student_id: studentId },
-            data: {
-              status: 'abandoned',
-              flags: newFlags,
-            },
-          });
-        }
-
+        await this.markExpiredSpeakingAttemptAbandoned(organizationId, studentId, attempt);
         throw new ConflictException({
           statusCode: 409,
           code: 'ATTEMPT_CLOSED',
@@ -476,7 +388,6 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     }
 
     const maxDurationSeconds = act.speaking_detail?.max_duration_seconds ?? 120;
-
     const confirmed = await this.confirmUpload(
       organizationId,
       studentId,
@@ -500,10 +411,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     forcedDurationSeconds?: number,
   ) {
     const asset = await this.prisma.mediaAsset.findFirst({
-      where: {
-        id: mediaId,
-        organization_id: organizationId,
-      },
+      where: { id: mediaId, organization_id: organizationId },
     });
 
     if (!asset || asset.student_id !== studentId || asset.attempt_id !== attemptId) {
@@ -523,95 +431,197 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (asset.status === MediaAssetStatus.ready) {
-      const dur = asset.duration_seconds ?? 0;
-      if (dur < 2) {
-        await this.prisma.mediaAsset.update({
-          where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-          data: { status: MediaAssetStatus.pending_delete },
-        });
+      return this.validateReadyAsset(
+        organizationId,
+        studentId,
+        asset,
+        maxDurationSeconds,
+        forcedDurationSeconds,
+      );
+    }
+
+    const actualSize = await this.resolveUploadedSizeBytes(
+      organizationId,
+      studentId,
+      asset,
+      forcedDurationSeconds,
+    );
+    const originalStagingKey = asset.key;
+    let probeResult: ProbeDurationResult;
+    try {
+      probeResult =
+        forcedDurationSeconds !== undefined
+          ? { duration: forcedDurationSeconds }
+          : await this.probeDuration(originalStagingKey, actualSize);
+    } catch (err: unknown) {
+      if (err instanceof ServiceUnavailableException) {
+        throw err;
+      }
+      if (err instanceof PayloadTooLargeException) {
+        await this.deleteFile(originalStagingKey).catch(() => {});
+      }
+      await this.prisma.mediaAsset.update({
+        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+        data: { status: MediaAssetStatus.pending_delete },
+      });
+      throw err;
+    }
+
+    const { duration } = probeResult;
+    const confirmedKeyToPromote =
+      probeResult.confirmedKey && probeResult.confirmedKey !== originalStagingKey
+        ? probeResult.confirmedKey
+        : undefined;
+
+    if (duration < 2 || duration > maxDurationSeconds) {
+      if (confirmedKeyToPromote) {
+        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
+      }
+      await this.prisma.mediaAsset.update({
+        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+        data: { status: MediaAssetStatus.pending_delete },
+      });
+      if (duration < 2) {
         throw new UnprocessableEntityException({
           statusCode: 422,
+          // guardrails-ignore G-C06: constante de negocio para duracion inverosimil segun SPEC-05 RF-10
           code: 'AUDIO_IMPLAUSIBLE_DURATION',
           message: 'Graba al menos 2 segundos',
         });
       }
-      if (dur > maxDurationSeconds) {
-        await this.prisma.mediaAsset.update({
-          where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-          data: { status: MediaAssetStatus.pending_delete },
-        });
-        throw new UnprocessableEntityException({
-          statusCode: 422,
-          code: 'AUDIO_EXCEEDS_MAX_DURATION',
-          message: 'La grabación supera el tiempo permitido',
-        });
-      }
-      if (forcedDurationSeconds === undefined) {
-        if (typeof asset.converted_key === 'string' && asset.converted_key.length > 0) {
-          await this.assertConvertedObjectAvailable(asset.converted_key);
-        } else if (
-          typeof asset.key === 'string' &&
-          this.extractConfirmedHashPrefix(asset.key) !== null
-        ) {
-          try {
-            const headRes = await this.s3Client.send(
-              new HeadObjectCommand({
-                Bucket: this.bucketName,
-                Key: asset.key,
-              }),
-            );
-            if (Number(headRes?.ContentLength ?? -1) !== Number(asset.size_bytes)) {
-              throw new ConflictException({
-                statusCode: 409,
-                code: 'MEDIA_NOT_AVAILABLE',
-                message: 'El archivo de audio confirmado no está disponible',
-              });
-            }
-          } catch (err: unknown) {
-            if (err instanceof ConflictException) {
-              throw err;
-            }
-            if (this.isS3NotFoundError(err)) {
-              // La transcodificación pudo completarse y borrar el raw mientras verificábamos asset.key (Decisión 64, SPEC-05 RF-14)
-              const refreshed = await this.prisma.mediaAsset.findFirst({
-                where: {
-                  id: asset.id,
-                  organization_id: organizationId,
-                  student_id: studentId,
-                },
-              });
-              if (
-                refreshed &&
-                refreshed.status === MediaAssetStatus.ready &&
-                typeof refreshed.converted_key === 'string' &&
-                refreshed.converted_key.length > 0
-              ) {
-                await this.assertConvertedObjectAvailable(refreshed.converted_key);
-                return refreshed;
-              }
-              throw new ConflictException({
-                statusCode: 409,
-                code: 'MEDIA_NOT_AVAILABLE',
-                message: 'El archivo de audio confirmado no está disponible',
-              });
-            }
-            throw err;
-          }
-        }
-      }
-      return asset;
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'AUDIO_EXCEEDS_MAX_DURATION',
+        message: 'La grabación supera el tiempo permitido',
+      });
     }
 
+    let updated;
+    try {
+      updated = await this.prisma.$transaction(async (tx) => {
+        // guardrails-ignore G-A06: Bloqueo transaccional anti-carrera P2002 para activos de speaking
+        const previousReady = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM media_assets
+          WHERE attempt_id = ${attemptId}::uuid
+            AND organization_id = ${organizationId}::uuid
+            AND status = 'ready'
+            AND id != ${asset.id}::uuid
+          FOR UPDATE
+        `;
+
+        if (previousReady.length > 0) {
+          await tx.mediaAsset.updateMany({
+            where: { id: { in: previousReady.map((r) => r.id) }, organization_id: organizationId },
+            data: { status: MediaAssetStatus.pending_delete },
+          });
+        }
+
+        return await tx.mediaAsset.update({
+          where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+          data: {
+            ...(confirmedKeyToPromote && probeResult.byteLength !== undefined
+              ? { key: confirmedKeyToPromote, size_bytes: BigInt(probeResult.byteLength) }
+              : {}),
+            status: MediaAssetStatus.ready,
+            duration_seconds: Math.round(duration),
+          },
+        });
+      });
+    } catch (txErr: unknown) {
+      if (confirmedKeyToPromote) {
+        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
+      }
+      throw txErr;
+    }
+
+    if (confirmedKeyToPromote) {
+      await this.deleteFile(originalStagingKey).catch(() => {});
+    }
+
+    this.enqueueTranscode(updated.id);
+    return updated;
+  }
+
+  private async validateReadyAsset(
+    organizationId: string,
+    studentId: string,
+    asset: MediaAsset,
+    maxDurationSeconds: number,
+    forcedDurationSeconds?: number,
+  ): Promise<MediaAsset> {
+    const dur = asset.duration_seconds ?? 0;
+    if (dur < 2 || dur > maxDurationSeconds) {
+      await this.prisma.mediaAsset.update({
+        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+        data: { status: MediaAssetStatus.pending_delete },
+      });
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: dur < 2 ? 'AUDIO_IMPLAUSIBLE_DURATION' : 'AUDIO_EXCEEDS_MAX_DURATION',
+        message: dur < 2 ? 'Graba al menos 2 segundos' : 'La grabación supera el tiempo permitido',
+      });
+    }
+    if (forcedDurationSeconds !== undefined) return asset;
+
+    if (typeof asset.converted_key === 'string' && asset.converted_key.length > 0) {
+      await assertConvertedObjectAvailableHelper(this.s3Client, this.bucketName, asset.converted_key);
+      return asset;
+    }
+    if (typeof asset.key === 'string' && extractConfirmedHashPrefix(asset.key) !== null) {
+      try {
+        const headRes = await this.s3Client.send(
+          new HeadObjectCommand({ Bucket: this.bucketName, Key: asset.key }),
+        );
+        if (Number(headRes?.ContentLength ?? -1) !== Number(asset.size_bytes)) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'MEDIA_NOT_AVAILABLE',
+            message: 'El archivo de audio confirmado no está disponible',
+          });
+        }
+      } catch (err: unknown) {
+        if (err instanceof ConflictException) throw err;
+        if (isS3NotFoundError(err)) {
+          const refreshed = await this.prisma.mediaAsset.findFirst({
+            where: { id: asset.id, organization_id: organizationId, student_id: studentId },
+          });
+          if (
+            refreshed &&
+            refreshed.status === MediaAssetStatus.ready &&
+            typeof refreshed.converted_key === 'string' &&
+            refreshed.converted_key.length > 0
+          ) {
+            await assertConvertedObjectAvailableHelper(
+              this.s3Client,
+              this.bucketName,
+              refreshed.converted_key,
+            );
+            return refreshed;
+          }
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'MEDIA_NOT_AVAILABLE',
+            message: 'El archivo de audio confirmado no está disponible',
+          });
+        }
+        throw err;
+      }
+    }
+    return asset;
+  }
+
+  private async resolveUploadedSizeBytes(
+    organizationId: string,
+    studentId: string,
+    asset: { id: string; key: string; size_bytes: bigint },
+    forcedDurationSeconds?: number,
+  ): Promise<number> {
     let actualSize = Number(asset.size_bytes);
     if (forcedDurationSeconds === undefined) {
-      // Verify object exists in R2 with HeadObject
       let headRes;
       try {
         headRes = await this.s3Client.send(
-          new HeadObjectCommand({
-            Bucket: this.bucketName,
-            Key: asset.key,
-          }),
+          new HeadObjectCommand({ Bucket: this.bucketName, Key: asset.key }),
         );
       } catch (err: unknown) {
         const errObj = isRecord(err) ? err : undefined;
@@ -644,127 +654,16 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
         message: 'El archivo de audio supera 10 MB',
       });
     }
-
-    // Measure duration without deleting staging key prior to DB commit (B1-04)
-    const originalStagingKey = asset.key;
-    let probeResult: ProbeDurationResult;
-    try {
-      probeResult =
-        forcedDurationSeconds !== undefined
-          ? { duration: forcedDurationSeconds }
-          : await this.probeDuration(originalStagingKey, actualSize);
-    } catch (err: unknown) {
-      if (err instanceof ServiceUnavailableException) {
-        // Procesador temporalmente indisponible (p. ej. ffprobe ausente): conservar asset para reintento sin culpar al alumno (RT-11)
-        throw err;
-      }
-      if (err instanceof PayloadTooLargeException) {
-        await this.deleteFile(originalStagingKey).catch(() => {});
-      }
-      await this.prisma.mediaAsset.update({
-        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-        data: { status: MediaAssetStatus.pending_delete },
-      });
-      throw err;
-    }
-
-    const { duration } = probeResult;
-    const confirmedKeyToPromote =
-      probeResult.confirmedKey && probeResult.confirmedKey !== originalStagingKey
-        ? probeResult.confirmedKey
-        : undefined;
-
-    if (duration < 2) {
-      if (confirmedKeyToPromote) {
-        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
-      }
-      await this.prisma.mediaAsset.update({
-        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-        data: { status: MediaAssetStatus.pending_delete },
-      });
-      throw new UnprocessableEntityException({
-        statusCode: 422,
-        // guardrails-ignore G-C06: constante de negocio para duracion inverosimil segun SPEC-05 RF-10
-        code: 'AUDIO_IMPLAUSIBLE_DURATION',
-        message: 'Graba al menos 2 segundos',
-      });
-    }
-
-    if (duration > maxDurationSeconds) {
-      if (confirmedKeyToPromote) {
-        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
-      }
-      await this.prisma.mediaAsset.update({
-        where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-        data: { status: MediaAssetStatus.pending_delete },
-      });
-      throw new UnprocessableEntityException({
-        statusCode: 422,
-        code: 'AUDIO_EXCEEDS_MAX_DURATION',
-        message: 'La grabación supera el tiempo permitido',
-      });
-    }
-
-    // Transition to ready under transaction, locking and marking previous ready assets as pending_delete (QA-05, T3.4)
-    let updated;
-    try {
-      updated = await this.prisma.$transaction(async (tx) => {
-        // guardrails-ignore G-A06: Bloqueo transaccional anti-carrera P2002 para activos de speaking
-        const previousReady = await tx.$queryRaw<Array<{ id: string }>>`
-          SELECT id FROM media_assets
-          WHERE attempt_id = ${attemptId}::uuid
-            AND organization_id = ${organizationId}::uuid
-            AND status = 'ready'
-            AND id != ${asset.id}::uuid
-          FOR UPDATE
-        `;
-
-        if (previousReady.length > 0) {
-          await tx.mediaAsset.updateMany({
-            where: {
-              id: { in: previousReady.map((r) => r.id) },
-              organization_id: organizationId,
-            },
-            data: { status: MediaAssetStatus.pending_delete },
-          });
-        }
-
-        return await tx.mediaAsset.update({
-          where: { id: asset.id, organization_id: organizationId, student_id: studentId },
-          data: {
-            ...(confirmedKeyToPromote && probeResult.byteLength !== undefined
-              ? { key: confirmedKeyToPromote, size_bytes: BigInt(probeResult.byteLength) }
-              : {}),
-            status: MediaAssetStatus.ready,
-            duration_seconds: Math.round(duration),
-          },
-        });
-      });
-    } catch (txErr: unknown) {
-      // Si el commit en BD falla, limpiar el objeto _confirmed_* huérfano y conservar el staging original (B1-04)
-      if (confirmedKeyToPromote) {
-        await this.deleteFile(confirmedKeyToPromote).catch(() => {});
-      }
-      throw txErr;
-    }
-
-    if (confirmedKeyToPromote) {
-      await this.deleteFile(originalStagingKey).catch(() => {});
-    }
-
-    this.enqueueTranscode(updated.id);
-    return updated;
+    return actualSize;
   }
 
-  async getPlaybackUrl(
+  private async buildMediaUrlResponse(
     organizationId: string,
     mediaId: string,
+    asAttachment: boolean,
   ): Promise<MediaPlaybackUrlResponse> {
     const asset = await this.prisma.mediaAsset.findFirst({
-      where: {
-        id: mediaId,
-        organization_id: organizationId,
-      },
+      where: { id: mediaId, organization_id: organizationId },
     });
 
     if (
@@ -783,60 +682,15 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     const key = asset.converted_key || asset.key;
     const format = asset.converted_key ? 'converted' : 'raw';
     const compatibilityWarning = !asset.converted_key;
-
-    const command = new GetObjectCommand({
-      Bucket: this.bucketName,
-      Key: key,
-    });
-
-    const expiresSeconds = 300; // 5 minutes (SPEC-05 RF-15)
-    const url = await getSignedUrl(this.s3Client, command, { expiresIn: expiresSeconds });
-
-    return {
-      url,
-      expiresAt: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
-      expiresIn: expiresSeconds,
-      isConverted: Boolean(asset.converted_key),
-      durationSeconds: asset.duration_seconds ?? null,
-      format,
-      compatibilityWarning,
-    };
-  }
-
-  async getDownloadUrl(
-    organizationId: string,
-    mediaId: string,
-  ): Promise<MediaPlaybackUrlResponse> {
-    const asset = await this.prisma.mediaAsset.findFirst({
-      where: {
-        id: mediaId,
-        organization_id: organizationId,
-      },
-    });
-
-    if (
-      !asset ||
-      asset.status === MediaAssetStatus.deleted ||
-      asset.status === MediaAssetStatus.pending_delete ||
-      asset.status !== MediaAssetStatus.ready
-    ) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: 'MEDIA_NOT_FOUND',
-        message: 'Audio no encontrado o eliminado',
-      });
-    }
-
-    const key = asset.converted_key || asset.key;
-    const format = asset.converted_key ? 'converted' : 'raw';
-    const compatibilityWarning = !asset.converted_key;
-
     const downloadExtension =
       format === 'converted' ? 'mp4' : resolveRawAudioExtension(asset.mime_type);
+
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: key,
-      ResponseContentDisposition: `attachment; filename="${asset.id}.${downloadExtension}"`,
+      ...(asAttachment
+        ? { ResponseContentDisposition: `attachment; filename="${asset.id}.${downloadExtension}"` }
+        : {}),
     });
 
     const expiresSeconds = 300;
@@ -853,100 +707,16 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private async assertConvertedObjectAvailable(convertedKey: string): Promise<void> {
-    try {
-      const headRes = await this.s3Client.send(
-        new HeadObjectCommand({
-          Bucket: this.bucketName,
-          Key: convertedKey,
-        }),
-      );
-      if (Number(headRes?.ContentLength ?? 0) <= 0) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'MEDIA_NOT_AVAILABLE',
-          message: 'El archivo de audio confirmado no está disponible',
-        });
-      }
-    } catch (err: unknown) {
-      if (err instanceof ConflictException) {
-        throw err;
-      }
-      if (this.isS3NotFoundError(err)) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'MEDIA_NOT_AVAILABLE',
-          message: 'El archivo de audio confirmado no está disponible',
-        });
-      }
-      throw err;
-    }
+  async getPlaybackUrl(organizationId: string, mediaId: string): Promise<MediaPlaybackUrlResponse> {
+    return this.buildMediaUrlResponse(organizationId, mediaId, false);
   }
 
-  private isS3NotFoundError(err: unknown): boolean {
-    const s3Name = isRecord(err) && typeof err.name === 'string' ? err.name : undefined;
-    const metadata = isRecord(err) && isRecord(err.$metadata) ? err.$metadata : undefined;
-    const httpStatus = typeof metadata?.httpStatusCode === 'number' ? metadata.httpStatusCode : undefined;
-    return s3Name === 'NoSuchKey' || s3Name === 'NotFound' || httpStatus === 404;
-  }
-
-  private extractConfirmedHashPrefix(key: string): string | null {
-    const match = /_confirmed_([0-9a-f]{16})(?:\.[^.]+)?$/i.exec(key);
-    return match?.[1] ? match[1].toLowerCase() : null;
-  }
-
-  private toConfirmedKey(stagingKey: string, sha256Hex: string): string {
-    if (this.extractConfirmedHashPrefix(stagingKey) !== null) {
-      return stagingKey;
-    }
-    const prefix = sha256Hex.slice(0, 16).toLowerCase();
-    return /\.[^.]+$/.test(stagingKey)
-      ? stagingKey.replace(/(\.[^.]+)$/, `_confirmed_${prefix}$1`)
-      : `${stagingKey}_confirmed_${prefix}`;
-  }
-
-  private toStagingKey(confirmedOrStagingKey: string): string {
-    return confirmedOrStagingKey.replace(/_confirmed_[0-9a-f]{16}(?=(\.[^.]+)?$)/i, '');
-  }
-
-  private toConvertedKey(key: string): string {
-    const baseKey = this.toStagingKey(key);
-    return /\.[^.]+$/.test(baseKey)
-      ? baseKey.replace(/\.[^.]+$/, '_converted.mp4')
-      : `${baseKey}_converted.mp4`;
-  }
-
-  private inferContentTypeFromKey(key: string): string {
-    if (/\.mp4$/i.test(key)) return 'audio/mp4';
-    if (/\.ogg$/i.test(key)) return 'audio/ogg';
-    return 'audio/webm';
+  async getDownloadUrl(organizationId: string, mediaId: string): Promise<MediaPlaybackUrlResponse> {
+    return this.buildMediaUrlResponse(organizationId, mediaId, true);
   }
 
   async deleteFile(key: string): Promise<void> {
-    try {
-      await this.s3Client.send(
-        new DeleteObjectCommand({
-          Bucket: this.bucketName,
-          Key: key,
-        }),
-      );
-    } catch (err: unknown) {
-      if (!this.isS3NotFoundError(err)) {
-        throw err;
-      }
-    }
-
-    const stagingKey = this.toStagingKey(key);
-    if (stagingKey !== key) {
-      await this.s3Client
-        .send(
-          new DeleteObjectCommand({
-            Bucket: this.bucketName,
-            Key: stagingKey,
-          }),
-        )
-        .catch(() => {});
-    }
+    return deleteStorageObjectWithStaging(this.s3Client, this.bucketName, key);
   }
 
   private enqueueTranscode(assetId: string): void {
@@ -980,7 +750,6 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
             { assetId, totalTranscodeFailures: this.totalTranscodeFailures },
             3,
           );
-          // Re-enqueue if transcode_attempts < 3 (P1-03) with short exponential backoff (B3-02)
           try {
             // guardrails-ignore G-A06: reintento del worker serial con ID interno, fuera del contexto HTTP
             const current = await TenantContext.runBypass(() =>
@@ -1003,7 +772,9 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
               }
             }
           } catch {
-            this.logger.error(`No se pudo comprobar el reintento de transcodificación del asset ${assetId}`);
+            this.logger.error(
+              `No se pudo comprobar el reintento de transcodificación del asset ${assetId}`,
+            );
           }
         }
       }
@@ -1013,9 +784,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   }
 
   private waitForRetryBackoff(delayMs: number): Promise<void> {
-    if (delayMs <= 0 || this.isShuttingDown) {
-      return Promise.resolve();
-    }
+    if (delayMs <= 0 || this.isShuttingDown) return Promise.resolve();
     return new Promise<void>((resolve) => {
       const timer = setTimeout(() => {
         this.retryTimers.delete(timer);
@@ -1041,16 +810,12 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   private releaseProbeSlot(): void {
     this.activeProbes = Math.max(0, this.activeProbes - 1);
     const next = this.probeWaitQueue.shift();
-    if (next) {
-      next();
-    }
+    if (next) next();
   }
 
   private async transcodeAsset(assetId: string): Promise<void> {
     // guardrails-ignore G-A11: tarea en segundo plano procesada por id de asset interno
-    const asset = await this.prisma.mediaAsset.findUnique({
-      where: { id: assetId },
-    });
+    const asset = await this.prisma.mediaAsset.findUnique({ where: { id: assetId } });
 
     if (!asset || asset.status !== MediaAssetStatus.ready || asset.converted_key || asset.transcode_failed_at) {
       return;
@@ -1073,12 +838,12 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       data: { transcode_attempts: { increment: 1 } },
     });
 
-    const convertedKey = this.toConvertedKey(asset.key);
-
-    // Attempt ffmpeg conversion if ffmpeg command exists
+    const convertedKey = toConvertedKey(asset.key);
     const ffmpegAvailable = await this.checkFfmpegAvailable();
     if (!ffmpegAvailable) {
-      this.logger.warn(`ffmpeg no disponible en este entorno. Asset ${asset.id} conservará raw como fallback`);
+      this.logger.warn(
+        `ffmpeg no disponible en este entorno. Asset ${asset.id} conservará raw como fallback`,
+      );
       return;
     }
 
@@ -1087,38 +852,15 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     const convertedLocalPath = path.join(tmpDir, `conv_${asset.id}.mp4`);
 
     try {
-      // Download raw file from R2 via streaming pipeline (Rule G-C07, Brecha 6)
-      const getRes = await this.s3Client.send(
-        new GetObjectCommand({
-          Bucket: this.bucketName,
-          Key: asset.key,
-        }),
-      );
+      const downloadedSha256 = await downloadObjectToTempFile({
+        s3Client: this.s3Client,
+        bucketName: this.bucketName,
+        key: asset.key,
+        destPath: rawLocalPath,
+        writeEmptyWhenMissingBody: true,
+      });
 
-      const sha256 = createHash('sha256');
-      if (getRes.Body) {
-        if (isReadableStream(getRes.Body)) {
-          const hashTransform = new Transform({
-            transform(chunk: Buffer, _encoding, callback) {
-              sha256.update(chunk);
-              callback(null, chunk);
-            },
-          });
-          await pipeline(getRes.Body, hashTransform, fs.createWriteStream(rawLocalPath));
-        } else if (isByteArrayTransformable(getRes.Body)) {
-          const bytes = await getRes.Body.transformToByteArray();
-          const buf = Buffer.from(bytes);
-          sha256.update(buf);
-          fs.writeFileSync(rawLocalPath, buf);
-        } else {
-          fs.writeFileSync(rawLocalPath, Buffer.from([]));
-        }
-      } else {
-        fs.writeFileSync(rawLocalPath, Buffer.from([]));
-      }
-
-      const downloadedSha256 = sha256.digest('hex');
-      const expectedPrefix = this.extractConfirmedHashPrefix(asset.key);
+      const expectedPrefix = extractConfirmedHashPrefix(asset.key);
       if (expectedPrefix && !downloadedSha256.startsWith(expectedPrefix)) {
         await this.prisma.mediaAsset.update({
           where: { id: asset.id, organization_id: asset.organization_id },
@@ -1127,70 +869,8 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
         throw new Error('Confirmed media digest mismatch before transcode');
       }
 
-      // Run ffmpeg structured without shell with audio-only mapping/limits and 60s timeout (C-03, Rule G-C07, SPEC-11 RF-5, P1-03)
-      await new Promise<void>((resolve, reject) => {
-        const proc = spawn('ffmpeg', [
-          '-y',
-          '-threads',
-          '1',
-          '-i',
-          rawLocalPath,
-          '-map',
-          '0:a:0',
-          '-vn',
-          '-sn',
-          '-dn',
-          '-c:a',
-          'aac',
-          '-b:a',
-          '64k',
-          '-ac',
-          '1',
-          '-fs',
-          '10485760',
-          convertedLocalPath,
-        ], { shell: false });
+      await runFfmpegAudioTranscode(rawLocalPath, convertedLocalPath);
 
-        // DRAIN stderr and stdout to prevent deadlock on large recordings (P1-03)
-        proc.stdout.on('data', () => {});
-        proc.stderr.on('data', () => {});
-
-        let killed = false;
-        let killTimer: NodeJS.Timeout | null = null;
-        const timer = setTimeout(() => {
-          killed = true;
-          try {
-            proc.kill('SIGTERM');
-          } catch {
-            // ignore
-          }
-          killTimer = setTimeout(() => {
-            try {
-              proc.kill('SIGKILL');
-            } catch {
-              // ignore
-            }
-          }, 2000);
-          reject(new Error('ffmpeg timed out after 60s'));
-        }, 60000);
-
-        proc.on('close', (code) => {
-          clearTimeout(timer);
-          if (killTimer) clearTimeout(killTimer);
-          if (killed) return;
-          if (code === 0) resolve();
-          else reject(new Error(`ffmpeg exited with code ${code}`));
-        });
-
-        proc.on('error', (err) => {
-          clearTimeout(timer);
-          if (killTimer) clearTimeout(killTimer);
-          if (killed) return;
-          reject(err);
-        });
-      });
-
-      // Upload converted mp4 to R2 via stream (Rule G-C07)
       const convertedStat = fs.statSync(convertedLocalPath);
       const convertedStream = fs.createReadStream(convertedLocalPath);
       convertedStream.on('error', () => {
@@ -1207,10 +887,9 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
           }),
         );
       } finally {
-        await this.closeReadStreamSafely(convertedStream);
+        await closeReadStreamSafely(convertedStream);
       }
 
-      // Persist converted_key solo si el activo permanece ready (borrándose no convierte ni vuelve a ready)
       if (typeof this.prisma.mediaAsset.updateMany === 'function') {
         const persisted = await this.prisma.mediaAsset.updateMany({
           where: {
@@ -1231,7 +910,6 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
         });
       }
 
-      // Delete raw object ONLY AFTER converted is uploaded and persisted (Decision 64, SPEC-05 RF-14)
       await this.deleteFile(asset.key);
     } catch (err: unknown) {
       if (asset.transcode_attempts + 1 >= 3) {
@@ -1242,343 +920,25 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       }
       throw err;
     } finally {
-      // Clean up tmp files in finally block (Rule G-C07)
-      if (fs.existsSync(rawLocalPath)) {
-        try {
-          fs.unlinkSync(rawLocalPath);
-        } catch {
-          // ignore best-effort cleanup failure
-        }
-      }
-      if (fs.existsSync(convertedLocalPath)) {
-        try {
-          fs.unlinkSync(convertedLocalPath);
-        } catch {
-          // ignore best-effort cleanup failure
-        }
-      }
+      unlinkFileSilently(rawLocalPath);
+      unlinkFileSilently(convertedLocalPath);
     }
   }
 
-  private async closeReadStreamSafely(stream: fs.ReadStream): Promise<void> {
-    if (stream.closed) return;
-    await new Promise<void>((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (!settled) {
-          settled = true;
-          resolve();
-        }
-      };
-      stream.once('close', done);
-      stream.once('error', done);
-      stream.destroy();
-      if (stream.closed) {
-        done();
-      }
-    });
-  }
-
-  private async checkFfmpegAvailable(): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-      const proc = spawn('ffmpeg', ['-version'], { shell: false });
-      proc.on('close', (code) => resolve(code === 0));
-      proc.on('error', () => resolve(false));
-    });
+  private checkFfmpegAvailable(): Promise<boolean> {
+    return checkFfmpegBinaryAvailable();
   }
 
   private async probeDuration(key: string, _sizeBytes?: number): Promise<ProbeDurationResult> {
     await this.acquireProbeSlot();
-    const tmpDir = os.tmpdir();
-    const tempFile = path.join(tmpDir, `probe_${randomUUID()}.tmp`);
-
     try {
-      const getRes = await this.s3Client.send(
-        new GetObjectCommand({
-          Bucket: this.bucketName,
-          Key: key,
-        }),
-      );
-
-      const sha256 = createHash('sha256');
-      let downloadedBytes = 0;
-      const MAX_BYTES = 10 * 1024 * 1024; // 10 MiB
-      const byteCounter = new Transform({
-        transform(chunk: Buffer, _encoding, callback) {
-          downloadedBytes += chunk.length;
-          if (downloadedBytes > MAX_BYTES) {
-            callback(
-              new PayloadTooLargeException({
-                statusCode: 413,
-                code: 'AUDIO_FILE_TOO_LARGE',
-                message: 'El archivo de audio supera 10 MB',
-              }),
-            );
-            return;
-          }
-          sha256.update(chunk);
-          callback(null, chunk);
-        },
-      });
-
-      if (getRes.Body) {
-        if (isReadableStream(getRes.Body)) {
-          await pipeline(getRes.Body, byteCounter, fs.createWriteStream(tempFile));
-        } else if (isByteArrayTransformable(getRes.Body)) {
-          const bytes = await getRes.Body.transformToByteArray();
-          if (bytes.length > MAX_BYTES) {
-            throw new PayloadTooLargeException({
-              statusCode: 413,
-              code: 'AUDIO_FILE_TOO_LARGE',
-              message: 'El archivo de audio supera 10 MB',
-            });
-          }
-          const buf = Buffer.from(bytes);
-          sha256.update(buf);
-          fs.writeFileSync(tempFile, buf);
-        }
-      }
-
-      if (!fs.existsSync(tempFile) || fs.statSync(tempFile).size === 0) {
-        throw new UnprocessableEntityException({
-          statusCode: 422,
-          code: 'AUDIO_IMPLAUSIBLE_DURATION',
-          message: 'Graba al menos 2 segundos',
-        });
-      }
-
-      // Check magic bytes (EBML for WebM, OggS for Ogg, ftyp for MP4)
-      const fd = fs.openSync(tempFile, 'r');
-      const headerBuffer = Buffer.alloc(12);
-      const bytesRead = fs.readSync(fd, headerBuffer, 0, 12, 0);
-      fs.closeSync(fd);
-
-      if (bytesRead < 4) {
-        throw new UnprocessableEntityException({
-          statusCode: 422,
-          code: 'AUDIO_IMPLAUSIBLE_DURATION',
-          message: 'Graba al menos 2 segundos',
-        });
-      }
-
-      const isEbml =
-        headerBuffer[0] === 0x1a &&
-        headerBuffer[1] === 0x45 &&
-        headerBuffer[2] === 0xdf &&
-        headerBuffer[3] === 0xa3;
-      const isOgg =
-        headerBuffer[0] === 0x4f &&
-        headerBuffer[1] === 0x67 &&
-        headerBuffer[2] === 0x67 &&
-        headerBuffer[3] === 0x53;
-      const isFtyp = bytesRead >= 8 && headerBuffer.subarray(4, 8).toString('ascii') === 'ftyp';
-
-      if (!isEbml && !isOgg && !isFtyp) {
-        throw new UnprocessableEntityException({
-          statusCode: 422,
-          code: 'AUDIO_IMPLAUSIBLE_DURATION',
-          message: 'Graba al menos 2 segundos',
-        });
-      }
-
-      const duration = await new Promise<number>((resolve, reject) => {
-        const proc = spawn(
-          'ffprobe',
-          [
-            '-v',
-            'error',
-            '-show_entries',
-            'stream=codec_type:format=duration:packet=stream_index,duration_time',
-            '-of',
-            'compact=p=0:nk=0',
-            tempFile,
-          ],
-          { shell: false },
-        );
-
-        let pending = '';
-        let audioStreamCount = 0;
-        let nonAudioStreamCount = 0;
-        let formatDuration = 0;
-        let packetDuration = 0;
-        let audioPackets = 0;
-        const consumeLine = (line: string) => {
-          const trimmed = line.trim();
-          if (!trimmed) return;
-          let lineStreamIndex: number | null = null;
-          let lineDurationTime = 0;
-          for (const field of trimmed.split('|')) {
-            if (!field) continue;
-            const eqIdx = field.indexOf('=');
-            if (eqIdx <= 0) continue;
-            const entryKey = field.slice(0, eqIdx).trim();
-            const raw = field.slice(eqIdx + 1).trim();
-            if (entryKey === 'codec_type') {
-              if (raw === 'audio') {
-                audioStreamCount++;
-              } else {
-                nonAudioStreamCount++;
-              }
-            } else if (entryKey === 'stream_index') {
-              const idx = Number(raw);
-              if (Number.isInteger(idx) && idx >= 0) {
-                lineStreamIndex = idx;
-              }
-            } else if (entryKey === 'duration') {
-              const value = Number(raw);
-              if (Number.isFinite(value) && value > 0) {
-                formatDuration = value;
-              }
-            } else if (entryKey === 'duration_time') {
-              const value = Number(raw);
-              if (Number.isFinite(value) && value > 0) {
-                lineDurationTime = value;
-              }
-            }
-          }
-          if (lineStreamIndex === 0) {
-            audioPackets++;
-            if (lineDurationTime > 0) {
-              packetDuration += lineDurationTime;
-            }
-          }
-        };
-        let stderr = '';
-        proc.stdout.on('data', (d) => {
-          pending += d.toString();
-          const lines = pending.split('\n');
-          pending = lines.pop() || '';
-          for (const line of lines) consumeLine(line);
-        });
-        proc.stderr.on('data', (d) => {
-          if (stderr.length < 4096) {
-            stderr += d.toString().slice(0, 4096 - stderr.length);
-          }
-        });
-
-        let killed = false;
-        let killTimer: NodeJS.Timeout | null = null;
-        const timer = setTimeout(() => {
-          killed = true;
-          try {
-            proc.kill('SIGTERM');
-          } catch {
-            // ignore
-          }
-          killTimer = setTimeout(() => {
-            try {
-              proc.kill('SIGKILL');
-            } catch {
-              // ignore
-            }
-          }, 2000);
-          reject(new Error('ffprobe timed out after 10s'));
-        }, 10000);
-
-        proc.on('close', (code) => {
-          clearTimeout(timer);
-          if (killTimer) clearTimeout(killTimer);
-          if (killed) return;
-          if (code === 0) {
-            consumeLine(pending);
-            if (nonAudioStreamCount > 0 || audioStreamCount !== 1) {
-              reject(
-                new Error(
-                  `Invalid media streams detected (audio=${audioStreamCount}, nonAudio=${nonAudioStreamCount})`,
-                ),
-              );
-              return;
-            }
-            const measured = formatDuration || packetDuration;
-            if (audioPackets > 0 && measured > 0) {
-              resolve(measured);
-              return;
-            }
-          }
-          reject(new Error(`ffprobe failed with code ${code}: ${stderr}`));
-        });
-
-        proc.on('error', (err) => {
-          clearTimeout(timer);
-          if (killTimer) clearTimeout(killTimer);
-          reject(err);
-        });
-      });
-
-      const sha256Hex = sha256.digest('hex');
-      if (duration >= 2) {
-        const totalBytes = fs.statSync(tempFile).size;
-        const confirmedKey = this.toConfirmedKey(key, sha256Hex);
-        if (confirmedKey !== key) {
-          const putStream = fs.createReadStream(tempFile);
-          putStream.on('error', () => {
-            // Error esperado si el descriptor se destruye antes de completar lectura
-          });
-          try {
-            await this.s3Client.send(
-              new PutObjectCommand({
-                Bucket: this.bucketName,
-                Key: confirmedKey,
-                ContentType: this.inferContentTypeFromKey(key),
-                Body: putStream,
-                ContentLength: totalBytes,
-              }),
-            );
-          } catch (storageErr: unknown) {
-            this.logger.error(
-              `Fallo transitorio promoviendo audio confirmado a clave inmutable (${storageErr instanceof Error ? storageErr.message : String(storageErr)})`,
-            );
-            throw new ServiceUnavailableException({
-              statusCode: 503,
-              code: 'AUDIO_PROCESSOR_UNAVAILABLE',
-              message:
-                'El procesador de audio no está disponible temporalmente. Intenta de nuevo en unos minutos',
-            });
-          } finally {
-            await this.closeReadStreamSafely(putStream);
-          }
-          return {
-            duration,
-            confirmedKey,
-            sha256: sha256Hex,
-            byteLength: totalBytes,
-          };
-        }
-      }
-
-      return { duration };
-    } catch (err: unknown) {
-      if (err instanceof PayloadTooLargeException || err instanceof ServiceUnavailableException) {
-        throw err;
-      }
-      const errCode = isRecord(err) && typeof err.code === 'string' ? err.code : undefined;
-      const errMessage = err instanceof Error ? err.message : String(err);
-      if (errCode === 'ENOENT' || errCode === 'EACCES') {
-        this.logger.error(
-          `Procesador ffprobe no disponible al validar asset (${errCode}). Devolviendo 503 AUDIO_PROCESSOR_UNAVAILABLE`,
-        );
-        throw new ServiceUnavailableException({
-          statusCode: 503,
-          code: 'AUDIO_PROCESSOR_UNAVAILABLE',
-          message: 'El procesador de audio no está disponible temporalmente. Intenta de nuevo en unos minutos',
-        });
-      }
-      this.logger.warn(
-        `ffprobe no pudo medir duración del asset (${errMessage}). Rechazando con AUDIO_IMPLAUSIBLE_DURATION`,
-      );
-      throw new UnprocessableEntityException({
-        statusCode: 422,
-        code: 'AUDIO_IMPLAUSIBLE_DURATION',
-        message: 'Graba al menos 2 segundos',
+      return await executeProbeDuration({
+        s3Client: this.s3Client,
+        bucketName: this.bucketName,
+        key,
+        logger: this.logger,
       });
     } finally {
-      if (fs.existsSync(tempFile)) {
-        try {
-          fs.unlinkSync(tempFile);
-        } catch {
-          // ignore
-        }
-      }
       this.releaseProbeSlot();
     }
   }

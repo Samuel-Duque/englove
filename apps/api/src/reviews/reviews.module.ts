@@ -7,6 +7,7 @@ import { MailModule } from '../mail/mail.module';
 import { ReviewsController } from './reviews.controller';
 import { StudentFeedbackController } from './student-feedback.controller';
 import { ReviewsService } from './reviews.service';
+import { StudentFeedbackService } from './student-feedback.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { ReviewsService } from './reviews.service';
     ConfigModule,
   ],
   controllers: [ReviewsController, StudentFeedbackController],
-  providers: [ReviewsService],
-  exports: [ReviewsService],
+  providers: [ReviewsService, StudentFeedbackService],
+  exports: [ReviewsService, StudentFeedbackService],
 })
 export class ReviewsModule {}

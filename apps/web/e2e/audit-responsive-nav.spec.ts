@@ -1,4 +1,4 @@
-import { addSessionCookie } from './session';
+import { addSessionCookie, openTeacherHomeForAudit } from './session';
 import { expect, test } from '@playwright/test';
 
 for (const width of [320, 390, 768, 1280]) {
@@ -25,9 +25,7 @@ for (const width of [320, 390, 768, 1280]) {
       }),
     );
     await page.route('**/api/v1/groups?archived=false&limit=20', (route) => route.fulfill({ json: { items: [] } }));
-    const response = await page.goto('/inicio', { waitUntil: 'domcontentloaded' });
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'Buen día, Profesora', level: 1 })).toBeVisible();
+    await openTeacherHomeForAudit(page);
     if (width < 1024) {
       const menu = page.getByRole('button', { name: 'Menú docente' });
       await menu.click();

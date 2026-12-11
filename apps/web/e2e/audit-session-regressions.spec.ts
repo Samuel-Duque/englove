@@ -1,4 +1,4 @@
-import { sessionCookieName } from './session';
+import { openTeacherHomeForAudit, sessionCookieName } from './session';
 import { expect, test } from "@playwright/test";
 
 for (const failure of ["network", "500"] as const) {
@@ -64,7 +64,7 @@ for (const failure of ["network", "500"] as const) {
       else
         await route.fulfill({ status: 500, json: { code: "INTERNAL_ERROR" } });
     });
-    await page.goto("/inicio");
+    await openTeacherHomeForAudit(page);
     await expect(
       page.getByRole("button", { name: "Cerrar sesión", exact: true }),
     ).toBeVisible();

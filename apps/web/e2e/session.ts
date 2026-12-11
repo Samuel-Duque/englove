@@ -21,6 +21,18 @@ export function addSessionCookie(
   }]);
 }
 
+export async function openTeacherHomeForAudit(page: Page): Promise<void> {
+  // El primer chunk de HMR de Next dev puede tardar más de un minuto en Windows.
+  const isLocalWindows = process.platform === 'win32' && !process.env.CI;
+  if (isLocalWindows) test.setTimeout(120_000);
+
+  const response = await page.goto('/inicio', { waitUntil: 'commit' });
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole('heading', { name: /^Buen día,/, level: 1 })).toBeVisible({
+    timeout: isLocalWindows ? 90_000 : 15_000,
+  });
+}
+
 export const smokeApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 const seededAccounts = {

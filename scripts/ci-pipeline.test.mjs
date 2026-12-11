@@ -79,15 +79,18 @@ test('CI-BLOCK-02: fullstack es manual, siembra una base efímera y espera la AP
   assert.ok(bucket >= 0 && bucket < migration && migration < seed && seed < browser);
   assert.match(scripts[browser], /node dist\/src\/main\.js[\s\S]*\$API_URL\/health[\s\S]*--project=fullstack/);
 });
-test('DEPLOY-WEB-01: Wrangler configura el origen de API y el dominio propio por entorno', () => {
+test('DEPLOY-WEB-01: Wrangler conserva el Worker activo y los dominios de cada entorno', () => {
   const { env } = JSON.parse(readFileSync(new URL('../apps/web/wrangler.jsonc', import.meta.url), 'utf8'));
-  for (const [name, suffix, webDomain] of [
-    ['staging', '-staging', 'upwardenglish.app'],
-    ['production', '', 'app.upwardenglish.app'],
-  ]) {
-    assert.equal(env[name].vars.API_URL, `https://api${suffix}.upwardenglish.app`);
-    assert.deepEqual(env[name].routes, [{ pattern: webDomain, custom_domain: true }]);
-  }
+  assert.equal(env.staging.name, 'upward-english-web-staging-staging');
+  assert.equal(env.staging.vars.API_URL, 'https://api-staging.upwardenglish.app');
+  assert.deepEqual(env.staging.routes, [
+    { pattern: 'upwardenglish.app', custom_domain: true },
+    { pattern: 'app-staging.upwardenglish.app', custom_domain: true },
+  ]);
+  assert.equal(env.production.vars.API_URL, 'https://api.upwardenglish.app');
+  assert.deepEqual(env.production.routes, [
+    { pattern: 'app.upwardenglish.app', custom_domain: true },
+  ]);
 });
 test('OPS-01: promoción serializada, condicionada y construida para staging', () => {
   const deployment = workflow.jobs['staging-deploy'];

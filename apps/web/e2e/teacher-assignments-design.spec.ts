@@ -288,7 +288,9 @@ test('S01-03: crear asignación actualiza listado sin mostrar conteo anterior ni
   await expect(main.getByText('1 asignación', { exact: true })).toBeVisible();
 
   await main.getByLabel('Grupo').selectOption('grp-1');
+  await expect(page).toHaveURL((url) => url.searchParams.get('groupId') === 'grp-1');
   await main.getByLabel('Disponibilidad').selectOption('scheduled');
+  await expect(page).toHaveURL((url) => url.searchParams.get('availability') === 'scheduled');
   await expect(main.getByText('1 asignación', { exact: true })).toBeVisible();
 
   // 2. Ir a Nueva asignación y crear una segunda asignación programada para grp-1
@@ -312,7 +314,9 @@ test('S01-03: crear asignación actualiza listado sin mostrar conteo anterior ni
 
   // 5. Reaplicar filtros compatibles (grp-1 + scheduled): 2 filas visibles
   await main.getByLabel('Grupo').selectOption('grp-1');
+  await expect(page).toHaveURL((url) => url.searchParams.get('groupId') === 'grp-1');
   await main.getByLabel('Disponibilidad').selectOption('scheduled');
+  await expect(page).toHaveURL((url) => url.searchParams.get('availability') === 'scheduled');
   await expect(main.getByText('2 asignaciones', { exact: true })).toBeVisible();
   await expect(main.locator('span[lang="en"]', { hasText: 'Speaking About Animals' })).toBeVisible();
 
@@ -324,8 +328,11 @@ test('S01-03: crear asignación actualiza listado sin mostrar conteo anterior ni
 
   // 7. Filtro incompatible por grupo (grp-3 + scheduled): la nueva fila de grp-1 no aparece
   await main.getByLabel('Grupo').selectOption('grp-3');
+  await expect(page).toHaveURL((url) => url.searchParams.get('groupId') === 'grp-3');
   await main.getByLabel('Disponibilidad').selectOption('scheduled');
+  await expect(page).toHaveURL((url) => url.searchParams.get('availability') === 'scheduled');
   await expect(main.getByText('0 asignaciones', { exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'No hay asignaciones con estos filtros' })).toBeVisible();
   await expect(main.locator('span[lang="en"]', { hasText: 'Speaking About Animals' })).toHaveCount(0);
 
   // 8. Limpiar filtros recupera las 2 asignaciones

@@ -524,16 +524,22 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     // 6.1 Alumno entrega intento de open_question
     await addSessionCookie(context, 'token-std-flow6');
 
-    await page.route('**/api/v1/auth/refresh', async (route) => {
-      await route.fulfill({
-        status: 200,
-        json: {
-          user: { id: 'std-f6', email: 'flow6@upwardenglish.local', name: 'Valeria Flow6', role: 'student' },
-          student: { id: 'std-f6', level: 'A2', ageSegment: 'kids', canSwitchInterface: false },
-          organizationId: 'org-test',
-        },
-      });
-    });
+    const studentSession = {
+      user: { id: 'std-f6', email: 'flow6@upwardenglish.local', name: 'Valeria Flow6', role: 'student' },
+      student: { id: 'std-f6', level: 'A2', ageSegment: 'kids', canSwitchInterface: false },
+      organizationId: 'org-test',
+    };
+    const teacherSession = {
+      user: { id: 'tch-f6', email: 'teacher.f6@upwardenglish.local', name: 'Profesora Clara', role: 'teacher' },
+      organizationId: 'org-test',
+    };
+    let activeSession: typeof studentSession | typeof teacherSession = studentSession;
+    await page.route(/\/api\/v1\/auth\/(?:session|refresh)$/, (route) =>
+      route.fulfill({ status: 200, json: activeSession }),
+    );
+    await page.route('**/api/v1/me', (route) =>
+      route.fulfill({ status: 200, json: studentSession }),
+    );
 
     await page.route('**/api/v1/attempts/att-f6-1', async (route) => {
       await route.fulfill({
@@ -583,16 +589,7 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     // 6.2 Profesora entra a /revision, califica con 4.0, sticker y habilita reintento
     await context.clearCookies();
     await addSessionCookie(context, 'token-teacher-f6');
-
-    await page.route('**/api/v1/auth/refresh', async (route) => {
-      await route.fulfill({
-        status: 200,
-        json: {
-          user: { id: 'tch-f6', email: 'teacher.f6@upwardenglish.local', name: 'Profesora Clara', role: 'teacher' },
-          organizationId: 'org-test',
-        },
-      });
-    });
+    activeSession = teacherSession;
 
     await page.route('**/api/v1/groups?*', async (route) => {
       await route.fulfill({
@@ -684,17 +681,7 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     // 6.3 Alumno entra a /feedback, ve el reintento concedido y lo inicia
     await context.clearCookies();
     await addSessionCookie(context, 'token-std-flow6');
-
-    await page.route('**/api/v1/auth/refresh', async (route) => {
-      await route.fulfill({
-        status: 200,
-        json: {
-          user: { id: 'std-f6', email: 'flow6@upwardenglish.local', name: 'Valeria Flow6', role: 'student' },
-          student: { id: 'std-f6', level: 'A2', ageSegment: 'kids', canSwitchInterface: false },
-          organizationId: 'org-test',
-        },
-      });
-    });
+    activeSession = studentSession;
 
     await page.route('**/api/v1/student/feedback', async (route) => {
       await route.fulfill({

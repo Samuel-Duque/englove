@@ -27,13 +27,7 @@ const dateFormat = new Intl.DateTimeFormat('es-CO', {
   minute: '2-digit',
 });
 
-const typeLabels = {
-  fill_blank: 'Completar espacios',
-  open_question: 'Pregunta abierta',
-  speaking: 'Speaking',
-  exam: 'Examen',
-  game: 'Microjuego',
-};
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../lib/activity-labels';
 
 export type AssignmentFilter = 'all' | 'pending' | 'completed';
 
@@ -128,7 +122,7 @@ function MissionCard({ card, position, startingCardId, onStart }: {
 
         {card.retryAvailable && (
           <p className={styles.callout} data-tone="retry">
-            Tu profesora te habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due)}` : ''}.
+            Tu profesora te habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due).trim().replace(/\.+$/, '')}` : ''}.
           </p>
         )}
         {isGracePeriod ? (

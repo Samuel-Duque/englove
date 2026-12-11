@@ -191,7 +191,7 @@ export function GameRenderer(props: ActivityRuntimeProps<GamePublicConfig, GameA
       )}
       {previewMode && (
         <div className="mb-4 space-y-2">
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold text-center shadow-xs">
+          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold text-center shadow-xs">
             Modo de prueba — este intento no se guarda
           </div>
           {simulatedResult && (

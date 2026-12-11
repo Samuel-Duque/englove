@@ -1,0 +1,40 @@
+{
+  "bankId": "B2-SP",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Defender una postura y responder una objeción",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B2 para teens; objetivo único: Defender una postura y responder una objeción.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "audioModelScript": "I support one screen-free club meeting each month because it could improve attention and give members a different way to work together. First, it would be easier to listen without notifications interrupting the discussion. Second, practical tasks could help quieter members contribute through drawings or models. For example, a design club could plan a poster on paper before choosing software. However, some members may need a screen to communicate or access instructions. That is a reasonable objection, so the rule should allow accessibility tools and agreed exceptions. Although screens are useful, we do not need them for every task. I would try the idea for one month, ask members what worked, and adjust the plan. The aim should be better participation, not simply removing devices.",
+    "assessmentRubric": "Escala 0,0–5,0. Postura y dos razones (1,5); objeción con respuesta (1,5); contraste y organización (1,0); precisión e inteligibilidad (1,0), sin exigir acento nativo.",
+    "assessmentNotes": "Duración orientativa, no criterio automático de descuento. Aceptar pausas y crédito parcial por criterio. Grabar y escuchar el modelo antes de cargarlo; exampleUrl omitida porque no existe audio real.",
+    "semanticReview": "Producción abierta; ideas inventadas válidas. No evaluar coincidencia literal con el guion.",
+    "sampleReview": {
+      "scenario": "Grabación ficticia inteligible con el foco de mejora descrito.",
+      "comment": "Presentaste una postura y razones claras. La respuesta a la objeción puede ser más concreta. Piensa en una excepción o ajuste viable y explica cómo resolvería ese problema.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B2 Teens: Say: one screen-free club meeting",
+    "type": "speaking",
+    "level": "B2",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "prompt": "Speak in English for about 60–120 seconds. Should a school club have one screen-free meeting each month? State your position, develop two reasons, mention one objection, respond to it, and conclude. Use a contrast connector such as although or however. Invent examples if useful.",
+      "minDurationSeconds": 2,
+      "maxDurationSeconds": 180
+    }
+  }
+}

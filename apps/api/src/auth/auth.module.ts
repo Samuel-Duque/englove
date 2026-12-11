@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { AuthRecoveryService } from './auth-recovery.service';
 import { AuthController } from './auth.controller';
 import { MeController } from './me.controller';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -25,7 +26,7 @@ import { AttemptsModule } from '../attempts/attempts.module';
     }),
   ],
   controllers: [AuthController, MeController],
-  providers: [AuthService, RateLimiterService],
-  exports: [AuthService, JwtModule, RateLimiterService],
+  providers: [AuthService, AuthRecoveryService, RateLimiterService],
+  exports: [AuthService, AuthRecoveryService, JwtModule, RateLimiterService],
 })
 export class AuthModule {}

@@ -77,7 +77,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm dev --port ${new URL(baseURL).port || '3000'}`,
+    command: `pnpm dev:next --port ${new URL(baseURL).port || '3000'}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

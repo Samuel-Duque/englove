@@ -1,0 +1,45 @@
+{
+  "bankId": "B2-OQ",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Argumentar una postura incorporando una objeción",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B2 para teens; objetivo único: Argumentar una postura incorporando una objeción.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "assessmentNotes": "No hay respuesta única. Valorar evidencia de los criterios; errores menores que no impidan entender no anulan el contenido. Asignar crédito parcial por cada criterio. La profesora decide la nota final.",
+    "modelAnswer": null,
+    "semanticReview": "Respuesta abierta: se aceptan ideas diversas, reales o inventadas; no exigir coincidencia con el modelo.",
+    "sampleReview": {
+      "scenario": "Entrega ficticia que logra el contenido inicial pero necesita mejorar el foco descrito.",
+      "comment": "Tu postura y tus dos razones se entienden. La objeción todavía queda sin respuesta. Piensa qué límite o excepción propondrías y úsalo para responder sin repetir tu primer argumento.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B2 Teens: Write: a phone-free club meeting",
+    "type": "open_question",
+    "level": "B2",
+    "expectedDurationSeconds": 900,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Write your answer in English.",
+      "items": [
+        {
+          "id": "14bd4f15-6891-47dd-9da9-c79dbae73bb2",
+          "prompt": "Write 130–170 words in English about this proposal: school clubs should have one phone-free meeting each week. State your position, give two reasons, explain one objection, respond to it, and write a conclusion. Use at least one contrast connector such as although or however. Use invented examples; no research is needed.",
+          "rubric": "Escala 0,0–5,0. Postura y dos razones desarrolladas (1,5); objeción y respuesta relevante (1,5); uso coherente de contraste (1,0); organización con conclusión (0,5); vocabulario preciso y extensión 130–170 palabras (0,5).",
+          "maxLength": 2000
+        }
+      ]
+    }
+  }
+}

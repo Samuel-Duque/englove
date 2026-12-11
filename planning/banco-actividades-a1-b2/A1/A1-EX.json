@@ -1,0 +1,171 @@
+{
+  "bankId": "A1-EX",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Usar be para describir objetos escolares",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A1 para kids; objetivo único: Usar be para describir objetos escolares.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "82991b88-d2b3-4552-818b-d1de447706d2",
+        "answer": "is",
+        "explanation": "Bag singular usa is."
+      },
+      {
+        "itemId": "c3456861-1247-4b8a-9bff-4e5c969b5519",
+        "answer": "are",
+        "explanation": "These pencils plural usa are."
+      },
+      {
+        "itemId": "969f3a94-9e07-401b-8c6c-e4548afaed9a",
+        "answer": "is",
+        "explanation": "The ruler singular usa is."
+      },
+      {
+        "itemId": "be20e728-b90e-4992-a890-6977d34e6a78",
+        "answer": "are",
+        "explanation": "Books plural usa are."
+      }
+    ],
+    "distractorNotes": "Tres formas de be; discriminar número del sujeto. Cuatro ítems equivalentes, 25 % cada uno.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Ubicaste los objetos del aula en las oraciones. Revisa si cada sujeto nombra uno o varios objetos. Rodea el sujeto antes de escoger la forma de be.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A1 Kids: Choose: school objects",
+    "type": "exam",
+    "level": "A1",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "82991b88-d2b3-4552-818b-d1de447706d2",
+          "prompt": "My school bag {{09f1f6b7-91e7-4904-885d-d01da77fb3ee}} blue.",
+          "blanks": [
+            {
+              "id": "09f1f6b7-91e7-4904-885d-d01da77fb3ee",
+              "options": [
+                {
+                  "id": "bbdb936d-eff5-44cf-abf1-7af67823e96c",
+                  "text": "are"
+                },
+                {
+                  "id": "785f7ad1-f93d-456b-a2a8-5cce598404fd",
+                  "text": "am"
+                },
+                {
+                  "id": "7237648d-0283-4343-94ad-a7c7e8a07e13",
+                  "text": "is"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "c3456861-1247-4b8a-9bff-4e5c969b5519",
+          "prompt": "These pencils {{38064356-4242-48e6-9f94-58cb368c0204}} yellow.",
+          "blanks": [
+            {
+              "id": "38064356-4242-48e6-9f94-58cb368c0204",
+              "options": [
+                {
+                  "id": "faa1181a-c6c4-42c0-a87f-8ec04645fc1a",
+                  "text": "am"
+                },
+                {
+                  "id": "d8bf6d4b-f25f-49d9-b540-18bc31bd9ae1",
+                  "text": "are"
+                },
+                {
+                  "id": "7f133ac1-213f-4812-b38e-d654e35b2e28",
+                  "text": "is"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "969f3a94-9e07-401b-8c6c-e4548afaed9a",
+          "prompt": "The ruler {{df037e62-933e-434a-91b6-11f97004dfe2}} on the desk.",
+          "blanks": [
+            {
+              "id": "df037e62-933e-434a-91b6-11f97004dfe2",
+              "options": [
+                {
+                  "id": "020ab4f9-a925-4783-b3be-af65f080efea",
+                  "text": "is"
+                },
+                {
+                  "id": "c33dd7f2-eefb-4bdf-a65b-8111041c4dd4",
+                  "text": "am"
+                },
+                {
+                  "id": "cc8c564e-539f-4d54-8143-dd70c785fac2",
+                  "text": "are"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "be20e728-b90e-4992-a890-6977d34e6a78",
+          "prompt": "My books {{dd1a27e0-6c21-4927-9a29-757a8be7e6f4}} in the bag.",
+          "blanks": [
+            {
+              "id": "dd1a27e0-6c21-4927-9a29-757a8be7e6f4",
+              "options": [
+                {
+                  "id": "1ffbb3b1-bfc6-4974-9cb4-fa1dd37c6889",
+                  "text": "am"
+                },
+                {
+                  "id": "d0652e2e-0a4a-4b1c-8de1-8ece34b996ef",
+                  "text": "is"
+                },
+                {
+                  "id": "14d9e6af-d4cc-414a-9133-84e07c5f56e0",
+                  "text": "are"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "82991b88-d2b3-4552-818b-d1de447706d2": {
+          "09f1f6b7-91e7-4904-885d-d01da77fb3ee": "7237648d-0283-4343-94ad-a7c7e8a07e13"
+        },
+        "c3456861-1247-4b8a-9bff-4e5c969b5519": {
+          "38064356-4242-48e6-9f94-58cb368c0204": "d8bf6d4b-f25f-49d9-b540-18bc31bd9ae1"
+        },
+        "969f3a94-9e07-401b-8c6c-e4548afaed9a": {
+          "df037e62-933e-434a-91b6-11f97004dfe2": "020ab4f9-a925-4783-b3be-af65f080efea"
+        },
+        "be20e728-b90e-4992-a890-6977d34e6a78": {
+          "dd1a27e0-6c21-4927-9a29-757a8be7e6f4": "14d9e6af-d4cc-414a-9133-84e07c5f56e0"
+        }
+      }
+    }
+  }
+}

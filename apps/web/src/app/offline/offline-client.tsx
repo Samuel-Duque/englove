@@ -47,14 +47,14 @@ export function OfflineClient() {
           <>
             <h1 className="text-2xl font-bold mb-3 text-zinc-900">Sin conexión</h1>
             <p className="text-zinc-600 mb-8 text-base">
-              Sin conexión. Revisa tu red e inténtalo de nuevo.
+              Revisa tu red e inténtalo de nuevo.
             </p>
           </>
         ) : (
           <>
             <h1 className="text-2xl font-bold mb-3 text-zinc-900">¡Ups! No hay internet</h1>
             <p className="text-zinc-600 mb-8 text-base">
-              ¡Ups! No hay internet. Revisa la conexión y vuelve a intentarlo.
+              Revisa la conexión y vuelve a intentarlo.
             </p>
           </>
         )}

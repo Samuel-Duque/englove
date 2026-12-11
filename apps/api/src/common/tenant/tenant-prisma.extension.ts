@@ -145,6 +145,30 @@ function applyTenantFilter<T extends WithWhere | undefined>(
   return (args ? Object.assign(args, effectiveArgs) : effectiveArgs) as unknown as T;
 }
 
+function assertNestedCreateOrgScope(model: string, value: unknown, orgId: string | undefined): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      assertNestedCreateOrgScope(model, item, orgId);
+    }
+    return;
+  }
+  if (!isRecord(value)) return;
+  if (value.organization_id !== undefined) {
+    if (
+      orgId
+        ? !matchesOrgId(value.organization_id, orgId)
+        : !isValidExplicitTenantFilter(value.organization_id)
+    ) {
+      throw new Error(
+        `Violación de aislamiento tenant en ${model}: organization_id discordante en relación anidada`,
+      );
+    }
+  }
+  if (isRecord(value.organization)) {
+    assertMutationDataTenantScope(model, { organization: value.organization });
+  }
+}
+
 function assertMutationDataTenantScope(model: string, data: unknown): void {
   if (model === 'Organization' || TenantContext.isBypassed() || !isRecord(data)) {
     return;
@@ -165,6 +189,31 @@ function assertMutationDataTenantScope(model: string, data: unknown): void {
       throw new Error(
         `Violación de aislamiento tenant en ${model}: mutación inválida de relación organization`,
       );
+    }
+  }
+  for (const [relKey, relVal] of Object.entries(data)) {
+    if (relKey === 'organization' || !isRecord(relVal)) continue;
+    if ('connectOrCreate' in relVal) {
+      throw new Error(
+        `Violación de aislamiento tenant en ${model}: connectOrCreate prohibido en relación ${relKey} fuera de bypass`,
+      );
+    }
+    if ('connect' in relVal) {
+      const targets = Array.isArray(relVal.connect) ? relVal.connect : [relVal.connect];
+      for (const target of targets) {
+        if (!isRecord(target)) continue;
+        const hasMatchingOrg = orgId
+          ? matchesOrgId(target.organization_id, orgId)
+          : isValidExplicitTenantFilter(target.organization_id);
+        if (!hasMatchingOrg) {
+          throw new Error(
+            `Violación de aislamiento tenant en ${model}: connect en relación ${relKey} requiere organization_id del tenant`,
+          );
+        }
+      }
+    }
+    if ('create' in relVal) {
+      assertNestedCreateOrgScope(model, relVal.create, orgId);
     }
   }
   if (orgId) {
@@ -220,9 +269,11 @@ function applyTenantCreate<T extends WithData | undefined>(
             `Violación de aislamiento tenant en ${model}: organization_id discordante (${itemRecord.organization_id} !== ${orgId})`,
           );
         }
+        assertMutationDataTenantScope(model, itemRecord);
         itemRecord.organization_id = orgId;
         return itemRecord;
       }
+      assertMutationDataTenantScope(model, itemRecord);
       if (
         typeof itemRecord.organization_id !== 'string' ||
         itemRecord.organization_id.trim() === ''
@@ -248,11 +299,13 @@ function applyTenantCreate<T extends WithData | undefined>(
         `Violación de aislamiento tenant en ${model}: organization_id discordante (${currentData.organization_id} !== ${orgId})`,
       );
     }
+    assertMutationDataTenantScope(model, currentData);
     currentData.organization_id = orgId;
     Object.assign(args, { data: currentData });
     return args;
   }
 
+  assertMutationDataTenantScope(model, currentData);
   if (
     typeof currentData.organization_id !== 'string' ||
     currentData.organization_id.trim() === ''
@@ -427,8 +480,20 @@ function isActiveTenantRootLock(args: unknown, sanitizedSql: string): boolean {
   return TENANT_ROOT_LOCK_SQL.test(normalizedSql) && values.length === 1 && values[0] === orgId;
 }
 
-// SEC-TENANT-01: fuera de un bypass explícito, todo SQL crudo debe filtrar por organization_id,
-// también con TenantContext activo (caso habitual de las peticiones HTTP autenticadas).
+function hasTenantFilterClause(sanitizedSql: string): boolean {
+  const normalized = sanitizedSql.replace(/\s+/g, ' ').trim();
+  if (
+    /(?:\bWHERE\b|\bAND\b|\bOR\b|\bON\b|\bHAVING\b|\bUSING\b)\b[\s\S]*\b(?:[a-z_][a-z0-9_]*\.)?"?organization_id"?\s*(?:=|IN\s*\(|IS\s+NOT\s+NULL\b|IS\s+|=\s*ANY\s*\()/i.test(
+      normalized,
+    )
+  ) {
+    return true;
+  }
+  return /^\s*INSERT\s+INTO\s+[\s\S]*\([\s\S]*\borganization_id\b[\s\S]*\)/i.test(normalized);
+}
+
+// SEC-TENANT-01 / B1-09: fuera de un bypass explícito, todo SQL crudo debe filtrar por organization_id
+// en cláusula de predicado (no basta SELECT organization_id), también con TenantContext activo.
 function assertRawQueryTenantScope(
   method: '$queryRaw' | '$executeRaw',
   args: unknown,
@@ -438,7 +503,7 @@ function assertRawQueryTenantScope(
   const sanitizedSql = sanitizeSqlForScopeCheck(extractSqlString(args));
   if (
     isAllowedSystemRawQuery(sanitizedSql, allowReadScalars) ||
-    /\borganization_id\b/i.test(sanitizedSql)
+    hasTenantFilterClause(sanitizedSql)
   ) {
     return;
   }

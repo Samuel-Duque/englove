@@ -2,6 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AttemptsService } from './attempts.service';
+import { AttemptLifecycleService } from './attempt-lifecycle.service';
+import { AttemptCompletionService } from './attempt-completion.service';
+import { AttemptEventsService } from './attempt-events.service';
+import { StudentAssignmentsQueryService } from './student-assignments-query.service';
 import { AttemptsController } from './attempts.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ScoringModule } from '../scoring/scoring.module';
@@ -28,7 +32,13 @@ import { ReviewsModule } from '../reviews/reviews.module';
     }),
   ],
   controllers: [AttemptsController],
-  providers: [AttemptsService],
+  providers: [
+    AttemptLifecycleService,
+    AttemptCompletionService,
+    AttemptEventsService,
+    StudentAssignmentsQueryService,
+    AttemptsService,
+  ],
   exports: [AttemptsService],
 })
 export class AttemptsModule {}

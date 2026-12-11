@@ -130,7 +130,7 @@ export function StudentNav({
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full border-b backdrop-blur-sm ${
+        className={`sticky top-0 z-40 w-full border-b ${
           isKids ? "kids-header" : "teens-header"
         }`}
       >

@@ -56,7 +56,9 @@ export function resolveTrustProxySetting(
     return false;
   }
 
-  // En staging/production (Render/proxy interno), confiar únicamente en saltos loopback/privados verificados.
+  // En staging/production sobre Render DNS-only (nube gris), basta confiar en saltos loopback/privados
+  // internos de Render. Si api.upwardenglish.app opera tras proxy Cloudflare (nube naranja),
+  // fijar TRUST_PROXY explícito (número de saltos, ej. 2) tras verificar la cabecera real en staging (B1-09).
   return 'loopback, linklocal, uniquelocal';
 }
 

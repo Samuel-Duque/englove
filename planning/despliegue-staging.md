@@ -1,6 +1,6 @@
 # Promoción a staging
 
-Este procedimiento implementa SPEC-01 RF-18. Es preparación versionada; no acredita aprovisionamiento, un workflow remoto aprobado ni lanzamiento. Requisitos operativos en ENG-003/004/130/131/132/138 y en el taskboard.
+Procedimiento de SPEC-01 RF-18. La [guía de aceptación](./pendientes-para-el-lider.md#evidencia-por-versión) conserva los despliegues confirmados y el resultado de cada recorrido. La última promoción registrada al 10 de diciembre de 2026 corresponde a `ce49510`.
 
 ## Configuración previa
 
@@ -16,17 +16,19 @@ Crear el environment `staging` en GitHub y aplicar sus restricciones de acceso. 
 | Variable del environment | `STAGING_API_URL` | Origen HTTPS real de la API, sin ruta ni credenciales |
 | Variable del environment | `STAGING_WEB_URL` | Origen HTTPS real del frontend |
 | Variable del repositorio | `STAGING_DEPLOY_ENABLED` | `true` únicamente tras aprovisionar y revisar los destinos anteriores |
+| Secret Render (API) | `SENTRY_DSN` | DSN de Sentry/GlitchTip para alertas `5xx` y fallos repetidos sin PII (`sendDefaultPii: false`, B3-05 / `ENG-131`) |
+| Variable del entorno `staging` | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry/GlitchTip. El job lo pasa a la compilación web para capturar errores sin datos personales (ENG-131). |
 
 El flag de habilitación es del repositorio: el `if` del job se evalúa antes de cargar el environment. Sin él, CI comprueba código e imagen, pero no migra ni publica. No interpretar un job omitido como despliegue aprobado.
 
-Aplicar el blueprint `render.yaml` con `autoDeployTrigger: 'off'` al servicio correcto. La API de Render debe informar `autoDeploy: 'no'`; el preflight lo comprueba antes de migrar. El servicio debe usar este repositorio, el Dockerfile de API y una instancia. Configurar fuera del repositorio sus credenciales runtime, dominio, cookies, CORS, R2 privado, correo y conexión pooler. Mantener inventario de subdominios bajo control del proyecto.
+Aplicar el blueprint `render.yaml` (`upward-english-api-staging` en plan `free` y `upward-english-api-production` en plan `starter`, ambos con `autoDeployTrigger: 'off'` y `numInstances: 1`) al servicio correcto. La API de Render debe informar `autoDeploy: 'no'`; el preflight lo comprueba antes de migrar. El servicio debe usar este repositorio, `apps/api/Dockerfile` (digest fijado `@sha256:`, `NODE_OPTIONS="--max-old-space-size=256"` y `HEALTHCHECK` contra `/health`) y una instancia. Configurar fuera del repositorio sus credenciales runtime, dominio, cookies, CORS, R2 privado, correo, `SENTRY_DSN` y conexión pooler. Mantener inventario de subdominios bajo control del proyecto. Verificar además si `api-staging.upwardenglish.app` (y `api.upwardenglish.app`) opera en DNS-only (nube gris, `TRUST_PROXY` por defecto `loopback, linklocal, uniquelocal`) o tras proxy Cloudflare (nube naranja, fijando `TRUST_PROXY` al número exacto de saltos, p. ej. `2`, tras comprobar la IP real recibida por NestJS).
 
 ## Ejecución y evidencia
 
 1. Un push a `develop` o `master`, o una ejecución manual sobre esas ramas, verifica lint, tipos, guardrails, pruebas con PostgreSQL 18 efímero, build, tamaño gzip y Docker Linux. Playwright debe pasar y conserva evidencia ante fallos. No hay promoción desde PR.
 2. Solo después de todas las compuertas se adquiere el bloqueo de staging. `cancel-in-progress: false` evita interrumpir una migración con otro commit; migración y ambas publicaciones están en el mismo job serializado.
-3. El job hace checkout del SHA del evento, verifica configuración y autodeploy, construye con `CLOUDFLARE_ENV=staging` y prefijos `upward_english_stg_`, y empaqueta sin publicar. Turbo recibe esas variables explícitamente; no se reutiliza un build de otro entorno.
-4. Aplica migraciones con la conexión directa. Publica ese mismo SHA en Render mediante `commitId`; espera `live`, comprueba `commit.id` y `/health`. Después publica el Worker construido y comprueba `/login`.
+3. El job hace checkout del SHA del evento, verifica configuración y autodeploy, construye con `CLOUDFLARE_ENV=staging` y prefijos `upward_english_stg_`, y empaqueta sin publicar. Turbo recibe esas variables explícitamente (`CLOUDFLARE_ENV`, `API_URL`, `COOKIE_PREFIX`, `DEPLOY_COMMIT`, `NEXT_PUBLIC_*`); `NEXT_PUBLIC_APP_VERSION` conserva formato SemVer para comparar con `APP_MIN_VERSION` y `DEPLOY_COMMIT` rota la revisión de `/offline` en el Service Worker servido desde `ASSETS` + `public/_headers`. No se reutiliza un build de otro entorno.
+4. Aplica migraciones con la conexión directa (incluyendo índices aditivos de `20261209000000_b3_04_perf_indexes`). Publica ese mismo SHA en Render mediante `commitId`; espera `live`, comprueba `commit.id` y `/health`. Después publica el Worker construido y comprueba `/login`.
 5. Conservar los logs del SHA, los resultados de los gates y la evidencia de aceptación en staging. La consulta Render y los thresholds de Worker son comprobaciones, no sustituyen cookies/audio/PWA/dispositivos reales.
 
 El código de promoción se prueba con respuestas sintéticas en `scripts/deploy-render.test.mjs`; los invariantes del workflow están en `scripts/ci-pipeline.test.mjs`. La documentación oficial de [Render para un commit concreto](https://render.com/docs/deploys#deploying-a-specific-commit) y [Blueprints](https://render.com/docs/blueprint-spec) define `commitId` y la desactivación de autodeploy.
@@ -37,6 +39,8 @@ El código de promoción se prueba con respuestas sintéticas en `scripts/deploy
 - Si falla la migración, el job no despliega. Conservar diagnóstico y estado de Prisma; no reescribir migraciones aplicadas ni repetir procedimientos destructivos por ensayo/error.
 - Si la API o el Worker fallan después de migrar, el job falla y no revierte automáticamente el esquema. No hay publicación atómica entre proveedores. Revisar compatibilidad con la versión anterior y corregir hacia adelante; una restauración requiere el procedimiento y respaldo ensayados de ENG-132.
 - Si Render llega a otro SHA, no se publica el Worker. Si se supera el tiempo de espera, comprobar el despliegue existente antes de lanzar otro.
-- Nunca asumir que volver al commit anterior revierte datos o migraciones. La migración histórica de descarte de juegos mantiene el tratamiento de DAT-01 descrito en la [remediación anterior](remediacion-auditoria-2026-11-11.md); los tests del envoltorio no autorizan SQL manual sobre una base existente.
+- Nunca asumir que volver al commit anterior revierte datos o migraciones. La migración histórica de descarte de juegos mantiene el tratamiento de DAT-01 descrito en la remediación anterior (`remediacion-auditoria-2026-11-11.md`, archivo histórico en Git); los tests del envoltorio no autorizan SQL manual sobre una base existente.
 
-No se dispara esta promoción como parte de corregir código local. La primera ejecución real queda pendiente de infraestructura, configuración y decisión de despliegue del equipo.
+## Comprobación de alertas
+
+El [workflow de staging](../.github/workflows/ci.yml) pasa `NEXT_PUBLIC_SENTRY_DSN` a la compilación. La [política CSP](../apps/web/src/lib/csp.ts) permite el origen exacto del DSN HTTPS en `connect-src`. Para habilitar la recepción, configurar la variable del entorno GitHub, `SENTRY_DSN` en Render y CORS / Allowed Domains en Sentry/GlitchTip para el origen de `STAGING_WEB_URL`, con `POST`/`OPTIONS` y las cabeceras `Content-Type` y `X-Sentry-Auth`. Tras desplegar, registrar un evento de cada servicio con entorno, rol cuando corresponda, versión y `send_default_pii: false`. Confirmar que llegan las alertas al equipo y que el evento web contiene solo la plantilla de ruta y los campos permitidos del [cliente](../apps/web/src/lib/observability.ts).

@@ -411,14 +411,6 @@
   margin-bottom: 14px;
 }
 
-.skeletonHero {
-  display: block;
-  min-height: 224px;
-  border-radius: 20px;
-  background: var(--surface-2);
-  border: 1.5px solid var(--border-rest);
-}
-
 .skeletonCard {
   display: block;
   min-height: 228px;

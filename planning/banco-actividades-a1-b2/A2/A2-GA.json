@@ -1,0 +1,89 @@
+{
+  "bankId": "A2-GA",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Relacionar verbos frecuentes con su pasado irregular",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A2 para kids; objetivo único: Relacionar verbos frecuentes con su pasado irregular.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-02",
+      "DEC-PED-04",
+      "DEC-PED-05",
+      "DEC-PED-06"
+    ],
+    "gamification": "Práctica libre: estrellas de práctica, sin efecto en la nota y sin ranking público.",
+    "semanticReview": "Cuatro pares, ocho cartas únicas; cada pasado pertenece solo a un verbo del tablero. No son traducciones.",
+    "distractorNotes": "No aplica: relación, clasificación u orden.",
+    "practiceSupport": "Si falla, volver a leer la consigna y comparar solo las relaciones del objetivo. El feedback automático no incluye estas notas docentes."
+  },
+  "activity": {
+    "title": "A2 Kids: Memory: verbs and past forms",
+    "type": "game",
+    "level": "A2",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "mechanic": "memory",
+      "instructions": "Find four pairs. Match each verb to its past simple form.",
+      "settings": {
+        "cards": [
+          {
+            "id": "f9a95dde-08df-4456-b461-95351550be99",
+            "text": "go"
+          },
+          {
+            "id": "a111878c-7c0b-4d75-ba52-614a01b5bbe5",
+            "text": "went"
+          },
+          {
+            "id": "c3a63fa2-988c-4c52-b6c9-018fdadd057a",
+            "text": "see"
+          },
+          {
+            "id": "931280aa-824b-4bd4-ae60-a703cf26fe97",
+            "text": "saw"
+          },
+          {
+            "id": "ff212fdd-1f79-4a2d-933b-36947939e38e",
+            "text": "eat"
+          },
+          {
+            "id": "919c1516-0fe0-4fa9-a141-26e8bcf3a712",
+            "text": "ate"
+          },
+          {
+            "id": "822b9ce2-49e7-4826-ba81-11df0860d2b4",
+            "text": "take"
+          },
+          {
+            "id": "4ab89dd4-6d38-4d00-a323-b16006637f3a",
+            "text": "took"
+          }
+        ]
+      }
+    },
+    "answerKey": {
+      "solution": {
+        "pairs": [
+          [
+            "f9a95dde-08df-4456-b461-95351550be99",
+            "a111878c-7c0b-4d75-ba52-614a01b5bbe5"
+          ],
+          [
+            "c3a63fa2-988c-4c52-b6c9-018fdadd057a",
+            "931280aa-824b-4bd4-ae60-a703cf26fe97"
+          ],
+          [
+            "ff212fdd-1f79-4a2d-933b-36947939e38e",
+            "919c1516-0fe0-4fa9-a141-26e8bcf3a712"
+          ],
+          [
+            "822b9ce2-49e7-4826-ba81-11df0860d2b4",
+            "4ab89dd4-6d38-4d00-a323-b16006637f3a"
+          ]
+        ]
+      }
+    }
+  }
+}

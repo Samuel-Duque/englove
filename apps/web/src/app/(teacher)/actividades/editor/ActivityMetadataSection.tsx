@@ -1,0 +1,325 @@
+'use client';
+
+import React from 'react';
+import { Lock } from 'lucide-react';
+import { ActivityType, Level } from '@upward-english/shared';
+import {
+  GameMechanicType,
+  activityTypeOptions,
+  gameMechanicOptions,
+  isActivityType,
+  isLevel,
+} from './types';
+import styles from '../activity-editor.module.css';
+
+interface ActivityMetadataSectionProps {
+  isEditing: boolean;
+  type: ActivityType;
+  onTypeChange: (nextType: ActivityType) => void;
+  gameMechanic: GameMechanicType;
+  onGameMechanicChange: (nextMechanic: GameMechanicType) => void;
+  title: string;
+  onTitleChange: (nextTitle: string) => void;
+  level: Level;
+  onLevelChange: (nextLevel: Level) => void;
+  expectedDuration: string;
+  onExpectedDurationChange: (next: string) => void;
+  minPlausible: string;
+  onMinPlausibleChange: (next: string) => void;
+}
+
+export function ActivityMetadataSection({
+  isEditing,
+  type,
+  onTypeChange,
+  gameMechanic,
+  onGameMechanicChange,
+  title,
+  onTitleChange,
+  level,
+  onLevelChange,
+  expectedDuration,
+  onExpectedDurationChange,
+  minPlausible,
+  onMinPlausibleChange,
+}: ActivityMetadataSectionProps) {
+  return (
+    <>
+      {!isEditing && (
+        <section className={styles.card} aria-labelledby="editor-type-step">
+          <fieldset className={styles.typeFieldset}>
+            <legend id="editor-type-step" className={styles.typeLegend}>
+              1. Tipo de actividad
+            </legend>
+            <div className={styles.typeGrid}>
+              {activityTypeOptions.map((option) => {
+                const Icon = option.icon;
+                const selected = type === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={styles.typeCard}
+                    data-selected={selected ? 'true' : undefined}
+                  >
+                    <input
+                      type="radio"
+                      name="activity-type"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => onTypeChange(option.value)}
+                      className={styles.visuallyHidden}
+                    />
+                    <span className={styles.typeCardTop}>
+                      <span className={styles.typeIcon}>
+                        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                      </span>
+                      <span className={styles.typeBadge}>{option.gradingTag}</span>
+                    </span>
+                    <span className={styles.typeName}>{option.label}</span>
+                    <span className={styles.typeDesc}>{option.description}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {type === ActivityType.game && (
+            <fieldset className={`${styles.typeFieldset} ${styles.mechanicBox}`}>
+              <legend className={styles.sectionHeading}>
+                Mecánica del microjuego
+              </legend>
+              <div className={styles.mechanicGrid}>
+                {gameMechanicOptions.map((mech) => {
+                  const selected = gameMechanic === mech.value;
+                  return (
+                    <label
+                      key={mech.value}
+                      className={styles.mechanicCard}
+                      data-selected={selected ? 'true' : undefined}
+                    >
+                      <input
+                        type="radio"
+                        name="game-mechanic"
+                        value={mech.value}
+                        checked={selected}
+                        onChange={() => onGameMechanicChange(mech.value)}
+                        className={styles.visuallyHidden}
+                      />
+                      <span className={styles.typeName}>{mech.label}</span>
+                      <span className={styles.typeDesc}>{mech.description}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+        </section>
+      )}
+
+      <section className={styles.card} aria-labelledby="editor-basic-info">
+        <h2 id="editor-basic-info" className={styles.cardTitle}>
+          {isEditing ? 'Información básica' : '2. Información básica'}
+        </h2>
+
+        <div className={styles.sectionBody}>
+          {isEditing ? (
+            <>
+              <div className={styles.field}>
+                <label htmlFor="activity-title" className={styles.label}>
+                  Título de la actividad *
+                </label>
+                <input
+                  id="activity-title"
+                  type="text"
+                  lang="en"
+                  value={title}
+                  onChange={(e) => onTitleChange(e.target.value)}
+                  maxLength={100}
+                  placeholder="Ej. Simple Present vs Continuous"
+                  className={styles.input}
+                />
+                <p className={`${styles.helperText} ${styles.tabular}`}>
+                  {title.length}/100 caracteres
+                </p>
+              </div>
+
+              <div className={styles.gridTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="activity-level" className={styles.label}>
+                    Nivel pedagógico *
+                  </label>
+                  <select
+                    id="activity-level"
+                    value={level}
+                    onChange={(e) => {
+                      if (isLevel(e.target.value)) onLevelChange(e.target.value);
+                    }}
+                    className={styles.select}
+                  >
+                    <option value={Level.A1}>A1 — Principiante inicial</option>
+                    <option value={Level.A2}>A2 — Principiante elemental</option>
+                    <option value={Level.B1}>B1 — Intermedio</option>
+                    <option value={Level.B2}>B2 — Intermedio alto</option>
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="activity-type" className={styles.label}>
+                    Tipo de actividad
+                  </label>
+                  <select
+                    id="activity-type"
+                    value={type}
+                    disabled={isEditing}
+                    onChange={(e) => {
+                      if (isActivityType(e.target.value)) onTypeChange(e.target.value);
+                    }}
+                    className={styles.select}
+                  >
+                    <option value={ActivityType.fill_blank}>
+                      Completar espacios (Fill in the blanks)
+                    </option>
+                    <option value={ActivityType.open_question}>
+                      Pregunta abierta (Open question)
+                    </option>
+                    <option value={ActivityType.speaking}>
+                      Expresión oral (Speaking)
+                    </option>
+                    <option value={ActivityType.game}>Microjuego (Game)</option>
+                    <option value={ActivityType.exam}>Examen (Exam)</option>
+                  </select>
+                  <p className={styles.helperText}>
+                    <Lock size={14} strokeWidth={1.75} aria-hidden="true" />
+                    El tipo de actividad no puede cambiarse después de creada.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.gridTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="exp-duration" className={styles.labelCompact}>
+                    Duración esperada (segundos, opcional)
+                  </label>
+                  <input
+                    id="exp-duration"
+                    type="number"
+                    min="1"
+                    value={expectedDuration}
+                    onChange={(e) => onExpectedDurationChange(e.target.value)}
+                    placeholder="Default según tipo"
+                    className={`${styles.input} ${styles.tabular}`}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="min-duration" className={styles.labelCompact}>
+                    Mínimo plausible (segundos)
+                  </label>
+                  <input
+                    id="min-duration"
+                    type="number"
+                    min="1"
+                    value={type === ActivityType.speaking ? '2' : minPlausible}
+                    disabled={type === ActivityType.speaking}
+                    onChange={(e) => onMinPlausibleChange(e.target.value)}
+                    placeholder={type === ActivityType.speaking ? '2 (fijo)' : 'Default según tipo'}
+                    className={`${styles.input} ${styles.tabular}`}
+                  />
+                  {type === ActivityType.speaking && (
+                    <p className={styles.helperText}>
+                      La duración mínima para Speaking es fija de 2 segundos.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={styles.metaPrimaryGrid}>
+                <div className={styles.field}>
+                  <label htmlFor="activity-title" className={styles.label}>
+                    Título de la actividad *
+                  </label>
+                  <input
+                    id="activity-title"
+                    type="text"
+                    lang="en"
+                    required
+                    aria-describedby="activity-title-count"
+                    value={title}
+                    onChange={(e) => onTitleChange(e.target.value)}
+                    maxLength={100}
+                    placeholder="Ej. Simple Present vs Continuous"
+                    className={styles.input}
+                  />
+                  <p id="activity-title-count" className={`${styles.helperText} ${styles.tabular}`}>
+                    {title.length}/100 caracteres
+                  </p>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="activity-level" className={styles.label}>
+                    Nivel MCER *
+                  </label>
+                  <select
+                    id="activity-level"
+                    value={level}
+                    onChange={(e) => {
+                      if (isLevel(e.target.value)) onLevelChange(e.target.value);
+                    }}
+                    className={styles.select}
+                  >
+                    <option value={Level.A1}>A1 — Principiante</option>
+                    <option value={Level.A2}>A2 — Elemental</option>
+                    <option value={Level.B1}>B1 — Intermedio</option>
+                    <option value={Level.B2}>B2 — Intermedio alto</option>
+                  </select>
+                </div>
+
+                <div className={styles.field}>
+                  <label htmlFor="exp-duration" className={styles.label}>
+                    Duración esperada (s)
+                  </label>
+                  <input
+                    id="exp-duration"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    value={expectedDuration}
+                    onChange={(e) => onExpectedDurationChange(e.target.value)}
+                    placeholder="Default según tipo"
+                    className={`${styles.input} ${styles.tabular}`}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.gridTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="min-duration" className={styles.labelCompact}>
+                    Mínimo plausible (segundos, opcional)
+                  </label>
+                  <input
+                    id="min-duration"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    value={type === ActivityType.speaking ? '2' : minPlausible}
+                    disabled={type === ActivityType.speaking}
+                    onChange={(e) => onMinPlausibleChange(e.target.value)}
+                    placeholder={type === ActivityType.speaking ? '2 (fijo)' : 'Default según tipo'}
+                    className={`${styles.input} ${styles.tabular}`}
+                  />
+                  {type === ActivityType.speaking && (
+                    <p className={styles.helperText}>
+                      La duración mínima para Speaking es fija de 2 segundos.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

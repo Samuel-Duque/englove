@@ -1,0 +1,171 @@
+{
+  "bankId": "A2-EX",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Formar comparativos de adjetivos frecuentes",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A2 para teens; objetivo único: Formar comparativos de adjetivos frecuentes.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "9ff8581d-116e-4b8b-84af-da612d95f303",
+        "answer": "easier",
+        "explanation": "Than exige comparativo; easy cambia y por ier."
+      },
+      {
+        "itemId": "7f477957-d41d-443c-9830-67b7b0650757",
+        "answer": "bigger",
+        "explanation": "Than exige bigger; se duplica g."
+      },
+      {
+        "itemId": "b8fda898-f5f6-40d5-9cfc-c12f92985914",
+        "answer": "shorter",
+        "explanation": "Than exige shorter."
+      },
+      {
+        "itemId": "60584db1-b372-4398-bea5-56c125a93777",
+        "answer": "better",
+        "explanation": "Than exige el comparativo irregular better."
+      }
+    ],
+    "distractorNotes": "Forma base y superlativo compiten con el comparativo; no se pide conocimiento de marcas ni precios.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Identificaste qué dos cosas se comparan. Revisa la forma del adjetivo que acompaña a than. Distingue comparar dos cosas de decir cuál destaca entre todas.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A2 Teens: Choose: compare school clubs",
+    "type": "exam",
+    "level": "A2",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "9ff8581d-116e-4b8b-84af-da612d95f303",
+          "prompt": "This puzzle is {{5bd622aa-bce9-48c0-8341-ee4ece28a0af}} than the last one.",
+          "blanks": [
+            {
+              "id": "5bd622aa-bce9-48c0-8341-ee4ece28a0af",
+              "options": [
+                {
+                  "id": "23603d06-ac4f-4277-abd3-c8a9141564c9",
+                  "text": "easy"
+                },
+                {
+                  "id": "48bb114c-9d3b-44ac-8601-b6c27d46ed8b",
+                  "text": "easiest"
+                },
+                {
+                  "id": "3779dff1-c2f9-4e66-b8b0-bd5e2bb4d761",
+                  "text": "easier"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "7f477957-d41d-443c-9830-67b7b0650757",
+          "prompt": "Our new club room is {{371b0e2b-aa8c-4635-af0e-d45d2fa0f174}} than the old one.",
+          "blanks": [
+            {
+              "id": "371b0e2b-aa8c-4635-af0e-d45d2fa0f174",
+              "options": [
+                {
+                  "id": "49aa7a77-7078-4bac-9948-9ae151265132",
+                  "text": "biggest"
+                },
+                {
+                  "id": "9b1af54a-da97-41e8-81b9-fc9cc12197cc",
+                  "text": "bigger"
+                },
+                {
+                  "id": "3d7f121d-c119-4764-a6f5-5d56e392785d",
+                  "text": "big"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "b8fda898-f5f6-40d5-9cfc-c12f92985914",
+          "prompt": "This song is {{09362af7-0e90-4f78-ab87-37d21cdeaf63}} than the first one.",
+          "blanks": [
+            {
+              "id": "09362af7-0e90-4f78-ab87-37d21cdeaf63",
+              "options": [
+                {
+                  "id": "4781bba5-fb65-421b-ad99-397285854633",
+                  "text": "shorter"
+                },
+                {
+                  "id": "02f313a8-ed73-4c25-8312-077e011ba8ca",
+                  "text": "short"
+                },
+                {
+                  "id": "d64298dd-bbbf-4993-b291-3a21b8c41354",
+                  "text": "shortest"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "60584db1-b372-4398-bea5-56c125a93777",
+          "prompt": "My new headphones are {{c9de19fd-ffbc-4f62-ba1d-19852d0df4a4}} than my old ones.",
+          "blanks": [
+            {
+              "id": "c9de19fd-ffbc-4f62-ba1d-19852d0df4a4",
+              "options": [
+                {
+                  "id": "f16c9845-78c1-4271-acd1-bdeef4d7fc59",
+                  "text": "good"
+                },
+                {
+                  "id": "ab5b9f95-88e1-4c98-b4a7-404b090822e8",
+                  "text": "best"
+                },
+                {
+                  "id": "5ee1b7d4-1215-4d61-83cd-15347f0f6a10",
+                  "text": "better"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "9ff8581d-116e-4b8b-84af-da612d95f303": {
+          "5bd622aa-bce9-48c0-8341-ee4ece28a0af": "3779dff1-c2f9-4e66-b8b0-bd5e2bb4d761"
+        },
+        "7f477957-d41d-443c-9830-67b7b0650757": {
+          "371b0e2b-aa8c-4635-af0e-d45d2fa0f174": "9b1af54a-da97-41e8-81b9-fc9cc12197cc"
+        },
+        "b8fda898-f5f6-40d5-9cfc-c12f92985914": {
+          "09362af7-0e90-4f78-ab87-37d21cdeaf63": "4781bba5-fb65-421b-ad99-397285854633"
+        },
+        "60584db1-b372-4398-bea5-56c125a93777": {
+          "c9de19fd-ffbc-4f62-ba1d-19852d0df4a4": "5ee1b7d4-1215-4d61-83cd-15347f0f6a10"
+        }
+      }
+    }
+  }
+}

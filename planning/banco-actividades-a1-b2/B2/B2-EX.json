@@ -1,0 +1,171 @@
+{
+  "bankId": "B2-EX",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Unir argumentos con conectores de concesión adecuados",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B2 para teens; objetivo único: Unir argumentos con conectores de concesión adecuados.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "1f9e8b8f-8bf9-46f9-8118-b2d63828dc7c",
+        "answer": "Although",
+        "explanation": "Although introduce cláusula completa; despite exige sintagma y however otra puntuación."
+      },
+      {
+        "itemId": "33081ed3-b581-48b7-a75f-6e8ec063cd01",
+        "answer": "Despite",
+        "explanation": "Despite introduce sintagma nominal; although no."
+      },
+      {
+        "itemId": "89c2ff69-83e5-4a59-9d29-c741f846c3f7",
+        "answer": "However",
+        "explanation": "Adverbio entre oraciones con coma: However."
+      },
+      {
+        "itemId": "40a86ae6-8f0f-4f8c-b97d-14157c81a58a",
+        "answer": "Although",
+        "explanation": "Cláusula sujeto-verbo tras Although; las otras opciones no encajan sintácticamente."
+      }
+    ],
+    "distractorNotes": "Although / despite / however expresan contraste, pero requieren construcciones distintas; 25 % por ítem.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Identificaste el contraste entre las ideas. Revisa qué estructura sigue a cada conector. Comprueba si hay un sustantivo, una cláusula completa o una oración separada por punto.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B2 Teens: Choose: contrasting ideas",
+    "type": "exam",
+    "level": "B2",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "1f9e8b8f-8bf9-46f9-8118-b2d63828dc7c",
+          "prompt": "{{709652f3-7a18-4a5f-b2f1-7f21435d851b}} the app was useful, it collected too much personal information.",
+          "blanks": [
+            {
+              "id": "709652f3-7a18-4a5f-b2f1-7f21435d851b",
+              "options": [
+                {
+                  "id": "c5b5bcf4-2ade-44f5-b4f6-32c22ce34329",
+                  "text": "Despite"
+                },
+                {
+                  "id": "c21a958e-9f77-47e4-bebe-f716fb4c1898",
+                  "text": "However"
+                },
+                {
+                  "id": "a596587f-11fb-4a86-a972-cb605c1aefa2",
+                  "text": "Although"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "33081ed3-b581-48b7-a75f-6e8ec063cd01",
+          "prompt": "{{bfabbbae-c03c-4558-b53a-8a343272c5ed}} its useful features, the app was difficult to navigate.",
+          "blanks": [
+            {
+              "id": "bfabbbae-c03c-4558-b53a-8a343272c5ed",
+              "options": [
+                {
+                  "id": "30063f97-0055-470a-8975-aebd9cebb54e",
+                  "text": "However"
+                },
+                {
+                  "id": "d707522f-1b49-4f99-beff-a92d5a6f9728",
+                  "text": "Despite"
+                },
+                {
+                  "id": "71f77e3b-d683-4c4f-8423-bdf21a54e200",
+                  "text": "Although"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "89c2ff69-83e5-4a59-9d29-c741f846c3f7",
+          "prompt": "The club website was clear. {{d960b590-f442-451b-bf6f-65f9995362ff}}, it lacked captions for its videos.",
+          "blanks": [
+            {
+              "id": "d960b590-f442-451b-bf6f-65f9995362ff",
+              "options": [
+                {
+                  "id": "6c6d56a3-325f-494f-af37-c2c44c5a76e5",
+                  "text": "However"
+                },
+                {
+                  "id": "ba594e33-b95f-489c-bf89-2f4905bd8173",
+                  "text": "Although"
+                },
+                {
+                  "id": "6b255fb1-769a-46dc-a9b6-e8fabeee2a81",
+                  "text": "Despite"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "40a86ae6-8f0f-4f8c-b97d-14157c81a58a",
+          "prompt": "{{ac3aedc0-c593-4d61-ba60-e6402762c580}} the team had little time, it tested the new website carefully.",
+          "blanks": [
+            {
+              "id": "ac3aedc0-c593-4d61-ba60-e6402762c580",
+              "options": [
+                {
+                  "id": "16c4cc3b-c22a-479a-a284-645787a1c3fa",
+                  "text": "Despite"
+                },
+                {
+                  "id": "e37ed368-236a-4a17-9da6-44ba0f6929d8",
+                  "text": "However"
+                },
+                {
+                  "id": "e5ba5e56-9491-4a15-b1af-512f2f9b8588",
+                  "text": "Although"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "1f9e8b8f-8bf9-46f9-8118-b2d63828dc7c": {
+          "709652f3-7a18-4a5f-b2f1-7f21435d851b": "a596587f-11fb-4a86-a972-cb605c1aefa2"
+        },
+        "33081ed3-b581-48b7-a75f-6e8ec063cd01": {
+          "bfabbbae-c03c-4558-b53a-8a343272c5ed": "d707522f-1b49-4f99-beff-a92d5a6f9728"
+        },
+        "89c2ff69-83e5-4a59-9d29-c741f846c3f7": {
+          "d960b590-f442-451b-bf6f-65f9995362ff": "6c6d56a3-325f-494f-af37-c2c44c5a76e5"
+        },
+        "40a86ae6-8f0f-4f8c-b97d-14157c81a58a": {
+          "ac3aedc0-c593-4d61-ba60-e6402762c580": "e5ba5e56-9491-4a15-b1af-512f2f9b8588"
+        }
+      }
+    }
+  }
+}

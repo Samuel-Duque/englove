@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const OpenQuestionItemSchema = z.object({
+const OpenQuestionItemSchema = z.object({
   id: z.string().uuid(),
   prompt: z
     .string()
@@ -45,18 +45,6 @@ export const OpenQuestionConfigSchema = z
   );
 
 export type OpenQuestionConfig = z.infer<typeof OpenQuestionConfigSchema>;
-
-export const OpenQuestionAnswersSchema = z.union([
-  z.object({
-    text: z.string().trim().max(10000),
-  }),
-  z.object({
-    items: z.record(z.string(), z.string().trim().max(10000)),
-  }),
-  z.record(z.string(), z.string().trim().max(10000)),
-]);
-
-export type OpenQuestionAnswers = z.infer<typeof OpenQuestionAnswersSchema>;
 
 /**
  * Returns a normalized list of OpenQuestionItem, supporting both single-prompt legacy activities

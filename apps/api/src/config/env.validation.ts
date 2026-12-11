@@ -21,11 +21,9 @@ const baseEnvSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().min(1, 'R2_SECRET_ACCESS_KEY is required'),
   R2_BUCKET_NAME: z.string().min(1, 'R2_BUCKET_NAME is required'),
   R2_ENDPOINT: z.string().optional().default(''),
-  R2_PUBLIC_URL: z.string().optional().default(''),
   COOKIE_DOMAIN: z.string().optional().default(''),
   COOKIE_PREFIX: z.string().default('upward_english_'),
   WEB_BASE_URL: z.string().url('WEB_BASE_URL must be a valid URL'),
-  NEXT_PUBLIC_API_URL: z.string().url('NEXT_PUBLIC_API_URL must be a valid URL'),
   MAIL_FROM: z.string().min(1, 'MAIL_FROM is required'),
   SMTP_HOST: z.string().optional().default('localhost'),
   SMTP_PORT: z
@@ -33,13 +31,18 @@ const baseEnvSchema = z.object({
     .default(1025)
     .transform((val) => (typeof val === 'number' ? val : parseInt(val, 10)))
     .pipe(z.number().int().min(1).max(65535)),
-  MAILPIT_API_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional().default(''),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters').default('upward-english-dev-jwt-secret-min-32-chars-long-local-secret!'),
   APP_MIN_VERSION: z
     .string()
     .regex(/^\d+\.\d+\.\d+$/, 'APP_MIN_VERSION must be valid SemVer (MAJOR.MINOR.PATCH)')
     .optional(),
+  APP_VERSION: z.string().optional(),
+  SENTRY_DSN: z
+    .string()
+    .optional()
+    .default('')
+    .refine((val) => val.trim() === '' || /^https?:\/\/.+/.test(val.trim()), 'SENTRY_DSN must be a valid URL'),
   TRUST_PROXY: z.string().optional(),
 });
 

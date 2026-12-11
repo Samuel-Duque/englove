@@ -352,6 +352,34 @@
   cursor: pointer;
 }
 
+.alertActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alertRetry {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border-active, #4a2511);
+  border-radius: 12px;
+  background: var(--red, #b9251d);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alertRetry:hover:not(:disabled) {
+  background: var(--red-hover, #991d16);
+}
+
+.alertRetry:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .alertClose:hover {
   background: #fff6f5;
 }

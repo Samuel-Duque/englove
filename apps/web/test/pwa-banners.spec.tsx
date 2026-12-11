@@ -283,29 +283,32 @@ describe('PWA & Offline Banners Segment Copy (SPEC-09 §7, RF-7, P2-10)', () => 
   });
 
   describe('OfflineClient', () => {
-    it('renders Kids offline copy when unauthenticated', () => {
+    it('B1-11: renders Kids offline copy without duplicating h1 inside paragraph', () => {
       const html = renderToString(<OfflineClient />);
 
       expect(html).toContain('¡Ups! No hay internet');
-      expect(html).toContain('¡Ups! No hay internet. Revisa la conexión y vuelve a intentarlo.');
-      expect(html).not.toContain('Sin conexión. Revisa tu red e inténtalo de nuevo.');
+      expect(html).toContain('Revisa la conexión y vuelve a intentarlo.');
+      expect(html).not.toContain('¡Ups! No hay internet. Revisa la conexión');
+      expect(html).not.toContain('Revisa tu red e inténtalo de nuevo.');
     });
 
-    it('renders Teens offline copy when stored in localStorage', () => {
+    it('B1-11: renders Teens offline copy without duplicating h1 inside paragraph', () => {
       mockStorage['upward_english_segment'] = 'teens';
       const html = renderToString(<OfflineClient />);
 
       expect(html).toContain('Sin conexión');
-      expect(html).toContain('Sin conexión. Revisa tu red e inténtalo de nuevo.');
+      expect(html).toContain('Revisa tu red e inténtalo de nuevo.');
+      expect(html).not.toContain('Sin conexión. Revisa tu red');
       expect(html).not.toContain('¡Ups! No hay internet');
     });
 
-    it('renders Teacher offline copy when stored in localStorage', () => {
+    it('B1-11: renders Teacher offline copy without duplicating h1 inside paragraph', () => {
       mockStorage['upward_english_segment'] = 'teacher';
       const html = renderToString(<OfflineClient />);
 
       expect(html).toContain('Sin conexión');
-      expect(html).toContain('Sin conexión. Revisa tu red e inténtalo de nuevo.');
+      expect(html).toContain('Revisa tu red e inténtalo de nuevo.');
+      expect(html).not.toContain('Sin conexión. Revisa tu red');
       expect(html).not.toContain('¡Ups! No hay internet');
     });
   });

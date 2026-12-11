@@ -15,7 +15,7 @@ Plataforma web educativa, interactiva y gamificada para la enseñanza de inglés
    - [2. Clonar el repositorio](#2-clonar-el-repositorio)
    - [3. Configurar variables de entorno](#3-configurar-variables-de-entorno)
    - [4. Instalar dependencias](#4-instalar-dependencias)
-   - [5. Iniciar base de datos local (PostgreSQL 18)](#5-iniciar-base-de-datos-local-postgresql-18)
+   - [5. Iniciar servicios locales (PostgreSQL 18, MinIO y Mailpit)](#5-iniciar-servicios-locales-postgresql-18-minio-y-mailpit)
    - [6. Aplicar migraciones del esquema](#6-aplicar-migraciones-del-esquema)
    - [7. Cargar datos de prueba (Seeds)](#7-cargar-datos-de-prueba-seeds)
    - [8. Iniciar servidores de desarrollo](#8-iniciar-servidores-de-desarrollo)
@@ -98,20 +98,20 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 | ------------------------- | ------------------------ | --------------------- | --------------------------------------------------------------- |
 | **Runtime & Gestor**      | Node.js                  | `>=24.0.0` (LTS)      | Entorno de ejecución estándar del backend y tooling             |
 |                           | pnpm                     | `11.5.1`              | Gestor de paquetes eficiente y estructuración de monorepo       |
-|                           | Turborepo                | `^2.4.4`              | Orquestación de compilación, caché remota y tareas cruzadas     |
-| **Frontend (`apps/web`)** | Next.js                  | `16.4.2`              | Framework fullstack (App Router, Turbopack, React Compiler)     |
+|                           | Turborepo                | `^2.11.14`            | Orquestación de compilación, caché remota y tareas cruzadas     |
+| **Frontend (`apps/web`)** | Next.js                  | `16.5.1`              | Framework fullstack (App Router, RSC y compatibilidad `vinext`) |
 |                           | React                    | `19.3.1`              | Biblioteca de interfaz de usuario reactiva                      |
-|                           | Tailwind CSS             | `^4.0.9`              | Sistema de estilos CSS atómico moderno                          |
+|                           | Tailwind CSS             | `^4.3.5`              | Sistema de estilos CSS atómico moderno                          |
 |                           | Pragmatic Drag and Drop  | `^1.5.0`              | Motor accesible de arrastrar y soltar para ejercicios           |
-|                           | vinext / Wrangler        | `^1.2.1` / `^4.149.0` | Adaptador y CLI para despliegue en Cloudflare Workers           |
+|                           | vinext / Wrangler        | `^1.4.8` / `^4.172.1` | Adaptador y CLI para despliegue en Cloudflare Workers           |
 | **Backend (`apps/api`)**  | NestJS                   | `^11.0.11`            | Arquitectura modular orientada a servicios, guards y DI         |
 |                           | Express                  | `^5.3.0`              | Servidor HTTP subyacente para el framework NestJS               |
-|                           | Prisma ORM               | `^7.0.0`              | Mapeo objeto-relacional y migraciones tipadas                   |
+|                           | Prisma ORM               | `^7.10.1`             | Mapeo objeto-relacional y migraciones tipadas                   |
 |                           | `@prisma/adapter-pg`     | `^7.10.1`             | Adaptador nativo PostgreSQL para poolers y servidor             |
-|                           | Argon2                   | `^0.41.1`             | Algoritmo resistente para hash seguro de contraseñas            |
+|                           | Argon2                   | `^0.45.2`             | Algoritmo resistente para hash seguro de contraseñas            |
 |                           | Pino / nestjs-pino       | `^9.6.0` / `^4.3.1`   | Logger estructurado de alto rendimiento sin fugas de PII        |
 |                           | ffmpeg (CLI)             | Binario / spawn       | Transcodificación de audio en servidor con child_process.spawn  |
-|                           | AWS SDK S3               | `^3.750.0`            | Cliente S3 para generación de URLs prefirmadas en Cloudflare R2 |
+|                           | AWS SDK S3               | `^3.1187.0`           | Cliente S3 para generación de URLs prefirmadas en Cloudflare R2 |
 |                           | Resend SDK               | `^4.1.2`              | Envío de correos transaccionales institucionales                |
 | **Tipado y Compartido**   | `@upward-english/shared` | `0.0.1`               | Contratos de actividad, enums canónicos y DTOs comunes          |
 |                           | TypeScript               | `~5.9.3`              | Tipado estricto sin comodines `any` en todo el repositorio      |
@@ -119,8 +119,8 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 | **Base de Datos & Infra** | PostgreSQL               | `18`                  | Base de datos relacional (Neon en la nube / Docker en local)    |
 |                           | Cloudflare R2            | S3 Compatible         | Almacenamiento seguro de objetos multimedia privados            |
 |                           | ffmpeg / ffprobe         | Binario del SO        | Validación técnica, métricas de decibelios y transcodificación  |
-| **Testing & Calidad**     | Vitest                   | `^3.0.7`              | Ejecutor ultrarrápido de pruebas unitarias e integración        |
-|                           | ESLint / Prettier        | `^9.21.0` / `^3.5.3`  | Análisis estático y formateo estricto del código fuente         |
+| **Testing & Calidad**     | Vitest                   | `^4.1.12`             | Ejecutor ultrarrápido de pruebas unitarias e integración        |
+|                           | ESLint / Prettier        | `^9.21.0` / `^3.10.2` | Análisis estático y formateo estricto del código fuente         |
 
 ---
 
@@ -129,7 +129,7 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 ```
 upward-english/
 ├── .agents/
-│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–137)
+│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–148)
 │ └── skills/ # Habilidades del proyecto (guardrails, spec, UX Kids/Teens)
 ├── apps/
 │ ├── api/ # Backend NestJS 11
@@ -319,7 +319,7 @@ pnpm test:e2e --project=fullstack
 
 Ejecuta `mocked-ci` con el puerto web libre para que Playwright arranque el servidor con ese origen. En PowerShell, establece `$env:NEXT_PUBLIC_API_URL` antes de ejecutar el comando y elimina la variable antes de cambiar de proyecto. Ambos proyectos arrancan en Chromium headless con `SLOWMO=0`. Las cuentas sembradas pueden sustituirse con `UPWARD_SMOKE_EMAIL` y `UPWARD_SMOKE_PASSWORD`, o con los pares `UPWARD_SMOKE_KIDS_*` y `UPWARD_SMOKE_TEENS_*`.
 
-- **Evidencia fechada:** [auditoría integral vigente](./planning/auditoria-integral-estado-actual.md) (los informes de auditoría y remediación previos permanecen en el historial de Git). Los conteos pertenecen al snapshot y las ejecuciones de cada informe.
+- La [guía de aceptación](./planning/pendientes-para-el-lider.md) y el [bloque 3 de optimización](./planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md) registran las evidencias vigentes y las verificaciones pendientes del piloto.
 - `packages/shared` verifica esquemas y contratos; `apps/api`, controladores, guards, servicios y flujos PostgreSQL; `apps/web`, helpers y componentes reales. Playwright cubre navegador con parte de la API simulada; no sustituye pruebas integrales contra staging.
 - CI exige PostgreSQL disponible y falla ante errores E2E. Para exigir PostgreSQL también en local: `REQUIRE_POSTGRES_TESTS=1`; nunca apuntar fixtures o migraciones de test a una base con datos reales.
 - **Verificación de guardrails (`pnpm guardrails`):** Script auditor (`check-guardrails.mjs`) que analiza estáticamente el código para prevenir desviaciones críticas de arquitectura:
@@ -340,23 +340,17 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado actual de las especificaciones
+### Estado del piloto al 10 de diciembre de 2026
 
-| Especificación                                       | Título                                                | Estado                                                           | Etapa    |
-| ---------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- | -------- |
-| [SPEC-01](./specs/SPEC-01-scaffold.md)               | Scaffold del monorepo y entorno base                  | **Verificada**                                                   | Etapa 1  |
-| [SPEC-02](./specs/SPEC-02-identidad-y-sesion.md)     | Identidad, autenticación y roles                      | **Verificada**                                                   | Etapa 2  |
-| [SPEC-03](./specs/SPEC-03-gestor-de-contenidos.md)   | Gestor de contenidos y actividades                    | **Verificada**                                                   | Etapa 3  |
-| [SPEC-04](./specs/SPEC-04-asignacion.md)             | Asignación y ventanas de entrega                      | **Verificada**                                                   | Etapa 4  |
-| [SPEC-05](./specs/SPEC-05-portal-e-intentos.md)      | Portal del alumno y resolución de intentos            | **Verificada**                                                   | Etapa 5  |
-| [SPEC-06](./specs/SPEC-06-microjuegos.md)            | Microjuegos formativos autónomos                      | **Verificada**                                                   | Etapa 6  |
-| [SPEC-07](./specs/SPEC-07-revision-y-feedback.md)    | Revisión docente, retroalimentación y nuevo intento   | **Verificada**                                                   | Etapa 7  |
-| [SPEC-08](./specs/SPEC-08-estadisticas.md)           | Estadísticas de rendimiento, constancia y leaderboard | **Implementada** (enmienda NEG-01; re-verificación CI pendiente) | Etapa 8  |
-| [SPEC-09](./specs/SPEC-09-pwa-offline-a11y.md)       | PWA, offline y accesibilidad                          | **Verificada**                                                   | Etapa 9  |
-| [SPEC-10](./specs/SPEC-10-contenido-extra.md)        | Contenido extra                                       | **Verificada**                                                   | Etapa 10 |
-| [SPEC-11](./specs/SPEC-11-calidad-y-correcciones.md) | Calidad, correcciones y verificación                  | **Verificada**                                                   | Etapa 12 |
+Las once especificaciones figuran como verificadas. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. El equipo prepara la etapa 11, que incluye la aceptación docente, las pruebas en tablets y la decisión de lanzamiento.
 
-El cierre histórico de Etapa 12 consta en SPEC-11. Las correcciones de la auditoría posterior del 2026-11-12 se registran por separado en su informe de remediación; no constituyen aceptación operativa ni cierre de Etapa 11.
+| Versión | Evidencia |
+| --- | --- |
+| `68c8c44` | El 1 de diciembre pasaron los cinco pasos manuales de la actividad oral, desde la asignación hasta el nuevo intento. |
+| `ce49510` | Último [despliegue confirmado en staging](https://github.com/Samuel-Duque/englove/actions/runs/46996833188/job/143883078683), el 2 de diciembre. |
+| `52d940e` | Versión de `work/desarrollo` con los tres bloques de diciembre y la corrección de imágenes AVIF. Pendientes la integración en `master` y la aceptación de esta versión. |
+
+La [guía de aceptación](./planning/pendientes-para-el-lider.md) recoge la evidencia y el trabajo de cada frente. El [tablero](./planning/taskboard.md#hitos) reúne los criterios de cierre.
 
 ---
 
@@ -381,7 +375,7 @@ La plataforma está optimizada para operar con alta disponibilidad y costos cont
 - **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers** mediante `vinext`. El build y el empaquetado local no acreditan un despliegue cloud.
 - **Backend API (`apps/api`):** Destino previsto: **Render**, contenedor Docker en instancia única, con cola serial de `ffmpeg`.
 
-El aprovisionamiento y la aceptación operativa siguen el [taskboard](./planning/taskboard.md). La promoción a staging queda documentada en [despliegue-staging.md](./planning/despliegue-staging.md); no se declara infraestructura creada ni producción operativa por existir el workflow.
+La [guía de despliegue](./planning/despliegue-staging.md) describe cómo promover un mismo commit a staging y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
 
 - **Base de datos:** **PostgreSQL 18** gestionado en **Neon**, utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
 - **Almacenamiento multimedia:** **Cloudflare R2** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.

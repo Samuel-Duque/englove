@@ -101,7 +101,7 @@ describe('SPEC-07: ReviewsService — Calificación, feedback, retención y nuev
 
     mockConfig = {
       get: vi.fn((key: string, defaultValue?: string) => {
-        if (key === 'APP_PUBLIC_URL') return 'http://localhost:3000';
+        if (key === 'WEB_BASE_URL') return 'http://localhost:3000';
         return defaultValue;
       }),
     };
@@ -170,7 +170,7 @@ describe('SPEC-07: ReviewsService — Calificación, feedback, retención y nuev
               activity: { type: { not: ActivityType.game } },
             },
           }),
-          orderBy: { finished_at: 'asc' },
+          orderBy: [{ finished_at: 'asc' }, { id: 'asc' }],
         }),
       );
     });
@@ -225,7 +225,7 @@ describe('SPEC-07: ReviewsService — Calificación, feedback, retención y nuev
             organization_id: orgId,
             status: AttemptStatus.graded,
           }),
-          orderBy: { graded_at: 'desc' },
+          orderBy: [{ graded_at: 'desc' }, { id: 'asc' }],
         }),
       );
     });

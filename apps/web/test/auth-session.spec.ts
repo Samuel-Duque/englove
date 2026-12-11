@@ -8,6 +8,7 @@ import {
   fetchSharedProfile,
   clearSharedProfile,
 } from '../src/lib/auth-session';
+import { getOfflineIdentity, isCurrentOfflineIdentity } from '../src/lib/offline-queue';
 import type { SessionView, StudentProfileView } from '@upward-english/shared';
 import { Role, AgeSegment, Level } from '@upward-english/shared';
 
@@ -50,6 +51,32 @@ describe('P0-02, P0-03, QA-02: auth-session continuous session and refresh coord
       configurable: true,
       writable: true,
     });
+  });
+
+  it('S11-01: la identidad offline sigue el ciclo de autenticación', async () => {
+    await setSharedSession(mockSession);
+    const initialIdentity = getOfflineIdentity();
+    expect(initialIdentity?.userId).toBe(mockSession.user.id);
+    expect(isCurrentOfflineIdentity(initialIdentity)).toBe(true);
+
+    await setSharedSession(mockSession);
+    expect(isCurrentOfflineIdentity(initialIdentity)).toBe(true);
+
+    clearSharedSession();
+    expect(getOfflineIdentity()).toBeNull();
+
+    const nextSession = {
+      ...mockSession,
+      user: { ...mockSession.user, id: 'usr-3333-4444' },
+    };
+    await setSharedSession(nextSession);
+    expect(getOfflineIdentity()?.userId).toBe(nextSession.user.id);
+    expect(isCurrentOfflineIdentity(initialIdentity)).toBe(false);
+
+    clearSharedSession();
+    await setSharedSession(mockSession);
+    expect(getOfflineIdentity()?.userId).toBe(mockSession.user.id);
+    expect(isCurrentOfflineIdentity(initialIdentity)).toBe(false);
   });
 
   describe('fetchSharedSession (P0-03, QA-02)', () => {

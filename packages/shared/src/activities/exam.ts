@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FillBlankBlankSchema } from './fill-blank';
 
+// Exportado para soporte de pruebas unitarias
 export const ExamItemSchema = z
   .object({
     id: z.string().uuid(),
@@ -46,8 +47,6 @@ export const ExamItemSchema = z
     }
   });
 
-export type ExamItem = z.infer<typeof ExamItemSchema>;
-
 export const ExamConfigSchema = z.object({
   instructions: z.string().trim().max(2000).optional(),
   items: z.array(ExamItemSchema).max(100),
@@ -55,6 +54,7 @@ export const ExamConfigSchema = z.object({
 
 export type ExamConfig = z.infer<typeof ExamConfigSchema>;
 
+// Exportado para soporte de pruebas unitarias
 export const ExamPublishConfigSchema = z.object({
   instructions: z.string().trim().max(2000).optional(),
   items: z.array(ExamItemSchema).min(2).max(100),

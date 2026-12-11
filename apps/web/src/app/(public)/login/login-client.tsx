@@ -16,11 +16,21 @@ import {
   reconcilePendingLogout,
 } from "../../../lib/auth-hygiene";
 import { clearSharedFeatureFlags } from "../../../lib/feature-flags-client";
-import { purgeOtherUsersEntries } from "../../../lib/offline-queue";
 import { getQueryClient } from "../../../lib/query-client";
 import type { SessionView } from "@upward-english/shared";
 import { AuthAlert, AuthHeading, AuthLoading, AuthPage } from "../auth-page";
 import styles from "../auth-page.module.css";
+
+export function resolveClientCookiePrefix(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const configured = env.NEXT_PUBLIC_COOKIE_PREFIX?.trim();
+  if (configured) return configured;
+  const appEnv = env.NEXT_PUBLIC_APP_ENV || env.APP_ENV || "local";
+  if (appEnv === "production") return "upward_english_";
+  if (appEnv === "staging") return "upward_english_stg_";
+  return "upward_english_local_";
+}
 
 function isSafeNextDestination(next: string | null | undefined): boolean {
   if (
@@ -77,7 +87,7 @@ export function LoginClient({ demoAccounts }: { demoAccounts: readonly DemoAccou
         return false;
       }
       // Only attempt silent refresh if there is an active session hint (QA-02, P0-02)
-      const activeHintCookie = `${process.env.NEXT_PUBLIC_COOKIE_PREFIX || "upward_english_"}session_hint`;
+      const activeHintCookie = `${resolveClientCookiePrefix()}session_hint`;
       let hasStaleHint = false;
       const hasSessionHint =
         typeof window !== "undefined" &&
@@ -165,14 +175,7 @@ export function LoginClient({ demoAccounts }: { demoAccounts: readonly DemoAccou
       return session;
     },
     onSuccess: async (data) => {
-      // RF-5 / ISSUE-09 hygiene: Purge offline queue events from any other user
-      if (data.user?.id) {
-        await purgeOtherUsersEntries(data.user.id).catch((purgeErr) => {
-          console.warn("[Login] Offline queue purge notice:", purgeErr);
-        });
-      }
-
-      setSharedSession(data);
+      await setSharedSession(data);
       clearSharedProfile();
       clearSharedFeatureFlags();
 

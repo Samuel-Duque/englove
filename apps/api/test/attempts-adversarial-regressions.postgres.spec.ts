@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -18,6 +18,7 @@ import {
   GameMechanic,
   Level,
   Role,
+  SpeakingConfigSchema,
   parseFillBlankSimpleSyntax,
 } from '@upward-english/shared';
 import { AttemptsService } from '../src/attempts/attempts.service';
@@ -60,6 +61,7 @@ describe.skipIf(!isPostgresAvailable)(
         await client.attempt.deleteMany({ where: { organization_id: orgId } });
         await client.assignment.deleteMany({ where: { organization_id: orgId } });
         await client.fillBlankDetail.deleteMany({ where: { organization_id: orgId } });
+        await client.speakingDetail.deleteMany({ where: { organization_id: orgId } });
         await client.gameDetail.deleteMany({ where: { organization_id: orgId } });
         await client.activity.deleteMany({ where: { organization_id: orgId } });
         await client.groupMembership.deleteMany({ where: { organization_id: orgId } });
@@ -899,6 +901,146 @@ describe.skipIf(!isPostgresAvailable)(
           await s3Client.send(new DeleteObjectCommand({ Bucket: s3Bucket, Key: key })).catch(() => {});
         }
       }
+    }, 30000);
+
+    it('S01-01: Speaking en PostgreSQL real conserva consigna y límites en apertura y reanudación con y sin ejemplo y rechaza URL inválida', async () => {
+      const now = Date.now();
+      const opensAt = new Date(now - 60_000).toISOString();
+      const dueAt = new Date(now + 24 * 60 * 60 * 1000).toISOString();
+
+      // 1. URL inválida (HTTP) sigue rechazándose en creación docente
+      await TenantContext.run(
+        { organizationId: orgId, userId: teacherId, role: Role.teacher },
+        async () => {
+          await expect(
+            activitiesService.createActivity(orgId, teacherId, {
+              title: 'S01-01 Speaking Invalid URL',
+              type: ActivityType.speaking,
+              level: Level.A2,
+              config: {
+                prompt: 'Describe your day.',
+                exampleUrl: 'http://insecure.example/audio.mp3',
+                minDurationSeconds: 2,
+                maxDurationSeconds: 180,
+              },
+            }),
+          ).rejects.toThrow(BadRequestException);
+        },
+      );
+
+      // 2. Actividad Speaking SIN audio de ejemplo (example_url = null en PostgreSQL)
+      const assignmentWithoutExample = await TenantContext.run(
+        { organizationId: orgId, userId: teacherId, role: Role.teacher },
+        async () => {
+          const act = await activitiesService.createActivity(orgId, teacherId, {
+            title: 'S01-01 Speaking Without Example',
+            type: ActivityType.speaking,
+            level: Level.A2,
+            config: {
+              prompt: 'Describe your day.',
+              minDurationSeconds: 2,
+              maxDurationSeconds: 180,
+            },
+          });
+          await activitiesService.publishActivity(orgId, act.id);
+
+          const detailRow = await prisma.speakingDetail.findFirst({
+            where: { organization_id: orgId, activity_id: act.id },
+          });
+          expect(detailRow?.example_url).toBeNull();
+
+          const created = await assignmentsService.createAssignments(orgId, {
+            activityId: act.id,
+            groupIds: [groupId],
+            opensAt,
+            dueAt,
+          });
+          return created.items[0]!;
+        },
+      );
+
+      await TenantContext.run(
+        { organizationId: orgId, userId: studentUserId, role: Role.student, studentId },
+        async () => {
+          const opened = await attemptsService.startAttempt(
+            orgId,
+            studentId,
+            assignmentWithoutExample.id,
+          );
+          expect(opened.activity.config).toEqual({
+            prompt: 'Describe your day.',
+            minDurationSeconds: 2,
+            maxDurationSeconds: 180,
+          });
+          expect(Object.prototype.hasOwnProperty.call(opened.activity.config, 'exampleUrl')).toBe(false);
+          expect(SpeakingConfigSchema.safeParse(opened.activity.config).success).toBe(true);
+
+          // Reanudación de intento ya persistido en PostgreSQL
+          const resumed = await attemptsService.getAttempt(orgId, studentId, opened.attempt.id);
+          expect(resumed.activity.config).toEqual({
+            prompt: 'Describe your day.',
+            minDurationSeconds: 2,
+            maxDurationSeconds: 180,
+          });
+          expect(Object.prototype.hasOwnProperty.call(resumed.activity.config, 'exampleUrl')).toBe(false);
+          expect(SpeakingConfigSchema.safeParse(resumed.activity.config).success).toBe(true);
+        },
+      );
+
+      // 3. Actividad Speaking CON audio de ejemplo HTTPS
+      const exampleUrl = 'https://assets.upwardenglish.edu/samples/day.mp3';
+      const assignmentWithExample = await TenantContext.run(
+        { organizationId: orgId, userId: teacherId, role: Role.teacher },
+        async () => {
+          const act = await activitiesService.createActivity(orgId, teacherId, {
+            title: 'S01-01 Speaking With Example',
+            type: ActivityType.speaking,
+            level: Level.A2,
+            config: {
+              prompt: 'Describe your day.',
+              exampleUrl,
+              minDurationSeconds: 2,
+              maxDurationSeconds: 180,
+            },
+          });
+          await activitiesService.publishActivity(orgId, act.id);
+
+          const created = await assignmentsService.createAssignments(orgId, {
+            activityId: act.id,
+            groupIds: [groupId],
+            opensAt,
+            dueAt,
+          });
+          return created.items[0]!;
+        },
+      );
+
+      await TenantContext.run(
+        { organizationId: orgId, userId: studentUserId, role: Role.student, studentId },
+        async () => {
+          const opened = await attemptsService.startAttempt(
+            orgId,
+            studentId,
+            assignmentWithExample.id,
+          );
+          expect(opened.activity.config).toEqual({
+            prompt: 'Describe your day.',
+            exampleUrl,
+            minDurationSeconds: 2,
+            maxDurationSeconds: 180,
+          });
+          expect(SpeakingConfigSchema.safeParse(opened.activity.config).success).toBe(true);
+
+          const resumed = await attemptsService.getAttempt(orgId, studentId, opened.attempt.id);
+          expect(resumed.activity.config).toEqual({
+            prompt: 'Describe your day.',
+            exampleUrl,
+            minDurationSeconds: 2,
+            maxDurationSeconds: 180,
+          });
+          expect(SpeakingConfigSchema.safeParse(resumed.activity.config).success).toBe(true);
+        },
+      );
     }, 30000);
   },
 );

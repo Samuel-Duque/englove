@@ -43,6 +43,7 @@ export function ProgresoTeensError({ onRetry }: { onRetry: () => void }) {
     <div className={styles.page}>
       <ErrorState
         variant="teens"
+        headingLevel="h1"
         message="No pudimos cargar tu progreso. Revisa tu conexión e inténtalo de nuevo."
         onRetry={onRetry}
       />

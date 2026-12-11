@@ -115,12 +115,14 @@ describe('SPEC-06: Microgames Components & Runtime Rules (ENG-080 to ENG-087)', 
       ).toBe(0.5);
     });
 
-    it('offline-queue incluye sentenceTokenIds junto con tokenIds para recuperación de eventos', () => {
+    it('offline-queue recupera cualquier itemId de evento answered (incluidos tokenIds y sentenceTokenIds)', () => {
       const offlineQueueSrc = fs.readFileSync(
         path.resolve(__dirname, '../src/lib/offline-queue.ts'),
         'utf8',
       );
-      expect(offlineQueueSrc).toMatch(/["']tokenIds["'][^)]*["']sentenceTokenIds["']/);
+      expect(offlineQueueSrc).toMatch(
+        /typeof itemId === ["']string["'] && itemId\.length > 0 && ["']answer["'] in event\.payload/,
+      );
     });
 
     it('fireCelebrationConfetti se ejecuta sin errores en entornos sin canvas', () => {
@@ -318,6 +320,28 @@ describe('SPEC-06: Microgames Components & Runtime Rules (ENG-080 to ENG-087)', 
       expect(getActionType({ isFinished: true, canStart: false })).toBe('closed');
       expect(getActionType({ isFinished: false, canStart: true })).toBe('start');
       expect(getActionType({ isFinished: false, canStart: false })).toBe('disabled');
+    });
+  });
+
+  describe('B1-11: Accesibilidad táctil 48px y movimiento reducido en Kids', () => {
+    it('B1-11: DragDropGame, MatchGame y OrderWordsGame garantizan min-h-12 min-w-12 sin min-h-6/min-w-6 en botones secundarios', () => {
+      const gamesDir = path.resolve(__dirname, '../src/components/activities/games');
+      for (const file of ['DragDropGame.tsx', 'MatchGame.tsx', 'OrderWordsGame.tsx']) {
+        const src = fs.readFileSync(path.join(gamesDir, file), 'utf8');
+        expect(src).not.toMatch(/\bmin-h-6\b/);
+        expect(src).not.toMatch(/\bmin-w-6\b/);
+        expect(src).toContain('min-h-12 min-w-12');
+      }
+    });
+
+    it('B1-11: globals.css desactiva animation y transition con !important en .student-shell-kids bajo prefers-reduced-motion', () => {
+      const globalsCss = fs.readFileSync(
+        path.resolve(__dirname, '../src/app/globals.css'),
+        'utf8',
+      );
+      expect(globalsCss).toMatch(
+        /\.student-shell-kids,\s*\.student-shell-kids\s*\*\s*\{\s*animation:\s*none\s*!important;\s*transition:\s*none\s*!important;\s*\}/,
+      );
     });
   });
 });

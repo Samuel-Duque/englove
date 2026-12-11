@@ -15,7 +15,7 @@ export default async function ActividadPage({ params }: PageProps) {
   const { attemptId } = await params;
   return (
     <Suspense fallback={<ActivityLoading />}>
-      <ActividadRunner attemptId={attemptId} />
+      <ActividadRunner key={attemptId} attemptId={attemptId} />
     </Suspense>
   );
 }

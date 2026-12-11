@@ -1,0 +1,45 @@
+{
+  "bankId": "A1-OQ",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Describir gustos con presente simple",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A1 para teens; objetivo único: Describir gustos con presente simple.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "assessmentNotes": "No hay respuesta única. Valorar evidencia de los criterios; errores menores que no impidan entender no anulan el contenido. Asignar crédito parcial por cada criterio. La profesora decide la nota final.",
+    "modelAnswer": "I like basketball. I play after school on Mondays. I need a ball for my favourite activity.",
+    "semanticReview": "Respuesta abierta: se aceptan ideas diversas, reales o inventadas; no exigir coincidencia con el modelo.",
+    "sampleReview": {
+      "scenario": "Entrega ficticia que logra el contenido inicial pero necesita mejorar el foco descrito.",
+      "comment": "Explicaste qué actividad disfrutas y qué necesitas. Revisa cómo expresas cuándo la practicas. Usa el ejemplo de un día de la semana como pista para elegir la preposición.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A1 Teens: Write: after-school interests",
+    "type": "open_question",
+    "level": "A1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Write your answer in English.",
+      "items": [
+        {
+          "id": "8de419ea-86f1-4639-a0e5-ab03ab1e5187",
+          "prompt": "Write 3 sentences in English (15–35 words). Name an after-school activity you like, say when you do it, and name one thing you need. Use the present simple. You can invent the details.",
+          "rubric": "Escala 0,0–5,0. Tres ideas solicitadas (2,0: actividad 0,8; momento 0,6; objeto 0,6); presente simple comprensible (1,5); vocabulario pertinente (1,0); tres oraciones legibles de 15–35 palabras (0,5).",
+          "maxLength": 2000
+        }
+      ]
+    }
+  }
+}

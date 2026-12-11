@@ -3,6 +3,7 @@ import { Injectable, HttpException, HttpStatus, OnModuleDestroy } from '@nestjs/
 interface RateLimitRecord {
   timestamps: number[];
   lastUpdated: number;
+  windowMs: number;
 }
 
 export class RateLimitedException extends HttpException {
@@ -41,14 +42,8 @@ export class RateLimiterService implements OnModuleDestroy {
     }
   }
 
-  /**
-   * Checks and consumes 1 token for the specified key within the given window.
-   * If limit exceeded, throws RateLimitedException with Retry-After seconds.
-   */
-  check(key: string, limit: number, windowMs: number): void {
-    const now = Date.now();
+  private getOrCreateRecord(key: string, now: number, windowMs: number): RateLimitRecord {
     let record = this.records.get(key);
-
     if (!record) {
       // LRU eviction if maximum capacity reached (RF-04)
       if (this.records.size >= this.maxEntries) {
@@ -57,15 +52,57 @@ export class RateLimiterService implements OnModuleDestroy {
           this.records.delete(oldestKey);
         }
       }
-      record = { timestamps: [], lastUpdated: now };
+      record = { timestamps: [], lastUpdated: now, windowMs };
       this.records.set(key, record);
     } else {
-      // Refresh LRU position
+      // Refresh LRU position and preserve longest active window (B1-05)
       this.records.delete(key);
+      record.windowMs = Math.max(record.windowMs, windowMs);
+      record.lastUpdated = now;
       this.records.set(key, record);
     }
+    return record;
+  }
 
-    record.lastUpdated = now;
+  /**
+   * Comprueba si la clave ya alcanzó su límite sin consumir un intento (B1-06).
+   */
+  assertNotExceeded(key: string, limit: number, windowMs: number): void {
+    const now = Date.now();
+    const record = this.records.get(key);
+    if (!record) {
+      return;
+    }
+
+    const windowStart = now - windowMs;
+    record.timestamps = record.timestamps.filter((t) => t > windowStart);
+
+    if (record.timestamps.length >= limit) {
+      const oldest = record.timestamps[0] ?? now;
+      const retryAfterMs = oldest + windowMs - now;
+      const retryAfterSec = Math.max(1, Math.ceil(retryAfterMs / 1000));
+      throw new RateLimitedException(retryAfterSec);
+    }
+  }
+
+  /**
+   * Registra un evento (p. ej. intento fallido) sin rechazar inmediatamente (B1-06).
+   */
+  record(key: string, windowMs: number): void {
+    const now = Date.now();
+    const record = this.getOrCreateRecord(key, now, windowMs);
+    const windowStart = now - windowMs;
+    record.timestamps = record.timestamps.filter((t) => t > windowStart);
+    record.timestamps.push(now);
+  }
+
+  /**
+   * Checks and consumes 1 token for the specified key within the given window.
+   * If limit exceeded, throws RateLimitedException with Retry-After seconds.
+   */
+  check(key: string, limit: number, windowMs: number): void {
+    const now = Date.now();
+    const record = this.getOrCreateRecord(key, now, windowMs);
 
     // Filter out timestamps outside window
     const windowStart = now - windowMs;
@@ -84,8 +121,8 @@ export class RateLimiterService implements OnModuleDestroy {
   private cleanupExpired(): void {
     const now = Date.now();
     for (const [key, record] of this.records.entries()) {
-      // If no activity in the last 10 minutes, remove
-      if (now - record.lastUpdated > 10 * 60 * 1000) {
+      // B1-05: respetar la ventana configurada en cada bucket (15 min, 60 min, etc.)
+      if (now - record.lastUpdated > record.windowMs) {
         this.records.delete(key);
       }
     }

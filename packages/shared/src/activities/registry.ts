@@ -36,30 +36,6 @@ export class ActivityValidationError extends Error {
   }
 }
 
-export const ActivitySchemas = {
-  [ActivityType.fill_blank]: {
-    config: FillBlankConfigSchema,
-    answerKey: FillBlankAnswerKeySchema,
-  },
-  [ActivityType.open_question]: {
-    config: OpenQuestionConfigSchema,
-    answerKey: null,
-  },
-  [ActivityType.speaking]: {
-    config: SpeakingConfigSchema,
-    answerKey: null,
-  },
-  [ActivityType.game]: {
-    config: GameConfigSchema,
-    answerKey: GameAnswerKeySchema,
-  },
-  [ActivityType.exam]: {
-    config: ExamConfigSchema,
-    publishConfig: ExamPublishConfigSchema,
-    answerKey: ExamAnswerKeySchema,
-  },
-} as const;
-
 export interface ValidatedActivityContent {
   validConfig:
     | FillBlankConfig
@@ -595,11 +571,20 @@ export function toPublicConfig(
   switch (type) {
     case ActivityType.fill_blank:
     case ActivityType.exam:
-    case ActivityType.open_question:
+    case ActivityType.open_question: {
+      const cloned = deepCloneRecord(config);
+      delete cloned.answerKey;
+      delete cloned.answer_key;
+      return cloned;
+    }
+
     case ActivityType.speaking: {
       const cloned = deepCloneRecord(config);
       delete cloned.answerKey;
       delete cloned.answer_key;
+      if (cloned.exampleUrl === null) {
+        delete cloned.exampleUrl;
+      }
       return cloned;
     }
 

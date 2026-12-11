@@ -1,0 +1,268 @@
+'use client';
+
+import React from 'react';
+import { ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
+import { formatBlankPrompt } from '../../../../lib/blank-prompt';
+import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../../lib/activity-labels';
+import { GameRenderer } from '../../../../components/activities/GameRenderer';
+import { AccessibleModal } from '../../../../components/ui/modal';
+import {
+  FormSentenceItem,
+  GameMechanicType,
+  OqQuestionItem,
+  isGameAnswerKey,
+  isGamePublicConfig,
+} from './types';
+import styles from '../activity-editor.module.css';
+
+interface ActivityPreviewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  previewTheme: 'kids' | 'teens';
+  onPreviewThemeChange: (theme: 'kids' | 'teens') => void;
+  type: ActivityType;
+  level: Level;
+  title: string;
+  fbItems: FormSentenceItem[];
+  examItems: FormSentenceItem[];
+  oqInstructions: string;
+  oqQuestions: OqQuestionItem[];
+  spPrompt: string;
+  spMaxDuration: string;
+  gameMechanic: GameMechanicType;
+  buildPreviewPayload: () => { config: unknown; answerKey: unknown };
+}
+
+export function ActivityPreviewModal({
+  isOpen,
+  onClose,
+  previewTheme,
+  onPreviewThemeChange,
+  type,
+  level,
+  title,
+  fbItems,
+  examItems,
+  oqInstructions,
+  oqQuestions,
+  spPrompt,
+  spMaxDuration,
+  gameMechanic,
+  buildPreviewPayload,
+}: ActivityPreviewModalProps) {
+  return (
+    <AccessibleModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Previsualización Docente"
+      description="Vista previa: no se guardan respuestas (ENG-039). Modo interactivo de prueba sin alterar métricas."
+      maxWidthClass="max-w-3xl"
+      dialogClassName={styles.previewDialog}
+    >
+      <div className={styles.sectionBody}>
+        <div className={styles.previewControlsRow}>
+          <div
+            className={styles.themeToggleGroup}
+            role="group"
+            aria-label="Selector de tema para previsualización"
+          >
+            <button
+              type="button"
+              aria-pressed={previewTheme === 'kids'}
+              data-active={previewTheme === 'kids' ? 'kids' : undefined}
+              onClick={() => onPreviewThemeChange('kids')}
+              className={styles.themeToggleBtn}
+            >
+              Kids
+            </button>
+            <button
+              type="button"
+              aria-pressed={previewTheme === 'teens'}
+              data-active={previewTheme === 'teens' ? 'teens' : undefined}
+              onClick={() => onPreviewThemeChange('teens')}
+              className={styles.themeToggleBtn}
+            >
+              Teens
+            </button>
+          </div>
+        </div>
+
+        <div
+          className={`${styles.previewStage} ${
+            previewTheme === 'kids' ? styles.previewStageKids : styles.previewStageTeens
+          }`}
+          data-theme={previewTheme}
+        >
+          <div className={styles.previewMetaRow}>
+            <span className={styles.previewLevelPill}>Nivel {level}</span>
+            <span className={styles.previewTypeTag}>{activityTypeLabels[type]}</span>
+          </div>
+          <h3 lang={title ? 'en' : undefined} className={styles.previewTitle}>
+            {title || 'Actividad sin título'}
+          </h3>
+
+          {type === ActivityType.fill_blank && (
+            <div className={styles.previewContentBox}>
+              <p className={`${styles.labelCompact} ${styles.tabular}`}>
+                Oraciones con huecos ({fbItems.length})
+              </p>
+              {fbItems.map((it, idx) => (
+                <div key={it.id || idx} className={styles.previewItemRow}>
+                  <p lang="en" className={styles.bannerText}>
+                    {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}
+                  </p>
+                  {it.blanks.map((b, bIdx) => (
+                    <div key={b.id || bIdx} className={styles.previewBlankGroup}>
+                      <p className={styles.labelCompact}>Espacio {bIdx + 1}:</p>
+                      <div className={styles.toolbarActions}>
+                        {b.options.map((opt) => (
+                          <span
+                            key={opt.id}
+                            lang="en"
+                            className={`${styles.previewOptionChip} ${
+                              opt.id === b.correctOptionId ? styles.previewOptionChipCorrect : ''
+                            }`}
+                          >
+                            {opt.text} {opt.id === b.correctOptionId ? '✓' : ''}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {type === ActivityType.speaking && (
+            <div className={styles.previewContentBox}>
+              <p lang="en" className={styles.itemTitle}>
+                {spPrompt || 'Pronuncia la frase en voz alta'}
+              </p>
+              <p className={`${styles.helperText} ${styles.tabular}`}>
+                Grabadora de voz simulada (2 a {spMaxDuration || '120'} segundos)
+              </p>
+            </div>
+          )}
+
+          {type === ActivityType.open_question && (
+            <div className={styles.previewContentBox}>
+              {oqInstructions && (
+                <div className={styles.calloutBanner}>
+                  <p className={styles.bannerText}>
+                    <strong>Instrucciones:</strong> {oqInstructions}
+                  </p>
+                </div>
+              )}
+              {oqQuestions.map((q, idx) => (
+                <div key={q.id || idx} className={styles.itemCard}>
+                  <p className={styles.itemTitle}>
+                    {oqQuestions.length > 1 ? `Pregunta ${idx + 1}:` : 'Consigna:'}
+                  </p>
+                  <p lang="en" className={styles.bannerText}>
+                    {q.prompt || 'Sin consigna'}
+                  </p>
+                  {q.rubric && (
+                    <p className={styles.helperText}>Rúbrica: {q.rubric}</p>
+                  )}
+                  <textarea
+                    disabled
+                    aria-label={`Vista previa respuesta pregunta ${idx + 1}`}
+                    placeholder="Aquí el alumno escribirá su respuesta..."
+                    className={styles.textarea}
+                    rows={2}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {type === ActivityType.exam && (
+            <div className={styles.previewContentBox}>
+              <p className={`${styles.labelCompact} ${styles.tabular}`}>
+                Ítems ponderados del examen ({examItems.length})
+              </p>
+              {examItems.map((it, idx) => (
+                <div key={it.id || idx} className={styles.previewItemRow}>
+                  <p lang="en" className={styles.bannerText}>
+                    {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}{' '}
+                    <span className={`${styles.versionText} ${styles.tabular}`}>
+                      ({(it.weight || '0').replace('.', ',')}%)
+                    </span>
+                  </p>
+                  {it.blanks.map((b, bIdx) => (
+                    <div key={b.id || bIdx} className={styles.previewBlankGroup}>
+                      <p className={styles.labelCompact}>Espacio {bIdx + 1}:</p>
+                      <div className={styles.toolbarActions}>
+                        {b.options.map((opt) => (
+                          <span
+                            key={opt.id}
+                            lang="en"
+                            className={`${styles.previewOptionChip} ${
+                              opt.id === b.correctOptionId ? styles.previewOptionChipCorrect : ''
+                            }`}
+                          >
+                            {opt.text} {opt.id === b.correctOptionId ? '✓' : ''}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {type === ActivityType.game && (() => {
+            let previewConfig: GamePublicConfig | null;
+            try {
+              const payload = buildPreviewPayload();
+              if (!payload || !isGamePublicConfig(payload.config) || !isGameAnswerKey(payload.answerKey)) {
+                previewConfig = null;
+              } else {
+                previewConfig = {
+                  ...payload.config,
+                  answerKey: payload.answerKey,
+                };
+              }
+            } catch {
+              previewConfig = null;
+            }
+
+            if (!previewConfig) {
+              return (
+                <div className={styles.previewContentBox}>
+                  <p className={styles.itemTitle}>Previsualización de {gameMechanic}</p>
+                  <p className={styles.helperText}>
+                    Completa los campos requeridos de la mecánica para interactuar con la
+                    previsualización.
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <div className={styles.previewContentBox}>
+                <GameRenderer
+                  config={previewConfig}
+                  previewMode={true}
+                  theme={previewTheme}
+                />
+              </div>
+            );
+          })()}
+        </div>
+
+        <div className={styles.previewCloseRow}>
+          <button
+            type="button"
+            onClick={onClose}
+            className={styles.previewCloseButton}
+          >
+            Cerrar previsualización
+          </button>
+        </div>
+      </div>
+    </AccessibleModal>
+  );
+}

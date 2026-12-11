@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { StudentProgressView, StudentProgressViewSchema } from '@upward-english/shared';
 import { apiFetch } from '../../../lib/api';
 import { fetchSharedProfile } from '../../../lib/auth-session';
+import { useStudentTheme } from '../../../lib/use-student-theme';
 import { ProgresoKids, ProgresoKidsError, ProgresoKidsLoading } from './progreso-kids';
 import { ProgresoTeens, ProgresoTeensError, ProgresoTeensLoading } from './progreso-teens';
 
@@ -13,7 +14,7 @@ export function ProgresoClient() {
     queryKey: ['student', 'profile', 'shell'],
     queryFn: () => fetchSharedProfile(),
   });
-  const ageSegment = profileQuery.data?.student?.ageSegment ?? 'kids';
+  const ageSegment = useStudentTheme(profileQuery.data?.student?.ageSegment);
   const isKids = ageSegment === 'kids';
 
   const { data: progress, isLoading, isFetching, error: queryError, refetch } = useQuery({
@@ -24,17 +25,24 @@ export function ProgresoClient() {
       }),
   });
 
+  const handleRetry = () => {
+    if (!profileQuery.data) {
+      void profileQuery.refetch();
+    }
+    void refetch();
+  };
+
   if (isKids) {
     if (isLoading || (isFetching && !progress)) return <ProgresoKidsLoading />;
     if (queryError || !progress) {
-      return <ProgresoKidsError onRetry={() => { void refetch(); }} />;
+      return <ProgresoKidsError onRetry={handleRetry} />;
     }
     return <ProgresoKids progress={progress} />;
   }
 
   if (isLoading || (isFetching && !progress)) return <ProgresoTeensLoading />;
   if (queryError || !progress) {
-    return <ProgresoTeensError onRetry={() => { void refetch(); }} />;
+    return <ProgresoTeensError onRetry={handleRetry} />;
   }
 
   return <ProgresoTeens progress={progress} />;

@@ -1,6 +1,6 @@
 # Upward English — Contexto raíz del proyecto
 
-> **Diagnóstico técnico vigente (2026-11-26):** ver [`planning/auditoria-integral-estado-actual.md`](../planning/auditoria-integral-estado-actual.md) (las auditorías e informes de remediación cerrados del 2026-11-12 y 2026-11-13 se retiraron del árbol y permanecen en el historial de Git). La enmienda NEG-01 de SPEC-08 alinea el umbral con las decisiones vigentes 83/132, autorizada al solicitar corregir los hallazgos; su re-verificación CI está pendiente. Los conteos anteriores son evidencia fechada y el lanzamiento continúa sujeto a staging y aceptación operativa. No cambia el alcance del piloto ni se añade una decisión de producto.
+> **Estado del piloto al 11 de diciembre de 2026.** Las once especificaciones figuran como verificadas, incluida la [reverificación de NEG-01](../specs/SPEC-08-estadisticas.md). Consulta el [tablero](../planning/taskboard.md) para los hitos y la [guía de aceptación](../planning/pendientes-para-el-lider.md) para la evidencia de desarrollo, staging, dispositivos y preparación docente.
 
 > **Propósito de este documento.** Fuente única de verdad sobre visión, alcance, arquitectura y decisiones de Upward English. Está pensado para que cualquier agente o persona que entre al proyecto pueda trabajar sin releer conversaciones anteriores.
 >
@@ -378,7 +378,7 @@ Toda actividad jugable o calificable implementa la misma interfaz, definida en e
 - Puntaje y calificación en servidor; validación de rangos y duraciones plausibles.
 - **Reloj del servidor como única fuente temporal (Decidido 2026-09-22, decisión 34 §3):** `started_at`, `finished_at`, `graded_at`, `occurred_at` y toda marca de tiempo de tenant se asignan en NestJS o en PostgreSQL al procesar la petición. El cliente nunca los envía; si los envía, se ignoran. Elimina el fraude por manipulación del reloj del dispositivo.
 - DTOs validados en todos los endpoints (`class-validator` + Zod); RBAC en Guards; `organization_id` en toda consulta.
-- **Rate limiting (Decidido 2026-09-22, decisión 34 §20):** login 10 intentos / 15 min por IP; signup 10 / hora por IP; forgot-password 5 / hora por IP y por correo; API autenticada 120 peticiones / min por usuario; API no autenticada 30 / min por IP. Los contadores viven en memoria y solo son globales porque la API corre en una sola instancia (decisión 64); con varias instancias deben migrarse a un almacén compartido.
+- **Rate limiting (Decidido 2026-09-22, decisión 34 §20; precisada por decisión 148):** `login` 10 intentos fallidos / 15 min por IP y por IP+correo (sin penalizar inicios de sesión exitosos en aulas tras NAT); `signup` 40 / hora por IP y 5 / hora por correo; `forgot-password` 5 / hora por IP y por correo; API autenticada 120 peticiones / min por usuario; API de continuidad de sesión (`POST /auth/refresh`, `GET /auth/session`) 120 / min por IP tras NAT; resto de API no autenticada 30 / min por IP. Los contadores viven en memoria y solo son globales porque la API corre en una sola instancia (decisión 64); con varias instancias deben migrarse a un almacén compartido.
 - Borrado en cascada (alumno → intentos, audios en R2, eventos) con prueba automatizada escrita antes de la función, congelando antes el denominador histórico de sus asignaciones (§7.2).
 - Secretos solo en variables de entorno. Nunca en el repositorio.
 
@@ -683,6 +683,12 @@ Cada etapa comienza con la redacción y aprobación de su spec (§11.1).
 | # | Decisión | Estado |
 | --- | --- | --- |
 | 147 | **Dominio definitivo `upwardenglish.app`:** al encontrarse registrado `upwardenglish.org` por terceros, se registra y adopta `upwardenglish.app` como dominio raíz del proyecto (`app-staging.upwardenglish.app`, `api-staging.upwardenglish.app`, `app.upwardenglish.app`, `api.upwardenglish.app`, `COOKIE_DOMAIN=.upwardenglish.app` y `MAIL_FROM` bajo `@upwardenglish.app`). Precisa la Decisión 146. | Decidido por el líder del proyecto |
+
+### Ronda 21 — 2026-12-08 (endurecimiento operativo del Bloque 1 sobre `master`)
+
+| # | Decisión | Estado |
+| --- | --- | --- |
+| 148 | **Ajuste de rate limiting para aulas escolares tras NAT único (`B1-05` / `B1-06`):** en un aula de 20–40 estudiantes compartiendo una IP pública NAT: (a) `POST /auth/login` contabiliza únicamente intentos fallidos en `login:ip` y `login:ip_email` (`10 / 15 min`), sin penalizar logins exitosos; (b) `POST /auth/signup` eleva la cubeta IP a `40 / hora` añadiendo control por correo (`5 / hora`); (c) `POST /auth/refresh` y `GET /auth/session` operan bajo una cubeta dedicada `api:ip:session:${ip}` de `120 / min` mientras el resto del tráfico anónimo mantiene `30 / min`; y (d) `RateLimiterService.cleanupExpired` conserva la duración real de la ventana de cada registro (`windowMs`). Precisa la Decisión 34 §20, §10, architecture §8.3 y SPEC-02 §4. | Decidido por el líder del proyecto |
 
 Para registrar una decisión nueva: añadir una fila en la ronda vigente (o abrir una ronda nueva con fecha) y actualizar la sección afectada de este documento en el mismo cambio.
 

@@ -1,31 +1,21 @@
 import { z } from 'zod';
-import { AgeSegment, Role } from '../enums';
+import { AgeSegment, Level, Role } from '../enums';
 
-export const SessionUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
-  role: z.nativeEnum(Role),
-});
-
-export type SessionUser = z.infer<typeof SessionUserSchema>;
-
-export const SessionStudentSchema = z.object({
-  id: z.string(),
-  ageSegment: z.nativeEnum(AgeSegment).optional().default(AgeSegment.kids),
-  canSwitchInterface: z.boolean().optional().default(false),
-  level: z.string().nullable().optional(),
-});
-
-export type SessionStudent = z.infer<typeof SessionStudentSchema>;
-
-export const SessionViewSchema = z.object({
-  user: SessionUserSchema,
-  student: SessionStudentSchema.nullable().optional().default(null),
-  organizationId: z.string().optional(),
-});
-
-export type SessionView = z.infer<typeof SessionViewSchema>;
+export interface SessionView {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+  };
+  student: {
+    id: string;
+    ageSegment: AgeSegment;
+    canSwitchInterface: boolean;
+    level?: Level | null;
+  } | null;
+  organizationId?: string;
+}
 
 export interface LoginInput {
   email: string;

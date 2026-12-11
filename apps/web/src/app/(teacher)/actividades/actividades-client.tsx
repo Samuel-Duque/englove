@@ -21,15 +21,8 @@ import {
   EditorialTable,
   TeacherStatusBadge,
 } from '../../../components/teacher-editorial';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './actividades.module.css';
-
-const typeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 const statusBadgeKinds = {
   [ActivityStatus.draft]: 'activityDraft',
@@ -368,33 +361,49 @@ export function ActividadesClient() {
       ) : (
         <div className={styles.tableWrap}>
           <EditorialTable labelledBy="activities-catalog-heading">
-            <thead>
-              <tr>
-                <th scope="col">Título</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Nivel</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Versión</th>
-                <th scope="col">Acciones</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Título</th>
+                <th scope="col" role="columnheader">Tipo</th>
+                <th scope="col" role="columnheader">Nivel</th>
+                <th scope="col" role="columnheader">Estado</th>
+                <th scope="col" role="columnheader">Versión</th>
+                <th scope="col" role="columnheader">Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {activities.map((act) => (
-                <tr key={act.id}>
-                  <th scope="row">
+                <tr key={act.id} role="row">
+                  <th scope="row" role="rowheader">
                     <span lang="en" className={styles.activityTitle}>
                       {act.title}
                     </span>
                   </th>
-                  <td className={styles.activityType}>{typeLabels[act.type]}</td>
-                  <td>
+                  <td role="cell" className={styles.activityType}>
+                    <span className={styles.mobileLabel} aria-hidden="true">
+                      Tipo
+                    </span>
+                    <span>{typeLabels[act.type]}</span>
+                  </td>
+                  <td role="cell">
+                    <span className={styles.mobileLabel} aria-hidden="true">
+                      Nivel
+                    </span>
                     <span className={styles.levelPill}>{act.level}</span>
                   </td>
-                  <td>
+                  <td role="cell">
+                    <span className={styles.mobileLabel} aria-hidden="true">
+                      Estado
+                    </span>
                     <TeacherStatusBadge kind={statusBadgeKinds[act.status]} />
                   </td>
-                  <td className={styles.tabularCell}>v{act.version}</td>
-                  <td>
+                  <td role="cell" className={styles.tabularCell}>
+                    <span className={styles.mobileLabel} aria-hidden="true">
+                      Versión
+                    </span>
+                    <span>v{act.version}</span>
+                  </td>
+                  <td role="cell" className={styles.actionsCell}>
                     <div className={styles.rowActions}>
                       <Link
                         href={`/actividades/${act.id}`}
@@ -403,6 +412,15 @@ export function ActividadesClient() {
                       >
                         {act.status === ActivityStatus.archived ? 'Ver' : 'Editar'}
                       </Link>
+                      {act.status === ActivityStatus.published && act.type !== ActivityType.game && (
+                        <Link
+                          href={`/asignaciones/nueva?activityId=${encodeURIComponent(act.id)}`}
+                          aria-label={`Asignar actividad: ${act.title}`}
+                          className={styles.actionAssign}
+                        >
+                          Asignar
+                        </Link>
+                      )}
                       <button
                         type="button"
                         disabled={isMutatingRow}

@@ -16,6 +16,7 @@ import {
   isLogoutPending,
   subscribeSessionEpoch,
 } from '../../../lib/auth-session';
+import { useStudentTheme } from '../../../lib/use-student-theme';
 import { GamesCampLoading } from './games-camp-loading';
 import { KidsGamesCamp } from './kids-games-camp';
 import { TeensGamesLoading } from './teens-games-loading';
@@ -24,6 +25,23 @@ import { TeensGamesZone } from './teens-games-zone';
 const flagsUnavailableError = new Error(
   'No se pudo cargar el campamento. Recarga la página para intentarlo de nuevo.',
 );
+
+export function formatGamesQueryError(err: Error | null, isKids: boolean): string | null {
+  if (!err) return null;
+  const msg = err.message.trim();
+  const isTechnicalMessage =
+    !msg ||
+    /^Error \d{3}:/i.test(msg) ||
+    /^(Internal Server Error|Service Unavailable|Bad Gateway|Gateway Timeout|NetworkError|Failed to fetch|Load failed)/i.test(
+      msg,
+    );
+  if ((err instanceof ApiError || err === flagsUnavailableError) && !isTechnicalMessage) {
+    return msg;
+  }
+  return isKids
+    ? 'No pudimos cargar los microjuegos. Revisa tu conexión e inténtalo de nuevo.'
+    : 'No pudimos cargar el catálogo de microjuegos. Revisa tu conexión e inténtalo de nuevo.';
+}
 
 export function JuegosClient() {
   const router = useRouter();
@@ -38,7 +56,7 @@ export function JuegosClient() {
     queryFn: () => fetchSharedProfile(),
     enabled: !logoutPending,
   });
-  const ageSegment = profileQuery.data?.student?.ageSegment ?? 'kids';
+  const ageSegment = useStudentTheme(profileQuery.data?.student?.ageSegment);
   const isKids = ageSegment === 'kids';
 
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
@@ -117,6 +135,18 @@ export function JuegosClient() {
   // La navegación comparte esta consulta y devuelve null si falla al cargar las opciones.
   const flagsError = flagsQuery.isError || flagsQuery.data === null ? flagsUnavailableError : null;
   const queryError = flagsError ?? (gamesEnabled ? gamesQuery.error : null);
+  const queryErrorMessage = formatGamesQueryError(queryError, isKids);
+  const isRetryingQuery = flagsQuery.isFetching || gamesQuery.isFetching;
+  const handleRetryQuery = () => {
+    if (!profileQuery.data) {
+      void profileQuery.refetch();
+    }
+    if (flagsError) {
+      void flagsQuery.refetch();
+    } else {
+      void gamesQuery.refetch();
+    }
+  };
   const isWaitingForNetwork =
     (!flagsQuery.data && flagsQuery.isPaused) ||
     (gamesEnabled && !gamesQuery.data && gamesQuery.isPaused);
@@ -133,6 +163,9 @@ export function JuegosClient() {
         gamesEnabled={gamesEnabled}
         catalogAvailable={gamesQuery.data !== undefined}
         queryError={queryError}
+        queryErrorMessage={queryErrorMessage}
+        onRetryQuery={handleRetryQuery}
+        isRetryingQuery={isRetryingQuery}
         isWaitingForNetwork={isWaitingForNetwork}
         actionError={actionError}
         onDismissActionError={() => setActionError(null)}
@@ -153,6 +186,9 @@ export function JuegosClient() {
       gamesEnabled={gamesEnabled}
       catalogAvailable={gamesQuery.data !== undefined}
       queryError={queryError}
+      queryErrorMessage={queryErrorMessage}
+      onRetryQuery={handleRetryQuery}
+      isRetryingQuery={isRetryingQuery}
       isWaitingForNetwork={isWaitingForNetwork}
       actionError={actionError}
       onDismissActionError={() => setActionError(null)}

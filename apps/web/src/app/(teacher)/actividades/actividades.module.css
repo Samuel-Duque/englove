@@ -226,6 +226,7 @@
 .tableWrap {
   min-width: 0;
   max-width: 100%;
+  container: activities-table / inline-size;
 }
 
 .tableWrap :global(table) {
@@ -238,7 +239,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--ink-secondary);
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.625rem;
   white-space: nowrap;
 }
 
@@ -248,7 +249,7 @@
 
 .tableWrap :global(tbody th),
 .tableWrap :global(tbody td) {
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.625rem;
   vertical-align: middle;
 }
 
@@ -256,12 +257,16 @@
   font-weight: 600;
   color: var(--ink-primary);
   display: block;
-  min-width: 11rem;
+  min-width: 9rem;
 }
 
 .activityType {
   color: var(--ink-primary);
-  white-space: nowrap;
+  max-width: 11rem;
+}
+
+.mobileLabel {
+  display: none;
 }
 
 .levelPill {
@@ -287,13 +292,14 @@
 
 .rowActions {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.375rem;
+  gap: 0.25rem;
 }
 
 .actionEdit,
+.actionAssign,
 .actionNeutral,
 .actionArchive,
 .actionRestore,
@@ -302,7 +308,7 @@
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.5rem;
   border-radius: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -318,6 +324,18 @@
 
 .actionEdit:hover {
   background: var(--accent-primary-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.actionAssign {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
+  font-weight: 700;
+}
+
+.actionAssign:hover {
+  background: #ffe3c4;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -446,6 +464,85 @@
   outline-offset: 2px;
 }
 
+@container activities-table (inline-size < 740px) {
+  .tableWrap :global(table),
+  .tableWrap :global(tbody),
+  .tableWrap :global(tr),
+  .tableWrap :global(tbody th),
+  .tableWrap :global(tbody td) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tableWrap :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .tableWrap :global(tbody tr) {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  .tableWrap :global(tbody tr:first-child) {
+    border-top: 0;
+  }
+
+  .tableWrap :global(tbody th) {
+    height: auto;
+    padding: 0 0 0.5rem;
+    border-bottom: 1px solid var(--surface-subtle);
+  }
+
+  .activityTitle {
+    min-width: 0;
+  }
+
+  .tableWrap :global(tbody td) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: auto;
+    min-height: 0;
+    padding: 0.125rem 0;
+    max-width: none;
+    text-align: end;
+  }
+
+  .mobileLabel {
+    display: inline;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    text-align: start;
+    flex-shrink: 0;
+  }
+
+  .tableWrap :global(tbody td.actionsCell) {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--surface-subtle);
+    text-align: start;
+  }
+
+  .rowActions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 0.375rem;
+  }
+}
+
 @media (max-width: 1023px), (pointer: coarse) {
   .createButton,
   .secondaryButton,
@@ -453,6 +550,7 @@
   .select,
   .alertDismiss,
   .actionEdit,
+  .actionAssign,
   .actionNeutral,
   .actionArchive,
   .actionRestore,
@@ -493,6 +591,7 @@
   .createButton,
   .segmentButton,
   .actionEdit,
+  .actionAssign,
   .actionNeutral,
   .actionArchive,
   .actionRestore,

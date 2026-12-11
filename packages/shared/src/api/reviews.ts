@@ -12,7 +12,7 @@ export const STICKER_CODES = [
 
 export type StickerCode = (typeof STICKER_CODES)[number];
 
-export const StickerCodeSchema = z.enum(STICKER_CODES);
+const StickerCodeSchema = z.enum(STICKER_CODES);
 
 export interface StickerDefinition {
   code: StickerCode;
@@ -29,30 +29,24 @@ export const STICKERS: Readonly<Record<StickerCode, StickerDefinition>> = {
   keep_practicing: { code: 'keep_practicing', label: '¡Sigue practicando!', emoji: '💪' },
 };
 
-export const ReviewStudentViewSchema = z.object({
+const ReviewStudentViewSchema = z.object({
   id: z.string(),
   displayName: z.string(),
   ageSegment: z.nativeEnum(AgeSegment),
 });
 
-export type ReviewStudentView = z.infer<typeof ReviewStudentViewSchema>;
-
-export const ReviewGroupViewSchema = z.object({
+const ReviewGroupViewSchema = z.object({
   id: z.string(),
   name: z.string(),
 });
 
-export type ReviewGroupView = z.infer<typeof ReviewGroupViewSchema>;
-
-export const ReviewActivityViewSchema = z.object({
+const ReviewActivityViewSchema = z.object({
   id: z.string(),
   title: z.string(),
   type: z.nativeEnum(ActivityType),
 });
 
-export type ReviewActivityView = z.infer<typeof ReviewActivityViewSchema>;
-
-export const ReviewAssignmentViewSchema = z.object({
+const ReviewAssignmentViewSchema = z.object({
   id: z.string(),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   dueAt: z.string(),
@@ -60,9 +54,7 @@ export const ReviewAssignmentViewSchema = z.object({
   cancelledAt: z.string().nullable().optional().default(null),
 });
 
-export type ReviewAssignmentView = z.infer<typeof ReviewAssignmentViewSchema>;
-
-export const ReviewAttemptSummaryViewSchema = z.object({
+const ReviewAttemptSummaryViewSchema = z.object({
   attemptId: z.string(),
   attemptNumber: z.number().int(),
   status: z.nativeEnum(AttemptStatus),
@@ -82,9 +74,7 @@ export const ReviewAttemptSummaryViewSchema = z.object({
   canGrantRetry: z.boolean().optional().default(false),
 });
 
-export type ReviewAttemptSummaryView = z.infer<typeof ReviewAttemptSummaryViewSchema>;
-
-export const ReviewFeedbackViewSchema = z.object({
+const ReviewFeedbackViewSchema = z.object({
   id: z.string().optional().default(''),
   comment: z.string().nullable().optional().default(null),
   stickers: z.array(StickerCodeSchema).default([]),
@@ -95,9 +85,7 @@ export const ReviewFeedbackViewSchema = z.object({
   updatedAt: z.string().optional().default(() => new Date().toISOString()),
 });
 
-export type ReviewFeedbackView = z.infer<typeof ReviewFeedbackViewSchema>;
-
-export const ReviewMediaAssetViewSchema = z.object({
+const ReviewMediaAssetViewSchema = z.object({
   id: z.string(),
   status: z.nativeEnum(MediaAssetStatus),
   durationSeconds: z.number().nullable().optional().default(null),
@@ -106,9 +94,7 @@ export const ReviewMediaAssetViewSchema = z.object({
   retentionUntil: z.string().nullable().optional().default(null),
 });
 
-export type ReviewMediaAssetView = z.infer<typeof ReviewMediaAssetViewSchema>;
-
-export const ReviewListItemViewSchema = z.object({
+const ReviewListItemViewSchema = z.object({
   student: ReviewStudentViewSchema,
   group: ReviewGroupViewSchema,
   activity: ReviewActivityViewSchema,
@@ -129,7 +115,7 @@ export const ReviewListResponseSchema = z.object({
 
 export type ReviewListResponse = z.infer<typeof ReviewListResponseSchema>;
 
-export const ReviewItemDetailViewSchema = z.object({
+const ReviewItemDetailViewSchema = z.object({
   id: z.string(),
   question: z.string().optional(),
   prompt: z.string().optional(),
@@ -142,7 +128,7 @@ export const ReviewItemDetailViewSchema = z.object({
 
 export type ReviewItemDetailView = z.infer<typeof ReviewItemDetailViewSchema>;
 
-export const AttemptHistoryItemViewSchema = z.object({
+const AttemptHistoryItemViewSchema = z.object({
   attemptId: z.string(),
   attemptNumber: z.number().int(),
   status: z.nativeEnum(AttemptStatus),
@@ -175,33 +161,18 @@ export const AttemptReviewDetailViewSchema = ReviewListItemViewSchema.extend({
 
 export type AttemptReviewDetailView = z.infer<typeof AttemptReviewDetailViewSchema>;
 
-export interface ReviewInput {
-  // guardrails-ignore G-C02: calificacion manual exclusiva del profesor en revision
-  score?: number;
-  comment?: string;
-  stickers?: StickerCode[];
-  allowRetry?: boolean;
-  retryExtendUntil?: string | null;
+export interface GrantRetryResponse {
+  attemptId: string;
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  retryGrantedAt: string;
+  retryGrantedBy: string;
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  retryExtendUntil: string | null;
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  effectiveDueAt: string;
 }
 
-export interface GrantRetryInput {
-  retryExtendUntil?: string | null;
-}
-
-export const GrantRetryResponseSchema = z.object({
-  attemptId: z.string(),
-  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
-  retryGrantedAt: z.string(),
-  retryGrantedBy: z.string(),
-  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
-  retryExtendUntil: z.string().nullable(),
-  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
-  effectiveDueAt: z.string(),
-});
-
-export type GrantRetryResponse = z.infer<typeof GrantRetryResponseSchema>;
-
-export const StudentFeedbackAttemptViewSchema = z.object({
+const StudentFeedbackAttemptViewSchema = z.object({
   id: z.string(),
   attemptNumber: z.number().int(),
   // guardrails-ignore G-C02: campo de solo lectura en respuesta devuelta por el servidor
@@ -223,7 +194,7 @@ export const StudentFeedbackAttemptViewSchema = z.object({
 
 export type StudentFeedbackAttemptView = z.infer<typeof StudentFeedbackAttemptViewSchema>;
 
-export const StudentFeedbackItemViewSchema = z.object({
+const StudentFeedbackItemViewSchema = z.object({
   assignmentId: z.string(),
   activityTitle: z.string(),
   activityType: z.nativeEnum(ActivityType),

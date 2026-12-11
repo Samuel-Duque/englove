@@ -1,0 +1,79 @@
+{
+  "bankId": "A1-GA",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Reconocer vocabulario de objetos del aula",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A1 para kids; objetivo único: Reconocer vocabulario de objetos del aula.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-02",
+      "DEC-PED-04",
+      "DEC-PED-05",
+      "DEC-PED-06"
+    ],
+    "gamification": "Práctica libre: estrellas de práctica, sin efecto en la nota y sin ranking público.",
+    "semanticReview": "Cuatro relaciones EN–ES únicas en el contexto de aula; ningún sinónimo cruzado en el tablero.",
+    "distractorNotes": "No aplica: relación, clasificación u orden.",
+    "practiceSupport": "Si falla, volver a leer la consigna y comparar solo las relaciones del objetivo. El feedback automático no incluye estas notas docentes."
+  },
+  "activity": {
+    "title": "A1 Kids: Match: English words to Spanish",
+    "type": "game",
+    "level": "A1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "mechanic": "match",
+      "instructions": "Match each English word to its Spanish meaning.",
+      "settings": {
+        "left": [
+          {
+            "id": "c5d7f035-5d20-42fc-9a59-e57986ac03af",
+            "text": "pencil"
+          },
+          {
+            "id": "3bd5f592-d779-4cb0-950e-803c3b51e90f",
+            "text": "book"
+          },
+          {
+            "id": "fa204a2b-27cf-48d8-9b5c-800954949cce",
+            "text": "ruler"
+          },
+          {
+            "id": "8d170ed3-45fa-475b-9d16-3d40cd613d46",
+            "text": "chair"
+          }
+        ],
+        "right": [
+          {
+            "id": "35b0fd3c-16e2-4d71-bdd3-6cdd3a59cdcd",
+            "text": "silla"
+          },
+          {
+            "id": "b1b7250e-8eb2-4062-a76a-025876ab9ba3",
+            "text": "regla"
+          },
+          {
+            "id": "99f38028-4d54-45f8-94f9-ab42fd7ec27e",
+            "text": "libro"
+          },
+          {
+            "id": "12a56721-0299-4895-ada1-4fefc98eb6a3",
+            "text": "lápiz"
+          }
+        ]
+      }
+    },
+    "answerKey": {
+      "solution": {
+        "pairs": {
+          "c5d7f035-5d20-42fc-9a59-e57986ac03af": "12a56721-0299-4895-ada1-4fefc98eb6a3",
+          "3bd5f592-d779-4cb0-950e-803c3b51e90f": "99f38028-4d54-45f8-94f9-ab42fd7ec27e",
+          "fa204a2b-27cf-48d8-9b5c-800954949cce": "b1b7250e-8eb2-4062-a76a-025876ab9ba3",
+          "8d170ed3-45fa-475b-9d16-3d40cd613d46": "35b0fd3c-16e2-4d71-bdd3-6cdd3a59cdcd"
+        }
+      }
+    }
+  }
+}

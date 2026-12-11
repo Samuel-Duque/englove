@@ -5,17 +5,9 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ActivityStatus,
-  ActivityType,
-  AgeSegment,
   AssignmentAvailability,
   AssignmentView,
   AssignmentViewSchema,
-  AttemptStatus,
-  ReviewListItemView,
-  ReviewListResponse,
-  ReviewListResponseSchema,
-  StudentListResponse,
-  StudentListResponseSchema,
   formatBogotaDateTime,
   getExtendedDueAt,
 } from '@upward-english/shared';
@@ -33,15 +25,15 @@ import {
 import { EditorialBadge, TeacherStatusBadge } from '../../../../components/teacher-editorial';
 import { AccessibleModal } from '../../../../components/ui/modal';
 import { ApiError, apiFetch } from '../../../../lib/api';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../../lib/activity-labels';
+import {
+  buildPartialLoadErrorMessage,
+  buildSubmissionsSummary,
+  fetchAllGroupMembers,
+  fetchAllReviewPages,
+  groupMembersAllQueryKey,
+} from './assignment-submissions';
 import styles from './asignacion-detail.module.css';
-
-const typeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 const availabilityBadgeKinds: Record<
   AssignmentAvailability,
@@ -62,37 +54,10 @@ const activityStatusBadgeKinds: Record<
   [ActivityStatus.archived]: 'activityArchived',
 };
 
-const segmentLabels: Record<AgeSegment, string> = {
-  [AgeSegment.kids]: 'Kids',
-  [AgeSegment.teens]: 'Teens',
-};
-
 const scoreFormatter = new Intl.NumberFormat('es-CO', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-
-interface StudentSubmissionRow {
-  studentId: string;
-  studentName: string;
-  levelLabel: string | null;
-  segmentLabel: string | null;
-  status: 'pending_review' | 'graded' | 'not_submitted';
-  attemptId: string | null;
-  attemptNumber: number | null;
-  score: number | null;
-  submittedAt: string | null;
-  isFormerMember: boolean;
-}
-
-interface SubmissionsSummary {
-  studentRows: StudentSubmissionRow[];
-  submittedCount: number;
-  pendingReviewCount: number;
-  gradedCount: number;
-  obligatedCount: number | null;
-  compliancePercent: number | null;
-}
 
 function getAssignmentLoadErrorMessage(error: unknown): string | null {
   if (!error) return null;
@@ -135,36 +100,24 @@ export function AsignacionDetailClient({ id }: { id: string }) {
   const hasGroupId = Boolean(groupId);
 
   const membersQuery = useQuery({
-    queryKey: ['teacher', 'group', groupId, 'members'],
+    queryKey: groupMembersAllQueryKey(groupId),
     enabled: hasGroupId,
     retry: false,
-    queryFn: ({ signal }) =>
-      apiFetch<StudentListResponse>(`/api/v1/groups/${groupId}/members?limit=100`, {
-        schema: StudentListResponseSchema,
-        signal,
-      }),
+    queryFn: ({ signal }) => fetchAllGroupMembers(groupId, signal),
   });
 
   const pendingReviewsQuery = useQuery({
     queryKey: ['teacher', 'assignment', id, 'reviews-queue', groupId],
     enabled: hasGroupId,
     retry: false,
-    queryFn: ({ signal }) =>
-      apiFetch<ReviewListResponse>(
-        `/api/v1/reviews/queue?groupId=${encodeURIComponent(groupId)}&limit=100`,
-        { schema: ReviewListResponseSchema, signal },
-      ),
+    queryFn: ({ signal }) => fetchAllReviewPages('/api/v1/reviews/queue', groupId, signal),
   });
 
   const gradedReviewsQuery = useQuery({
     queryKey: ['teacher', 'assignment', id, 'reviews-graded', groupId],
     enabled: hasGroupId,
     retry: false,
-    queryFn: ({ signal }) =>
-      apiFetch<ReviewListResponse>(
-        `/api/v1/reviews/graded?groupId=${encodeURIComponent(groupId)}&limit=100`,
-        { schema: ReviewListResponseSchema, signal },
-      ),
+    queryFn: ({ signal }) => fetchAllReviewPages('/api/v1/reviews/graded', groupId, signal),
   });
 
   const cancelMutation = useMutation({
@@ -175,7 +128,7 @@ export function AsignacionDetailClient({ id }: { id: string }) {
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(['teacher', 'assignment', id], updated);
-      void queryClient.invalidateQueries({ queryKey: ['teacher', 'assignments'] });
+      queryClient.removeQueries({ queryKey: ['teacher', 'assignments'] });
       setShowCancelModal(false);
       setSuccessNotice('Asignación cancelada');
       setTimeout(() => {
@@ -216,6 +169,11 @@ export function AsignacionDetailClient({ id }: { id: string }) {
     cancelMutation.mutate();
   };
 
+  const isSubmissionsLoading =
+    membersQuery.isLoading || pendingReviewsQuery.isLoading || gradedReviewsQuery.isLoading;
+  const hasSubmissionsError =
+    membersQuery.isError || pendingReviewsQuery.isError || gradedReviewsQuery.isError;
+
   const {
     studentRows,
     submittedCount,
@@ -223,129 +181,31 @@ export function AsignacionDetailClient({ id }: { id: string }) {
     gradedCount,
     obligatedCount,
     compliancePercent,
-  } = useMemo<SubmissionsSummary>(() => {
-    if (!assignment) {
-      return {
-        studentRows: [],
-        submittedCount: 0,
-        pendingReviewCount: 0,
-        gradedCount: 0,
-        obligatedCount: null,
-        compliancePercent: null,
-      };
-    }
-
-    const latestByStudent = new Map<string, ReviewListItemView>();
-    const allReviews = [
-      ...(pendingReviewsQuery.data?.items ?? []),
-      ...(gradedReviewsQuery.data?.items ?? []),
-    ];
-
-    for (const item of allReviews) {
-      if (item.assignment.id !== assignment.id) continue;
-      const existing = latestByStudent.get(item.student.id);
-      if (!existing || item.attempt.attemptNumber >= existing.attempt.attemptNumber) {
-        latestByStudent.set(item.student.id, item);
-      }
-    }
-
-    const rows: StudentSubmissionRow[] = [];
-    const seenStudentIds = new Set<string>();
-
-    for (const member of membersQuery.data?.items ?? []) {
-      seenStudentIds.add(member.id);
-      const submission = latestByStudent.get(member.id);
-      const isPendingReview = submission?.attempt.status === AttemptStatus.pending_review;
-      const isGraded = submission?.attempt.status === AttemptStatus.graded;
-      const status: StudentSubmissionRow['status'] = isPendingReview
-        ? 'pending_review'
-        : isGraded
-          ? 'graded'
-          : 'not_submitted';
-
-      rows.push({
-        studentId: member.id,
-        studentName: member.name,
-        levelLabel: member.level ?? null,
-        segmentLabel: member.ageSegment ? segmentLabels[member.ageSegment] : null,
-        status,
-        attemptId: submission?.attempt.attemptId ?? null,
-        attemptNumber: submission?.attempt.attemptNumber ?? null,
-        score: submission?.attempt.score ?? null,
-        submittedAt:
-          submission?.attempt.finishedAt ?? submission?.attempt.gradedAt ?? null,
-        isFormerMember: false,
-      });
-    }
-
-    for (const [studentId, submission] of latestByStudent.entries()) {
-      if (seenStudentIds.has(studentId)) continue;
-      const status: StudentSubmissionRow['status'] =
-        submission.attempt.status === AttemptStatus.pending_review
-          ? 'pending_review'
-          : 'graded';
-
-      rows.push({
-        studentId,
-        studentName: submission.student.displayName,
-        levelLabel: null,
-        segmentLabel: segmentLabels[submission.student.ageSegment],
-        status,
-        attemptId: submission.attempt.attemptId,
-        attemptNumber: submission.attempt.attemptNumber,
-        score: submission.attempt.score ?? null,
-        submittedAt: submission.attempt.finishedAt ?? submission.attempt.gradedAt ?? null,
-        isFormerMember: true,
-      });
-    }
-
-    const statusPriority: Record<StudentSubmissionRow['status'], number> = {
-      pending_review: 0,
-      graded: 1,
-      not_submitted: 2,
-    };
-
-    rows.sort((a, b) => {
-      const diff = statusPriority[a.status] - statusPriority[b.status];
-      if (diff !== 0) return diff;
-      return a.studentName.localeCompare(b.studentName, 'es-CO');
-    });
-
-    const reviewsLoaded = Boolean(pendingReviewsQuery.data || gradedReviewsQuery.data);
-    const pendingCount = rows.filter((r) => r.status === 'pending_review').length;
-    const doneGradedCount = rows.filter((r) => r.status === 'graded').length;
-    const liveSubmitted = pendingCount + doneGradedCount;
-    const submitted = reviewsLoaded
-      ? liveSubmitted
-      : (assignment.submittedAttempts ?? liveSubmitted);
-
-    const activeMembersCount = membersQuery.data
-      ? Math.max(membersQuery.data.total ?? membersQuery.data.items.length, submitted)
-      : null;
-
-    const obligated =
-      assignment.historicalStudentCount !== null
-        ? assignment.historicalStudentCount
-        : activeMembersCount !== null
-          ? activeMembersCount
-          : (assignment.totalAttempts ?? null);
-
-    const percent =
-      obligated !== null && obligated > 0
-        ? Math.min(100, Math.round((submitted / obligated) * 100))
-        : obligated === 0
-          ? 0
-          : null;
-
-    return {
-      studentRows: rows,
-      submittedCount: submitted,
-      pendingReviewCount: pendingCount,
-      gradedCount: doneGradedCount,
-      obligatedCount: obligated,
-      compliancePercent: percent,
-    };
-  }, [assignment, membersQuery.data, pendingReviewsQuery.data, gradedReviewsQuery.data]);
+    hasIncompleteReviews,
+    hasIncompleteMetrics,
+  } = useMemo(
+    () =>
+      buildSubmissionsSummary({
+        assignment,
+        members: membersQuery.data,
+        pendingReviews: pendingReviewsQuery.data,
+        gradedReviews: gradedReviewsQuery.data,
+        membersError: membersQuery.isError,
+        pendingError: pendingReviewsQuery.isError,
+        gradedError: gradedReviewsQuery.isError,
+        isSecondaryLoading: isSubmissionsLoading,
+      }),
+    [
+      assignment,
+      membersQuery.data,
+      pendingReviewsQuery.data,
+      gradedReviewsQuery.data,
+      membersQuery.isError,
+      pendingReviewsQuery.isError,
+      gradedReviewsQuery.isError,
+      isSubmissionsLoading,
+    ],
+  );
 
   const isLoading = assignmentQuery.isLoading;
   const loadError = getAssignmentLoadErrorMessage(assignmentQuery.error);
@@ -417,10 +277,13 @@ export function AsignacionDetailClient({ id }: { id: string }) {
   const activityStatusKind =
     activityStatusBadgeKinds[assignment.activity.status] ?? 'activityPublished';
 
-  const isSubmissionsLoading =
-    membersQuery.isLoading || pendingReviewsQuery.isLoading || gradedReviewsQuery.isLoading;
-  const hasSubmissionsError =
-    membersQuery.isError || pendingReviewsQuery.isError || gradedReviewsQuery.isError;
+  const partialLoadErrorMessage = hasSubmissionsError
+    ? buildPartialLoadErrorMessage({
+        membersError: membersQuery.isError,
+        pendingError: pendingReviewsQuery.isError,
+        gradedError: gradedReviewsQuery.isError,
+      })
+    : null;
 
   const refetchSecondary = () => {
     void membersQuery.refetch();
@@ -512,6 +375,18 @@ export function AsignacionDetailClient({ id }: { id: string }) {
                 <p className={styles.kpiValueLarge}>Excluida</p>
                 <p className={styles.kpiHint}>
                   No cuenta en el denominador de cumplimiento tras la cancelación.
+                </p>
+              </>
+            ) : isSubmissionsLoading ? (
+              <>
+                <p className={styles.kpiValueLarge}>Calculando…</p>
+                <p className={styles.kpiHint}>Consultando integrantes y entregas del grupo.</p>
+              </>
+            ) : hasIncompleteMetrics || submittedCount === null ? (
+              <>
+                <p className={styles.kpiValueLarge}>Datos incompletos</p>
+                <p className={styles.kpiHint}>
+                  Vuelve a intentar para calcular el cumplimiento completo.
                 </p>
               </>
             ) : (
@@ -673,8 +548,14 @@ export function AsignacionDetailClient({ id }: { id: string }) {
               Entregas de estudiantes
             </h2>
             <p className={styles.sectionSummary}>
-              {submittedCount} entregada{submittedCount === 1 ? '' : 's'} · {pendingReviewCount} por
-              revisar · {gradedCount} calificada{gradedCount === 1 ? '' : 's'}
+              {isSubmissionsLoading
+                ? 'Cargando resumen de entregas…'
+                : hasIncompleteReviews ||
+                    submittedCount === null ||
+                    pendingReviewCount === null ||
+                    gradedCount === null
+                  ? 'Totales incompletos por error de carga'
+                  : `${submittedCount} entregada${submittedCount === 1 ? '' : 's'} · ${pendingReviewCount} por revisar · ${gradedCount} calificada${gradedCount === 1 ? '' : 's'}`}
             </p>
           </div>
           <Link href="/revision" className={styles.actionLink}>
@@ -683,22 +564,21 @@ export function AsignacionDetailClient({ id }: { id: string }) {
           </Link>
         </div>
 
-        {isSubmissionsLoading && studentRows.length === 0 ? (
-          <div className={`${styles.skeletonBlock} ${styles.skeletonTable}`} role="status">
-            <span className="sr-only">Cargando entregas de estudiantes…</span>
-          </div>
-        ) : hasSubmissionsError && studentRows.length === 0 ? (
-          <div className={styles.partialNotice} role="status">
-            <span>
-              No pudimos cargar el detalle por estudiante en este momento. Puedes consultarlo en
-              la cola de revisión o reintentar.
-            </span>
+        {partialLoadErrorMessage && (
+          <div className={styles.partialNotice} role="alert">
+            <span>{partialLoadErrorMessage}</span>
             <button type="button" className={styles.secondaryButton} onClick={refetchSecondary}>
               <RefreshCw size={16} strokeWidth={1.75} aria-hidden="true" />
               Reintentar
             </button>
           </div>
-        ) : studentRows.length === 0 ? (
+        )}
+
+        {isSubmissionsLoading ? (
+          <div className={`${styles.skeletonBlock} ${styles.skeletonTable}`} role="status">
+            <span className="sr-only">Cargando entregas de estudiantes…</span>
+          </div>
+        ) : hasSubmissionsError && studentRows.length === 0 ? null : studentRows.length === 0 ? (
           <div className={styles.emptyCard}>
             <p className={styles.emptyTitle}>Sin estudiantes registrados en este seguimiento</p>
             <p className={styles.emptyText}>
@@ -759,8 +639,13 @@ export function AsignacionDetailClient({ id }: { id: string }) {
                           <TeacherStatusBadge kind="reviewGraded" />
                         ) : row.status === 'pending_review' ? (
                           <TeacherStatusBadge kind="reviewPending" />
+                        ) : row.status === 'unconfirmed' || row.status === 'recorded_unconfirmed' ? (
+                          <EditorialBadge tone="neutral">Sin confirmar</EditorialBadge>
                         ) : (
                           <EditorialBadge tone="neutral">Sin entregar</EditorialBadge>
+                        )}
+                        {row.status === 'recorded_unconfirmed' && (
+                          <span className={styles.attemptMeta}>Entrega registrada</span>
                         )}
                         {row.attemptNumber !== null && (
                           <span className={styles.attemptMeta}>Intento #{row.attemptNumber}</span>
@@ -788,7 +673,7 @@ export function AsignacionDetailClient({ id }: { id: string }) {
                       )}
                     </td>
                     <td>
-                      {row.status === 'not_submitted' ? (
+                      {row.status !== 'pending_review' && row.status !== 'graded' ? (
                         <Link
                           href={`/alumnos/${encodeURIComponent(row.studentId)}`}
                           className={styles.actionLink}

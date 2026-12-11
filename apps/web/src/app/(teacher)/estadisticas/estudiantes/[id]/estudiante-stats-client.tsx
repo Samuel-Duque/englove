@@ -12,15 +12,8 @@ import {
 } from "@upward-english/shared";
 import { apiFetch, ApiError } from "../../../../../lib/api";
 import { POLLING_INTERVAL_MS } from "../../../../../lib/query-client";
+import { ACTIVITY_TYPE_LABELS as activityLabels } from "../../../../../lib/activity-labels";
 import styles from "./estudiante-stats.module.css";
-
-const activityLabels = {
-  fill_blank: "Completar espacios",
-  open_question: "Pregunta abierta",
-  speaking: "Pronunciación / Speaking",
-  exam: "Examen",
-  game: "Microjuego",
-};
 
 const weekStatuses = {
   active: { label: "Activa ✓", style: styles.active },

@@ -176,4 +176,31 @@ describe('AllExceptionsFilter (QA-07, P0-09, P1-01)', () => {
       message: 'Ocurrió un error inesperado',
     });
   });
+
+  it('B1-10: registra nombre de clase de error y código técnico seguro en logs internos de 500 sin exponer PII', () => {
+    const filter = new AllExceptionsFilter();
+    const loggerErrorSpy = vi
+      .spyOn(filter['logger'], 'error')
+      .mockImplementation(() => undefined);
+    const { mockHost, mockResponse } = createMockHost('/api/v1/attempts?email=secreto@colegio.edu');
+
+    class PrismaClientKnownRequestError extends Error {
+      code = 'P2025';
+      constructor() {
+        super('Record missing for alumno@colegio.edu');
+        this.name = 'PrismaClientKnownRequestError';
+      }
+    }
+
+    filter.catch(new PrismaClientKnownRequestError(), mockHost);
+
+    expect(loggerErrorSpy).toHaveBeenCalledTimes(1);
+    const logged = String(loggerErrorSpy.mock.calls[0]?.[0] ?? '');
+    expect(logged).toContain('POST /api/v1/attempts');
+    expect(logged).toContain('[PrismaClientKnownRequestError code=P2025]');
+    expect(logged).not.toContain('secreto@colegio.edu');
+    expect(logged).not.toContain('alumno@colegio.edu');
+    expect(mockResponse.status).toHaveBeenCalledWith(500);
+    loggerErrorSpy.mockRestore();
+  });
 });

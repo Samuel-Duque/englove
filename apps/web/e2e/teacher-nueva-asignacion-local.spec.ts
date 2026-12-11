@@ -67,7 +67,8 @@ test('Nueva asignación con API y PostgreSQL locales: exclusión de game, creaci
   expect(foundFreePair).toBe(true);
   if (!targetActivity || !targetGroup) return;
 
-  // 1. Crear asignación real
+  // 1. Crear asignación real y comprobar actualización del listado sin recarga (S01-03)
+  const beforeTotal = existingAssignments.length;
   await page.getByRole('radio', { name: new RegExp(targetActivity.title) }).check();
   await page.getByRole('checkbox', { name: new RegExp(targetGroup.name) }).check();
 
@@ -78,10 +79,44 @@ test('Nueva asignación con API y PostgreSQL locales: exclusión de game, creaci
   const createRes = await createPromise;
   expect(createRes.status()).toBe(201);
   const createdBody = CreateAssignmentResponseSchema.parse(await createRes.json());
-  const createdId = createdBody.items[0]?.id;
+  const createdAssignment = createdBody.items[0];
+  const createdId = createdAssignment?.id;
   expect(createdId).toBeTruthy();
 
   await expect(page).toHaveURL(/\/asignaciones\?notice=Asignaci%C3%B3n%20creada/);
+
+  // Verificar conteo y visibilidad de la nueva fila sin recargar manualmente, con y sin filtros
+  const listMain = page.getByRole('main');
+  const expectedAfterTotal = beforeTotal + 1;
+  await expect(
+    listMain.getByText(`${expectedAfterTotal} asignaci${expectedAfterTotal === 1 ? 'ón' : 'ones'}`, {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    listMain.getByRole('link', {
+      name: `Ver detalle de asignación: ${targetActivity.title} para ${targetGroup.name}`,
+    }).first(),
+  ).toBeVisible();
+
+  // Reaplicar filtros compatibles (grupo y disponibilidad de la nueva asignación)
+  await listMain.getByLabel('Grupo').selectOption(targetGroup.id);
+  if (createdAssignment) {
+    await listMain.getByLabel('Disponibilidad').selectOption(createdAssignment.availability);
+    await expect(
+      listMain.getByRole('link', {
+        name: `Ver detalle de asignación: ${targetActivity.title} para ${targetGroup.name}`,
+      }).first(),
+    ).toBeVisible();
+
+    // Filtro incompatible por disponibilidad no debe mostrar la asignación recién creada
+    const incompatibleAvailability =
+      createdAssignment.availability === 'scheduled' ? 'cancelled' : 'scheduled';
+    await listMain.getByLabel('Disponibilidad').selectOption(incompatibleAvailability);
+    await expect(
+      listMain.locator(`a[href="/asignaciones/${createdAssignment.id}"]`),
+    ).toHaveCount(0);
+  }
 
   // 2. Intentar duplicar exactamente el mismo par -> conflicto real 409 ASSIGNMENT_ALREADY_ACTIVE
   await page.goto('/asignaciones/nueva');

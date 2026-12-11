@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   NotFoundException,
   ConflictException,
   BadRequestException,
@@ -18,43 +19,28 @@ import {
   AttemptStatus,
   MediaAssetStatus,
   ProgressEventType,
-  STICKER_CODES,
-  STICKERS,
-  StickerCode,
   scoreToStars,
   ReviewListResponse,
-  ReviewListItemView,
   AttemptReviewDetailView,
-  ReviewItemDetailView,
   AttemptHistoryItemView,
   GrantRetryResponse,
   StudentFeedbackListResponse,
   StudentFeedbackItemView,
-  StudentFeedbackAttemptView,
-  FillBlankConfigSchema,
-  FillBlankAnswerKeySchema,
-  ExamConfigSchema,
-  ExamAnswerKeySchema,
-  getOpenQuestionItems,
 } from '@upward-english/shared';
-
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-}
-
-function isStickerCode(val: unknown): val is StickerCode {
-  return typeof val === 'string' && val in STICKERS;
-}
-
-function parseStickers(stickers: unknown): StickerCode[] {
-  if (!Array.isArray(stickers)) return [];
-  return stickers.filter(isStickerCode);
-}
+import {
+  extractReviewDetailItems,
+  flattenReviewAttemptAnswers,
+  mapToReviewListItem,
+  parseStickers,
+  validateStickersList,
+} from './reviews-mapper.helper';
+import { StudentFeedbackService } from './student-feedback.service';
 
 @Injectable()
 export class ReviewsService {
   private readonly logger = new Logger(ReviewsService.name);
   private readonly appPublicUrl: string;
+  private readonly studentFeedbackService: StudentFeedbackService;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -62,23 +48,19 @@ export class ReviewsService {
     private readonly gamificationService: GamificationService,
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
+    @Optional() studentFeedbackService?: StudentFeedbackService,
   ) {
-    this.appPublicUrl =
-      this.configService.get<string>('WEB_BASE_URL') ||
-      'http://localhost:3000';
+    this.appPublicUrl = this.configService.get<string>('WEB_BASE_URL') || 'http://localhost:3000';
+    this.studentFeedbackService = studentFeedbackService ?? new StudentFeedbackService(prisma);
   }
 
-  /**
-   * RF-1: Queue of attempts pending review (speaking, open_question)
-   */
-  async getQueue(
+  private async listAttemptsForReviewStatus(
     organizationId: string,
+    status: AttemptStatus,
     query: ReviewQueryDto,
   ): Promise<ReviewListResponse> {
     const assignmentWhere: Prisma.AssignmentWhereInput = {
-      activity: {
-        type: { not: ActivityType.game },
-      },
+      activity: { type: { not: ActivityType.game } },
     };
 
     if (query.groupId) {
@@ -94,25 +76,24 @@ export class ReviewsService {
           limit: query.limit || 20,
         };
       }
-      assignmentWhere.activity = {
-        type: query.type,
-      };
+      assignmentWhere.activity = { type: query.type };
     }
 
     const where: Prisma.AttemptWhereInput = {
       organization_id: organizationId,
-      status: AttemptStatus.pending_review,
+      status,
       assignment_id: { not: null },
       assignment: assignmentWhere,
     };
 
     if (query.from || query.to) {
-      where.finished_at = {};
-      if (query.from) {
-        where.finished_at.gte = new Date(query.from);
-      }
-      if (query.to) {
-        where.finished_at.lte = new Date(query.to);
+      const dateRange: { gte?: Date; lte?: Date } = {};
+      if (query.from) dateRange.gte = new Date(query.from);
+      if (query.to) dateRange.lte = new Date(query.to);
+      if (status === AttemptStatus.pending_review) {
+        where.finished_at = dateRange;
+      } else {
+        where.graded_at = dateRange;
       }
     }
 
@@ -120,23 +101,33 @@ export class ReviewsService {
       this.prisma.attempt.count({ where }),
       this.prisma.attempt.findMany({
         where,
-        orderBy: { finished_at: 'asc' },
+        orderBy:
+          status === AttemptStatus.pending_review
+            ? [{ finished_at: 'asc' }, { id: 'asc' }]
+            : [{ graded_at: 'desc' }, { id: 'asc' }],
         skip: query.offset || 0,
         take: query.limit || 20,
         include: {
-          student: { include: { user: true } },
-          assignment: { include: { activity: true, group: true } },
+          student: { include: { user: { select: { name: true } } } },
+          assignment: {
+            include: {
+              activity: { select: { id: true, title: true, type: true } },
+              group: { select: { id: true, name: true } },
+            },
+          },
           review: true,
           media_assets: true,
           previous_attempt: { select: { retry_extend_until: true } },
-          next_attempt: true,
+          next_attempt: { select: { id: true } },
         },
       }),
     ]);
 
     const items = attempts
-      .filter((att): att is typeof att & { assignment: NonNullable<typeof att.assignment> } => Boolean(att.assignment))
-      .map((att) => this.mapToReviewListItem(att));
+      .filter((att): att is typeof att & { assignment: NonNullable<typeof att.assignment> } =>
+        Boolean(att.assignment),
+      )
+      .map((att) => mapToReviewListItem(att));
 
     return {
       items,
@@ -146,109 +137,36 @@ export class ReviewsService {
     };
   }
 
-  /**
-   * RF-1: List of graded attempts for assigned activities
-   */
-  async getGraded(
-    organizationId: string,
-    query: ReviewQueryDto,
-  ): Promise<ReviewListResponse> {
-    const assignmentWhere: Prisma.AssignmentWhereInput = {
-      activity: {
-        type: { not: ActivityType.game },
-      },
-    };
-
-    if (query.groupId) {
-      assignmentWhere.group_id = query.groupId;
-    }
-
-    if (query.type) {
-      if (query.type === ActivityType.game) {
-        return {
-          items: [],
-          total: 0,
-          offset: query.offset || 0,
-          limit: query.limit || 20,
-        };
-      }
-      assignmentWhere.activity = {
-        type: query.type,
-      };
-    }
-
-    const where: Prisma.AttemptWhereInput = {
-      organization_id: organizationId,
-      status: AttemptStatus.graded,
-      assignment_id: { not: null },
-      assignment: assignmentWhere,
-    };
-
-    if (query.from || query.to) {
-      where.graded_at = {};
-      if (query.from) {
-        where.graded_at.gte = new Date(query.from);
-      }
-      if (query.to) {
-        where.graded_at.lte = new Date(query.to);
-      }
-    }
-
-    const [total, attempts] = await Promise.all([
-      this.prisma.attempt.count({ where }),
-      this.prisma.attempt.findMany({
-        where,
-        orderBy: { graded_at: 'desc' },
-        skip: query.offset || 0,
-        take: query.limit || 20,
-        include: {
-          student: { include: { user: true } },
-          assignment: { include: { activity: true, group: true } },
-          review: true,
-          media_assets: true,
-          previous_attempt: { select: { retry_extend_until: true } },
-          next_attempt: true,
-        },
-      }),
-    ]);
-
-    const items = attempts
-      .filter((att): att is typeof att & { assignment: NonNullable<typeof att.assignment> } => Boolean(att.assignment))
-      .map((att) => this.mapToReviewListItem(att));
-
-    return {
-      items,
-      total,
-      offset: query.offset || 0,
-      limit: query.limit || 20,
-    };
+  async getQueue(organizationId: string, query: ReviewQueryDto): Promise<ReviewListResponse> {
+    return this.listAttemptsForReviewStatus(organizationId, AttemptStatus.pending_review, query);
   }
 
-  /**
-   * RF-3: Detail view of an attempt for evaluation context
-   */
+  async getGraded(organizationId: string, query: ReviewQueryDto): Promise<ReviewListResponse> {
+    return this.listAttemptsForReviewStatus(organizationId, AttemptStatus.graded, query);
+  }
+
   async getReviewDetail(
     organizationId: string,
     attemptId: string,
   ): Promise<AttemptReviewDetailView> {
     const attempt = await this.prisma.attempt.findFirst({
-      where: {
-        id: attemptId,
-        organization_id: organizationId,
-      },
+      where: { id: attemptId, organization_id: organizationId },
       include: {
-        student: { include: { user: true } },
+        student: { include: { user: { select: { name: true } } } },
         assignment: {
           include: {
-            group: true,
+            group: { select: { id: true, name: true } },
             activity: {
-              include: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
                 fill_blank_detail: {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },
                 },
-                open_question_detail: true,
-                speaking_detail: true,
+                open_question_detail: { select: { id: true, config: true } },
+                speaking_detail: { select: { id: true, prompt: true, max_duration_seconds: true } },
                 exam_detail: {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },
@@ -260,7 +178,7 @@ export class ReviewsService {
         review: true,
         media_assets: true,
         previous_attempt: { select: { retry_extend_until: true } },
-        next_attempt: true,
+        next_attempt: { select: { id: true } },
       },
     });
 
@@ -272,116 +190,10 @@ export class ReviewsService {
       });
     }
 
-    // Extract items depending on activity type
-    const items: ReviewItemDetailView[] = [];
     const act = attempt.assignment.activity;
+    const items = extractReviewDetailItems(act);
+    const answers = flattenReviewAttemptAnswers(attempt.payload, act);
 
-    if (act.type === ActivityType.fill_blank && act.fill_blank_detail) {
-      const fbConfig = FillBlankConfigSchema.safeParse(act.fill_blank_detail.config);
-      const fbKey = FillBlankAnswerKeySchema.safeParse(act.fill_blank_detail.answer_key);
-      const itemsList = fbConfig.success ? fbConfig.data.items : [];
-      const keyItems = fbKey.success ? fbKey.data.items : {};
-      for (const it of itemsList) {
-        items.push({
-          id: it.id,
-          prompt: it.prompt,
-          correctAnswer: keyItems[it.id] ?? null,
-          rubricText: null,
-        });
-      }
-    } else if (act.type === ActivityType.open_question && act.open_question_detail) {
-      const cfg = isRecord(act.open_question_detail.config) ? act.open_question_detail.config : {};
-      const rawItems = 'items' in cfg && Array.isArray(cfg.items) ? cfg.items : [];
-      if (rawItems.length > 0) {
-        for (const it of rawItems) {
-          if (isRecord(it) && typeof it.id === 'string') {
-            const prompt = typeof it.prompt === 'string' ? it.prompt : undefined;
-            const rubric =
-              typeof it.rubric === 'string'
-                ? it.rubric
-                : typeof it.rubricText === 'string'
-                  ? it.rubricText
-                  : null;
-            items.push({
-              id: it.id,
-              prompt,
-              rubricText: rubric,
-              correctAnswer: null,
-            });
-          }
-        }
-      } else {
-        const prompt = typeof cfg.prompt === 'string' ? cfg.prompt : undefined;
-        const rubricText =
-          typeof cfg.rubric === 'string'
-            ? cfg.rubric
-            : typeof cfg.rubricText === 'string'
-              ? cfg.rubricText
-              : typeof cfg.rubric_text === 'string'
-                ? cfg.rubric_text
-                : null;
-        const sampleAnswer = typeof cfg.sample_answer === 'string' ? cfg.sample_answer : null;
-        items.push({
-          id: act.id,
-          prompt,
-          rubricText,
-          correctAnswer: sampleAnswer,
-        });
-      }
-    } else if (act.type === ActivityType.speaking && act.speaking_detail) {
-      items.push({
-        id: act.id,
-        prompt: act.speaking_detail.prompt,
-        maxDurationSeconds: act.speaking_detail.max_duration_seconds,
-      });
-    } else if (act.type === ActivityType.exam && act.exam_detail) {
-      const exConfig = ExamConfigSchema.safeParse(act.exam_detail.config);
-      const exKey = ExamAnswerKeySchema.safeParse(act.exam_detail.answer_key);
-      const itemsList = exConfig.success ? exConfig.data.items : [];
-      const keyItems = exKey.success ? exKey.data.items : {};
-      for (const it of itemsList) {
-        items.push({
-          id: it.id,
-          prompt: it.prompt,
-          weight: it.weight,
-          correctAnswer: keyItems[it.id] ?? null,
-          rubricText: null,
-        });
-      }
-    }
-
-    const payloadObj = isRecord(attempt.payload) ? attempt.payload : {};
-    const rawAnswers = isRecord(payloadObj.answers) ? payloadObj.answers : {};
-    let flattenedAnswers: Record<string, unknown> = { ...rawAnswers };
-    if ('items' in rawAnswers && isRecord(rawAnswers.items)) {
-      flattenedAnswers = { ...flattenedAnswers, ...rawAnswers.items };
-    }
-    const answers = { ...flattenedAnswers };
-
-    // If open_question, bridge answers['text'] with answers[act.id] and answers[item.id] ONLY for single-item activity (P1-07, RFC-01)
-    if (act.type === ActivityType.open_question) {
-      const oqItems = getOpenQuestionItems(act.open_question_detail?.config, act.id);
-      const isMultiItem = oqItems.length > 1;
-      if (!isMultiItem) {
-        const singleItemId = oqItems.length === 1 && oqItems[0] ? oqItems[0].id : act.id;
-
-        if (answers['text'] !== undefined && answers[singleItemId] === undefined) {
-          answers[singleItemId] = answers['text'];
-        } else if (answers[singleItemId] !== undefined && answers['text'] === undefined) {
-          answers['text'] = answers[singleItemId];
-        }
-
-        if (singleItemId !== act.id) {
-          if (answers['text'] !== undefined && answers[act.id] === undefined) {
-            answers[act.id] = answers['text'];
-          } else if (answers[act.id] !== undefined && answers['text'] === undefined) {
-            answers['text'] = answers[act.id];
-          }
-        }
-      }
-    }
-
-    // Load attempt history for this assignment and student
     const historyAttempts = await this.prisma.attempt.findMany({
       where: {
         organization_id: organizationId,
@@ -402,29 +214,14 @@ export class ReviewsService {
       gradedAt: h.graded_at?.toISOString() ?? null,
       retryGrantedAt: h.retry_granted_at?.toISOString() ?? null,
       review: h.review
-        ? {
-            comment: h.review.comment,
-            stickers: parseStickers(h.review.stickers),
-          }
+        ? { comment: h.review.comment, stickers: parseStickers(h.review.stickers) }
         : null,
     }));
 
-    const baseItem = this.mapToReviewListItem({
-      ...attempt,
-      assignment: attempt.assignment,
-    });
-
-    return {
-      ...baseItem,
-      items,
-      answers,
-      attemptHistory,
-    };
+    const baseItem = mapToReviewListItem({ ...attempt, assignment: attempt.assignment });
+    return { ...baseItem, items, answers, attemptHistory };
   }
 
-  /**
-   * RF-4, RF-5, RF-6, RF-7: Submit or update review
-   */
   async submitReview(
     organizationId: string,
     reviewerId: string,
@@ -432,16 +229,13 @@ export class ReviewsService {
     dto: SubmitReviewDto,
   ): Promise<AttemptReviewDetailView> {
     const attempt = await this.prisma.attempt.findFirst({
-      where: {
-        id: attemptId,
-        organization_id: organizationId,
-      },
+      where: { id: attemptId, organization_id: organizationId },
       include: {
-        student: { include: { user: true } },
+        student: { include: { user: { select: { name: true, email: true } } } },
         assignment: {
           include: {
-            activity: true,
-            group: true,
+            activity: { select: { id: true, title: true, type: true } },
+            group: { select: { id: true, name: true } },
           },
         },
         review: true,
@@ -457,10 +251,7 @@ export class ReviewsService {
       });
     }
 
-    // Validate stickers
-    const stickers = this.validateStickers(dto.stickers);
-
-    // Validate comment
+    const stickers = validateStickersList(dto.stickers);
     const rawComment = dto.comment?.trim() ?? '';
     const isManualActivity =
       attempt.assignment.activity.type === ActivityType.open_question ||
@@ -478,7 +269,6 @@ export class ReviewsService {
     }
 
     if (attempt.status === AttemptStatus.pending_review) {
-      // Manual initial grading (RF-4)
       if (dto.score === undefined || dto.score === null) {
         throw new BadRequestException({
           statusCode: 400,
@@ -498,7 +288,6 @@ export class ReviewsService {
       const roundedScore = Number(dto.score.toFixed(1));
       isFirstReview = true;
 
-      // Read retention configuration
       let retentionDays: number;
       try {
         const config = await this.featureFlagsService.getConfiguration(organizationId);
@@ -506,11 +295,9 @@ export class ReviewsService {
       } catch {
         retentionDays = 30;
       }
-
       const retentionUntil = new Date(now.getTime() + retentionDays * 24 * 60 * 60 * 1000);
 
       await this.prisma.$transaction(async (tx) => {
-        // Concurrency lock (ENG-152)
         let locked: { id: string; status: AttemptStatus } | undefined;
         if (typeof tx.$queryRaw === 'function') {
           const lockedRows = await tx.$queryRaw<Array<{ id: string; status: AttemptStatus }>>`
@@ -532,7 +319,6 @@ export class ReviewsService {
           });
         }
 
-        // Update attempt
         await tx.attempt.update({
           where: { id: attempt.id, organization_id: organizationId },
           data: {
@@ -542,7 +328,6 @@ export class ReviewsService {
           },
         });
 
-        // Create or update review atomically (P1-06)
         const existingReview = tx.review?.findFirst
           ? await tx.review.findFirst({
               where: { attempt_id: attempt.id, organization_id: organizationId },
@@ -571,19 +356,15 @@ export class ReviewsService {
           });
         }
 
-        // Set retention_until on ready MediaAssets
         await tx.mediaAsset.updateMany({
           where: {
             attempt_id: attempt.id,
             organization_id: organizationId,
             status: MediaAssetStatus.ready,
           },
-          data: {
-            retention_until: retentionUntil,
-          },
+          data: { retention_until: retentionUntil },
         });
 
-        // Create progress event (review_received) only once
         if (!existingReview) {
           await tx.progressEvent.create({
             data: {
@@ -608,12 +389,10 @@ export class ReviewsService {
         }
       });
 
-      // Evaluate badges outside transaction
       await this.gamificationService
         .evaluateBadges(organizationId, attempt.student_id)
         .catch(() => {});
     } else if (attempt.status === AttemptStatus.graded) {
-      // Editing review of already graded attempt (RF-5)
       if (dto.score !== undefined) {
         throw new UnprocessableEntityException({
           statusCode: 422,
@@ -630,15 +409,12 @@ export class ReviewsService {
             message: 'El comentario de retroalimentación es obligatorio para actividades manuales',
           });
         }
-      } else {
-        // Auto-graded: requires either non-empty comment or 1..3 stickers (Decision 84 & RF-5)
-        if (rawComment.length === 0 && stickers.length === 0) {
-          throw new BadRequestException({
-            statusCode: 400,
-            code: 'COMMENT_OR_STICKERS_REQUIRED',
-            message: 'Debes ingresar un comentario o al menos un sticker para guardar la retroalimentación',
-          });
-        }
+      } else if (rawComment.length === 0 && stickers.length === 0) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'COMMENT_OR_STICKERS_REQUIRED',
+          message: 'Debes ingresar un comentario o al menos un sticker para guardar la retroalimentación',
+        });
       }
 
       await this.prisma.$transaction(async (tx) => {
@@ -718,7 +494,6 @@ export class ReviewsService {
       });
     }
 
-    // RF-6: Send email only on first review and without PII or grade
     if (isFirstReview) {
       this.sendGradingNotification(
         attempt.student.user.email,
@@ -730,9 +505,6 @@ export class ReviewsService {
     return this.getReviewDetail(organizationId, attemptId);
   }
 
-  /**
-   * RF-7: Grant retry for an assigned activity
-   */
   async grantRetry(
     organizationId: string,
     teacherUserId: string,
@@ -740,21 +512,18 @@ export class ReviewsService {
     dto: GrantRetryDto,
   ): Promise<GrantRetryResponse> {
     const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
-      return this.applyGrantRetryTx(
+    return this.prisma.$transaction(async (tx) =>
+      this.applyGrantRetryTx(
         tx,
         organizationId,
         teacherUserId,
         attemptId,
         dto.retryExtendUntil,
         now,
-      );
-    });
+      ),
+    );
   }
 
-  /**
-   * Internal transactional implementation of grantRetry (RF-7)
-   */
   private async applyGrantRetryTx(
     tx: Prisma.TransactionClient,
     organizationId: string,
@@ -764,22 +533,19 @@ export class ReviewsService {
     now: Date = new Date(),
   ): Promise<GrantRetryResponse> {
     const attempt = await tx.attempt.findFirst({
-      where: {
-        id: attemptId,
-        organization_id: organizationId,
-      },
+      where: { id: attemptId, organization_id: organizationId },
       include: {
-        assignment: {
-          include: {
-            activity: true,
-          },
-        },
+        assignment: { include: { activity: true } },
         next_attempt: true,
       },
     });
 
-    // 1. Validation: must exist, have assignment and not be game (Decision 111)
-    if (!attempt || !attempt.assignment || !attempt.assignment_id || attempt.assignment.activity.type === ActivityType.game) {
+    if (
+      !attempt ||
+      !attempt.assignment ||
+      !attempt.assignment_id ||
+      attempt.assignment.activity.type === ActivityType.game
+    ) {
       throw new ConflictException({
         statusCode: 409,
         code: 'RETRY_NOT_ALLOWED',
@@ -788,12 +554,12 @@ export class ReviewsService {
     }
 
     const assignmentId = attempt.assignment_id;
-
-    // 2. Lock assignment and verify not cancelled (RF-7)
     let assignment: { id: string; due_at: Date; cancelled_at: Date | null } | null;
     if (typeof tx.$queryRaw === 'function') {
       try {
-        const rows = await tx.$queryRaw<Array<{ id: string; due_at: Date; cancelled_at: Date | null }>>`
+        const rows = await tx.$queryRaw<
+          Array<{ id: string; due_at: Date; cancelled_at: Date | null }>
+        >`
           SELECT id, due_at, cancelled_at
           FROM assignments
           WHERE id = ${assignmentId}::uuid AND organization_id = ${organizationId}::uuid
@@ -802,18 +568,12 @@ export class ReviewsService {
         assignment = rows[0] || null;
       } catch {
         assignment = await tx.assignment.findFirst({
-          where: {
-            id: assignmentId,
-            organization_id: organizationId,
-          },
+          where: { id: assignmentId, organization_id: organizationId },
         });
       }
     } else {
       assignment = await tx.assignment.findFirst({
-        where: {
-          id: assignmentId,
-          organization_id: organizationId,
-        },
+        where: { id: assignmentId, organization_id: organizationId },
       });
     }
 
@@ -825,7 +585,6 @@ export class ReviewsService {
       });
     }
 
-    // 3. Status must be graded and must be latest attempt
     if (attempt.status !== AttemptStatus.graded || attempt.next_attempt !== null) {
       throw new ConflictException({
         statusCode: 409,
@@ -834,7 +593,6 @@ export class ReviewsService {
       });
     }
 
-    // Check if another attempt with higher attempt_number exists
     const higherAttempt = await tx.attempt.findFirst({
       where: {
         assignment_id: assignmentId,
@@ -852,7 +610,6 @@ export class ReviewsService {
       });
     }
 
-    // 4. Validate retryExtendUntil if provided
     let retryExtendUntil: Date | null = null;
     if (retryExtendUntilRaw) {
       const parsed = new Date(retryExtendUntilRaw);
@@ -866,7 +623,6 @@ export class ReviewsService {
       retryExtendUntil = parsed;
     }
 
-    // 5. Atomic update ensuring retry_granted_at was null
     const updateResult = await tx.attempt.updateMany({
       where: {
         id: attempt.id,
@@ -888,7 +644,6 @@ export class ReviewsService {
       });
     }
 
-    // 6. Record ProgressEvent(retry_granted)
     await tx.progressEvent.create({
       data: {
         organization_id: organizationId,
@@ -912,321 +667,23 @@ export class ReviewsService {
     };
   }
 
-  /**
-   * RF-10: List all feedback for the authenticated student
-   */
-  async getStudentFeedback(
+  getStudentFeedback(
     organizationId: string,
     studentId: string,
   ): Promise<StudentFeedbackListResponse> {
-    // Find all graded attempts of this student for assigned activities
-    const gradedAttempts = await this.prisma.attempt.findMany({
-      where: {
-        organization_id: organizationId,
-        student_id: studentId,
-        status: AttemptStatus.graded,
-        assignment_id: { not: null },
-        assignment: {
-          activity: {
-            type: { not: ActivityType.game },
-          },
-        },
-      },
-      orderBy: { attempt_number: 'asc' },
-      include: {
-        assignment: {
-          include: {
-            activity: true,
-          },
-        },
-        review: true,
-        next_attempt: true,
-      },
-    });
-
-    // Group by assignment_id
-    const assignmentMap = new Map<string, typeof gradedAttempts>();
-    for (const att of gradedAttempts) {
-      if (!att.assignment_id || !att.assignment) continue;
-      const list = assignmentMap.get(att.assignment_id) || [];
-      list.push(att);
-      assignmentMap.set(att.assignment_id, list);
-    }
-
-    const now = new Date();
-    const items: StudentFeedbackItemView[] = [];
-
-    for (const [, attempts] of assignmentMap) {
-      const latest = attempts[attempts.length - 1];
-      if (!latest || !latest.assignment) {
-        continue;
-      }
-      const assignment = latest.assignment;
-
-      const hasAvailableRetry =
-        latest.retry_granted_at !== null &&
-        latest.next_attempt === null &&
-        assignment.cancelled_at === null &&
-        now <= (latest.retry_extend_until ?? assignment.due_at);
-
-      const effectiveDueAt = (latest.retry_extend_until ?? assignment.due_at).toISOString();
-
-      const mappedAttempts: StudentFeedbackAttemptView[] = attempts.map((a) =>
-        this.mapToStudentFeedbackAttempt(a),
-      );
-
-      items.push({
-        assignmentId: assignment.id,
-        activityTitle: assignment.activity.title,
-        activityType: assignment.activity.type,
-        latestAttempt: this.mapToStudentFeedbackAttempt(latest),
-        hasAvailableRetry,
-        effectiveDueAt,
-        attempts: mappedAttempts,
-      });
-    }
-
-    // Sort by latestAttempt.gradedAt DESC
-    items.sort(
-      (a, b) =>
-        new Date(b.latestAttempt.gradedAt).getTime() -
-        new Date(a.latestAttempt.gradedAt).getTime(),
-    );
-
-    return { items };
+    return this.studentFeedbackService.getStudentFeedback(organizationId, studentId);
   }
 
-  /**
-   * RF-10: Feedback for a single assignment for the authenticated student
-   */
-  async getStudentAssignmentFeedback(
+  getStudentAssignmentFeedback(
     organizationId: string,
     studentId: string,
     assignmentId: string,
   ): Promise<StudentFeedbackItemView> {
-    const gradedAttempts = await this.prisma.attempt.findMany({
-      where: {
-        organization_id: organizationId,
-        student_id: studentId,
-        assignment_id: assignmentId,
-        status: AttemptStatus.graded,
-      },
-      orderBy: { attempt_number: 'asc' },
-      include: {
-        assignment: {
-          include: {
-            activity: true,
-          },
-        },
-        review: true,
-        next_attempt: true,
-      },
-    });
-
-    if (gradedAttempts.length === 0) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: 'FEEDBACK_NOT_FOUND',
-        message: 'No hay retroalimentación calificada para esta actividad',
-      });
-    }
-
-    const latest = gradedAttempts[gradedAttempts.length - 1];
-    if (!latest || !latest.assignment) {
-      throw new NotFoundException({
-        statusCode: 404,
-        code: 'FEEDBACK_NOT_FOUND',
-        message: 'No hay retroalimentación calificada para esta actividad',
-      });
-    }
-    const assignment = latest.assignment;
-    const now = new Date();
-
-    const hasAvailableRetry =
-      latest.retry_granted_at !== null &&
-      latest.next_attempt === null &&
-      assignment.cancelled_at === null &&
-      now <= (latest.retry_extend_until ?? assignment.due_at);
-
-    const effectiveDueAt = (latest.retry_extend_until ?? assignment.due_at).toISOString();
-
-    return {
-      assignmentId: assignment.id,
-      activityTitle: assignment.activity.title,
-      activityType: assignment.activity.type,
-      latestAttempt: this.mapToStudentFeedbackAttempt(latest),
-      hasAvailableRetry,
-      effectiveDueAt,
-      attempts: gradedAttempts.map((a) => this.mapToStudentFeedbackAttempt(a)),
-    };
-  }
-
-  private mapToReviewListItem(att: {
-    id: string;
-    attempt_number: number;
-    status: AttemptStatus;
-    score: Prisma.Decimal | null;
-    finished_at: Date | null;
-    graded_at: Date | null;
-    retry_granted_at: Date | null;
-    retry_extend_until: Date | null;
-    student: {
-      id: string;
-      age_segment: import('@upward-english/shared').AgeSegment;
-      user: { name: string };
-    };
-    assignment: {
-      id: string;
-      due_at: Date;
-      cancelled_at: Date | null;
-      group: { id: string; name: string };
-      activity: { id: string; title: string; type: ActivityType };
-    };
-    review: {
-      id: string;
-      comment: string | null;
-      stickers: string[];
-      reviewer_id: string;
-      created_at: Date;
-      updated_at: Date;
-    } | null;
-    media_assets: Array<{
-      id: string;
-      status: import('@upward-english/shared').MediaAssetStatus;
-      duration_seconds: number | null;
-      converted_key: string | null;
-      retention_until: Date | null;
-    }>;
-    previous_attempt?: {
-      retry_extend_until?: Date | null;
-    } | null;
-    next_attempt?: unknown;
-  }): ReviewListItemView {
-    const rawScore = att.score !== null ? Number(att.score) : null;
-    const effectiveDueAt = (att.previous_attempt?.retry_extend_until ?? att.assignment.due_at).toISOString();
-
-    const canGrantRetry =
-      att.status === AttemptStatus.graded &&
-      att.assignment.cancelled_at === null &&
-      att.retry_granted_at === null &&
-      !att.next_attempt;
-
-    const media = att.media_assets.find((m) => m.status === MediaAssetStatus.ready) || att.media_assets[0] || null;
-
-    return {
-      student: {
-        id: att.student.id,
-        displayName: att.student.user.name,
-        ageSegment: att.student.age_segment,
-      },
-      group: {
-        id: att.assignment.group.id,
-        name: att.assignment.group.name,
-      },
-      activity: {
-        id: att.assignment.activity.id,
-        title: att.assignment.activity.title,
-        type: att.assignment.activity.type,
-      },
-      assignment: {
-        id: att.assignment.id,
-        dueAt: att.assignment.due_at.toISOString(),
-        cancelledAt: att.assignment.cancelled_at?.toISOString() ?? null,
-      },
-      attempt: {
-        attemptId: att.id,
-        attemptNumber: att.attempt_number,
-        status: att.status,
-        score: rawScore,
-        stars: scoreToStars(rawScore),
-        finishedAt: att.finished_at?.toISOString() ?? null,
-        gradedAt: att.graded_at?.toISOString() ?? null,
-        retryGrantedAt: att.retry_granted_at?.toISOString() ?? null,
-        retryExtendUntil: att.retry_extend_until?.toISOString() ?? null,
-        effectiveDueAt,
-        canGrantRetry,
-      },
-      review: att.review
-        ? {
-            id: att.review.id,
-            comment: att.review.comment,
-            stickers: parseStickers(att.review.stickers),
-            reviewerId: att.review.reviewer_id,
-            createdAt: att.review.created_at?.toISOString?.() ?? new Date().toISOString(),
-            updatedAt: att.review.updated_at?.toISOString?.() ?? new Date().toISOString(),
-          }
-        : null,
-      mediaAsset: media
-        ? {
-            id: media.id,
-            status: media.status,
-            durationSeconds: media.duration_seconds ?? null,
-            isConverted: Boolean(media.converted_key),
-            retentionUntil: media.retention_until?.toISOString() ?? null,
-          }
-        : null,
-    };
-  }
-
-  private mapToStudentFeedbackAttempt(att: {
-    id: string;
-    attempt_number: number;
-    score: Prisma.Decimal | null;
-    graded_at: Date | null;
-    review: {
-      comment: string | null;
-      stickers: string[];
-    } | null;
-  }): StudentFeedbackAttemptView {
-    const rawScore = att.score !== null ? Number(att.score) : 0;
-    const stickerDefs = parseStickers(att.review?.stickers)
-      .map((code) => STICKERS[code])
-      .filter((s): s is NonNullable<typeof s> => Boolean(s));
-
-    return {
-      id: att.id,
-      attemptNumber: att.attempt_number,
-      score: rawScore,
-      stars: scoreToStars(rawScore),
-      gradedAt: att.graded_at?.toISOString() ?? new Date().toISOString(),
-      comment: att.review?.comment ?? null,
-      stickers: stickerDefs,
-    };
-  }
-
-  private validateStickers(stickers?: StickerCode[]): StickerCode[] {
-    if (!stickers || stickers.length === 0) {
-      return [];
-    }
-
-    if (stickers.length > 3) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'INVALID_STICKERS',
-        message: 'No puedes seleccionar más de 3 stickers',
-      });
-    }
-
-    const uniqueSet = new Set(stickers);
-    if (uniqueSet.size !== stickers.length) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'INVALID_STICKERS',
-        message: 'No se permiten stickers duplicados',
-      });
-    }
-
-    for (const code of stickers) {
-      if (!STICKER_CODES.includes(code)) {
-        throw new BadRequestException({
-          statusCode: 400,
-          code: 'INVALID_STICKERS',
-          message: `Código de sticker inválido: ${code}`,
-        });
-      }
-    }
-
-    return stickers;
+    return this.studentFeedbackService.getStudentAssignmentFeedback(
+      organizationId,
+      studentId,
+      assignmentId,
+    );
   }
 
   private sendGradingNotification(toEmail: string, activityTitle: string, attemptId: string): void {
@@ -1243,7 +700,6 @@ export class ReviewsService {
         });
       } catch {
         if (!isRetry) {
-          // Retry once on failure
           setTimeout(() => {
             dispatch(true).catch(() => {});
           }, 1000);

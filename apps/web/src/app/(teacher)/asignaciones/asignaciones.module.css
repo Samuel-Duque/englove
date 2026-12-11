@@ -484,7 +484,7 @@
   outline-offset: 2px;
 }
 
-@container assignments-table (inline-size < 680px) {
+@container assignments-table (inline-size < 920px) {
   .table,
   .table tbody,
   .table tr,

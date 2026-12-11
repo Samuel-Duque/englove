@@ -1,0 +1,197 @@
+{
+  "bankId": "B2-GA",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Construir pasivas con modal y perfecto",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B2 para teens; objetivo único: Construir pasivas con modal y perfecto.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-02",
+      "DEC-PED-04",
+      "DEC-PED-05",
+      "DEC-PED-06"
+    ],
+    "gamification": "Práctica libre: estrellas de práctica, sin efecto en la nota y sin ranking público.",
+    "semanticReview": "Tres oraciones de nueve palabras; modal + have + been + participio. Extremos fijados con mayúscula y punto; sin adverbios móviles ni coordinaciones permutables.",
+    "distractorNotes": "No aplica: relación, clasificación u orden.",
+    "practiceSupport": "Si falla, volver a leer la consigna y comparar solo las relaciones del objetivo. El feedback automático no incluye estas notas docentes."
+  },
+  "activity": {
+    "title": "B2 Teens: Order: perfect passive sentences",
+    "type": "game",
+    "level": "B2",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "mechanic": "order_words",
+      "instructions": "Put the words in order to make a sentence. Keep the capital letter first and the full stop last.",
+      "settings": {
+        "sentences": [
+          {
+            "id": "91049386-f9ff-41eb-88b6-a245bef71b99",
+            "tokens": [
+              {
+                "id": "da45fe61-af80-404f-8b74-4e4139f45c6a",
+                "text": "The"
+              },
+              {
+                "id": "aadf302a-50cf-4bc9-aee4-c5fa79ccb82f",
+                "text": "missing"
+              },
+              {
+                "id": "70a97fe7-0044-491b-8d6c-47abe3e0dc0d",
+                "text": "laptop"
+              },
+              {
+                "id": "3548cfd3-292c-48b3-a346-3c6ca8b106f0",
+                "text": "should"
+              },
+              {
+                "id": "f0075ddb-f7fc-4768-b730-843c43ba728c",
+                "text": "have"
+              },
+              {
+                "id": "8a375e7e-b013-4e82-a8ec-1e4891f238d2",
+                "text": "been"
+              },
+              {
+                "id": "89cb36ad-7328-4294-bd2c-e2a2ca205ac0",
+                "text": "returned"
+              },
+              {
+                "id": "c543df40-9302-4dd8-a114-fc9efbacec7f",
+                "text": "to"
+              },
+              {
+                "id": "f9bde98f-5f00-47d2-93a7-7b71a605de32",
+                "text": "reception."
+              }
+            ]
+          },
+          {
+            "id": "1226e6e6-9ef2-4653-8402-d0405a6b23fb",
+            "tokens": [
+              {
+                "id": "bb2a5deb-c7ea-46e8-a53a-61001aaf9d11",
+                "text": "The"
+              },
+              {
+                "id": "68459698-bc5d-4214-bcad-77f7cd2961a3",
+                "text": "final"
+              },
+              {
+                "id": "ddfa9760-ce19-4326-87a7-e3272d5c3fe1",
+                "text": "design"
+              },
+              {
+                "id": "0cfcc62f-7d57-4c95-bcb4-28655f9b7d11",
+                "text": "must"
+              },
+              {
+                "id": "ec4220a9-dab7-49d8-9b7e-0c1cc370adb1",
+                "text": "have"
+              },
+              {
+                "id": "9fbea088-abd8-4041-80b0-19858a84ff72",
+                "text": "been"
+              },
+              {
+                "id": "7556eb5d-810b-44c4-b7bb-ac5bcfe1d1c5",
+                "text": "approved"
+              },
+              {
+                "id": "089985fd-8f6e-4784-b8d3-4b045761b298",
+                "text": "by"
+              },
+              {
+                "id": "ef8b6147-e495-411a-accd-6327e1b5d9b5",
+                "text": "someone."
+              }
+            ]
+          },
+          {
+            "id": "4e7cebb9-5958-4593-96e6-b553dc4ef880",
+            "tokens": [
+              {
+                "id": "8e3eb29e-96a6-4216-9e43-7975ffb5002f",
+                "text": "The"
+              },
+              {
+                "id": "2f1ab107-1a6b-4418-b252-64a164b0ac43",
+                "text": "broken"
+              },
+              {
+                "id": "86e3ff1a-6939-43fb-b183-5d80e21fa0a2",
+                "text": "screen"
+              },
+              {
+                "id": "d4c11e81-47fc-4a55-b1ff-8f171066e0ea",
+                "text": "could"
+              },
+              {
+                "id": "465c2703-f129-4639-b331-2548a28407d5",
+                "text": "have"
+              },
+              {
+                "id": "e5e5038b-f5d9-49de-a5fc-ab1cf12b5f8c",
+                "text": "been"
+              },
+              {
+                "id": "19832fa1-e569-4db0-bfda-49933387e673",
+                "text": "replaced"
+              },
+              {
+                "id": "49884fa9-a2cf-4495-abe0-2469e7733c84",
+                "text": "by"
+              },
+              {
+                "id": "c9af248f-075f-48bf-9b6b-864a7e3d8e56",
+                "text": "technicians."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "answerKey": {
+      "solution": {
+        "sentences": {
+          "91049386-f9ff-41eb-88b6-a245bef71b99": [
+            "da45fe61-af80-404f-8b74-4e4139f45c6a",
+            "aadf302a-50cf-4bc9-aee4-c5fa79ccb82f",
+            "70a97fe7-0044-491b-8d6c-47abe3e0dc0d",
+            "3548cfd3-292c-48b3-a346-3c6ca8b106f0",
+            "f0075ddb-f7fc-4768-b730-843c43ba728c",
+            "8a375e7e-b013-4e82-a8ec-1e4891f238d2",
+            "89cb36ad-7328-4294-bd2c-e2a2ca205ac0",
+            "c543df40-9302-4dd8-a114-fc9efbacec7f",
+            "f9bde98f-5f00-47d2-93a7-7b71a605de32"
+          ],
+          "1226e6e6-9ef2-4653-8402-d0405a6b23fb": [
+            "bb2a5deb-c7ea-46e8-a53a-61001aaf9d11",
+            "68459698-bc5d-4214-bcad-77f7cd2961a3",
+            "ddfa9760-ce19-4326-87a7-e3272d5c3fe1",
+            "0cfcc62f-7d57-4c95-bcb4-28655f9b7d11",
+            "ec4220a9-dab7-49d8-9b7e-0c1cc370adb1",
+            "9fbea088-abd8-4041-80b0-19858a84ff72",
+            "7556eb5d-810b-44c4-b7bb-ac5bcfe1d1c5",
+            "089985fd-8f6e-4784-b8d3-4b045761b298",
+            "ef8b6147-e495-411a-accd-6327e1b5d9b5"
+          ],
+          "4e7cebb9-5958-4593-96e6-b553dc4ef880": [
+            "8e3eb29e-96a6-4216-9e43-7975ffb5002f",
+            "2f1ab107-1a6b-4418-b252-64a164b0ac43",
+            "86e3ff1a-6939-43fb-b183-5d80e21fa0a2",
+            "d4c11e81-47fc-4a55-b1ff-8f171066e0ea",
+            "465c2703-f129-4639-b331-2548a28407d5",
+            "e5e5038b-f5d9-49de-a5fc-ab1cf12b5f8c",
+            "19832fa1-e569-4db0-bfda-49933387e673",
+            "49884fa9-a2cf-4495-abe0-2469e7733c84",
+            "c9af248f-075f-48bf-9b6b-864a7e3d8e56"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "bankId": "A1-FB",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Concordar la tercera persona en rutinas de mascotas",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A1 para kids; objetivo único: Concordar la tercera persona en rutinas de mascotas.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "2956df50-7a91-4f78-8b76-4c2c5fa9330f",
+        "answer": "drinks",
+        "explanation": "My cat es singular; la rutina exige drinks."
+      },
+      {
+        "itemId": "06e62c1a-a99c-4fef-ae5d-7ed927eb21b9",
+        "answer": "plays",
+        "explanation": "Our dog exige tercera persona singular."
+      },
+      {
+        "itemId": "4595c1ae-6866-4322-ae53-37baaa46de90",
+        "answer": "eats",
+        "explanation": "My rabbit exige eats; eating necesita auxiliar."
+      },
+      {
+        "itemId": "e4362806-4592-4b88-8350-5a8354619c67",
+        "answer": "sleeps",
+        "explanation": "Our hamster exige sleeps en presente habitual."
+      }
+    ],
+    "distractorNotes": "Forma base y -ing sin auxiliar frente a tercera persona; mismo verbo por ítem.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Reconociste las rutinas de las mascotas. Revisa la terminación del verbo cuando hablas de un solo animal. Sustituye mentalmente el nombre por he o she antes de elegir.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A1 Kids: Choose: pet routines",
+    "type": "fill_blank",
+    "level": "A1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "2956df50-7a91-4f78-8b76-4c2c5fa9330f",
+          "prompt": "My cat {{7c28e43c-906b-40a6-a8ac-6c8c30358128}} milk every morning.",
+          "blanks": [
+            {
+              "id": "7c28e43c-906b-40a6-a8ac-6c8c30358128",
+              "options": [
+                {
+                  "id": "88ee3d24-2e0f-46db-b9fa-fab2221a9d74",
+                  "text": "drink"
+                },
+                {
+                  "id": "506685ba-a7b8-4299-a707-19a00b5601e6",
+                  "text": "drinking"
+                },
+                {
+                  "id": "16a4ba68-cd03-4e1e-b047-2f1d6df08fe4",
+                  "text": "drinks"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "06e62c1a-a99c-4fef-ae5d-7ed927eb21b9",
+          "prompt": "Our dog {{75c63368-393e-4352-b173-1371f24b553b}} in the garden every day.",
+          "blanks": [
+            {
+              "id": "75c63368-393e-4352-b173-1371f24b553b",
+              "options": [
+                {
+                  "id": "78dcef7b-7430-4250-a1c9-a993be9d02d7",
+                  "text": "playing"
+                },
+                {
+                  "id": "9c86eafc-519a-460e-a888-0be6fe365add",
+                  "text": "plays"
+                },
+                {
+                  "id": "4433de5d-197b-43d5-a4af-c6643b759fb4",
+                  "text": "play"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4595c1ae-6866-4322-ae53-37baaa46de90",
+          "prompt": "My rabbit {{ca3c4cb7-22f4-4f2c-b506-f1cafa0c95bf}} carrots every day.",
+          "blanks": [
+            {
+              "id": "ca3c4cb7-22f4-4f2c-b506-f1cafa0c95bf",
+              "options": [
+                {
+                  "id": "d26047ed-4d8e-4dc3-b6f8-f1918943b764",
+                  "text": "eats"
+                },
+                {
+                  "id": "36a87e7d-a35f-4247-a992-bed5c122b9e8",
+                  "text": "eat"
+                },
+                {
+                  "id": "28674894-b1e5-4ad8-a457-cc3a3cad0274",
+                  "text": "eating"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e4362806-4592-4b88-8350-5a8354619c67",
+          "prompt": "Our hamster {{9583734f-a8a9-40e1-a8e5-98abe5179234}} during the day.",
+          "blanks": [
+            {
+              "id": "9583734f-a8a9-40e1-a8e5-98abe5179234",
+              "options": [
+                {
+                  "id": "603c84fa-bb12-430b-a8df-415e6be012aa",
+                  "text": "sleep"
+                },
+                {
+                  "id": "24d740f9-e5ca-4e23-9279-e6119ad96f79",
+                  "text": "sleeping"
+                },
+                {
+                  "id": "90ca3ecf-a931-4a78-bf2d-bbc2fc9e561b",
+                  "text": "sleeps"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "2956df50-7a91-4f78-8b76-4c2c5fa9330f": {
+          "7c28e43c-906b-40a6-a8ac-6c8c30358128": "16a4ba68-cd03-4e1e-b047-2f1d6df08fe4"
+        },
+        "06e62c1a-a99c-4fef-ae5d-7ed927eb21b9": {
+          "75c63368-393e-4352-b173-1371f24b553b": "9c86eafc-519a-460e-a888-0be6fe365add"
+        },
+        "4595c1ae-6866-4322-ae53-37baaa46de90": {
+          "ca3c4cb7-22f4-4f2c-b506-f1cafa0c95bf": "d26047ed-4d8e-4dc3-b6f8-f1918943b764"
+        },
+        "e4362806-4592-4b88-8350-5a8354619c67": {
+          "9583734f-a8a9-40e1-a8e5-98abe5179234": "90ca3ecf-a931-4a78-bf2d-bbc2fc9e561b"
+        }
+      }
+    }
+  }
+}

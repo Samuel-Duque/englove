@@ -2,7 +2,7 @@ import {
   StudentProfileViewSchema,
   type SessionView,
   type StudentProfileView,
-} from "@upward-english/shared";
+} from "@upward-english/shared/api";
 import { apiFetch } from "./api";
 import {
   resumeOfflineQueueAfterAuth,
@@ -73,10 +73,6 @@ export function subscribeSessionEpoch(listener: () => void): () => void {
   return () => {
     epochListeners.delete(listener);
   };
-}
-
-export function getSessionEpochSnapshot(): string {
-  return currentEpochSnapshot;
 }
 
 export function getTabBoundEpoch(): SessionEpoch | null {
@@ -509,7 +505,7 @@ export async function requestSharedRefresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-export function setSharedSession(session: SessionView): void {
+export async function setSharedSession(session: SessionView): Promise<void> {
   if (isLogoutPending()) return;
   const previousUid =
     tabBoundEpoch?.state === "active"
@@ -520,7 +516,7 @@ export function setSharedSession(session: SessionView): void {
     inFlightProfilePromise = null;
     getQueryClient().clear();
   }
-  void purgeOtherUsersEntries(session.user.id);
+  const queueReady = purgeOtherUsersEntries(session.user.id);
   cachedSession = session;
   inFlightPromise = null;
   lastSuccessfulRefresh = Date.now();
@@ -537,6 +533,7 @@ export function setSharedSession(session: SessionView): void {
   } catch {
     // Ignorar si localStorage está bloqueado
   }
+  await queueReady;
 }
 
 export function getSharedSession(): SessionView | null {
@@ -593,6 +590,23 @@ export async function fetchSharedProfile(
         getQueryClient().clear();
       }
       cachedProfile = { data, timestamp: Date.now() };
+      try {
+        if (typeof window !== "undefined" && "localStorage" in window) {
+          const segment =
+            data.user?.role === "teacher" || data.user?.role === "admin"
+              ? "teacher"
+              : data.student?.ageSegment;
+          if (
+            segment === "kids" ||
+            segment === "teens" ||
+            segment === "teacher"
+          ) {
+            syncUserSegment(segment);
+          }
+        }
+      } catch {
+        // Ignorar si localStorage está bloqueado
+      }
       return data;
     } catch {
       return null;
@@ -602,12 +616,6 @@ export async function fetchSharedProfile(
   })();
 
   return inFlightProfilePromise;
-}
-
-export function setSharedProfile(profile: StudentProfileView): void {
-  if (isLogoutPending()) return;
-  cachedProfile = { data: profile, timestamp: Date.now() };
-  inFlightProfilePromise = null;
 }
 
 export function clearSharedProfile(): void {

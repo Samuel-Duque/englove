@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { GameMechanic } from '../enums';
 
 // 1. Match
-export const MatchItemSchema = z.object({
+const MatchItemSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
@@ -22,19 +22,17 @@ export const MatchSolutionSchema = z.object({
 });
 
 // 2. Order Words
-export const OrderWordsTokenSchema = z.object({
+const OrderWordsTokenSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
 
 export type OrderWordsToken = z.infer<typeof OrderWordsTokenSchema>;
 
-export const OrderWordsSentenceSchema = z.object({
+const OrderWordsSentenceSchema = z.object({
   id: z.string().uuid(),
   tokens: z.array(OrderWordsTokenSchema).min(2).max(100),
 });
-
-export type OrderWordsSentence = z.infer<typeof OrderWordsSentenceSchema>;
 
 export const OrderWordsSettingsSchema = z
   .object({
@@ -67,12 +65,12 @@ export const OrderWordsSolutionSchema = z
   );
 
 // 3. Drag and Drop
-export const DragDropObjectSchema = z.object({
+const DragDropObjectSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
 
-export const DragDropTargetSchema = z.object({
+const DragDropTargetSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
@@ -87,7 +85,7 @@ export const DragDropSolutionSchema = z.object({
 });
 
 // 4. Memory Cards
-export const MemoryCardSchema = z.object({
+const MemoryCardSchema = z.object({
   id: z.string().uuid(),
   text: z.string().trim().min(1).max(200),
 });
@@ -106,7 +104,7 @@ export const MemorySolutionSchema = z.object({
 });
 
 // 5. Timed Choice
-export const TimedChoiceQuestionSchema = z.object({
+const TimedChoiceQuestionSchema = z.object({
   id: z.string().uuid(),
   prompt: z
     .string()
@@ -265,7 +263,7 @@ export const GAME_MECHANIC_LABELS: Record<GameMechanic, string> = {
 /**
  * Seeded pseudo-random number generator for deterministic shuffling (SPEC-06 §4 Rule 5).
  */
-export function seededRandom(seedStr: string): () => number {
+function seededRandom(seedStr: string): () => number {
   let h = 1779033703 ^ seedStr.length;
   for (let i = 0; i < seedStr.length; i++) {
     h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353);

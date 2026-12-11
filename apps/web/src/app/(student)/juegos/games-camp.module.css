@@ -292,6 +292,26 @@
   overflow-wrap: anywhere;
 }
 
+.alertActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alertRetry {
+  background: var(--red) !important;
+  color: #fff;
+}
+
+.alertRetry:hover:not(:disabled) {
+  background: var(--red-hover) !important;
+}
+
+.alertRetry:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .skeleton {
   background: var(--surface-2);
 }

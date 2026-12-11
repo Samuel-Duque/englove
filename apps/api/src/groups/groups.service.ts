@@ -195,7 +195,7 @@ export class GroupsService {
   }
 
   async archiveGroup(organizationId: string, id: string): Promise<GroupView> {
-    return await this.prisma.$transaction(async (tx) => {
+    const archivedInTx = await this.prisma.$transaction(async (tx) => {
       if (typeof tx.$queryRaw === 'function') {
         const lockedRows = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id
@@ -228,7 +228,7 @@ export class GroupsService {
       }
 
       if (group.archived_at !== null) {
-        return this.getGroup(organizationId, id);
+        return null;
       }
 
       const activeMembersCount = await tx.groupMembership.count({
@@ -265,6 +265,11 @@ export class GroupsService {
 
       return this.toGroupView(updated);
     });
+
+    if (archivedInTx) {
+      return archivedInTx;
+    }
+    return this.getGroup(organizationId, id);
   }
 
   async deleteGroup(organizationId: string, id: string): Promise<void> {

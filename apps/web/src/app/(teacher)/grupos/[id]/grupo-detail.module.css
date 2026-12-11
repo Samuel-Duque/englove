@@ -186,6 +186,7 @@
 
 .tableScroll {
   overflow-x: auto;
+  container: group-members-table / inline-size;
   border-radius: 0 0 12px 12px;
 }
 
@@ -231,9 +232,19 @@
   text-underline-offset: 3px;
 }
 
+.breadcrumb .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
 .tableScroll a {
-  display: inline-block;
-  padding-block: 2px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 6px;
 }
 
 .segment {
@@ -312,9 +323,74 @@
   min-width: var(--group-target);
 }
 
+@container group-members-table (inline-size < 600px) {
+  .tableScroll table,
+  .tableScroll tbody,
+  .tableScroll tr,
+  .tableScroll th,
+  .tableScroll td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tableScroll thead {
+    display: none;
+  }
+
+  .tableScroll tbody tr {
+    display: grid;
+    gap: 0.5rem;
+    height: auto;
+    padding: 0.875rem 1rem;
+    border-top: 1px solid var(--border-hairline);
+  }
+
+  .tableScroll tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .tableScroll tbody th {
+    padding: 0 0 0.5rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .tableScroll tbody td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.125rem 0;
+    border-top: 0;
+    text-align: end;
+  }
+
+  .tableScroll tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    text-align: start;
+  }
+
+  .tableScroll tbody td.actionCell {
+    padding: 0.375rem 0 0;
+    border-top: 0;
+    text-align: end;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 1023px), (pointer: coarse) {
   .page {
     --group-target: 48px;
+  }
+
+  .tableScroll a,
+  .breadcrumb .link {
+    min-height: 44px;
   }
 }
 

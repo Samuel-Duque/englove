@@ -1,5 +1,3 @@
-import { AttemptStatus } from './enums';
-
 /**
  * ActivityEvent represents events emitted locally by the activity runtime.
  * Note: the `at` timestamp is strictly internal to client-side ordering and offline queue.
@@ -28,13 +26,4 @@ export interface ActivityRuntimeProps<TConfig = unknown, TAnswer = unknown> {
   attemptToken?: string;
   onEvent?: (event: ActivityEvent | { itemId: string; answer: unknown }) => void;
   onComplete?: (answer: TAnswer) => void;
-}
-
-/**
- * Summary result returned when completing an attempt.
- */
-export interface AttemptResult {
-  attemptId: string;
-  status: AttemptStatus;
-  score?: number | null;
 }

@@ -18,6 +18,7 @@ import * as express from 'express';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { ObservabilityService } from './common/observability/observability.service';
 import { resolveTrustProxySetting } from './common/utils/identity.utils';
 
 async function bootstrap() {
@@ -58,7 +59,7 @@ async function bootstrap() {
   );
 
   // Global safe exception filter returning { statusCode, code, message } (RF-5, Rule G-C10)
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(ObservabilityService)));
 
   const appMinVersion = configService.get<string>('APP_MIN_VERSION');
 

@@ -1,4 +1,4 @@
-import { addSessionCookie } from './session';
+import { addSessionCookie, openTeacherHomeForAudit } from './session';
 import { expect, test } from '@playwright/test';
 
 for (const width of [320, 390, 768, 1280]) {
@@ -25,9 +25,11 @@ for (const width of [320, 390, 768, 1280]) {
       }),
     );
     await page.route('**/api/v1/groups?archived=false&limit=20', (route) => route.fulfill({ json: { items: [] } }));
-    await page.goto('/inicio');
+    await openTeacherHomeForAudit(page);
     if (width < 1024) {
-      await page.getByRole('button', { name: 'Menú docente' }).click();
+      const menu = page.getByRole('button', { name: 'Menú docente' });
+      await menu.click();
+      await expect(menu).toHaveAttribute('aria-expanded', 'true');
     }
     const logout = page.getByRole('button', { name: 'Cerrar sesión', exact: true });
     await expect(logout).toBeVisible();

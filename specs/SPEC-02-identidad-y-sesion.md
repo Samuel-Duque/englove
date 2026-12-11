@@ -126,11 +126,12 @@ Consume esquema/configuración/correo de [SPEC-01](./SPEC-01-scaffold.md), sin a
 
 | Contador | Límite / clave |
 | --- | --- |
-| Login | 10 / 15 min por IP, además de bloqueo persistente de cuenta |
-| Signup | 10 / hora por IP |
+| Login | 10 intentos fallidos / 15 min por IP y por IP+correo (sin penalizar logins exitosos tras NAT, decisión 148), además de bloqueo persistente de cuenta |
+| Signup | 40 / hora por IP y 5 / hora por correo normalizado (decisión 148) |
 | Forgot-password | 5 / hora por IP y, separadamente, por correo normalizado, exista o no |
 | Solicitar cambio de correo | 5 / hora por usuario |
 | API autenticada | 120 / min por usuario validado |
+| Continuidad de sesión (`POST /auth/refresh`, `GET /auth/session`) | 120 / min por IP tras NAT escolar (decisión 148) |
 | API anónima | 30 / min por IP |
 
 Límites específicos y generales se acumulan; la primera petición por encima del umbral se rechaza. Memoria solo en la instancia única de Render (decisión 64); reinicio pierde contadores HTTP, no bloqueo en PostgreSQL. Determinar IP confiable según el proxy de Render, sin aceptar `X-Forwarded-For` arbitrario. No se añade CAPTCHA ni servicio distribuido.
@@ -264,3 +265,4 @@ SPEC-03 Aprobada es criterio de salida, no de inicio. Los insumos/evidencias ant
 | 2026-10-21 | Estado Implementada → Verificada y sincronización del índice y seguimiento | Solicitud explícita del líder del proyecto; se confirma el estado verificado de SPEC-02 tras verificación completa |
 | 2026-11-09 | Alineación técnica con decisiones QA-01..QA-08 y Etapa 12 (WP-01) | Claim obligatorio typ: 'access', endpoint GET /auth/session, session_hint=1, ampliación de path de refresh a /api/v1/auth, secure: appEnv !== 'local', higiene total de upward_english_offline y job mensual en America/Bogota |
 | 2026-11-01 | Adopción de TanStack Query: se amplía la higiene de logout (RF-18) para cancelar consultas activas y vaciar la caché en memoria de TanStack Query junto con la limpieza de cookies e IndexedDB en tablets compartidas (ENG-142) | Decisión 20 / confirmación del líder del proyecto |
+| 2026-12-08 | Alineación con Bloque 1 (`B1-05` / `B1-06`, Decisión 148): `login` contabiliza solo fallos por IP y IP+correo, `signup` ajusta a 40/h por IP + 5/h por correo y `/auth/refresh` + `/auth/session` operan con cubeta NAT 120/min | Corrección de auto-DoS en aulas escolares tras NAT único sin alterar contratos HTTP |

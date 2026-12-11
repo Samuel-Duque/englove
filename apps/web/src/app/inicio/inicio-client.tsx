@@ -54,6 +54,8 @@ export function InicioClient() {
 
   const session = sessionQuery.data ?? null;
   const activeUserId = session?.user.id ?? null;
+  const hasSessionLevel =
+    session?.user.role === 'student' && session.student?.level !== undefined;
 
   const cardsQuery = useQuery({
     queryKey: ['student', 'assignments', activeUserId],
@@ -67,7 +69,7 @@ export function InicioClient() {
   const profileQuery = useQuery({
     queryKey: ['student', 'profile', activeUserId],
     queryFn: () => fetchSharedProfile(),
-    enabled: session?.user.role === 'student',
+    enabled: session?.user.role === 'student' && !hasSessionLevel,
   });
 
   const flagsQuery = useQuery({
@@ -158,7 +160,19 @@ export function InicioClient() {
 
   const assignmentCards: AssignmentCard[] = cardsQuery.data?.items ?? [];
   const studentGames: StudentGameCard[] = gamesQuery.data?.items ?? [];
-  const profile: StudentProfileView | null = profileQuery.data ?? null;
+  const derivedProfile: StudentProfileView | null =
+    session?.user.role === 'student' && session.student
+      ? {
+          user: session.user,
+          student: {
+            id: session.student.id,
+            ageSegment: session.student.ageSegment,
+            canSwitchInterface: session.student.canSwitchInterface,
+            level: session.student.level ?? null,
+          },
+        }
+      : null;
+  const profile: StudentProfileView | null = profileQuery.data ?? derivedProfile;
 
   if (networkError) {
     return (

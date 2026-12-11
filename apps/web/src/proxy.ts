@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { buildContentSecurityPolicy } from "./lib/csp";
+
+export { buildContentSecurityPolicy };
 
 interface DecodedJwt {
   role?: string;
@@ -6,42 +9,22 @@ interface DecodedJwt {
   typ?: string;
 }
 
-/**
- * Construye la política CSP y cabeceras HTTP de defensa para todas las respuestas
- * emitidas por proxy.ts (incluyendo Worker/SSR y redirecciones de rol).
- */
-function buildContentSecurityPolicy(): string {
-  const appEnv = process.env.NEXT_PUBLIC_APP_ENV || process.env.APP_ENV || "local";
-  const isLocal = appEnv === "local";
-  const localHttpSources = isLocal
-    ? " http://localhost:3001 http://127.0.0.1:3001 http://localhost:9000 http://127.0.0.1:9000"
-    : "";
-  const localMediaSources = isLocal ? " http://localhost:9000 http://127.0.0.1:9000" : "";
-  const localWsSources = isLocal ? " ws:" : "";
-  const localScriptEval = isLocal ? " 'unsafe-eval'" : "";
-
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${localScriptEval}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    `img-src 'self' data: blob: https:${localMediaSources}`,
-    `media-src 'self' blob: https:${localMediaSources}`,
-    `connect-src 'self' https: wss:${localHttpSources}${localWsSources}`,
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-  ].join("; ");
-}
-
 function withSecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set("Content-Security-Policy", buildContentSecurityPolicy());
+  const appEnv = process.env.NEXT_PUBLIC_APP_ENV || process.env.APP_ENV || "local";
+  response.headers.set("Content-Security-Policy", buildContentSecurityPolicy(appEnv));
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set(
+    "Permissions-Policy",
+    "microphone=(self), camera=(), geolocation=()",
+  );
+  if (appEnv !== "local") {
+    response.headers.set(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
+  }
   return response;
 }
 
@@ -86,7 +69,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname.startsWith("/icons/") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
-    /\.(?:ico|png|jpg|jpeg|svg|css|js|woff|woff2|ttf|eot|webp|map|txt|webmanifest|json)$/i.test(
+    /\.(?:ico|png|jpg|jpeg|svg|css|js|woff|woff2|ttf|eot|webp|avif|map|txt|webmanifest|json)$/i.test(
       pathname,
     )
   ) {

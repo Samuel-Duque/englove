@@ -35,4 +35,31 @@ describe('RF-4: health verifica Postgres y docs genera OpenAPI', () => {
       });
     }
   });
+
+  it('B1-10: limpia el temporizador de 5s en finally tanto en éxito como en error sin dejar timers colgantes', async () => {
+    vi.useFakeTimers();
+    try {
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+      const okPrisma = {
+        $queryRaw: vi.fn().mockResolvedValue([{ 1: 1 }]),
+      } as unknown as PrismaService;
+
+      const okController = new HealthController(okPrisma);
+      await expect(okController.check()).resolves.toEqual({ status: 'ok' });
+      expect(clearTimeoutSpy).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+
+      const failPrisma = {
+        $queryRaw: vi.fn().mockRejectedValue(new Error('DB down')),
+      } as unknown as PrismaService;
+      const failController = new HealthController(failPrisma);
+      await expect(failController.check()).rejects.toThrow(HttpException);
+      expect(clearTimeoutSpy).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+
+      clearTimeoutSpy.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

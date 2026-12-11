@@ -43,7 +43,9 @@ for (const [width, height] of [[1280, 800], [800, 1280], [390, 844]] as const) {
       await page.keyboard.press('Tab');
       const back = main.getByRole('link', { name: 'Volver al inicio' });
       await expect(back).toBeFocused();
-      await expect(back).toHaveCSS('outline', 'rgb(29, 78, 216) solid 3px');
+      await expect(back).toHaveCSS('outline-color', 'rgb(29, 78, 216)');
+      await expect(back).toHaveCSS('outline-style', 'solid');
+      await expect(back).toHaveCSS('outline-width', '3px');
       await expect(back).toHaveCSS('outline-offset', '2px');
       await page.keyboard.press('Tab');
       await expect(main.getByRole('textbox', { name: path === '/login' ? 'Correo electrónico' : 'Nombre completo del alumno' })).toBeFocused();

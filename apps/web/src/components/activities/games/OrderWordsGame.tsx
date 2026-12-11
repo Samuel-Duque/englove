@@ -20,7 +20,6 @@ export function OrderWordsGame({
   initialState,
   theme = 'kids',
   soundEnabled = true,
-  previewMode = false,
   onEvent,
   onComplete,
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
@@ -243,12 +242,6 @@ export function OrderWordsGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -312,13 +305,13 @@ export function OrderWordsGame({
       {/* Sentence Construction Line */}
       <div className="space-y-2 mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4
+          <h2
             className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
               isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
             }`}
           >
             Línea de construcción de oración:
-          </h4>
+          </h2>
           <span className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
             {tokenIds.length} de {originalTokens.length} palabras
           </span>
@@ -377,13 +370,13 @@ export function OrderWordsGame({
 
       {/* Token Bank */}
       <div className="space-y-3 mb-8">
-        <h4
+        <h2
           className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
             isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
           }`}
         >
           Banco de palabras:
-        </h4>
+        </h2>
 
         <div
           ref={bankRef}
@@ -622,7 +615,7 @@ function DraggablePlacedToken({
           className={
             isTeens
               ? `${styles.iconBtn} text-sm font-bold text-[#5E3E2C] hover:text-[#2B150A] cursor-pointer`
-              : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
+              : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
           }
           title="Mover a la izquierda"
           aria-label={`Mover ${text} a la izquierda`}
@@ -642,7 +635,7 @@ function DraggablePlacedToken({
           className={
             isTeens
               ? `${styles.iconBtn} text-sm font-bold text-[#5E3E2C] hover:text-[#2B150A] cursor-pointer`
-              : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
+              : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-amber-700 hover:text-amber-950 p-1 font-bold rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500'
           }
           title="Mover a la derecha"
           aria-label={`Mover ${text} a la derecha`}
@@ -661,7 +654,7 @@ function DraggablePlacedToken({
         className={
           isTeens
             ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-0.5 cursor-pointer`
-            : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs text-rose-600 hover:text-rose-800 font-black p-1 rounded-md ml-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500'
+            : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs text-rose-600 hover:text-rose-800 font-black p-1 rounded-md ml-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500'
         }
         title="Devolver al banco"
         aria-label={`Devolver ${text} al banco`}

@@ -43,6 +43,7 @@ export function ProgresoKidsError({ onRetry }: { onRetry: () => void }) {
     <div className={styles.diary}>
       <ErrorState
         variant="kids"
+        headingLevel="h1"
         message="No pudimos cargar tu progreso. Revisa tu conexión e inténtalo de nuevo."
         onRetry={onRetry}
       />

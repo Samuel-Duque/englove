@@ -234,6 +234,7 @@ export class ResourcesService {
     const updated = await this.prisma.externalResource.update({
       where: {
         id: existing.id,
+        organization_id: organizationId,
       },
       data,
     });

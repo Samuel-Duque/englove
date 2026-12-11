@@ -1,0 +1,40 @@
+{
+  "bankId": "A1-SP",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Describir una afición con frases simples",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A1 para teens; objetivo único: Describir una afición con frases simples.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "audioModelScript": "I like football. I play on Saturdays. I need a ball.",
+    "assessmentRubric": "Escala 0,0–5,0. Tres ideas solicitadas (2,0); presente simple comprensible (1,0); vocabulario de afición (1,0); inteligibilidad (1,0), sin exigir acento nativo.",
+    "assessmentNotes": "Duración orientativa, no criterio automático de descuento. Aceptar pausas y crédito parcial por criterio. Grabar y escuchar el modelo antes de cargarlo; exampleUrl omitida porque no existe audio real.",
+    "semanticReview": "Producción abierta; ideas inventadas válidas. No evaluar coincidencia literal con el guion.",
+    "sampleReview": {
+      "scenario": "Grabación ficticia inteligible con el foco de mejora descrito.",
+      "comment": "Se entiende qué actividad te gusta. Falta decir cuándo la practicas. Ensaya una frase con un día o momento antes de volver a grabar.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A1 Teens: Say: your favourite activity",
+    "type": "speaking",
+    "level": "A1",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "prompt": "Speak in English for about 10–25 seconds. Say your favourite activity, when you do it, and one thing you need. Use three short sentences. Example: I like music. I play after school. I need my guitar. You may invent the details.",
+      "minDurationSeconds": 2,
+      "maxDurationSeconds": 60
+    }
+  }
+}

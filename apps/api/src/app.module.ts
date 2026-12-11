@@ -27,6 +27,8 @@ import { PreAuthRateLimiterGuard, RateLimiterGuard } from './common/rate-limitin
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
+import { ObservabilityModule } from './common/observability/observability.module';
+import { ObservabilityInterceptor } from './common/observability/observability.interceptor';
 
 export function sanitizePinoReq<T extends { url?: string; originalUrl?: string; query?: unknown }>(req: T): T {
   const rawUrl = req.url ?? '';
@@ -76,6 +78,7 @@ export function sanitizePinoReq<T extends { url?: string; originalUrl?: string; 
       },
     }),
     PrismaModule,
+    ObservabilityModule,
     HealthModule,
     FeatureFlagsModule,
     MailModule,
@@ -114,6 +117,10 @@ export function sanitizePinoReq<T extends { url?: string; originalUrl?: string; 
     {
       provide: APP_GUARD,
       useClass: RateLimiterGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ObservabilityInterceptor,
     },
     {
       provide: APP_INTERCEPTOR,

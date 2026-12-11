@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ActivityStatus, ActivityType, Level, AssignmentAvailability } from '../enums';
 
-export const AssignmentActivitySummarySchema = z.object({
+const AssignmentActivitySummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   type: z.nativeEnum(ActivityType),
@@ -10,16 +10,12 @@ export const AssignmentActivitySummarySchema = z.object({
   status: z.nativeEnum(ActivityStatus).optional().default(ActivityStatus.published),
 });
 
-export type AssignmentActivitySummary = z.infer<typeof AssignmentActivitySummarySchema>;
-
-export const AssignmentGroupSummarySchema = z.object({
+const AssignmentGroupSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   archivedAt: z.string().nullable().optional().default(null),
 });
-
-export type AssignmentGroupSummary = z.infer<typeof AssignmentGroupSummarySchema>;
 
 export const AssignmentViewSchema = z.object({
   id: z.string(),
@@ -76,13 +72,6 @@ export const AssignmentListResponseSchema = z.object({
 });
 
 export type AssignmentListResponse = z.infer<typeof AssignmentListResponseSchema>;
-
-export interface AssignmentListQuery {
-  offset?: number;
-  limit?: number;
-  groupId?: string;
-  availability?: AssignmentAvailability;
-}
 
 export function deriveAssignmentAvailability(
   now: Date,

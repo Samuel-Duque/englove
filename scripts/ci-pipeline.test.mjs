@@ -54,9 +54,8 @@ test('CI-BLOCK-02: las pruebas de calidad disponen de MinIO privado y herramient
 test('CI-BLOCK-02: la API puede inicializar su configuración en las pruebas bajo Turbo strict', () => {
   const { env } = workflow.jobs['quality-gates'];
   assert.equal(env.WEB_BASE_URL, 'http://localhost:3000');
-  assert.equal(env.NEXT_PUBLIC_API_URL, 'http://localhost:3001');
   assert.equal(env.MAIL_FROM, 'ci@example.invalid');
-  for (const key of ['WEB_BASE_URL', 'NEXT_PUBLIC_API_URL', 'MAIL_FROM']) {
+  for (const key of ['WEB_BASE_URL', 'MAIL_FROM']) {
     assert.ok(turbo.tasks.test.passThroughEnv.includes(key));
   }
 });
@@ -80,12 +79,18 @@ test('CI-BLOCK-02: fullstack es manual, siembra una base efímera y espera la AP
   assert.ok(bucket >= 0 && bucket < migration && migration < seed && seed < browser);
   assert.match(scripts[browser], /node dist\/src\/main\.js[\s\S]*\$API_URL\/health[\s\S]*--project=fullstack/);
 });
-test('DEPLOY-WEB-01: Wrangler configura el origen de API y el dominio propio por entorno', () => {
+test('DEPLOY-WEB-01: Wrangler conserva el Worker activo y los dominios de cada entorno', () => {
   const { env } = JSON.parse(readFileSync(new URL('../apps/web/wrangler.jsonc', import.meta.url), 'utf8'));
-  for (const [name, suffix] of [['staging', '-staging'], ['production', '']]) {
-    assert.equal(env[name].vars.API_URL, `https://api${suffix}.upwardenglish.app`);
-    assert.deepEqual(env[name].routes, [{ pattern: `app${suffix}.upwardenglish.app`, custom_domain: true }]);
-  }
+  assert.equal(env.staging.name, 'upward-english-web-staging-staging');
+  assert.equal(env.staging.vars.API_URL, 'https://api-staging.upwardenglish.app');
+  assert.deepEqual(env.staging.routes, [
+    { pattern: 'upwardenglish.app', custom_domain: true },
+    { pattern: 'app-staging.upwardenglish.app', custom_domain: true },
+  ]);
+  assert.equal(env.production.vars.API_URL, 'https://api.upwardenglish.app');
+  assert.deepEqual(env.production.routes, [
+    { pattern: 'app.upwardenglish.app', custom_domain: true },
+  ]);
 });
 test('OPS-01: promoción serializada, condicionada y construida para staging', () => {
   const deployment = workflow.jobs['staging-deploy'];
@@ -94,6 +99,8 @@ test('OPS-01: promoción serializada, condicionada y construida para staging', (
   assert.ok(deployment.needs.includes('docker-build'));
   assert.match(deployment.if, /STAGING_DEPLOY_ENABLED/);
   assert.equal(deployment.env.CLOUDFLARE_ENV, 'staging');
+  assert.equal(deployment.env.NEXT_PUBLIC_SENTRY_DSN, '${{ vars.NEXT_PUBLIC_SENTRY_DSN }}');
+  assert.ok(turbo.tasks.build.env.includes('NEXT_PUBLIC_*'));
   for (const key of ['CLOUDFLARE_ENV', 'API_URL', 'COOKIE_PREFIX']) assert.ok(turbo.tasks.build.env.includes(key));
   assert.equal(parse(readFileSync(new URL('../render.yaml', import.meta.url), 'utf8')).services[0].autoDeployTrigger, 'off');
 });
@@ -126,4 +133,44 @@ test('CI-BLOCK-01: overrides de supply chain parchan effect >= 3.22.1 y esbuild 
   const lockfile = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8');
   assert.doesNotMatch(lockfile, /^\s*effect@(?:[0-2]\.|3\.(?:[01]?\d\.|2[01]\.|22\.0\b))/m);
   assert.doesNotMatch(lockfile, /^\s*tinypool@(?:[01]\.|2\.0\.|2\.1\.[01]\b)/m);
+});
+test('B3-01: turbo.json optimiza caché de db:generate, inputs acotados y test sin depender de build', () => {
+  assert.deepEqual(turbo.globalDependencies, ['.nvmrc', 'pnpm-workspace.yaml']);
+  assert.deepEqual(turbo.tasks.build.outputs, ['dist/**']);
+  assert.ok(!turbo.tasks.build.outputs.some(pattern => pattern.includes('.next')));
+  assert.deepEqual(turbo.tasks.typecheck.outputs, []);
+  assert.deepEqual(turbo.tasks.lint.outputs, []);
+  assert.deepEqual(turbo.tasks.test.dependsOn, ['^build', 'db:generate']);
+  assert.ok(!turbo.tasks.test.dependsOn.includes('build'));
+  assert.notEqual(turbo.tasks['db:generate'].cache, false);
+  assert.deepEqual(turbo.tasks['db:generate'].inputs, ['prisma/schema.prisma', 'prisma.config.ts']);
+  assert.ok(turbo.tasks['db:generate'].outputs.some(pattern => pattern.includes('.prisma')));
+  for (const name of ['build', 'lint', 'typecheck']) {
+    assert.ok(Array.isArray(turbo.tasks[name].inputs) && turbo.tasks[name].inputs.length > 0, `${name} debe declarar inputs`);
+  }
+});
+test('B3-02 (PERF-MEM-01): Dockerfile fija digest sha256, heap 256MB, HEALTHCHECK y .dockerignore excluye raíces web/docs', () => {
+  const dockerfile = readFileSync(new URL('../apps/api/Dockerfile', import.meta.url), 'utf8');
+  const fromLines = dockerfile.match(/^FROM\s+.+$/gm) ?? [];
+  assert.equal(fromLines.length, 4);
+  const externalFromLines = fromLines.filter(line => line.includes('node:24-alpine'));
+  assert.equal(externalFromLines.length, 2);
+  for (const line of externalFromLines) {
+    assert.match(line, /^FROM\s+node:24-alpine@sha256:[0-9a-f]{64}\s+AS\s+(base|runner)$/);
+  }
+  assert.match(dockerfile, /ENV NODE_OPTIONS="--max-old-space-size=256"/);
+  assert.match(dockerfile, /HEALTHCHECK\s+.*\/health/);
+
+  const dockerignore = readFileSync(new URL('../.dockerignore', import.meta.url), 'utf8');
+  for (const required of ['apps/web/**', '!apps/web/package.json', '.agents/', 'planning/', 'specs/', 'design-proposals/']) {
+    assert.ok(dockerignore.includes(required), `.dockerignore debe incluir ${required}`);
+  }
+
+  const renderConfig = parse(readFileSync(new URL('../render.yaml', import.meta.url), 'utf8'));
+  assert.equal(renderConfig.services.length, 2);
+  for (const svc of renderConfig.services) {
+    assert.equal(svc.numInstances, 1);
+    assert.equal(svc.autoDeployTrigger, 'off');
+    assert.equal(svc.healthCheckPath, '/health');
+  }
 });

@@ -3,6 +3,7 @@ import { MaintenanceService } from '../src/maintenance/maintenance.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { GamificationService } from '../src/gamification/gamification.service';
 import { MediaService } from '../src/media/media.service';
+import { FeatureFlagsService } from '../src/feature-flags/feature-flags.service';
 import {
   AttemptStatus,
   MediaAssetStatus,
@@ -287,6 +288,43 @@ describe('SPEC-05: MaintenanceService Jobs (RF-5, RF-13, RF-24)', () => {
           data: { can_switch_interface: true },
         }),
       );
+    });
+  });
+
+  describe('B1-10: TTL configurable de pending_upload en runIdentityMaintenance', () => {
+    it('B1-10: runIdentityMaintenance lee pending_upload_ttl_days desde FeatureFlagsService en lugar de 7 días fijos', async () => {
+      const mockFeatureFlags = {
+        getConfiguration: vi.fn().mockResolvedValue({
+          config: { pending_upload_ttl_days: 3 },
+        }),
+      } as unknown as FeatureFlagsService;
+
+      const maintenanceWithTtl = new MaintenanceService(
+        mockPrisma as unknown as PrismaService,
+        mockGamificationService as unknown as GamificationService,
+        mockMediaService as unknown as MediaService,
+        mockFeatureFlags,
+        {} as any,
+        {} as any,
+      );
+
+      mockPrisma.mediaAsset.findMany.mockResolvedValueOnce([]);
+      const before = Date.now();
+      await maintenanceWithTtl.runIdentityMaintenance(periodKey);
+      const after = Date.now();
+
+      expect(mockFeatureFlags.getConfiguration).toHaveBeenCalledWith(orgId);
+      const findManyArg = mockPrisma.mediaAsset.findMany.mock.calls[0]?.[0] as {
+        where: { OR: Array<{ status: MediaAssetStatus; created_at?: { lt: Date } }> };
+      };
+      const pendingUploadFilter = findManyArg.where.OR.find(
+        (clause) => clause.status === MediaAssetStatus.pending_upload,
+      );
+      expect(pendingUploadFilter?.created_at?.lt).toBeInstanceOf(Date);
+      const cutoffMs = pendingUploadFilter?.created_at?.lt.getTime() ?? 0;
+      const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+      expect(cutoffMs).toBeGreaterThanOrEqual(before - threeDaysMs - 1000);
+      expect(cutoffMs).toBeLessThanOrEqual(after - threeDaysMs + 1000);
     });
   });
 });

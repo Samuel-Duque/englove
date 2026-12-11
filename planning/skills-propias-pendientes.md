@@ -1,6 +1,6 @@
 # Upward English — Skills propias pendientes de crear
 
-> Estado: **3 de 5 creadas.** `upward-english-spec` se creó el 2026-10-08 (DOC-07), `upward-english-guardrails` el 2026-10-19 (DOC-08) y `upward-english-kids-ux` el 2026-11-16 (DOC-10; solicitada como `englove-kids-ux`). `upward-english-activity-type` y `upward-english-cefr-content` siguen pendientes para sus hitos correspondientes.
+> Estado: **4 de 5 creadas.** `upward-english-spec` se creó el 2026-10-08 (DOC-07), `upward-english-guardrails` el 2026-10-19 (DOC-08), `upward-english-kids-ux` el 2026-11-16 (DOC-10; solicitada como `englove-kids-ux`) y `upward-english-cefr-content` el 2026-12-11 (Sesión 08). `upward-english-activity-type` sigue pendiente para su hito correspondiente.
 > Seguimiento (2026-11-08, Etapa 12, decisiones 127 a 137): las skills propias existentes se revisaron en las tareas ENG-158 y DOC-09 del taskboard: `upward-english-guardrails` amplió `check-guardrails.mjs` para detectar aserciones `as Type` (regla G-C12) y actualizó `KNOWN_MAX_DECISION` a 137 (cubriendo las decisiones 127 a 137), y `upward-english-spec` retiró la referencia a Supabase de `check-spec.mjs` y `references/validacion.md` en favor de Neon. Cada cambio se replicó en `.claude/skills/` y `.kiro/skills/` y se calculó el `computedHash` en `skills-lock.json`. El objetivo de accesibilidad es WCAG 2.2 AA (decisión 133).
 > Origen: análisis de skills del proyecto (octubre 2026). No se encontró ninguna skill pública confiable para este dominio y reglas de negocio específicas, por eso se proponen propias.
 > Actualización técnica (2026-10-19): adaptado a las decisiones 81 a 92 de `CONTEXT.md` §14 y `planning/architecture-overview.md` §11 (despliegue en Cloudflare Workers mediante `vinext` para frontend, backend en Render con instancia única y cola serial, almacenamiento en Cloudflare R2, motor SQL exclusivo PostgreSQL 18 en Neon en sustitución de Supabase, y validación superada del PoC ENG-140).
@@ -16,7 +16,7 @@
 | `upward-english-guardrails` | alta | Antes de escribir el primer código de producción (Etapa 1 / inicio de Etapa 2) | **Creada** 2026-10-19 (DOC-08) |
 | `upward-english-activity-type` | media | Cuando exista `packages/shared` y la primera actividad implementada | Pendiente |
 | `upward-english-kids-ux` | media | Cuando empiece el frontend (tokens de tema Kids/Teens) | **Creada** 2026-11-16 (DOC-10) |
-| `upward-english-cefr-content` | baja | Cuando se necesiten seeds de contenido (incongruencia #16: seeds de datos operativos) | Pendiente |
+| `upward-english-cefr-content` | baja | Cuando se necesiten seeds de contenido (incongruencia #16: seeds de datos operativos) | **Creada** 2026-12-11 (Sesión 08) |
 
 ---
 
@@ -179,14 +179,21 @@ El repositorio cuenta con skills públicas instaladas en `.agents/skills/`. Su i
 
 ## 5. `upward-english-cefr-content`
 
-**Qué haría:** generar o validar contenido de actividades alineado a los niveles A1, A2, B1 y B2 del MCER (Marco Común Europeo de Referencia), pedagógicamente apropiado para niños de 7 a 14 años.
+> **Estado: creada el 2026-12-11** (Sesión 08 del plan de trabajo local). Fuente en `.agents/skills/upward-english-cefr-content/`, copias byte a byte en `.claude/skills/` y `.kiro/skills/`, y registro local en `skills-lock.json` (`status: "tracked"`).
 
-**Detalles:**
-- La salida debe ser JSON estrictamente válido según los esquemas Zod de `packages/shared`.
-- Vocabulario y estructuras gramaticales acordes al nivel y edad, con temáticas cotidianas y motivadoras.
-- Generación de scripts de seeds de prueba para Neon (incongruencia #16 de `planning/incongruencias-y-decisiones-definitivas.md`).
-- Asistente de desarrollo: no sustituye la labor pedagógica de la profesora (el contenido curricular real del piloto lo crea y gestiona ella desde el panel).
-- No introduce llamadas a modelos de IA en tiempo de ejecución del producto (el producto no usa APIs de IA para evaluar alumnos; la generación es puramente offline para pruebas y seeds).
+**Qué hace:** genera, audita y corrige actividades pedagógicas (`fill_blank`, `open_question`, `speaking`, `exam`), microjuegos (`match`, `order_words`, `drag_drop`, `memory`, `timed_choice`), bancos locales A1–B2 (`ENG-135`), seeds y ejemplos de feedback docente para estudiantes de 7 a 14 años, separando nivel MCER (`A1`–`B2`) y segmento de edad (`kids` vs `teens`).
+
+**Estructura:**
+- `SKILL.md` (66 líneas): alcance offline, reglas `D1`–`D6`, separación de vista del alumno (`toPublicConfig`) y guía docente (`teacherGuide`), y flujo de generación/auditoría.
+- `references/contratos-json.md`: sobre estándar de banco/seed y contratos exactos de `CreateActivityDto`, los 5 tipos, las 5 mecánicas y `STICKER_CODES` de `packages/shared`.
+- `references/revision-y-trampas.md`: 7 trampas semánticas (`D2`/`D3`), hallazgos vigentes (`S07-01`–`S07-05`), decisiones docentes pendientes (`DEC-PED-01`–`DEC-PED-06`) y plantilla de diagnóstico.
+- `scripts/validate-cefr-content.mjs`: validador determinista sin dependencias externas que importa `packages/shared/dist/index.mjs` (`validateActivityPayload`, `resolveActivityDurations`, `toPublicConfig`) y ejecuta heurísticas pedagógicas `D1`–`D6` (incluyendo detección de `answerKey.items` plano `S07-01` y textos duplicados en `memory`/`match`).
+- `evals/evals.json`: 3 escenarios de evaluación (generación A1–B2, auditoría de ambigüedades y auditoría de sintaxis/contratos inválidos) y 6 casos de activación (`trigger_evals`).
+
+**Detalles y límites:**
+- La salida cumple estrictamente los esquemas Zod de `packages/shared` en modo `--publish` o `--draft`.
+- Herramienta exclusiva de desarrollo offline: no introduce llamadas a modelos de IA en el runtime del producto ni sustituye la autoría y revisión pedagógica final de la profesora (`ENG-135`).
+- **Verificación del 2026-12-11:** `quick_validate.py` válido; 14/14 aserciones aprobadas en los 3 escenarios de `evals.json` + cobertura de las 5 mecánicas de `game` (`16/16` actividades validadas en verde con `validate-cefr-content.mjs --publish`); 3 copias sincronizadas y registradas en `skills-lock.json` (`tracked`). Por límite de cuota `429 RESOURCE_EXHAUSTED` en subagentes paralelos, las evaluaciones se completaron y calificaron de forma directa/determinista, sin benchmark multi-corrida ni optimización automática con `claude -p`.
 
 ---
 

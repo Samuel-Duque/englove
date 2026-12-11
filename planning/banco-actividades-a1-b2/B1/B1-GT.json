@@ -1,0 +1,118 @@
+{
+  "bankId": "B1-GT",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Seleccionar participios irregulares en presente perfecto",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Seleccionar participios irregulares en presente perfecto.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-02",
+      "DEC-PED-04",
+      "DEC-PED-05",
+      "DEC-PED-06"
+    ],
+    "gamification": "Práctica libre: estrellas de práctica, sin efecto en la nota y sin ranking público.",
+    "semanticReview": "Complemento para quinta mecánica. Cuatro enunciados de menos de 18 palabras; have/has exige participio. 20 segundos por pregunta sujetos a prueba docente.",
+    "distractorNotes": "Forma base, pasado y participio del mismo verbo; auxiliar y marcador temporal fijan la clave.",
+    "practiceSupport": "Si falla, volver a leer la consigna y comparar solo las relaciones del objetivo. El feedback automático no incluye estas notas docentes."
+  },
+  "activity": {
+    "title": "B1 Teens: Choose: present perfect against the clock",
+    "type": "game",
+    "level": "B1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "mechanic": "timed_choice",
+      "instructions": "Choose the missing word. You have 20 seconds for each question.",
+      "settings": {
+        "timeLimitSeconds": 20,
+        "questions": [
+          {
+            "id": "bc3237a0-9f07-48b1-a2a7-446737655ee5",
+            "prompt": "She has ___ three songs so far.",
+            "options": [
+              {
+                "id": "67f7f36d-bb8f-471a-8f71-6b2bc9c3733c",
+                "text": "wrote"
+              },
+              {
+                "id": "c0508c5d-a2f9-444a-8615-a2392859b87d",
+                "text": "write"
+              },
+              {
+                "id": "be3d5287-247d-41e6-84de-00a950415516",
+                "text": "written"
+              }
+            ]
+          },
+          {
+            "id": "581a7a0b-9c73-4a3b-9b23-d10e3c3b49ba",
+            "prompt": "They have ___ the project already.",
+            "options": [
+              {
+                "id": "2ccecd55-e3c5-406a-a234-2a91b6ab639b",
+                "text": "begin"
+              },
+              {
+                "id": "b3ffabae-215d-4b93-8d9e-a1bf09d06e97",
+                "text": "begun"
+              },
+              {
+                "id": "395ebb40-a652-4379-bc3c-285c8f5e0421",
+                "text": "began"
+              }
+            ]
+          },
+          {
+            "id": "04bf6b17-c957-4e64-98fa-2dd7261d397d",
+            "prompt": "I have ___ that film twice.",
+            "options": [
+              {
+                "id": "9a528265-c9f3-4201-849e-77fc210d1760",
+                "text": "seen"
+              },
+              {
+                "id": "8c4898a0-e5b6-49a5-9f24-1746808a88e1",
+                "text": "saw"
+              },
+              {
+                "id": "9e6caac9-c165-41e5-b338-0368985aa04c",
+                "text": "see"
+              }
+            ]
+          },
+          {
+            "id": "18651be9-3a50-4261-86fe-e2431cc49831",
+            "prompt": "He has ___ his notebook again.",
+            "options": [
+              {
+                "id": "d5957ba8-0c67-4f01-842e-5b5f1b46980f",
+                "text": "forgot"
+              },
+              {
+                "id": "50ea6745-605f-4fd2-a2d7-6442595e80b5",
+                "text": "forget"
+              },
+              {
+                "id": "483a2be6-6400-40e6-98fd-1b831dbfe1a8",
+                "text": "forgotten"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "answerKey": {
+      "solution": {
+        "choices": {
+          "bc3237a0-9f07-48b1-a2a7-446737655ee5": "be3d5287-247d-41e6-84de-00a950415516",
+          "581a7a0b-9c73-4a3b-9b23-d10e3c3b49ba": "b3ffabae-215d-4b93-8d9e-a1bf09d06e97",
+          "04bf6b17-c957-4e64-98fa-2dd7261d397d": "9a528265-c9f3-4201-849e-77fc210d1760",
+          "18651be9-3a50-4261-86fe-e2431cc49831": "483a2be6-6400-40e6-98fd-1b831dbfe1a8"
+        }
+      }
+    }
+  }
+}

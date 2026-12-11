@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { ActivityType, AgeSegment, GameMechanic, Level } from '../enums';
 
-export const ScoreTrendDirectionSchema = z.enum(['up', 'down', 'stable', 'none']);
+const ScoreTrendDirectionSchema = z.enum(['up', 'down', 'stable', 'none']);
 export type ScoreTrendDirection = z.infer<typeof ScoreTrendDirectionSchema>;
 
-export const TrendComparisonModeSchema = z.enum(['30d', '7d']);
+const TrendComparisonModeSchema = z.enum(['30d', '7d']);
 export type TrendComparisonMode = z.infer<typeof TrendComparisonModeSchema>;
 
-export const WeekCalendarStatusSchema = z.enum(['active', 'forgiven', 'inactive', 'current_pending']);
+const WeekCalendarStatusSchema = z.enum(['active', 'forgiven', 'inactive', 'current_pending']);
 export type WeekCalendarStatus = z.infer<typeof WeekCalendarStatusSchema>;
 
-export const ScoreTrendComparisonSchema = z.object({
+const ScoreTrendComparisonSchema = z.object({
   // guardrails-ignore G-C02: campo de solo lectura en respuesta del servidor al profesor
   currentAverageScore: z.number().nullable().optional(),
   // guardrails-ignore G-C02: campo de solo lectura en respuesta del servidor al profesor
@@ -21,7 +21,7 @@ export const ScoreTrendComparisonSchema = z.object({
 
 export type ScoreTrendComparison = z.infer<typeof ScoreTrendComparisonSchema>;
 
-export const LevelStatsSummarySchema = z.object({
+const LevelStatsSummarySchema = z.object({
   level: z.nativeEnum(Level),
   studentCount: z.number().int().optional().default(0),
   activeStudentCount: z.number().int().optional().default(0),
@@ -35,7 +35,7 @@ export const LevelStatsSummarySchema = z.object({
 
 export type LevelStatsSummary = z.infer<typeof LevelStatsSummarySchema>;
 
-export const GroupStatsSummarySchema = z.object({
+const GroupStatsSummarySchema = z.object({
   groupId: z.string().optional().default(''),
   groupName: z.string().optional().default(''),
   studentCount: z.number().int().optional().default(0),
@@ -54,7 +54,7 @@ export const GroupStatsSummarySchema = z.object({
 
 export type GroupStatsSummary = z.infer<typeof GroupStatsSummarySchema>;
 
-export const InactiveStudentAlertSchema = z.object({
+const InactiveStudentAlertSchema = z.object({
   studentId: z.string(),
   studentName: z.string(),
   level: z.nativeEnum(Level),
@@ -86,7 +86,7 @@ export const StatsOverviewResponseSchema = z.object({
 
 export type StatsOverviewResponse = z.infer<typeof StatsOverviewResponseSchema>;
 
-export const TimeBucketItemSchema = z.object({
+const TimeBucketItemSchema = z.object({
   bucketKey: z.string().optional().default(''),
   timeSpentSeconds: z.number().int().optional().default(0),
   completedCount: z.number().int().optional().default(0),
@@ -94,7 +94,7 @@ export const TimeBucketItemSchema = z.object({
 
 export type TimeBucketItem = z.infer<typeof TimeBucketItemSchema>;
 
-export const GamePracticeSessionItemSchema = z.object({
+const GamePracticeSessionItemSchema = z.object({
   attemptId: z.string(),
   activityId: z.string(),
   activityTitle: z.string(),
@@ -109,7 +109,7 @@ export const GamePracticeSessionItemSchema = z.object({
 
 export type GamePracticeSessionItem = z.infer<typeof GamePracticeSessionItemSchema>;
 
-export const GamesPracticeSummarySchema = z.object({
+const GamesPracticeSummarySchema = z.object({
   totalSessions: z.number().int().optional().default(0),
   uniqueGamesPlayed: z.number().int().optional().default(0),
   totalPracticeTimeSeconds: z.number().int().optional().default(0),
@@ -128,7 +128,7 @@ export const GamesPracticeSummarySchema = z.object({
 
 export type GamesPracticeSummary = z.infer<typeof GamesPracticeSummarySchema>;
 
-export const GroupStudentStatsRowSchema = z.object({
+const GroupStudentStatsRowSchema = z.object({
   studentId: z.string(),
   studentName: z.string(),
   level: z.nativeEnum(Level),
@@ -189,7 +189,7 @@ export const GroupStatsResponseSchema = z.object({
 
 export type GroupStatsResponse = z.infer<typeof GroupStatsResponseSchema>;
 
-export const LeaderboardEntrySchema = z.object({
+const LeaderboardEntrySchema = z.object({
   rank: z.number().int().optional().default(1),
   studentId: z.string(),
   studentName: z.string(),
@@ -217,7 +217,7 @@ export const LeaderboardResponseSchema = z.object({
 
 export type LeaderboardResponse = z.infer<typeof LeaderboardResponseSchema>;
 
-export const StudentScorePointSchema = z.object({
+const StudentScorePointSchema = z.object({
   attemptId: z.string().optional(),
   assignmentId: z.string().optional(),
   activityId: z.string().optional(),
@@ -238,7 +238,7 @@ export const StudentScorePointSchema = z.object({
 
 export type StudentScorePoint = z.infer<typeof StudentScorePointSchema>;
 
-export const StudentTypeBreakdownSchema = z.object({
+const StudentTypeBreakdownSchema = z.object({
   type: z.nativeEnum(ActivityType),
   gradedCount: z.number().int().optional().default(0),
   // guardrails-ignore G-C02: campo de solo lectura en respuesta del servidor al profesor
@@ -249,7 +249,7 @@ export const StudentTypeBreakdownSchema = z.object({
 
 export type StudentTypeBreakdown = z.infer<typeof StudentTypeBreakdownSchema>;
 
-export const StudentGameMechanicBreakdownSchema = z.object({
+const StudentGameMechanicBreakdownSchema = z.object({
   mechanic: z.nativeEnum(GameMechanic),
   attemptsCount: z.number().int().optional().default(0),
   uniqueGamesCount: z.number().int().optional().default(0),
@@ -259,7 +259,7 @@ export const StudentGameMechanicBreakdownSchema = z.object({
 
 export type StudentGameMechanicBreakdown = z.infer<typeof StudentGameMechanicBreakdownSchema>;
 
-export const StudentLevelBreakdownSchema = z.object({
+const StudentLevelBreakdownSchema = z.object({
   level: z.nativeEnum(Level),
   gradedCount: z.number().int().optional().default(0),
   // guardrails-ignore G-C02: campo de solo lectura en respuesta del servidor al profesor
@@ -268,7 +268,7 @@ export const StudentLevelBreakdownSchema = z.object({
 
 export type StudentLevelBreakdown = z.infer<typeof StudentLevelBreakdownSchema>;
 
-export const StudentWeekCalendarItemSchema = z.object({
+const StudentWeekCalendarItemSchema = z.object({
   weekKey: z.string().optional().default(''),
   weekStart: z.string().optional().default(''),
   status: WeekCalendarStatusSchema.optional().default('current_pending'),
@@ -277,7 +277,7 @@ export const StudentWeekCalendarItemSchema = z.object({
 
 export type StudentWeekCalendarItem = z.infer<typeof StudentWeekCalendarItemSchema>;
 
-export const StudentOfflineUndeliveredAttemptSchema = z.object({
+const StudentOfflineUndeliveredAttemptSchema = z.object({
   attemptId: z.string(),
   assignmentId: z.string().nullable().optional(),
   activityTitle: z.string().optional().default(''),
@@ -343,7 +343,7 @@ export const StudentStatsResponseSchema = z.object({
 
 export type StudentStatsResponse = z.infer<typeof StudentStatsResponseSchema>;
 
-export const GamesLeaderboardItemSchema = z.object({
+const GamesLeaderboardItemSchema = z.object({
   rank: z.number().int().optional().default(1),
   studentId: z.string(),
   studentName: z.string(),

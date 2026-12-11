@@ -687,6 +687,68 @@ describe('ENG-021 / SPEC-02 §8: Tenant Prisma Extension and PrismaService conne
       ).rejects.toThrow(/organization_id ausente en TenantContext para \$queryRaw/);
       expect(mockQuery).toHaveBeenCalledTimes(1);
     });
+
+    it('B1-09: applyTenantCreate rechaza organization.connect ajeno y connect/connectOrCreate sin organization_id; SQL crudo rechaza SELECT organization_id sin WHERE', async () => {
+      const def = extractExtensionDef();
+      const createHook = def.query?.$allModels?.create;
+      const queryRawHook = def.query?.$queryRaw;
+      if (!createHook || !queryRawHook) throw new Error('hooks ausentes');
+      const mockQuery = vi.fn().mockResolvedValue([]);
+
+      await expect(
+        TenantContext.run({ organizationId: orgId }, async () =>
+          createHook({
+            model: 'Group',
+            args: {
+              data: {
+                name: 'Grupo A',
+                organization: { connect: { id: otherOrgId } },
+              },
+            },
+            query: mockQuery,
+          }),
+        ),
+      ).rejects.toThrow(/mutación inválida de relación organization/);
+
+      await expect(
+        TenantContext.run({ organizationId: orgId }, async () =>
+          createHook({
+            model: 'GroupMembership',
+            args: {
+              data: {
+                student: { connect: { id: 'stu-victim' } },
+              },
+            },
+            query: mockQuery,
+          }),
+        ),
+      ).rejects.toThrow(/connect en relación student requiere organization_id del tenant/);
+
+      await expect(
+        TenantContext.run({ organizationId: orgId }, async () =>
+          createHook({
+            model: 'GroupMembership',
+            args: {
+              data: {
+                student: { connectOrCreate: { where: { id: 's-1' }, create: {} } },
+              },
+            },
+            query: mockQuery,
+          }),
+        ),
+      ).rejects.toThrow(/connectOrCreate prohibido en relación student/);
+
+      await expect(
+        TenantContext.run({ organizationId: orgId }, async () =>
+          queryRawHook({
+            args: rawArgs(['SELECT organization_id FROM users WHERE id = ', '::uuid'], 'u-1'),
+            query: mockQuery,
+          }),
+        ),
+      ).rejects.toThrow(/\$queryRaw sin filtro organization_id con TenantContext activo/);
+
+      expect(mockQuery).not.toHaveBeenCalled();
+    });
   });
 });
 

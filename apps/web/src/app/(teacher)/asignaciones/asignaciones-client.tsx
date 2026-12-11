@@ -12,21 +12,13 @@ import {
   AssignmentView,
   GroupListResponse,
   GroupListResponseSchema,
-  ActivityType,
   formatBogotaDateTime,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { ErrorState } from '../../../components/error-state';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './asignaciones.module.css';
-
-const typeLabels: Record<ActivityType, string> = {
-  [ActivityType.fill_blank]: 'Completar espacios',
-  [ActivityType.open_question]: 'Pregunta abierta',
-  [ActivityType.speaking]: 'Expresión oral (Speaking)',
-  [ActivityType.game]: 'Microjuego',
-  [ActivityType.exam]: 'Examen',
-};
 
 const availabilityBadgeKinds: Record<
   AssignmentAvailability,
@@ -258,7 +250,11 @@ export function AsignacionesClient() {
 
         <div className={styles.summaryWrap}>
           <span className={styles.countPill}>
-            {total} asignaci{total === 1 ? 'ón' : 'ones'}
+            {isLoading
+              ? 'Actualizando…'
+              : error
+                ? '—'
+                : `${total} asignaci${total === 1 ? 'ón' : 'ones'}`}
           </span>
         </div>
       </section>

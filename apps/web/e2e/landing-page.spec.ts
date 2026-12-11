@@ -158,9 +158,9 @@ test.describe('Landing Page Pública de Upward English', () => {
 
     // Las 3 imágenes editoriales cargan correctamente (incluyendo lazy al hacer scroll)
     const imagePaths = [
-      '/landing/hero-expedition.png',
-      '/landing/games-adventure.png',
-      '/landing/speaking-journey.png',
+      '/landing/hero-expedition.webp',
+      '/landing/games-adventure.webp',
+      '/landing/speaking-journey.webp',
     ];
     for (const imgPath of imagePaths) {
       const img = page.locator(`img[src="${imgPath}"]`);

@@ -6,15 +6,8 @@ import { ChevronDown, Square, Star, Volume2 } from 'lucide-react';
 import type { StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import { AccessibleModal } from '../../../components/ui/modal';
+import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './feedback-kids.module.css';
-
-const typeLabels: Record<StudentFeedbackItemView['activityType'], string> = {
-  fill_blank: 'Espacios en blanco',
-  speaking: 'Expresión oral',
-  open_question: 'Pregunta abierta',
-  exam: 'Examen',
-  game: 'Juego',
-};
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',

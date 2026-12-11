@@ -1,6 +1,6 @@
 # Upward English — Guía para agentes
 
-Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. La base funcional de las etapas 1–10 está implementada bajo Spec-Driven Development, con verificación histórica de SPEC-01 a SPEC-11; el aprovisionamiento de Etapa 0 sigue el taskboard. El diagnóstico vigente del repositorio está en `planning/auditoria-integral-estado-actual.md` (los informes históricos de auditoría y remediación del 2026-11-12 y 2026-11-13 fueron retirados del árbol y permanecen en el historial de Git); la enmienda NEG-01 de SPEC-08 requiere re-verificación en CI. Cierre global de Etapa 3/H1, Etapa 5/H2, Etapa 6 y Etapa 7/H3 pendiente de evidencia operativa en staging/onboarding y tablets reales antes de cerrar la Etapa 11. No se escribe código de producción sin spec aprobada; consultar estados vigentes en `specs/README.md`.
+Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. Las once especificaciones figuran como verificadas en `specs/README.md`. La etapa 11 requiere la aceptación operativa de H1–H3, los microjuegos en tablets y los criterios de lanzamiento. Consultar `planning/taskboard.md` para el estado de cada tarea. No se escribe código de producción sin spec aprobada.
 
 ## Dónde está cada cosa
 
@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–146).
+   - §14: registro de decisiones (1–148).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.
@@ -18,9 +18,9 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 5. `planning/taskboard.md` — tareas.
 6. `specs/` — contratos y estados actuales; la verificación histórica no sustituye re-verificar una enmienda ni aceptar staging.
 
-Auditoría y pendientes operativos vigentes: `planning/auditoria-integral-estado-actual.md` (diagnóstico integral 360° vigente y plan de acción ordenado) y `planning/despliegue-staging.md` (los documentos históricos cerrados de Etapa 12 y las auditorías/remediaciones previas de noviembre de 2026 fueron retirados del árbol y permanecen en el historial de Git; la fuente única de verdad es `.agents/CONTEXT.md`).
+Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (procedimiento técnico) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (planes de índices `B3-04` y hoja de ruta post-piloto). Los informes sustituidos se conservan en Git.
 
-Otros documentos: `planning/skills-propias-pendientes.md` (3 de 5 skills propias creadas: `upward-english-spec`, `upward-english-guardrails` y `upward-english-kids-ux`; las otras dos, pendientes).
+Otros documentos: `planning/skills-propias-pendientes.md` (4 de 5 skills propias creadas: `upward-english-spec`, `upward-english-guardrails`, `upward-english-kids-ux` y `upward-english-cefr-content`; queda pendiente `upward-english-activity-type`).
 
 ## Para las skills que buscan `GLOSSARY.md` y `docs/adr/`
 
@@ -56,3 +56,4 @@ Skills propias del proyecto (fuente en `.agents/skills/`; al modificarlas, actua
 - `upward-english-spec`: redactar, revisar o actualizar specs `SPEC-NN` y crear `specs/` (SPEC-00). Úsala antes de tocar cualquier archivo de `specs/` y antes de empezar una tarea `ENG`, para comprobar que su spec está Aprobada. Incluye `scripts/check-spec.mjs` para verificar la estructura de una spec.
 - `upward-english-guardrails`: verificar de forma automatizada e interactiva las invariantes de persistencia (Neon y Prisma), despliegue (Cloudflare Workers con `vinext`, Render en instancia única y Cloudflare R2) y negocio (`CONTEXT.md` §16 y `architecture-overview.md`). Úsala antes de escribir o cerrar código de producción y junto con `code-review` y `security-review`. Incluye `scripts/check-guardrails.mjs` y el catálogo `references/reglas.md`.
 - `upward-english-kids-ux` (también identificable como `englove-kids-ux`): diseñar, implementar o revisar UX del portal del alumno Kids/Teens y microjuegos, respetando permisos de tema, interacción táctil/teclado, movimiento reducido, voz y WCAG 2.2 AA. Entrada breve y referencias de interacción/verificación bajo demanda; no sustituye contenido MCER ni revisiones exclusivas del panel o backend.
+- `upward-english-cefr-content`: generar, revisar y validar actividades, microjuegos, bancos A1–B2, seeds locales y ejemplos de feedback docente alineados con `planning/rubrica-pedagogica-a1-b2.md` y los contratos de `packages/shared`, separando edad (Kids/Teens) y nivel MCER. Incluye `scripts/validate-cefr-content.mjs` para verificación determinista offline; no introduce IA en runtime ni sustituye la autoría final de la profesora (`ENG-135`).

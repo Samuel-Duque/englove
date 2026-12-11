@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   enqueueEvent,
   getPendingAttemptAnswers,
+  getOfflineIdentity,
+  isCurrentOfflineIdentity,
   enqueueUpload,
   getPendingCount,
   hasPendingWork,
@@ -18,6 +20,7 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
   let eventsDb: PendingEventRecord[] = [];
   let uploadsDb: PendingUploadRecord[] = [];
   let autoIncId = 1;
+  let failNextPurge = false;
   let mockDb: any;
 
   it("reanuda únicamente las respuestas pendientes del alumno y del intento activos", async () => {
@@ -36,6 +39,7 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
     eventsDb = [];
     uploadsDb = [];
     autoIncId = 1;
+    failNextPurge = false;
 
     // In-memory IndexedDB mock
     mockDb = {
@@ -44,7 +48,11 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
           name === "pendingEvents" || name === "pendingUploads",
       },
       close: vi.fn(),
-      transaction: vi.fn(() => {
+      transaction: vi.fn((stores: string | string[], mode: IDBTransactionMode) => {
+        if (failNextPurge && Array.isArray(stores) && mode === "readwrite") {
+          failNextPurge = false;
+          throw new Error("IndexedDB no disponible temporalmente");
+        }
         let activeRequests = 0;
         const txObj = {
           oncomplete: null as (() => void) | null,
@@ -534,6 +542,51 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
       expect(eventsDb[0]?.userId).toBe("user-new");
     });
 
+    it("S11-01: conserva solo las respuestas y audios de la sesión que se activa", async () => {
+      const previousIdentity = getOfflineIdentity();
+      for (const [index, userId] of ["user-1", "user-2"].entries()) {
+        eventsDb.push({
+          id: index + 1,
+          userId,
+          attemptId: `attempt-${userId}`,
+          clientEventId: `event-${userId}`,
+          eventType: "answered",
+          payload: { itemId: "answer", answer: userId },
+          attemptToken: "test-token",
+          createdAt: index + 1,
+        });
+        uploadsDb.push({
+          userId,
+          attemptId: `attempt-${userId}`,
+          blob: new Blob([userId]),
+          mimeType: "audio/webm",
+          durationMs: 2000,
+          mediaId: null,
+          createdAt: index + 1,
+        });
+      }
+
+      suspendOfflineQueue();
+      expect(getOfflineIdentity()).toBeNull();
+      await Promise.all([purgeOtherUsersEntries("user-2"), purgeOtherUsersEntries("user-2")]);
+
+      expect(isCurrentOfflineIdentity(previousIdentity)).toBe(false);
+      expect(getOfflineIdentity()?.userId).toBe("user-2");
+      expect(eventsDb.map((event) => event.userId)).toEqual(["user-2"]);
+      expect(uploadsDb.map((upload) => upload.userId)).toEqual(["user-2"]);
+      expect(await getPendingAttemptAnswers("user-2", "attempt-user-2")).toEqual({ answer: "user-2" });
+    });
+
+    it("S11-01: una purga fallida deja la cola inactiva hasta reintentar", async () => {
+      suspendOfflineQueue();
+      failNextPurge = true;
+      await purgeOtherUsersEntries("user-2");
+      expect(getOfflineIdentity()).toBeNull();
+
+      await purgeOtherUsersEntries("user-2");
+      expect(getOfflineIdentity()?.userId).toBe("user-2");
+    });
+
     it("purges orphaned events and uploads with missing or different userId (P0-05)", async () => {
       eventsDb.push(
         {
@@ -780,6 +833,79 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
           }),
         }),
       );
+    });
+  });
+
+  describe("S01-05 / S05-02: Restauración de respuestas pendientes e identidad obligatoria", () => {
+    it("restaura el último valor de open_question, fill_blank, exam y juegos aislando por usuario", async () => {
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "open-1",
+        eventType: "answered",
+        payload: { itemId: "q-open-1", answer: "Borrador uno" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "open-2",
+        eventType: "answered",
+        payload: { itemId: "q-open-1", answer: "Borrador final" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "blank-1",
+        eventType: "answered",
+        payload: { itemId: "blank-uuid-1", answer: "am" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-1",
+        eventType: "answered",
+        payload: { itemId: "choices", answer: {} },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-2",
+        eventType: "answered",
+        payload: { itemId: "tokenIds", answer: ["t1", "t2"] },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-3",
+        eventType: "answered",
+        payload: { itemId: "sentenceTokenIds", answer: { s1: ["t1"] } },
+        attemptToken: "tok",
+      });
+
+      expect(await getPendingAttemptAnswers("user-1", "att-open-1")).toEqual({
+        "q-open-1": "Borrador final",
+        "blank-uuid-1": "am",
+        choices: {},
+        tokenIds: ["t1", "t2"],
+        sentenceTokenIds: { s1: ["t1"] },
+      });
+      expect(await getPendingAttemptAnswers("user-2", "att-open-1")).toEqual({});
+
+      await expect(
+        enqueueEvent({
+          userId: "",
+          attemptId: "att-open-1",
+          clientEventId: "missing-id",
+          eventType: "answered",
+          payload: { itemId: "q-open-1", answer: "Sin dueño" },
+          attemptToken: "tok",
+        }),
+      ).rejects.toThrow("OFFLINE_IDENTITY_REQUIRED");
     });
   });
 });

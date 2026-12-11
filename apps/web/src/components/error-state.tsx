@@ -8,6 +8,7 @@ export interface ErrorStateProps {
   code?: string | number;
   message?: string;
   variant?: ErrorVariant;
+  headingLevel?: 'h1' | 'h2';
   onRetry?: () => void;
   onBack?: () => void;
   editorial?: boolean;
@@ -71,11 +72,13 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   code,
   message,
   variant = 'kids',
+  headingLevel = 'h2',
   onRetry,
   onBack,
   editorial = false,
 }) => {
   const displayMessage = message || getErrorMessage(code, variant);
+  const HeadingTag = headingLevel;
 
   if (variant === 'teacher' && editorial) {
     return (
@@ -112,7 +115,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         </div>
       )}
 
-      <h2
+      <HeadingTag
         className={
           isKids
             ? 'text-2xl font-black text-amber-900 mb-2'
@@ -122,7 +125,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         }
       >
         {isKids ? '¡Ups!' : 'Atención'}
-      </h2>
+      </HeadingTag>
 
       <p
         className={

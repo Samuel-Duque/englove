@@ -328,4 +328,44 @@ describe('SPEC-03: Gestor de Contenidos — GroupsService (ENG-040)', () => {
       await expect(service.getGroup(otherOrgId, groupId)).rejects.toThrow(NotFoundException);
     });
   });
+
+  describe('B1-03: archiveGroup ejecuta lectura fuera de $transaction', () => {
+    it('B1-03: si el grupo ya estaba archivado, llama getGroup después de cerrar $transaction', async () => {
+      let insideTx = false;
+      let secondReadInsideTx = false;
+      let findFirstCount = 0;
+
+      const archivedGroup = {
+        id: groupId,
+        organization_id: orgId,
+        name: 'Grupo Archivado',
+        archived_at: new Date('2026-10-01T00:00:00.000Z'),
+        created_at: new Date('2026-09-01T00:00:00.000Z'),
+        _count: { memberships: 0 },
+      };
+
+      mockPrisma.$transaction = vi.fn(async (cb: (tx: any) => Promise<any>) => {
+        insideTx = true;
+        try {
+          return await cb(mockPrisma);
+        } finally {
+          insideTx = false;
+        }
+      });
+
+      mockPrisma.group.findFirst = vi.fn().mockImplementation(async () => {
+        findFirstCount += 1;
+        if (findFirstCount > 1 && insideTx) {
+          secondReadInsideTx = true;
+        }
+        return archivedGroup;
+      });
+
+      const res = await service.archiveGroup(orgId, groupId);
+      expect(secondReadInsideTx).toBe(false);
+      expect(findFirstCount).toBe(2);
+      expect(res.id).toBe(groupId);
+      expect(res.archivedAt).not.toBeNull();
+    });
+  });
 });

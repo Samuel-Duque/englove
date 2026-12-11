@@ -156,7 +156,7 @@ describe('SPEC-10: ResourcesService and ResourcesController (ENG-120, RF-1 a RF-
         where: { id: 'res-1', organization_id: orgId },
       });
       expect(mockPrisma.externalResource.update).toHaveBeenCalledWith({
-        where: { id: 'res-1' },
+        where: { id: 'res-1', organization_id: orgId },
         data: expect.objectContaining({
           title: 'Título Actualizado',
           description: null,
@@ -455,6 +455,26 @@ describe('SPEC-10: ResourcesService and ResourcesController (ENG-120, RF-1 a RF-
       const dtoInvalidUuid = plainToInstance(ReorderResourcesDto, { resourceIds: ['no-es-uuid'] });
       const errorsInvalid = await validate(dtoInvalidUuid);
       expect(errorsInvalid.some((e) => e.property === 'resourceIds')).toBe(true);
+    });
+  });
+
+  describe('B1-09: Doble filtro explícito G-A06 en ExternalResource update', () => {
+    it('B1-09: update incluye organization_id en where de prisma.externalResource.update', async () => {
+      const resourceId = '00000000-0000-4000-8000-000000000999';
+      mockPrisma.externalResource.findFirst.mockResolvedValueOnce(
+        makeResource({ id: resourceId, title: 'Old' }),
+      );
+      mockPrisma.externalResource.update = vi
+        .fn()
+        .mockResolvedValueOnce(makeResource({ id: resourceId, title: 'Updated' }));
+
+      const updated = await service.update(orgId, resourceId, { title: 'Updated' });
+
+      expect(updated.title).toBe('Updated');
+      expect(mockPrisma.externalResource.update).toHaveBeenCalledWith({
+        where: { id: resourceId, organization_id: orgId },
+        data: { title: 'Updated' },
+      });
     });
   });
 });

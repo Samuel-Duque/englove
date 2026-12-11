@@ -181,6 +181,11 @@
       "skillPath": "skills/turborepo/SKILL.md",
       "computedHash": "9681d8dfeb5e6cdff767f1bcaba5d7ac55732a9d6c02ee120f44229f8ec25e7e"
     },
+    "upward-english-cefr-content": {
+      "source": "./.agents/skills/upward-english-cefr-content",
+      "sourceType": "local",
+      "computedHash": "06ee88cce329ed23a889103418cee48f7fa4da4decc8a5e3c9ea5fe68ed50b56"
+    },
     "upward-english-guardrails": {
       "source": "./.agents/skills/upward-english-guardrails",
       "sourceType": "local",

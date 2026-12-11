@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { AUTH_ERROR_MAP, getAuthErrorMessage } from '../src/lib/auth-errors';
+import { resolveClientCookiePrefix } from '../src/app/(public)/login/login-client';
 import { metadata as resetPasswordMetadata } from '../src/app/(public)/restablecer/[token]/page';
 
 describe('RF-20: formularios accesibles, mapeo de errores y políticas de autenticación', () => {
@@ -135,5 +136,24 @@ describe('RF-20: formularios accesibles, mapeo de errores y políticas de autent
     expect(isSafeNextDestination('/\\evil.com')).toBe(false);
     expect(isSafeNextDestination(null)).toBe(false);
     expect(isSafeNextDestination('')).toBe(false);
+  });
+
+  it('B1-09: resolveClientCookiePrefix alinea fallback local con upward_english_local_ y respeta staging/production', () => {
+    expect(resolveClientCookiePrefix({})).toBe('upward_english_local_');
+    expect(resolveClientCookiePrefix({ NEXT_PUBLIC_APP_ENV: 'local' })).toBe(
+      'upward_english_local_',
+    );
+    expect(resolveClientCookiePrefix({ NEXT_PUBLIC_APP_ENV: 'staging' })).toBe(
+      'upward_english_stg_',
+    );
+    expect(resolveClientCookiePrefix({ NEXT_PUBLIC_APP_ENV: 'production' })).toBe(
+      'upward_english_',
+    );
+    expect(
+      resolveClientCookiePrefix({
+        NEXT_PUBLIC_APP_ENV: 'local',
+        NEXT_PUBLIC_COOKIE_PREFIX: 'custom_prefix_',
+      }),
+    ).toBe('custom_prefix_');
   });
 });

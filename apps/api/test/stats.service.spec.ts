@@ -398,10 +398,10 @@ describe('SPEC-08: StatsService — Estadísticas de rendimiento y constancia (E
           },
         },
         include: expect.objectContaining({
-          user: true,
+          user: { select: { name: true } },
           memberships: {
             where: { left_at: null },
-            include: { group: true },
+            include: { group: { select: { id: true, name: true } } },
           },
           badge_awards: true,
         }),
@@ -652,6 +652,38 @@ describe('SPEC-08: StatsService — Estadísticas de rendimiento y constancia (E
       // summary.studentCount is 1 (distinct students, not 2 memberships)
       expect(groupStats.summary.studentCount).toBe(1);
       expect(groupStats.summary.assignedCount).toBe(1);
+    });
+  });
+
+  describe('B3-04 (PERF-DB-02): Límite de rango 366 días y proyecciones mínimas', () => {
+    it('rechaza rangos mayores a 366 días con 400 VALIDATION_ERROR y permite hasta 366 días', async () => {
+      await expect(
+        service.getOverview(orgId, {
+          from: '2025-01-01T00:00:00Z',
+          to: '2026-01-03T00:00:00Z',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockPrisma.student.findMany.mockResolvedValue([]);
+      mockPrisma.attempt.findMany.mockResolvedValue([]);
+      mockPrisma.progressEvent.findMany.mockResolvedValue([]);
+      mockPrisma.assignment.findMany.mockResolvedValue([]);
+      mockPrisma.group.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.getOverview(orgId, {
+          from: '2025-01-01T00:00:00Z',
+          to: '2026-01-02T00:00:00Z',
+        }),
+      ).resolves.toBeDefined();
+
+      expect(mockPrisma.student.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            user: { select: { name: true } },
+          }),
+        }),
+      );
     });
   });
 });

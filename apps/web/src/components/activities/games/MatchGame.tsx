@@ -19,7 +19,6 @@ export function MatchGame({
   initialState,
   theme = 'kids',
   soundEnabled = true,
-  previewMode = false,
   onEvent,
   onComplete,
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
@@ -123,12 +122,6 @@ export function MatchGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -367,7 +360,7 @@ function DraggableLeftItem({
           className={
             isTeens
               ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-1 shrink-0 cursor-pointer`
-              : 'min-h-6 min-w-6 inline-flex items-center justify-center text-xs font-bold text-rose-600 hover:text-rose-800 p-1 rounded-md ml-1 shrink-0 focus:outline-none focus:ring-2 focus:ring-rose-500'
+              : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs font-bold text-rose-600 hover:text-rose-800 p-1 rounded-md ml-1 shrink-0 focus:outline-none focus:ring-2 focus:ring-rose-500'
           }
           title="Desvincular"
           aria-label={`Desvincular ${text}`}

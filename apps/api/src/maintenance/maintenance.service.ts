@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,6 +15,7 @@ import {
   Role,
 } from '@upward-english/shared';
 import { TenantContext } from '../common/tenant/tenant.context';
+import { ObservabilityService } from '../common/observability/observability.service';
 
 function getErrorCode(err: unknown): string | undefined {
   if (typeof err === 'object' && err !== null && 'code' in err && typeof err.code === 'string') {
@@ -48,6 +49,7 @@ export class MaintenanceService {
     private readonly featureFlagsService: FeatureFlagsService,
     private readonly pendingSummaryService: PendingSummaryService,
     private readonly mailService: MailService,
+    @Optional() private readonly observability?: ObservabilityService,
   ) {}
 
   @Cron('0 0 0 * * *', { timeZone: 'America/Bogota' })
@@ -78,11 +80,25 @@ export class MaintenanceService {
     await this.runMonthlyAgeReview(periodKey);
   }
 
+  private async resolvePendingUploadCutoff(organizationId: string, now: Date): Promise<Date> {
+    let pendingUploadTtlDays = 7;
+    if (this.featureFlagsService) {
+      try {
+        const config = await this.featureFlagsService.getConfiguration(organizationId);
+        if (config?.config?.pending_upload_ttl_days && config.config.pending_upload_ttl_days > 0) {
+          pendingUploadTtlDays = config.config.pending_upload_ttl_days;
+        }
+      } catch {
+        pendingUploadTtlDays = 7;
+      }
+    }
+    return new Date(now.getTime() - pendingUploadTtlDays * 24 * 60 * 60 * 1000);
+  }
+
   async runIdentityMaintenance(periodKey: string): Promise<void> {
     const orgs = await this.prisma.organization.findMany();
     const now = new Date();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     for (const org of orgs) {
       await TenantContext.run({ organizationId: org.id }, async () => {
@@ -219,12 +235,13 @@ export class MaintenanceService {
 
         // 5. Purge expired pending_delete and abandoned pending_upload media assets
         if (this.prisma.mediaAsset) {
+          const pendingUploadCutoff = await this.resolvePendingUploadCutoff(org.id, now);
           const mediaToPurge = await this.prisma.mediaAsset.findMany({
             where: {
               organization_id: org.id,
               OR: [
                 { status: MediaAssetStatus.pending_delete },
-                { status: MediaAssetStatus.pending_upload, created_at: { lt: sevenDaysAgo } },
+                { status: MediaAssetStatus.pending_upload, created_at: { lt: pendingUploadCutoff } },
               ],
             },
           });
@@ -502,20 +519,7 @@ export class MaintenanceService {
 
     for (const org of orgs) {
       await TenantContext.run({ organizationId: org.id }, async () => {
-        let pendingUploadTtlDays = 7;
-        if (this.featureFlagsService) {
-          try {
-            const config = await this.featureFlagsService.getConfiguration(org.id);
-            if (config?.config?.pending_upload_ttl_days) {
-              pendingUploadTtlDays = config.config.pending_upload_ttl_days;
-            }
-          } catch {
-            pendingUploadTtlDays = 7;
-          }
-        }
-        const pendingUploadCutoff = new Date(
-          now.getTime() - pendingUploadTtlDays * 24 * 60 * 60 * 1000,
-        );
+        const pendingUploadCutoff = await this.resolvePendingUploadCutoff(org.id, now);
 
         const existingJob = await this.prisma.scheduledJobRun.findFirst({
           where: {
@@ -623,6 +627,10 @@ export class MaintenanceService {
           this.logger.error(
             `[MaintenanceService:audio_retention] Error en retención de audios para organización ${org.id}: ${getErrorMessage(err)}`,
           );
+          this.observability?.captureOperationalAlert('maintenance', 'audio_retention_failed', {
+            organizationId: org.id,
+            periodKey,
+          });
           await this.prisma.scheduledJobRun.updateMany({
             where: {
               organization_id: org.id,
@@ -797,6 +805,11 @@ export class MaintenanceService {
           }
           this.logger.error(
             `[MaintenanceService:teacher_pending_summary] Error en resumen de pendientes para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          this.observability?.captureOperationalAlert(
+            'maintenance',
+            'teacher_pending_summary_failed',
+            { organizationId: org.id, periodKey },
           );
           try {
             await this.prisma.scheduledJobRun.updateMany({

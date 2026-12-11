@@ -9,6 +9,7 @@ import { ErrorState } from '../../../components/error-state';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { clearSharedProfile, getSharedSession, setSharedSession } from '../../../lib/auth-session';
 import { syncUserSegment } from '../../../lib/user-segment';
+import { useStudentTheme } from '../../../lib/use-student-theme';
 import { PerfilLoading } from './perfil-loading';
 import styles from './perfil-kids.module.css';
 import teens from './perfil-teens.module.css';
@@ -73,7 +74,7 @@ export function PerfilClient() {
       clearSharedProfile();
       const session = getSharedSession();
       if (session?.student) {
-        setSharedSession({ ...session, student: { ...session.student, ageSegment: newSegment } });
+        await setSharedSession({ ...session, student: { ...session.student, ageSegment: newSegment } });
       } else {
         syncUserSegment(newSegment);
       }
@@ -164,36 +165,23 @@ export function PerfilClient() {
     setEmailSuccess(null);
   };
 
+  const resolvedSegment = useStudentTheme(profile?.student?.ageSegment);
+
   if (isLoading) {
     return <PerfilLoading />;
   }
 
   if (error || !profile) {
+    if (isFetching) {
+      return <PerfilLoading />;
+    }
     return (
-      <>
-        <div className={styles.kidsError}>
-          {isFetching ? (
-            <PerfilLoading />
-          ) : (
-            <ErrorState
-              variant="kids"
-              message="No pudimos cargar tu perfil. Intenta otra vez."
-              onRetry={() => void refetch()}
-            />
-          )}
-        </div>
-        <div className={teens.errorState}>
-          {isFetching ? (
-            <PerfilLoading />
-          ) : (
-            <ErrorState
-              variant="teens"
-              message="No pudimos cargar tu perfil. Intenta otra vez."
-              onRetry={() => void refetch()}
-            />
-          )}
-        </div>
-      </>
+      <ErrorState
+        variant={resolvedSegment}
+        headingLevel="h1"
+        message="No pudimos cargar tu perfil. Intenta otra vez."
+        onRetry={() => void refetch()}
+      />
     );
   }
 

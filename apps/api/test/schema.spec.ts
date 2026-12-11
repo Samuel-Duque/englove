@@ -111,4 +111,32 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(schemaContent).toMatch(/@@unique\(\[activity_id,\s*student_id,\s*attempt_number\]\)/);
     expect(schemaContent).toMatch(/@@index\(\[organization_id,\s*activity_id,\s*status,\s*graded_at\]\)/);
   });
+
+  it('B3-04 (PERF-DB-01): schema y migración añaden índices faltantes, eliminan attempts_previous_attempt_id_idx y PrismaService configura timeouts y puerto 5433', () => {
+    const b304MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261209000000_b3_04_perf_indexes/migration.sql',
+    );
+    const b304Migration = fs.readFileSync(b304MigrationPath, 'utf8');
+
+    expect(schemaContent).not.toMatch(/@@index\(\[previous_attempt_id\]\)/);
+    expect(b304Migration).toMatch(/DROP INDEX IF EXISTS "attempts_previous_attempt_id_idx"/i);
+    for (const indexName of [
+      'groups_organization_id_archived_at_idx',
+      'group_memberships_organization_id_student_id_idx',
+      'group_memberships_student_id_idx',
+      'activities_parent_id_idx',
+      'activities_created_by_idx',
+      'assignments_organization_id_cancelled_at_due_at_idx',
+      'reviews_reviewer_id_idx',
+      'badge_awards_badge_rule_id_idx',
+      'external_resources_organization_id_position_idx',
+    ]) {
+      expect(b304Migration).toContain(`CREATE INDEX "${indexName}"`);
+    }
+
+    expect(prismaServiceContent).toContain('connectionTimeoutMillis: 10_000');
+    expect(prismaServiceContent).toContain('idleTimeoutMillis: 30_000');
+    expect(prismaServiceContent).toContain('localhost:5433');
+  });
 });

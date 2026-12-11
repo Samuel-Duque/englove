@@ -1,0 +1,17 @@
+node_modules
+dist
+.next
+.turbo
+.wrangler
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+apps/api/prisma/migrations
+.agents
+.claude
+.kiro
+odd
+planning
+specs
+*.md

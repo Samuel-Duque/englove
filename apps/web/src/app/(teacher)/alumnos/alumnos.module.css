@@ -104,11 +104,9 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  overflow-x: auto;
-  scroll-snap-type: inline proximity;
-  scroll-padding-inline: 1rem;
+  overflow-x: visible;
   max-width: 100%;
   min-width: 0;
   padding: 3px 3px 0;
@@ -275,7 +273,10 @@
 }
 
 .studentNameLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 4px;
   max-width: 100%;
   font-weight: 700;
   color: var(--ink-primary, #2b150a);
@@ -324,7 +325,10 @@
 }
 
 .groupLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 4px;
   max-width: 100%;
   color: var(--ink-primary, #2b150a);
   font-weight: 600;
@@ -636,6 +640,12 @@
   }
 }
 
+@media (max-width: 639px) {
+  .tab {
+    padding: 0.5rem 0.75rem;
+  }
+}
+
 @media (max-width: 1023px), (pointer: coarse) {
   .alertDismiss {
     min-width: 48px;
@@ -647,6 +657,11 @@
   .detailLink,
   .emptyAction {
     min-height: 48px;
+  }
+
+  .studentNameLink,
+  .groupLink {
+    min-height: 44px;
   }
 }
 
@@ -713,6 +728,12 @@
   .unlockButton {
     width: 100%;
     min-width: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .tab {
+    padding: 0.5rem 0.75rem;
   }
 }
 

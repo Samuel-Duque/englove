@@ -1,0 +1,45 @@
+{
+  "bankId": "B1-OQ",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Dar consejos razonados con should",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Dar consejos razonados con should.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "assessmentNotes": "No hay respuesta única. Valorar evidencia de los criterios; errores menores que no impidan entender no anulan el contenido. Asignar crédito parcial por cada criterio. La profesora decide la nota final.",
+    "modelAnswer": null,
+    "semanticReview": "Respuesta abierta: se aceptan ideas diversas, reales o inventadas; no exigir coincidencia con el modelo.",
+    "sampleReview": {
+      "scenario": "Entrega ficticia que logra el contenido inicial pero necesita mejorar el foco descrito.",
+      "comment": "Diste tres consejos útiles para el club. Dos consejos aún necesitan una razón. Pregúntate qué problema evita cada recomendación y enlaza esa idea con because.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B1 Teens: Write: advice for a new club member",
+    "type": "open_question",
+    "level": "B1",
+    "expectedDurationSeconds": 600,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Write your answer in English.",
+      "items": [
+        {
+          "id": "2627d23d-a33b-464d-8b01-dcc469d38c10",
+          "prompt": "Write 80–110 words in English for a new member of a school music or sports club. Give three pieces of advice using should or should not. Explain a reason for each and include one practical example. Organise your message into one or two paragraphs. Invent any details.",
+          "rubric": "Escala 0,0–5,0. Tres consejos pertinentes (1,5: 0,5 cada uno); razones y ejemplo práctico (1,5); should/should not comprensible (1,0); organización y conectores (0,5); vocabulario y extensión 80–110 palabras (0,5).",
+          "maxLength": 2000
+        }
+      ]
+    }
+  }
+}

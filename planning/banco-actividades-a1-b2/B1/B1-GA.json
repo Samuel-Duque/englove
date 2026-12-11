@@ -1,0 +1,81 @@
+{
+  "bankId": "B1-GA",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Distinguir la forma de presente perfecto y pasado simple",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Distinguir la forma de presente perfecto y pasado simple.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-02",
+      "DEC-PED-04",
+      "DEC-PED-05",
+      "DEC-PED-06"
+    ],
+    "gamification": "Práctica libre: estrellas de práctica, sin efecto en la nota y sin ranking público.",
+    "semanticReview": "Eje único: tiempo verbal de la cláusula. Have/has + participio frente a pasado simple; seis objetos y dos categorías excluyentes.",
+    "distractorNotes": "No aplica: relación, clasificación u orden.",
+    "practiceSupport": "Si falla, volver a leer la consigna y comparar solo las relaciones del objetivo. El feedback automático no incluye estas notas docentes."
+  },
+  "activity": {
+    "title": "B1 Teens: Sort: present perfect or past simple",
+    "type": "game",
+    "level": "B1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "mechanic": "drag_drop",
+      "instructions": "Sort each sentence by its verb tense.",
+      "settings": {
+        "objects": [
+          {
+            "id": "88736bcd-66d9-4e3c-a8c5-2b967171352c",
+            "text": "I have finished my homework."
+          },
+          {
+            "id": "ecbe2f7f-5d40-4fc8-ad03-4b2d9b1d6ef6",
+            "text": "We visited the museum last week."
+          },
+          {
+            "id": "5b265f84-844f-4a97-a05a-b2d595a1e2e8",
+            "text": "She has joined the club."
+          },
+          {
+            "id": "4868d766-bd94-4fca-ae0c-eff94bb56108",
+            "text": "He played tennis yesterday."
+          },
+          {
+            "id": "04622542-c58f-4e2b-941b-29ae045f4809",
+            "text": "They have written a song."
+          },
+          {
+            "id": "9b3337ff-e0d3-4317-8c06-8220073d1563",
+            "text": "I watched the film on Monday."
+          }
+        ],
+        "targets": [
+          {
+            "id": "69dc3b90-cf16-494f-989f-99c5fc1eb129",
+            "text": "Present perfect"
+          },
+          {
+            "id": "c01d5dbd-158f-4467-8a50-d951e0f6dbff",
+            "text": "Past simple"
+          }
+        ]
+      }
+    },
+    "answerKey": {
+      "solution": {
+        "placements": {
+          "88736bcd-66d9-4e3c-a8c5-2b967171352c": "69dc3b90-cf16-494f-989f-99c5fc1eb129",
+          "ecbe2f7f-5d40-4fc8-ad03-4b2d9b1d6ef6": "c01d5dbd-158f-4467-8a50-d951e0f6dbff",
+          "5b265f84-844f-4a97-a05a-b2d595a1e2e8": "69dc3b90-cf16-494f-989f-99c5fc1eb129",
+          "4868d766-bd94-4fca-ae0c-eff94bb56108": "c01d5dbd-158f-4467-8a50-d951e0f6dbff",
+          "04622542-c58f-4e2b-941b-29ae045f4809": "69dc3b90-cf16-494f-989f-99c5fc1eb129",
+          "9b3337ff-e0d3-4317-8c06-8220073d1563": "c01d5dbd-158f-4467-8a50-d951e0f6dbff"
+        }
+      }
+    }
+  }
+}

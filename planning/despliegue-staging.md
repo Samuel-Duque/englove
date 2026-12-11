@@ -1,6 +1,6 @@
 # Promoción a staging
 
-Este procedimiento implementa SPEC-01 RF-18. Es preparación versionada; no acredita aprovisionamiento, un workflow remoto aprobado ni lanzamiento. Requisitos operativos en ENG-003/004/130/131/132/138 y en el taskboard.
+Procedimiento de SPEC-01 RF-18. La [guía de aceptación](./pendientes-para-el-lider.md#evidencia-por-versión) conserva los despliegues confirmados y el resultado de cada recorrido. La última promoción registrada al 10 de diciembre de 2026 corresponde a `ce49510`.
 
 ## Configuración previa
 
@@ -17,7 +17,7 @@ Crear el environment `staging` en GitHub y aplicar sus restricciones de acceso. 
 | Variable del environment | `STAGING_WEB_URL` | Origen HTTPS real del frontend |
 | Variable del repositorio | `STAGING_DEPLOY_ENABLED` | `true` únicamente tras aprovisionar y revisar los destinos anteriores |
 | Secret Render (API) | `SENTRY_DSN` | DSN de Sentry/GlitchTip para alertas `5xx` y fallos repetidos sin PII (`sendDefaultPii: false`, B3-05 / `ENG-131`) |
-| Variable Worker (Web, opcional) | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry/GlitchTip para captura sin PII con `role` y `NEXT_PUBLIC_APP_VERSION` (`ENG-131`) |
+| Variable del entorno `staging` | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry/GlitchTip. El job lo pasa a la compilación web para capturar errores sin datos personales (ENG-131). |
 
 El flag de habilitación es del repositorio: el `if` del job se evalúa antes de cargar el environment. Sin él, CI comprueba código e imagen, pero no migra ni publica. No interpretar un job omitido como despliegue aprobado.
 
@@ -41,4 +41,6 @@ El código de promoción se prueba con respuestas sintéticas en `scripts/deploy
 - Si Render llega a otro SHA, no se publica el Worker. Si se supera el tiempo de espera, comprobar el despliegue existente antes de lanzar otro.
 - Nunca asumir que volver al commit anterior revierte datos o migraciones. La migración histórica de descarte de juegos mantiene el tratamiento de DAT-01 descrito en la remediación anterior (`remediacion-auditoria-2026-11-11.md`, archivo histórico en Git); los tests del envoltorio no autorizan SQL manual sobre una base existente.
 
-No se dispara esta promoción como parte de corregir código local. La primera ejecución real queda pendiente de infraestructura, configuración y decisión de despliegue del equipo.
+## Comprobación de alertas
+
+El [workflow de staging](../.github/workflows/ci.yml) pasa `NEXT_PUBLIC_SENTRY_DSN` a la compilación. La [política CSP](../apps/web/src/lib/csp.ts) permite el origen exacto del DSN HTTPS en `connect-src`. Para habilitar la recepción, configurar la variable del entorno GitHub, `SENTRY_DSN` en Render y CORS / Allowed Domains en Sentry/GlitchTip para el origen de `STAGING_WEB_URL`, con `POST`/`OPTIONS` y las cabeceras `Content-Type` y `X-Sentry-Auth`. Tras desplegar, registrar un evento de cada servicio con entorno, rol cuando corresponda, versión y `send_default_pii: false`. Confirmar que llegan las alertas al equipo y que el evento web contiene solo la plantilla de ruta y los campos permitidos del [cliente](../apps/web/src/lib/observability.ts).

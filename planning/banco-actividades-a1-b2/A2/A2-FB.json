@@ -1,0 +1,167 @@
+{
+  "bankId": "A2-FB",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Narrar acciones terminadas con pasado simple irregular",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A2 para kids; objetivo único: Narrar acciones terminadas con pasado simple irregular.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "2ab530f9-a118-42c3-9636-c9aaa8fbd652",
+        "answer": "went",
+        "explanation": "Last Saturday fija pasado; went es el irregular de go."
+      },
+      {
+        "itemId": "70a726f0-84a4-464e-b374-51df8ac7331a",
+        "answer": "saw",
+        "explanation": "Yesterday fija pasado; saw es el irregular de see."
+      },
+      {
+        "itemId": "acfd6975-f565-4c5b-828a-b023a635210f",
+        "answer": "ate",
+        "explanation": "Last night fija pasado; ate es el irregular de eat."
+      },
+      {
+        "itemId": "8cffd661-e441-428e-b857-c8856a653b47",
+        "answer": "told",
+        "explanation": "Yesterday morning fija pasado; told es el irregular de tell."
+      }
+    ],
+    "distractorNotes": "Presente y regularización incorrecta de verbos irregulares frecuentes; anclaje temporal explícito.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Entendiste qué acciones ocurrieron en la salida. Revisa los pasados irregulares que terminaste en -ed. Busca cada verbo en tu lista de clase y vuelve a elegir.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A2 Kids: Choose: last Saturday",
+    "type": "fill_blank",
+    "level": "A2",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "2ab530f9-a118-42c3-9636-c9aaa8fbd652",
+          "prompt": "Last Saturday, we {{e4c230d0-d4ad-4b63-b1ec-b75be443e46e}} to the zoo.",
+          "blanks": [
+            {
+              "id": "e4c230d0-d4ad-4b63-b1ec-b75be443e46e",
+              "options": [
+                {
+                  "id": "052c65d3-74ed-4321-8cf5-66e8d3a4f7b9",
+                  "text": "go"
+                },
+                {
+                  "id": "a6523d3d-eae1-43c1-80f9-924496be2870",
+                  "text": "goed"
+                },
+                {
+                  "id": "9d00c39f-6d0c-4498-b97b-587314c974d8",
+                  "text": "went"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "70a726f0-84a4-464e-b374-51df8ac7331a",
+          "prompt": "Yesterday, I {{1a00550b-6d36-49e4-95cc-2c80c1772bda}} a small bird in the garden.",
+          "blanks": [
+            {
+              "id": "1a00550b-6d36-49e4-95cc-2c80c1772bda",
+              "options": [
+                {
+                  "id": "1b9faa50-bbdf-4e4a-a0ea-035c8f720b33",
+                  "text": "seed"
+                },
+                {
+                  "id": "1bf02e62-7d42-47eb-8f87-ab5616cf1299",
+                  "text": "saw"
+                },
+                {
+                  "id": "f8d7a74c-a70d-4ff6-be82-b117103d9399",
+                  "text": "see"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "acfd6975-f565-4c5b-828a-b023a635210f",
+          "prompt": "Last night, our cat {{14d0385a-08c0-4d90-8052-b0d03750270e}} its dinner.",
+          "blanks": [
+            {
+              "id": "14d0385a-08c0-4d90-8052-b0d03750270e",
+              "options": [
+                {
+                  "id": "86babb55-7c45-4851-b7c1-7c75f47ce34c",
+                  "text": "ate"
+                },
+                {
+                  "id": "312df002-be0d-4f02-a53a-b6bdac2009e8",
+                  "text": "eat"
+                },
+                {
+                  "id": "0fc955c9-ddee-454e-8da7-6af05a4997ba",
+                  "text": "eated"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "8cffd661-e441-428e-b857-c8856a653b47",
+          "prompt": "Yesterday morning, Dad {{038fe5a9-eff7-4204-8f01-d352ce295b4e}} me a story.",
+          "blanks": [
+            {
+              "id": "038fe5a9-eff7-4204-8f01-d352ce295b4e",
+              "options": [
+                {
+                  "id": "e66e1d4d-0e2f-4611-9abc-a882f3970518",
+                  "text": "tell"
+                },
+                {
+                  "id": "19d7d3e8-84c6-412f-82ef-95ff341ad1b5",
+                  "text": "telled"
+                },
+                {
+                  "id": "e8280610-4a89-4b9c-a918-cdaa25adba73",
+                  "text": "told"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "2ab530f9-a118-42c3-9636-c9aaa8fbd652": {
+          "e4c230d0-d4ad-4b63-b1ec-b75be443e46e": "9d00c39f-6d0c-4498-b97b-587314c974d8"
+        },
+        "70a726f0-84a4-464e-b374-51df8ac7331a": {
+          "1a00550b-6d36-49e4-95cc-2c80c1772bda": "1bf02e62-7d42-47eb-8f87-ab5616cf1299"
+        },
+        "acfd6975-f565-4c5b-828a-b023a635210f": {
+          "14d0385a-08c0-4d90-8052-b0d03750270e": "86babb55-7c45-4851-b7c1-7c75f47ce34c"
+        },
+        "8cffd661-e441-428e-b857-c8856a653b47": {
+          "038fe5a9-eff7-4204-8f01-d352ce295b4e": "e8280610-4a89-4b9c-a918-cdaa25adba73"
+        }
+      }
+    }
+  }
+}

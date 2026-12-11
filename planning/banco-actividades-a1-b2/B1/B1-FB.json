@@ -1,0 +1,198 @@
+{
+  "bankId": "B1-FB",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Expresar experiencias vigentes con presente perfecto",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Expresar experiencias vigentes con presente perfecto.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "c8685e8d-1423-4acd-a462-a3a5da949f08",
+        "answer": "for",
+        "explanation": "Three years es duración: for; since introduce inicio y during no expresa esta duración."
+      },
+      {
+        "itemId": "1113e9dd-9085-42e3-881c-5c2a9125a2bd",
+        "answer": "has been",
+        "explanation": "Since September conecta una pertenencia iniciada entonces con el presente: has been."
+      },
+      {
+        "itemId": "4bb151d5-8017-462c-bfc8-ceb166b5c256",
+        "answer": "performed",
+        "explanation": "Have exige participio; so far conecta con el presente."
+      },
+      {
+        "itemId": "55d5bd4d-6e75-4745-b620-bf8da1b05351",
+        "answer": "learnt",
+        "explanation": "Has exige participio; learnt es variante británica válida."
+      },
+      {
+        "itemId": "30ed95cf-564b-4bb0-8d96-0e34b6b13faa",
+        "answer": "taken",
+        "explanation": "Has exige participio; so far conecta las experiencias con el presente."
+      }
+    ],
+    "distractorNotes": "Duración con for; presente perfecto con since y so far; formas base, pasado y -ing frente a participio. Learnt y learned son variantes válidas en producción libre.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Reconociste experiencias relacionadas con el presente. Revisa qué forma del verbo va después de have o has. Para las expresiones de tiempo, distingue una duración de un punto de inicio.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B1 Teens: Choose: experience and duration",
+    "type": "fill_blank",
+    "level": "B1",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "c8685e8d-1423-4acd-a462-a3a5da949f08",
+          "prompt": "I have played the guitar {{425f73aa-c2a5-47dc-9b9e-f72bf7655f14}} three years.",
+          "blanks": [
+            {
+              "id": "425f73aa-c2a5-47dc-9b9e-f72bf7655f14",
+              "options": [
+                {
+                  "id": "0c11a30f-575f-45ef-9757-055c1e4008d1",
+                  "text": "since"
+                },
+                {
+                  "id": "c0b6db9e-546a-48dc-8f66-07ccb6e3748e",
+                  "text": "during"
+                },
+                {
+                  "id": "c25c8c6f-d78d-46e4-898f-5043579027e9",
+                  "text": "for"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "1113e9dd-9085-42e3-881c-5c2a9125a2bd",
+          "prompt": "Mia {{c33ccec1-f9cf-40a7-bdc5-6a9df4e7a02f}} in our band since September.",
+          "blanks": [
+            {
+              "id": "c33ccec1-f9cf-40a7-bdc5-6a9df4e7a02f",
+              "options": [
+                {
+                  "id": "631fc664-510d-4657-a795-05b8c3b6c2fc",
+                  "text": "was"
+                },
+                {
+                  "id": "baeaacbe-3f6e-4d84-b8df-b14eb506fa08",
+                  "text": "has been"
+                },
+                {
+                  "id": "bbc2dd0d-2dda-4798-8dd3-50f85f67dd58",
+                  "text": "is"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4bb151d5-8017-462c-bfc8-ceb166b5c256",
+          "prompt": "We have {{4a7dc2f7-a18a-4a2c-a430-93a6c28e64b9}} this song twice so far.",
+          "blanks": [
+            {
+              "id": "4a7dc2f7-a18a-4a2c-a430-93a6c28e64b9",
+              "options": [
+                {
+                  "id": "45e921ca-ac5a-4e42-83bb-4459f2316bf6",
+                  "text": "performed"
+                },
+                {
+                  "id": "40487ed7-6f9c-42fe-8a3c-aefaaa329237",
+                  "text": "perform"
+                },
+                {
+                  "id": "0a73494d-18d3-4d06-b461-632695a791d8",
+                  "text": "performing"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "55d5bd4d-6e75-4745-b620-bf8da1b05351",
+          "prompt": "Leo has {{2b589504-49f0-4980-b8e3-407e5aa250b8}} three new chords this week so far.",
+          "blanks": [
+            {
+              "id": "2b589504-49f0-4980-b8e3-407e5aa250b8",
+              "options": [
+                {
+                  "id": "93f85299-0ba2-4fd3-b444-2708fd3d479f",
+                  "text": "learn"
+                },
+                {
+                  "id": "add674c6-d30a-4973-8cf4-6e078c2153c2",
+                  "text": "learning"
+                },
+                {
+                  "id": "a63e0e81-374c-460f-a17a-38be990250ec",
+                  "text": "learnt"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "30ed95cf-564b-4bb0-8d96-0e34b6b13faa",
+          "prompt": "Our club has {{4ef25bd1-38f0-44a0-8f12-db7d3785b3d5}} part in two festivals so far.",
+          "blanks": [
+            {
+              "id": "4ef25bd1-38f0-44a0-8f12-db7d3785b3d5",
+              "options": [
+                {
+                  "id": "e757139e-f6b9-4592-81ed-dc9b9733416a",
+                  "text": "took"
+                },
+                {
+                  "id": "4374b276-e3b1-404e-bb28-297d1bb30a33",
+                  "text": "taken"
+                },
+                {
+                  "id": "b9271075-0a50-44d4-b735-9ddaa5547448",
+                  "text": "take"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "c8685e8d-1423-4acd-a462-a3a5da949f08": {
+          "425f73aa-c2a5-47dc-9b9e-f72bf7655f14": "c25c8c6f-d78d-46e4-898f-5043579027e9"
+        },
+        "1113e9dd-9085-42e3-881c-5c2a9125a2bd": {
+          "c33ccec1-f9cf-40a7-bdc5-6a9df4e7a02f": "baeaacbe-3f6e-4d84-b8df-b14eb506fa08"
+        },
+        "4bb151d5-8017-462c-bfc8-ceb166b5c256": {
+          "4a7dc2f7-a18a-4a2c-a430-93a6c28e64b9": "45e921ca-ac5a-4e42-83bb-4459f2316bf6"
+        },
+        "55d5bd4d-6e75-4745-b620-bf8da1b05351": {
+          "2b589504-49f0-4980-b8e3-407e5aa250b8": "a63e0e81-374c-460f-a17a-38be990250ec"
+        },
+        "30ed95cf-564b-4bb0-8d96-0e34b6b13faa": {
+          "4ef25bd1-38f0-44a0-8f12-db7d3785b3d5": "4374b276-e3b1-404e-bb28-297d1bb30a33"
+        }
+      }
+    }
+  }
+}

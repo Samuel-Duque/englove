@@ -1,0 +1,198 @@
+{
+  "bankId": "B2-FB",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Reconstruir alternativas irreales del pasado con tercer condicional",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B2 para teens; objetivo único: Reconstruir alternativas irreales del pasado con tercer condicional.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "0d6244a6-4802-4b35-89f6-78f9442928aa",
+        "answer": "had left",
+        "explanation": "Consecuencia would have caught exige had left para pasado contrafactual."
+      },
+      {
+        "itemId": "6174e586-28e1-4e9d-943e-6c0ac790778c",
+        "answer": "would not have lost",
+        "explanation": "El hecho pasado no se cambia: resultado contrafactual would not have lost."
+      },
+      {
+        "itemId": "e7948670-1f5c-4d39-acc3-7e19e27e4ada",
+        "answer": "had practised",
+        "explanation": "Condición anterior al partido perdido: had practised."
+      },
+      {
+        "itemId": "ac07a94e-fa01-4274-bba1-3d1e190ff07b",
+        "answer": "would have remembered",
+        "explanation": "Resultado irreal sobre el pasado: would have remembered."
+      },
+      {
+        "itemId": "c810f483-2b6a-47e8-981c-af6845635e44",
+        "answer": "had taken",
+        "explanation": "Pasado terminado e irreal: had taken."
+      }
+    ],
+    "distractorNotes": "Todos los hechos ya ocurrieron; presente y would en if son errores típicos. Evitar segundo condicional por anclaje pasado.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Reconociste que los hechos ya ocurrieron. Revisa la secuencia de auxiliares en las alternativas irreales. Distingue la condición anterior del resultado que no ocurrió.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B2 Teens: Choose: missed opportunities",
+    "type": "fill_blank",
+    "level": "B2",
+    "expectedDurationSeconds": 240,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "0d6244a6-4802-4b35-89f6-78f9442928aa",
+          "prompt": "We missed the bus yesterday. If we {{4e5d7562-0d9b-4cf2-ad75-d5b17f7e87d0}} earlier, we would have caught it.",
+          "blanks": [
+            {
+              "id": "4e5d7562-0d9b-4cf2-ad75-d5b17f7e87d0",
+              "options": [
+                {
+                  "id": "6f687b8c-ad65-4539-97c4-45b073e4482a",
+                  "text": "leave"
+                },
+                {
+                  "id": "803bcfca-4222-44ef-9617-ebe522dcc720",
+                  "text": "would leave"
+                },
+                {
+                  "id": "45cba5c0-9273-4c4c-9483-995e688e8449",
+                  "text": "had left"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "6174e586-28e1-4e9d-943e-6c0ac790778c",
+          "prompt": "I lost my file last night. If I had saved a copy, I {{c8fd3a9e-a138-4eff-9011-2594f22151bb}} my work.",
+          "blanks": [
+            {
+              "id": "c8fd3a9e-a138-4eff-9011-2594f22151bb",
+              "options": [
+                {
+                  "id": "fb510710-a896-4597-99df-6b4f27f08e4d",
+                  "text": "did not lose"
+                },
+                {
+                  "id": "e1e84ac4-9b2d-4ef7-93cd-85dba53a181d",
+                  "text": "would not have lost"
+                },
+                {
+                  "id": "e3ac5e75-042a-4511-a5d3-800ee1d0d72f",
+                  "text": "will not lose"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e7948670-1f5c-4d39-acc3-7e19e27e4ada",
+          "prompt": "The team lost yesterday. If they {{2ecf7495-c115-4caa-94ee-1817e423a560}} more, they would have played better.",
+          "blanks": [
+            {
+              "id": "2ecf7495-c115-4caa-94ee-1817e423a560",
+              "options": [
+                {
+                  "id": "ada13008-4580-475f-9fdb-66104a6b85d8",
+                  "text": "had practised"
+                },
+                {
+                  "id": "242c993f-ec23-4e2b-83ab-32aba77fe4bb",
+                  "text": "practise"
+                },
+                {
+                  "id": "eb49c1be-159a-428c-a0b2-c7992f651309",
+                  "text": "would practise"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ac07a94e-fa01-4274-bba1-3d1e190ff07b",
+          "prompt": "I forgot the meeting yesterday. If I had set a reminder, I {{a171a320-e0a9-40b4-bef5-3e918ebe83af}} it.",
+          "blanks": [
+            {
+              "id": "a171a320-e0a9-40b4-bef5-3e918ebe83af",
+              "options": [
+                {
+                  "id": "9676b7b6-33a4-49d1-8482-415d0cb79140",
+                  "text": "will remember"
+                },
+                {
+                  "id": "c23afc4b-e5cd-49d9-8800-35c50d4364b2",
+                  "text": "remembered"
+                },
+                {
+                  "id": "6d4bc16c-b853-4a14-a009-a635cb1705ab",
+                  "text": "would have remembered"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c810f483-2b6a-47e8-981c-af6845635e44",
+          "prompt": "We got lost last Saturday. If we {{a30deffd-0a28-4ebe-8271-4c6563f0bd1a}} a map, we would have found the museum.",
+          "blanks": [
+            {
+              "id": "a30deffd-0a28-4ebe-8271-4c6563f0bd1a",
+              "options": [
+                {
+                  "id": "2bb5c57b-f034-4776-8b06-6e75aec5e258",
+                  "text": "would take"
+                },
+                {
+                  "id": "67754980-e007-477b-89b5-9d2e1b1efcaf",
+                  "text": "had taken"
+                },
+                {
+                  "id": "c79805f5-060c-4e9d-a9a8-81f24fee2e8d",
+                  "text": "take"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "0d6244a6-4802-4b35-89f6-78f9442928aa": {
+          "4e5d7562-0d9b-4cf2-ad75-d5b17f7e87d0": "45cba5c0-9273-4c4c-9483-995e688e8449"
+        },
+        "6174e586-28e1-4e9d-943e-6c0ac790778c": {
+          "c8fd3a9e-a138-4eff-9011-2594f22151bb": "e1e84ac4-9b2d-4ef7-93cd-85dba53a181d"
+        },
+        "e7948670-1f5c-4d39-acc3-7e19e27e4ada": {
+          "2ecf7495-c115-4caa-94ee-1817e423a560": "ada13008-4580-475f-9fdb-66104a6b85d8"
+        },
+        "ac07a94e-fa01-4274-bba1-3d1e190ff07b": {
+          "a171a320-e0a9-40b4-bef5-3e918ebe83af": "6d4bc16c-b853-4a14-a009-a635cb1705ab"
+        },
+        "c810f483-2b6a-47e8-981c-af6845635e44": {
+          "a30deffd-0a28-4ebe-8271-4c6563f0bd1a": "67754980-e007-477b-89b5-9d2e1b1efcaf"
+        }
+      }
+    }
+  }
+}

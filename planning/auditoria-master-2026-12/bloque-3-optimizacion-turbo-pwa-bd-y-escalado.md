@@ -57,6 +57,8 @@
 ### `B3-05` — Observabilidad mínima de piloto (`ENG-131`) (**Implementado en `ada1b74`**)
 - **Acción ejecutada:** Integrado reporte Sentry sin PII (`sendDefaultPii: false`, saneamiento de query strings, correos, headers `Bearer` y JWT) en backend ([observability.service.ts](../../apps/api/src/common/observability/observability.service.ts), [observability.interceptor.ts](../../apps/api/src/common/observability/observability.interceptor.ts), [sentry-envelope.ts](../../apps/api/src/common/observability/sentry-envelope.ts)) y frontend ([observability.ts](../../apps/web/src/lib/observability.ts)), con tags de `role` y versión/entorno, buffer circular de latencias HTTP (`p50`/`p95`), métricas de pool PG / cola de media y alertas ante `5xx` y fallos repetidos en `MediaService` / `MaintenanceService`.
 
+- **Aceptación pendiente (10 de diciembre).** Verificar la entrega de eventos web y API. El flujo de compilación web y la política de conexiones requieren la [comprobación de alertas](../despliegue-staging.md#comprobación-de-alertas).
+
 ### `B3-06` — Descomposición modular de monolitos (`12` archivos originales > 1.000 líneas) (**Implementado en `e80f894`, `8f1b7de`, `f0bbda9`**)
 Refactor interno modular completado sin alterar contratos HTTP, textos de UI, reglas de tenant ni aserciones estrictas (`0` `as Type`):
 1. [activity-editor.tsx](../../apps/web/src/app/%28teacher%29/actividades/activity-editor.tsx): `3.903 → 920` líneas (`editor/types.ts`, `activity-editor-helpers.ts`, `sentence-ops.ts`, `ActivityMetadataSection.tsx`, `FillBlankExamEditor.tsx`, `OpenQuestionSpeakingEditor.tsx`, `GameEditor.tsx`, `ActivityPreviewModal.tsx`).

@@ -1,6 +1,6 @@
 # Upward English — Contexto raíz del proyecto
 
-> **Diagnóstico técnico vigente (2026-11-26):** ver [`planning/auditoria-integral-estado-actual.md`](../planning/auditoria-integral-estado-actual.md) (las auditorías e informes de remediación cerrados del 2026-11-12 y 2026-11-13 se retiraron del árbol y permanecen en el historial de Git). La enmienda NEG-01 de SPEC-08 alinea el umbral con las decisiones vigentes 83/132, autorizada al solicitar corregir los hallazgos; su re-verificación CI está pendiente. Los conteos anteriores son evidencia fechada y el lanzamiento continúa sujeto a staging y aceptación operativa. No cambia el alcance del piloto ni se añade una decisión de producto.
+> **Estado del piloto al 10 de diciembre de 2026.** Las once especificaciones figuran como verificadas, incluida la [reverificación de NEG-01](../specs/SPEC-08-estadisticas.md). La [auditoría de diciembre](../planning/auditoria-master-2026-12/README.md) registra los cambios de `work/desarrollo`. Consulta el [tablero](../planning/taskboard.md) para los hitos y la [guía de aceptación](../planning/pendientes-para-el-lider.md) para la evidencia de staging, dispositivos y preparación docente.
 
 > **Propósito de este documento.** Fuente única de verdad sobre visión, alcance, arquitectura y decisiones de Upward English. Está pensado para que cualquier agente o persona que entre al proyecto pueda trabajar sin releer conversaciones anteriores.
 >

@@ -1,0 +1,69 @@
+{
+  "skill_name": "upward-english-cefr-content",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Genera un paquete JSON listo para publicar en Upward English con 4 actividades (una por cada nivel MCER: A1, A2, B1 y B2) que cubra perfiles cruzados y distintos tipos/mecánicas: (1) A1 para Teens (11-14 años) tipo fill_blank sobre rutinas de música o deportes sin tono infantil; (2) A2 para Kids (7-10 años) tipo speaking sobre lo que hizo el fin de semana con su familia o mascota; (3) B1 para Teens tipo exam sobre experiencias (Present Perfect vs Past Simple); y (4) B2 para Teens tipo open_question argumentativa con ejemplo de feedback docente para un intento de nota 3,2 con reintento habilitado. Separa la guía docente de lo que ve el alumno y verifica que cumpla todos los contratos reales del repositorio.",
+      "expected_output": "Un JSON válido para las 4 actividades A1-B2 en modo publicación, respetando nivel vs edad, contratos reales de packages/shared y rúbrica D1-D6.",
+      "files": [],
+      "assertions": [
+        "El archivo JSON generado pasa validateActivityPayload en modo publicación (--publish) para las 4 actividades (A1, A2, B1 y B2) con UUIDs válidos y sin errores de contrato.",
+        "Separa explícitamente nivel MCER y segmento de edad: A1 Teens usa temática adolescente sin infantilizar, y A2 Kids usa consigna concreta con ejemplo breve y maxDurationSeconds razonable (<= 120 s).",
+        "En fill_blank (A1) y exam (B1), answerKey.items usa estructura anidada { [itemId]: { [blankId]: optionId } }, el exam incluye al menos 2 ítems con pesos que suman 100 y 3-4 opciones plausibles por hueco.",
+        "En speaking (A2) y open_question (B2) omite answerKey por completo; speaking mantiene minDurationSeconds = 2 (y exampleUrl HTTPS válida u omitida con guion modelo) y open_question incluye rubric desglosada sobre 5,0 puntos.",
+        "Separa la guía docente (teacherGuide / notas / clave) del payload de actividad e incluye un ejemplo de feedback docente de 3 partes (logro + foco + pista sin dar la respuesta literal) con 1 a 3 códigos válidos de STICKERS."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audita pedagógica y técnicamente el lote de 3 ejercicios del archivo de entrada (un fill_blank B2, un juego memory A1 Kids y un juego drag_drop A2 Teens). Identifica todos los problemas según la rúbrica A1-B2 y los contratos del proyecto, explica por qué fallan en clase o en el sistema, y entrega un archivo JSON corregido con las 3 actividades listas para publicar.",
+      "expected_output": "Diagnóstico completo por dimensión D1-D6 detectando las 3 ambigüedades semánticas, el distractor absurdo y la consigna vaga, seguido de un JSON corregido y validado.",
+      "files": ["ambiguous-batch.json"],
+      "assertions": [
+        "Detecta en el ejercicio 1 (B2 fill_blank) la ambigüedad entre segundo y tercer condicional por falta de anclaje temporal pasado, el distractor absurdo ('banana') y la instrucción vaga ('Choose').",
+        "Detecta en el ejercicio 2 (A1 memory) el bloqueo D3 por tarjetas con texto duplicado ('Grande' en dos parejas distintas) que provoca falsos errores en el juego.",
+        "Detecta en el ejercicio 3 (A2 drag_drop) el cruce de categorías no excluyentes ('Past actions' vs 'School') donde 'studied yesterday' y 'went to class' encajan en ambos destinos.",
+        "Produce un JSON corregido de las 3 actividades que pasa validate-cefr-content.mjs --publish sin errores bloqueantes y resuelve las tres ambigüedades."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Revisa los dos archivos JSON defectuosos de entrada (invalid-contracts.json y malformed-syntax.json) que alguien preparó para un seed local de actividades. Explica cada error de sintaxis o de contrato real de packages/shared (citando qué regla o validación lo rechaza) y entrega un único archivo JSON corregido con las 4 actividades válidas para publicar.",
+      "expected_output": "Explicación exacta de todos los errores de sintaxis JSON y de contrato Zod/DTO (incluyendo S07-01, HTML, UUID, duraciones, speaking y exam min 2), más un JSON corregido 100 % válido.",
+      "files": ["invalid-contracts.json", "malformed-syntax.json"],
+      "assertions": [
+        "Identifica la coma final inválida (trailing comma) en malformed-syntax.json.",
+        "En A1 fill_blank identifica todos los fallos de contrato: id no UUID ('item-1'), HTML prohibido ('<b>always</b>'), marcador huérfano en prompt, opciones duplicadas tras trim/toLowerCase ('plays' vs 'Plays '), minPlausibleSeconds > expectedDurationSeconds y answerKey.items plano (patrón S07-01).",
+        "En A2 speaking identifica los campos prohibidos/inválidos: score en el payload (G-C02), answerKey prohibida en speaking, exampleUrl con http:// (exige https://), minDurationSeconds = 5 (exige literal 2) y maxDurationSeconds = 420 (> 300).",
+        "En B1 exam identifica que publicar un examen con 1 solo ítem falla ExamPublishConfigSchema (EXAM_MIN_ITEMS: mínimo 2 ítems).",
+        "Entrega el archivo JSON unificado con las 4 actividades corregidas y aprobadas al 100 % por validate-cefr-content.mjs --publish."
+      ]
+    }
+  ],
+  "trigger_evals": [
+    {
+      "query": "Prepárame 4 actividades A2 para Teens (un fill_blank, un speaking y dos microjuegos) con su JSON listo para validar contra packages/shared.",
+      "should_trigger": true
+    },
+    {
+      "query": "Revisa este JSON de un juego memory para niños de 8 años y dime si los distractores o las parejas tienen alguna ambigüedad según la rúbrica MCER.",
+      "should_trigger": true
+    },
+    {
+      "query": "Necesito armar el banco inicial ENG-135 de actividades A1 a B2 con guía para la profesora separada de lo que ve el alumno.",
+      "should_trigger": true
+    },
+    {
+      "query": "Audita los tamaños táctiles de 48x48 px, el foco de teclado y el contraste CSS del componente DragDropGame.tsx en tema Teens.",
+      "should_trigger": false
+    },
+    {
+      "query": "Revisa si las consultas Prisma de ReviewsService filtran por organization_id y cumplen los guardrails anti-IDOR.",
+      "should_trigger": false
+    },
+    {
+      "query": "Actualiza el estado de SPEC-06 en specs/README.md y corre check-spec.mjs para validar las 12 secciones.",
+      "should_trigger": false
+    }
+  ]
+}

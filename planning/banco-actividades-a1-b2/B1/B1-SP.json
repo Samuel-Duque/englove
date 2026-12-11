@@ -1,0 +1,40 @@
+{
+  "bankId": "B1-SP",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Dar consejos con razones usando should",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Dar consejos con razones usando should.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "audioModelScript": "You should pack a small bottle of water because the walk may be long. You should check the weather before leaving because it helps you choose suitable clothes. For example, you could take a light jacket if rain is likely. You should not leave the group without telling the teacher because someone may need to find you. Imagine that you stop to take a photo: tell a classmate first and stay close to the group. These simple steps can help everyone enjoy the trip.",
+    "assessmentRubric": "Escala 0,0–5,0. Tres consejos pertinentes (1,5); razones y ejemplo (1,5); uso de should (1,0); secuencia e inteligibilidad (1,0), sin exigir acento nativo.",
+    "assessmentNotes": "Duración orientativa, no criterio automático de descuento. Aceptar pausas y crédito parcial por criterio. Grabar y escuchar el modelo antes de cargarlo; exampleUrl omitida porque no existe audio real.",
+    "semanticReview": "Producción abierta; ideas inventadas válidas. No evaluar coincidencia literal con el guion.",
+    "sampleReview": {
+      "scenario": "Grabación ficticia inteligible con el foco de mejora descrito.",
+      "comment": "Expresaste consejos pertinentes. Una recomendación necesita una razón más clara. Ensaya respondiendo por qué sería útil y conecta esa respuesta con because.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B1 Teens: Say: advice for a school trip",
+    "type": "speaking",
+    "level": "B1",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "prompt": "Speak in English for about 45–75 seconds. Give three pieces of advice to a classmate joining a school trip. Use should or should not, explain a reason for each, and include one practical example. You may invent the trip.",
+      "minDurationSeconds": 2,
+      "maxDurationSeconds": 150
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "bankId": "A2-SP",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Narrar acciones terminadas con pasado simple",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A2 para kids; objetivo único: Narrar acciones terminadas con pasado simple.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "audioModelScript": "Yesterday, I went to the park with my mum. We walked to the lake and saw some ducks. Then we played with a ball near the trees. After that, we ate a snack on a bench. I felt happy because we had a nice time together.",
+    "assessmentRubric": "Escala 0,0–5,0. Acompañante, dos acciones y sentimiento (2,0); pasado simple comprensible (1,5); secuencia (0,5); inteligibilidad (1,0), sin exigir acento nativo.",
+    "assessmentNotes": "Duración orientativa, no criterio automático de descuento. Aceptar pausas y crédito parcial por criterio. Grabar y escuchar el modelo antes de cargarlo; exampleUrl omitida porque no existe audio real.",
+    "semanticReview": "Producción abierta; ideas inventadas válidas. No evaluar coincidencia literal con el guion.",
+    "sampleReview": {
+      "scenario": "Grabación ficticia inteligible con el foco de mejora descrito.",
+      "comment": "Narraste dos acciones de tu visita con claridad. Revisa la forma pasada de un verbo irregular. Dilo primero dentro de una frase que empiece con Yesterday y luego graba el relato completo.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A2 Kids: Say: yesterday in the park",
+    "type": "speaking",
+    "level": "A2",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "prompt": "Speak in English for about 25–45 seconds. Describe a real or invented visit to a park yesterday. Say who went with you, two things you did, and how you felt. Use the past simple. Example start: Yesterday, I went to the park with...",
+      "minDurationSeconds": 2,
+      "maxDurationSeconds": 90
+    }
+  }
+}

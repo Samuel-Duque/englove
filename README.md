@@ -15,7 +15,7 @@ Plataforma web educativa, interactiva y gamificada para la enseñanza de inglés
    - [2. Clonar el repositorio](#2-clonar-el-repositorio)
    - [3. Configurar variables de entorno](#3-configurar-variables-de-entorno)
    - [4. Instalar dependencias](#4-instalar-dependencias)
-   - [5. Iniciar base de datos local (PostgreSQL 18)](#5-iniciar-base-de-datos-local-postgresql-18)
+   - [5. Iniciar servicios locales (PostgreSQL 18, MinIO y Mailpit)](#5-iniciar-servicios-locales-postgresql-18-minio-y-mailpit)
    - [6. Aplicar migraciones del esquema](#6-aplicar-migraciones-del-esquema)
    - [7. Cargar datos de prueba (Seeds)](#7-cargar-datos-de-prueba-seeds)
    - [8. Iniciar servidores de desarrollo](#8-iniciar-servidores-de-desarrollo)
@@ -319,7 +319,7 @@ pnpm test:e2e --project=fullstack
 
 Ejecuta `mocked-ci` con el puerto web libre para que Playwright arranque el servidor con ese origen. En PowerShell, establece `$env:NEXT_PUBLIC_API_URL` antes de ejecutar el comando y elimina la variable antes de cambiar de proyecto. Ambos proyectos arrancan en Chromium headless con `SLOWMO=0`. Las cuentas sembradas pueden sustituirse con `UPWARD_SMOKE_EMAIL` y `UPWARD_SMOKE_PASSWORD`, o con los pares `UPWARD_SMOKE_KIDS_*` y `UPWARD_SMOKE_TEENS_*`.
 
-- **Evidencia fechada:** [auditoría integral vigente](./planning/auditoria-integral-estado-actual.md) (los informes de auditoría y remediación previos permanecen en el historial de Git). Los conteos pertenecen al snapshot y las ejecuciones de cada informe.
+- La [auditoría de diciembre](./planning/auditoria-master-2026-12/README.md) identifica la versión evaluada y las pruebas pendientes de cada bloque.
 - `packages/shared` verifica esquemas y contratos; `apps/api`, controladores, guards, servicios y flujos PostgreSQL; `apps/web`, helpers y componentes reales. Playwright cubre navegador con parte de la API simulada; no sustituye pruebas integrales contra staging.
 - CI exige PostgreSQL disponible y falla ante errores E2E. Para exigir PostgreSQL también en local: `REQUIRE_POSTGRES_TESTS=1`; nunca apuntar fixtures o migraciones de test a una base con datos reales.
 - **Verificación de guardrails (`pnpm guardrails`):** Script auditor (`check-guardrails.mjs`) que analiza estáticamente el código para prevenir desviaciones críticas de arquitectura:
@@ -340,23 +340,17 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado actual de las especificaciones
+### Estado del piloto al 10 de diciembre de 2026
 
-| Especificación                                       | Título                                                | Estado                                                           | Etapa    |
-| ---------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- | -------- |
-| [SPEC-01](./specs/SPEC-01-scaffold.md)               | Scaffold del monorepo y entorno base                  | **Verificada**                                                   | Etapa 1  |
-| [SPEC-02](./specs/SPEC-02-identidad-y-sesion.md)     | Identidad, autenticación y roles                      | **Verificada**                                                   | Etapa 2  |
-| [SPEC-03](./specs/SPEC-03-gestor-de-contenidos.md)   | Gestor de contenidos y actividades                    | **Verificada**                                                   | Etapa 3  |
-| [SPEC-04](./specs/SPEC-04-asignacion.md)             | Asignación y ventanas de entrega                      | **Verificada**                                                   | Etapa 4  |
-| [SPEC-05](./specs/SPEC-05-portal-e-intentos.md)      | Portal del alumno y resolución de intentos            | **Verificada**                                                   | Etapa 5  |
-| [SPEC-06](./specs/SPEC-06-microjuegos.md)            | Microjuegos formativos autónomos                      | **Verificada**                                                   | Etapa 6  |
-| [SPEC-07](./specs/SPEC-07-revision-y-feedback.md)    | Revisión docente, retroalimentación y nuevo intento   | **Verificada**                                                   | Etapa 7  |
-| [SPEC-08](./specs/SPEC-08-estadisticas.md)           | Estadísticas de rendimiento, constancia y leaderboard | **Verificada**                                                   | Etapa 8  |
-| [SPEC-09](./specs/SPEC-09-pwa-offline-a11y.md)       | PWA, offline y accesibilidad                          | **Verificada**                                                   | Etapa 9  |
-| [SPEC-10](./specs/SPEC-10-contenido-extra.md)        | Contenido extra                                       | **Verificada**                                                   | Etapa 10 |
-| [SPEC-11](./specs/SPEC-11-calidad-y-correcciones.md) | Calidad, correcciones y verificación                  | **Verificada**                                                   | Etapa 12 |
+Las once especificaciones figuran como verificadas. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. El equipo prepara la etapa 11, que incluye la aceptación docente, las pruebas en tablets y la decisión de lanzamiento.
 
-El cierre histórico de Etapa 12 consta en SPEC-11. Las auditorías y remediaciones vigentes se siguen en [`planning/auditoria-master-2026-12/README.md`](./planning/auditoria-master-2026-12/README.md); no sustituyen la aceptación operativa en staging/tablets reales para el cierre de Etapa 11.
+| Versión | Evidencia |
+| --- | --- |
+| `68c8c44` | El 1 de diciembre pasaron los cinco pasos manuales de la actividad oral, desde la asignación hasta el nuevo intento. |
+| `ce49510` | Último [despliegue confirmado en staging](https://github.com/Samuel-Duque/englove/actions/runs/46996833188/job/143883078683), el 2 de diciembre. |
+| `52d940e` | Versión de `work/desarrollo` con los tres bloques de diciembre y la corrección de imágenes AVIF. Pendientes la integración en `master` y la aceptación de esta versión. |
+
+La [guía de aceptación](./planning/pendientes-para-el-lider.md) recoge la evidencia y el trabajo de cada frente. El [tablero](./planning/taskboard.md#hitos) reúne los criterios de cierre.
 
 ---
 
@@ -381,7 +375,7 @@ La plataforma está optimizada para operar con alta disponibilidad y costos cont
 - **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers** mediante `vinext`. El build y el empaquetado local no acreditan un despliegue cloud.
 - **Backend API (`apps/api`):** Destino previsto: **Render**, contenedor Docker en instancia única, con cola serial de `ffmpeg`.
 
-El aprovisionamiento y la aceptación operativa siguen el [taskboard](./planning/taskboard.md). La promoción a staging queda documentada en [despliegue-staging.md](./planning/despliegue-staging.md); no se declara infraestructura creada ni producción operativa por existir el workflow.
+La [guía de despliegue](./planning/despliegue-staging.md) describe cómo promover un mismo commit a staging y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
 
 - **Base de datos:** **PostgreSQL 18** gestionado en **Neon**, utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
 - **Almacenamiento multimedia:** **Cloudflare R2** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.

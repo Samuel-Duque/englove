@@ -1,0 +1,45 @@
+{
+  "bankId": "A2-OQ",
+  "targetSegment": "kids",
+  "pedagogicalGoal": "Narrar una salida con pasado simple",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra A2 para kids; objetivo único: Narrar una salida con pasado simple.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-03",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "assessmentNotes": "No hay respuesta única. Valorar evidencia de los criterios; errores menores que no impidan entender no anulan el contenido. Asignar crédito parcial por cada criterio. La profesora decide la nota final.",
+    "modelAnswer": "Last Sunday, I went to the park with my sister and my dad. We played with a ball near the trees. Then we ate sandwiches on a bench. I saw a small bird next to us. I felt happy because we had fun together.",
+    "semanticReview": "Respuesta abierta: se aceptan ideas diversas, reales o inventadas; no exigir coincidencia con el modelo.",
+    "sampleReview": {
+      "scenario": "Entrega ficticia que logra el contenido inicial pero necesita mejorar el foco descrito.",
+      "comment": "Contaste dónde estuviste y con quién. Revisa el pasado de los verbos irregulares de tus acciones. Subraya las palabras que ocurren después de Last Sunday y comprueba su forma antes de reescribir.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "A2 Kids: Write: a family outing",
+    "type": "open_question",
+    "level": "A2",
+    "expectedDurationSeconds": 420,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Write your answer in English.",
+      "items": [
+        {
+          "id": "1182dede-ebee-43a5-93b0-c70b7ec6dd67",
+          "prompt": "Write 4–6 sentences in English (40–70 words) about a real or invented family outing. Say where you went, who went with you, two things you did, and how you felt. Use the past simple. Example start: Last Sunday, I went to...",
+          "rubric": "Escala 0,0–5,0. Lugar y acompañantes (1,0); dos acciones terminadas y sentimiento (1,5); pasado simple comprensible (1,5); secuencia clara en 4–6 oraciones y 40–70 palabras (1,0).",
+          "maxLength": 2000
+        }
+      ]
+    }
+  }
+}

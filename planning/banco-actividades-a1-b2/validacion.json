@@ -1,0 +1,651 @@
+{
+  "date": "2026-12-11",
+  "total": 21,
+  "passed": 21,
+  "failed": 0,
+  "warningsCount": 0,
+  "coverage": [
+    {
+      "level": "A1",
+      "fill_blank": 1,
+      "open_question": 1,
+      "speaking": 1,
+      "game": 1,
+      "exam": 1
+    },
+    {
+      "level": "A2",
+      "fill_blank": 1,
+      "open_question": 1,
+      "speaking": 1,
+      "game": 1,
+      "exam": 1
+    },
+    {
+      "level": "B1",
+      "fill_blank": 1,
+      "open_question": 1,
+      "speaking": 1,
+      "game": 2,
+      "exam": 1
+    },
+    {
+      "level": "B2",
+      "fill_blank": 1,
+      "open_question": 1,
+      "speaking": 1,
+      "game": 1,
+      "exam": 1
+    }
+  ],
+  "mechanics": [
+    "drag_drop",
+    "match",
+    "memory",
+    "order_words",
+    "timed_choice"
+  ],
+  "segments": {
+    "kids": 7,
+    "teens": 14
+  },
+  "uniqueDeclaredIds": 244,
+  "uniquePrompts": 46,
+  "checks": {
+    "duplicateTitles": 0,
+    "duplicateIds": 0,
+    "duplicatePrompts": 0,
+    "examWeights100": true,
+    "studentSheetPrivateFieldsAbsent": true
+  },
+  "results": [
+    {
+      "file": "A1/A1-EX.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A1 Kids: Choose: school objects",
+          "type": "exam",
+          "mechanic": null,
+          "level": "A1",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A1/A1-FB.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A1 Kids: Choose: pet routines",
+          "type": "fill_blank",
+          "mechanic": null,
+          "level": "A1",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A1/A1-GA.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A1 Kids: Match: English words to Spanish",
+          "type": "game",
+          "mechanic": "match",
+          "level": "A1",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A1/A1-OQ.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A1 Teens: Write: after-school interests",
+          "type": "open_question",
+          "mechanic": null,
+          "level": "A1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A1/A1-SP.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A1 Teens: Say: your favourite activity",
+          "type": "speaking",
+          "mechanic": null,
+          "level": "A1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A2/A2-EX.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A2 Teens: Choose: compare school clubs",
+          "type": "exam",
+          "mechanic": null,
+          "level": "A2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A2/A2-FB.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A2 Kids: Choose: last Saturday",
+          "type": "fill_blank",
+          "mechanic": null,
+          "level": "A2",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A2/A2-GA.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A2 Kids: Memory: verbs and past forms",
+          "type": "game",
+          "mechanic": "memory",
+          "level": "A2",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A2/A2-OQ.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A2 Kids: Write: a family outing",
+          "type": "open_question",
+          "mechanic": null,
+          "level": "A2",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 420,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "A2/A2-SP.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "A2 Kids: Say: yesterday in the park",
+          "type": "speaking",
+          "mechanic": null,
+          "level": "A2",
+          "targetSegment": "kids",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-EX.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Choose: likely club plans",
+          "type": "exam",
+          "mechanic": null,
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-FB.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Choose: experience and duration",
+          "type": "fill_blank",
+          "mechanic": null,
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-GA.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Sort: present perfect or past simple",
+          "type": "game",
+          "mechanic": "drag_drop",
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-GT.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Choose: present perfect against the clock",
+          "type": "game",
+          "mechanic": "timed_choice",
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-OQ.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Write: advice for a new club member",
+          "type": "open_question",
+          "mechanic": null,
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 600,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B1/B1-SP.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B1 Teens: Say: advice for a school trip",
+          "type": "speaking",
+          "mechanic": null,
+          "level": "B1",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B2/B2-EX.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B2 Teens: Choose: contrasting ideas",
+          "type": "exam",
+          "mechanic": null,
+          "level": "B2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B2/B2-FB.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B2 Teens: Choose: missed opportunities",
+          "type": "fill_blank",
+          "mechanic": null,
+          "level": "B2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B2/B2-GA.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B2 Teens: Order: perfect passive sentences",
+          "type": "game",
+          "mechanic": "order_words",
+          "level": "B2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 240,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B2/B2-OQ.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B2 Teens: Write: a phone-free club meeting",
+          "type": "open_question",
+          "mechanic": null,
+          "level": "B2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 900,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    },
+    {
+      "file": "B2/B2-SP.json",
+      "ok": true,
+      "mode": "publish",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "warningsCount": 0,
+      "results": [
+        {
+          "path": "root",
+          "title": "B2 Teens: Say: one screen-free club meeting",
+          "type": "speaking",
+          "mechanic": null,
+          "level": "B2",
+          "targetSegment": "teens",
+          "ok": true,
+          "weightsAdjusted": false,
+          "durations": {
+            "expectedDurationSeconds": 300,
+            "minPlausibleSeconds": 10
+          },
+          "contractErrors": [],
+          "pedagogicalBlocking": [],
+          "warnings": []
+        }
+      ]
+    }
+  ]
+}

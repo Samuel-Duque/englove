@@ -1,0 +1,171 @@
+{
+  "bankId": "B1-EX",
+  "targetSegment": "teens",
+  "pedagogicalGoal": "Expresar consecuencias futuras con primer condicional",
+  "reviewStatus": "pending_teacher_review",
+  "teacherGuide": {
+    "rationale": "Muestra B1 para teens; objetivo único: Expresar consecuencias futuras con primer condicional.",
+    "pendingTeacherDecisions": [
+      "DEC-PED-01",
+      "DEC-PED-04",
+      "DEC-PED-05"
+    ],
+    "gamification": "Actividad académica: nota oficial 0,0–5,0 en servidor o revisión docente; sin promesas de estrellas por completar.",
+    "solutions": [
+      {
+        "itemId": "f885ee6b-4cbc-4e99-afc5-e197c6711b17",
+        "answer": "will hold",
+        "explanation": "Tomorrow y condición real: will + verbo."
+      },
+      {
+        "itemId": "4937bcc4-5084-482a-a3f8-ad568e488363",
+        "answer": "arrives",
+        "explanation": "Cláusula if de primer condicional usa presente simple."
+      },
+      {
+        "itemId": "ad5bfc10-e039-4185-808e-a1e20660871b",
+        "answer": "will sound",
+        "explanation": "Consecuencia futura de condición posible: will sound."
+      },
+      {
+        "itemId": "4d2fb3bf-bc1e-43e7-80fe-fc497414e8f5",
+        "answer": "is",
+        "explanation": "If usa presente simple, aunque se refiera al futuro."
+      }
+    ],
+    "distractorNotes": "Contraste presente en if y will en resultado; pasados no compatibles con la situación futura propuesta.",
+    "semanticReview": "Cada hueco tiene una única opción compatible con la sintaxis y el contexto indicados; claves alternadas en posición.",
+    "sampleReview": {
+      "scenario": "Ejemplo ficticio: comprende el tema, pero confunde una forma del objetivo.",
+      "comment": "Comprendiste las consecuencias de los planes. Revisa la forma verbal en la parte que empieza con if. Separa condición y resultado antes de elegir.",
+      "stickers": [
+        "super_effort",
+        "keep_practicing"
+      ]
+    }
+  },
+  "activity": {
+    "title": "B1 Teens: Choose: likely club plans",
+    "type": "exam",
+    "level": "B1",
+    "expectedDurationSeconds": 300,
+    "minPlausibleSeconds": 10,
+    "config": {
+      "instructions": "Choose one answer for each gap.",
+      "items": [
+        {
+          "id": "f885ee6b-4cbc-4e99-afc5-e197c6711b17",
+          "prompt": "If it rains tomorrow, we {{9df19d27-fc12-47c8-87cc-9baab1f3dcd9}} the club meeting indoors.",
+          "blanks": [
+            {
+              "id": "9df19d27-fc12-47c8-87cc-9baab1f3dcd9",
+              "options": [
+                {
+                  "id": "a082784f-d978-489b-9f81-09e20b1648d4",
+                  "text": "held"
+                },
+                {
+                  "id": "2b664bae-ae72-4bbd-ad83-ca09bdd0ec75",
+                  "text": "have held"
+                },
+                {
+                  "id": "a06c478d-28ad-4286-8176-ddad7753390d",
+                  "text": "will hold"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "4937bcc4-5084-482a-a3f8-ad568e488363",
+          "prompt": "If Sam {{560c9b06-464c-4c6c-b144-7060e9e11bd5}} early tomorrow, he will set up the microphones.",
+          "blanks": [
+            {
+              "id": "560c9b06-464c-4c6c-b144-7060e9e11bd5",
+              "options": [
+                {
+                  "id": "5641f436-1a00-4ab8-8bd5-e3f8c5f6a8d9",
+                  "text": "arrived"
+                },
+                {
+                  "id": "b847f669-6c58-43c1-8e90-3e67bcaaa4c3",
+                  "text": "arrives"
+                },
+                {
+                  "id": "09677677-2258-419d-be8b-21a31da8b664",
+                  "text": "will arrive"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "ad5bfc10-e039-4185-808e-a1e20660871b",
+          "prompt": "If we practise tonight, our performance {{6a651aeb-c7f7-4665-9509-cec69305d970}} better tomorrow.",
+          "blanks": [
+            {
+              "id": "6a651aeb-c7f7-4665-9509-cec69305d970",
+              "options": [
+                {
+                  "id": "55370ccb-7272-43e5-bf4c-aaa403dcc6e3",
+                  "text": "will sound"
+                },
+                {
+                  "id": "792317e5-ab19-4bf4-99de-59189239ba69",
+                  "text": "sounded"
+                },
+                {
+                  "id": "6d61005f-d848-400d-aa60-1d2ace553978",
+                  "text": "has sounded"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        },
+        {
+          "id": "4d2fb3bf-bc1e-43e7-80fe-fc497414e8f5",
+          "prompt": "If the library {{7c6671d6-38af-4f72-a009-327cec82d404}} open tomorrow, we will study there.",
+          "blanks": [
+            {
+              "id": "7c6671d6-38af-4f72-a009-327cec82d404",
+              "options": [
+                {
+                  "id": "a6ed9b0a-cc07-4106-8915-38733a3feb2e",
+                  "text": "will be"
+                },
+                {
+                  "id": "cbb24ac3-1774-4e0c-a4c0-2756359e517d",
+                  "text": "was"
+                },
+                {
+                  "id": "44137fac-6c86-4be2-a4d7-99fe46c243b1",
+                  "text": "is"
+                }
+              ]
+            }
+          ],
+          "weight": 25.0
+        }
+      ]
+    },
+    "answerKey": {
+      "items": {
+        "f885ee6b-4cbc-4e99-afc5-e197c6711b17": {
+          "9df19d27-fc12-47c8-87cc-9baab1f3dcd9": "a06c478d-28ad-4286-8176-ddad7753390d"
+        },
+        "4937bcc4-5084-482a-a3f8-ad568e488363": {
+          "560c9b06-464c-4c6c-b144-7060e9e11bd5": "b847f669-6c58-43c1-8e90-3e67bcaaa4c3"
+        },
+        "ad5bfc10-e039-4185-808e-a1e20660871b": {
+          "6a651aeb-c7f7-4665-9509-cec69305d970": "55370ccb-7272-43e5-bf4c-aaa403dcc6e3"
+        },
+        "4d2fb3bf-bc1e-43e7-80fe-fc497414e8f5": {
+          "7c6671d6-38af-4f72-a009-327cec82d404": "44137fac-6c86-4be2-a4d7-99fe46c243b1"
+        }
+      }
+    }
+  }
+}

@@ -18,6 +18,10 @@ const MEMBERS_LIMIT = 100;
 const archiveBlockedMessage =
   'Para archivar este grupo, traslada primero a sus alumnos activos a otro grupo desde la ficha de cada alumno.';
 
+export function groupMembersPageQueryKey(groupId: string, limit: number, offset: number) {
+  return ['teacher', 'group', groupId, 'members', 'page', limit, offset] as const;
+}
+
 export function GroupDetailLoading() {
   return (
     <div className={styles.loading} role="status">
@@ -46,10 +50,7 @@ export function GrupoDetailClient({ id }: { id: string }) {
   });
 
   const membersQuery = useQuery({
-    queryKey:
-      membersOffset === 0
-        ? ['teacher', 'group', id, 'members']
-        : ['teacher', 'group', id, 'members', membersOffset],
+    queryKey: groupMembersPageQueryKey(id, MEMBERS_LIMIT, membersOffset),
     queryFn: () =>
       apiFetch<StudentListResponse>(
         `/api/v1/groups/${id}/members?limit=${MEMBERS_LIMIT}${membersOffset ? `&offset=${membersOffset}` : ''}`,

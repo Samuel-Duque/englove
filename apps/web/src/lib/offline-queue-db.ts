@@ -168,8 +168,15 @@ export async function saveUploadMediaIdInDb(
   });
 }
 
-export async function purgeOtherUsersFromDb(currentUserId: string): Promise<void> {
+export async function purgeOtherUsersFromDb(
+  currentUserId: string,
+  isCurrent: () => boolean,
+): Promise<void> {
   const db = await openOfflineDb();
+  if (!isCurrent()) {
+    db.close();
+    return;
+  }
   const existingStores = [EVENTS_STORE, UPLOADS_STORE].filter((s) =>
     db.objectStoreNames.contains(s),
   );
@@ -177,44 +184,44 @@ export async function purgeOtherUsersFromDb(currentUserId: string): Promise<void
     db.close();
     return;
   }
-  const tx = db.transaction(existingStores, "readwrite");
+  try {
+    const tx = db.transaction(existingStores, "readwrite");
 
-  if (existingStores.includes(EVENTS_STORE)) {
-    const eventsStore = tx.objectStore(EVENTS_STORE);
-    const eventsReq = eventsStore.getAll();
-    eventsReq.onsuccess = () => {
-      const events: PendingEventRecord[] = eventsReq.result || [];
-      for (const ev of events) {
-        if ((!ev.userId || ev.userId !== currentUserId) && ev.id !== undefined) {
-          eventsStore.delete(ev.id);
+    if (existingStores.includes(EVENTS_STORE)) {
+      const eventsStore = tx.objectStore(EVENTS_STORE);
+      const eventsReq = eventsStore.getAll();
+      eventsReq.onsuccess = () => {
+        if (!isCurrent()) return;
+        const events: PendingEventRecord[] = eventsReq.result || [];
+        for (const ev of events) {
+          if ((!ev.userId || ev.userId !== currentUserId) && ev.id !== undefined) {
+            eventsStore.delete(ev.id);
+          }
         }
-      }
-    };
-  }
+      };
+    }
 
-  if (existingStores.includes(UPLOADS_STORE)) {
-    const uploadsStore = tx.objectStore(UPLOADS_STORE);
-    const uploadsReq = uploadsStore.getAll();
-    uploadsReq.onsuccess = () => {
-      const uploads: PendingUploadRecord[] = uploadsReq.result || [];
-      for (const up of uploads) {
-        if (!up.userId || up.userId !== currentUserId) {
-          uploadsStore.delete(up.attemptId);
+    if (existingStores.includes(UPLOADS_STORE)) {
+      const uploadsStore = tx.objectStore(UPLOADS_STORE);
+      const uploadsReq = uploadsStore.getAll();
+      uploadsReq.onsuccess = () => {
+        if (!isCurrent()) return;
+        const uploads: PendingUploadRecord[] = uploadsReq.result || [];
+        for (const up of uploads) {
+          if (!up.userId || up.userId !== currentUserId) {
+            uploadsStore.delete(up.attemptId);
+          }
         }
-      }
-    };
-  }
+      };
+    }
 
-  await new Promise<void>((resolve) => {
-    tx.oncomplete = () => {
-      db.close();
-      resolve();
-    };
-    tx.onerror = () => {
-      db.close();
-      resolve();
-    };
-  });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error("OFFLINE_PURGE_ABORTED"));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function clearAllOfflineStoresFromDb(): Promise<void> {

@@ -319,7 +319,7 @@ pnpm test:e2e --project=fullstack
 
 Ejecuta `mocked-ci` con el puerto web libre para que Playwright arranque el servidor con ese origen. En PowerShell, establece `$env:NEXT_PUBLIC_API_URL` antes de ejecutar el comando y elimina la variable antes de cambiar de proyecto. Ambos proyectos arrancan en Chromium headless con `SLOWMO=0`. Las cuentas sembradas pueden sustituirse con `UPWARD_SMOKE_EMAIL` y `UPWARD_SMOKE_PASSWORD`, o con los pares `UPWARD_SMOKE_KIDS_*` y `UPWARD_SMOKE_TEENS_*`.
 
-- La [auditoría de diciembre](./planning/auditoria-master-2026-12/README.md) identifica la versión evaluada y las pruebas pendientes de cada bloque.
+- La [guía de aceptación](./planning/pendientes-para-el-lider.md) y el [bloque 3 de optimización](./planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md) registran las evidencias vigentes y las verificaciones pendientes del piloto.
 - `packages/shared` verifica esquemas y contratos; `apps/api`, controladores, guards, servicios y flujos PostgreSQL; `apps/web`, helpers y componentes reales. Playwright cubre navegador con parte de la API simulada; no sustituye pruebas integrales contra staging.
 - CI exige PostgreSQL disponible y falla ante errores E2E. Para exigir PostgreSQL también en local: `REQUIRE_POSTGRES_TESTS=1`; nunca apuntar fixtures o migraciones de test a una base con datos reales.
 - **Verificación de guardrails (`pnpm guardrails`):** Script auditor (`check-guardrails.mjs`) que analiza estáticamente el código para prevenir desviaciones críticas de arquitectura:

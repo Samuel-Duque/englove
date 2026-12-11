@@ -6,16 +6,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, Clock, Info, X } from 'lucide-react';
 import {
-  ActivityListResponse,
-  ActivityListResponseSchema,
   ActivitySummary,
   ActivitySummarySchema,
   ActivityType,
   ActivityStatus,
   CreateAssignmentInput,
   Level,
-  GroupListResponse,
-  GroupListResponseSchema,
   CreateAssignmentResponse,
   CreateAssignmentResponseSchema,
   formatBogotaDateTime,
@@ -24,6 +20,12 @@ import {
 import { ErrorState } from '../../../../components/error-state';
 import { apiFetch, ApiError } from '../../../../lib/api';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../../lib/activity-labels';
+import {
+  ACTIVE_GROUPS_ALL_QUERY_KEY,
+  PUBLISHED_ACTIVITIES_ALL_QUERY_KEY,
+  fetchAllActiveGroups,
+  fetchAllPublishedActivities,
+} from './nueva-asignacion-helpers';
 import styles from './nueva-asignacion.module.css';
 
 interface FieldErrors {
@@ -86,21 +88,13 @@ export function NuevaAsignacionClient() {
   const preselectedActivityId = searchParams.get('activityId')?.trim().toLowerCase() ?? '';
 
   const activitiesQuery = useQuery({
-    queryKey: ['teacher', 'activities', 'published'],
-    queryFn: ({ signal }) =>
-      apiFetch<ActivityListResponse>(
-        `/api/v1/activities?status=${ActivityStatus.published}&limit=100`,
-        { schema: ActivityListResponseSchema, signal },
-      ),
+    queryKey: PUBLISHED_ACTIVITIES_ALL_QUERY_KEY,
+    queryFn: ({ signal }) => fetchAllPublishedActivities(signal),
   });
 
   const groupsQuery = useQuery({
-    queryKey: ['teacher', 'groups', 'active'],
-    queryFn: ({ signal }) =>
-      apiFetch<GroupListResponse>('/api/v1/groups?archived=false&limit=100', {
-        schema: GroupListResponseSchema,
-        signal,
-      }),
+    queryKey: ACTIVE_GROUPS_ALL_QUERY_KEY,
+    queryFn: ({ signal }) => fetchAllActiveGroups(signal),
   });
 
   const listedActivity = activitiesQuery.data?.items.find((a) => a.id === preselectedActivityId);

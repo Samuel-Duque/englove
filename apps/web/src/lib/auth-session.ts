@@ -505,7 +505,7 @@ export async function requestSharedRefresh(): Promise<boolean> {
   return refreshPromise;
 }
 
-export function setSharedSession(session: SessionView): void {
+export async function setSharedSession(session: SessionView): Promise<void> {
   if (isLogoutPending()) return;
   const previousUid =
     tabBoundEpoch?.state === "active"
@@ -516,7 +516,7 @@ export function setSharedSession(session: SessionView): void {
     inFlightProfilePromise = null;
     getQueryClient().clear();
   }
-  void purgeOtherUsersEntries(session.user.id);
+  const queueReady = purgeOtherUsersEntries(session.user.id);
   cachedSession = session;
   inFlightPromise = null;
   lastSuccessfulRefresh = Date.now();
@@ -533,6 +533,7 @@ export function setSharedSession(session: SessionView): void {
   } catch {
     // Ignorar si localStorage está bloqueado
   }
+  await queueReady;
 }
 
 export function getSharedSession(): SessionView | null {

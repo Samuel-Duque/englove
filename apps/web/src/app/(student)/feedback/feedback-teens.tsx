@@ -119,7 +119,7 @@ export function FeedbackTeens({
                   {latestAttempt.stickers.slice(0, 3).map((sticker) => (
                     <li key={sticker.code}>
                       <span aria-hidden={Boolean(sticker.label)}>{sticker.emoji}</span>
-                      {sticker.label && <span lang="en">{sticker.label}</span>}
+                      {sticker.label && <span>{sticker.label}</span>}
                     </li>
                   ))}
                 </ul>

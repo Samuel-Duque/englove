@@ -16,7 +16,6 @@ import {
   reconcilePendingLogout,
 } from "../../../lib/auth-hygiene";
 import { clearSharedFeatureFlags } from "../../../lib/feature-flags-client";
-import { purgeOtherUsersEntries } from "../../../lib/offline-queue";
 import { getQueryClient } from "../../../lib/query-client";
 import type { SessionView } from "@upward-english/shared";
 import { AuthAlert, AuthHeading, AuthLoading, AuthPage } from "../auth-page";
@@ -176,14 +175,7 @@ export function LoginClient({ demoAccounts }: { demoAccounts: readonly DemoAccou
       return session;
     },
     onSuccess: async (data) => {
-      // RF-5 / ISSUE-09 hygiene: Purge offline queue events from any other user
-      if (data.user?.id) {
-        await purgeOtherUsersEntries(data.user.id).catch((purgeErr) => {
-          console.warn("[Login] Offline queue purge notice:", purgeErr);
-        });
-      }
-
-      setSharedSession(data);
+      await setSharedSession(data);
       clearSharedProfile();
       clearSharedFeatureFlags();
 

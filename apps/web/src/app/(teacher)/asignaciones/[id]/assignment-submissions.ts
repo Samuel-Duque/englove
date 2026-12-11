@@ -14,6 +14,10 @@ import { apiFetch } from '../../../../lib/api';
 export const SUBMISSIONS_PAGE_LIMIT = 100;
 export const SUBMISSIONS_MAX_PAGES = 50;
 
+export function groupMembersAllQueryKey(groupId: string) {
+  return ['teacher', 'group', groupId, 'members', 'all'] as const;
+}
+
 const segmentLabels: Record<AgeSegment, string> = {
   [AgeSegment.kids]: 'Kids',
   [AgeSegment.teens]: 'Teens',

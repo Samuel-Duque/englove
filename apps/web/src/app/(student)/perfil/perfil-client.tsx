@@ -74,7 +74,7 @@ export function PerfilClient() {
       clearSharedProfile();
       const session = getSharedSession();
       if (session?.student) {
-        setSharedSession({ ...session, student: { ...session.student, ageSegment: newSegment } });
+        await setSharedSession({ ...session, student: { ...session.student, ageSegment: newSegment } });
       } else {
         syncUserSegment(newSegment);
       }

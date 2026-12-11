@@ -158,7 +158,7 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
     }
   });
 
-  test('S05-02 + S01-05: TimedChoiceGame y open_question sin OFFLINE_IDENTITY_REQUIRED, con recuperación tras recarga y aislamiento por alumno', async ({
+  test('S11-01, S05-02 y S01-05: reintento de sesión, recarga offline y aislamiento por alumno', async ({
     page,
     context,
     baseURL,
@@ -243,13 +243,14 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
 
     // Caso B (S01-05): open_question con /me demorado, escritura inmediata offline, recarga y aislamiento de alumno
     let activeUser = makeStudentProfile('std-s01-05-u1', 'teens', 'Alumno Uno');
+    let identityReady = false;
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await page.route('**/api/v1/feature-flags', (route) =>
       route.fulfill({ status: 200, json: { flags: { games: true, extra_content: true } } }),
     );
     await page.route(/\/api\/v1\/(?:me|auth\/session|auth\/refresh)$/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.fulfill({ status: 200, json: activeUser });
+      await route.fulfill(identityReady ? { status: 200, json: activeUser } : { status: 503, json: {} });
     });
     await page.route('**/api/v1/attempts/att-s01-05-open', (route) =>
       route.fulfill({
@@ -282,6 +283,9 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
     );
 
     await page.goto('/actividad/att-s01-05-open');
+    await expect(page.getByText('No pudimos confirmar tu sesión. Intenta de nuevo.')).toBeVisible();
+    identityReady = true;
+    await page.getByRole('button', { name: 'Reintentar' }).click();
     const textarea = page.locator('textarea');
     await expect(textarea).toBeVisible();
 

@@ -1,6 +1,6 @@
 # Upward English — Contexto raíz del proyecto
 
-> **Estado del piloto al 10 de diciembre de 2026.** Las once especificaciones figuran como verificadas, incluida la [reverificación de NEG-01](../specs/SPEC-08-estadisticas.md). La [auditoría de diciembre](../planning/auditoria-master-2026-12/README.md) registra los cambios de `work/desarrollo`. Consulta el [tablero](../planning/taskboard.md) para los hitos y la [guía de aceptación](../planning/pendientes-para-el-lider.md) para la evidencia de staging, dispositivos y preparación docente.
+> **Estado del piloto al 11 de diciembre de 2026.** Las once especificaciones figuran como verificadas, incluida la [reverificación de NEG-01](../specs/SPEC-08-estadisticas.md). Consulta el [tablero](../planning/taskboard.md) para los hitos y la [guía de aceptación](../planning/pendientes-para-el-lider.md) para la evidencia de desarrollo, staging, dispositivos y preparación docente.
 
 > **Propósito de este documento.** Fuente única de verdad sobre visión, alcance, arquitectura y decisiones de Upward English. Está pensado para que cualquier agente o persona que entre al proyecto pueda trabajar sin releer conversaciones anteriores.
 >

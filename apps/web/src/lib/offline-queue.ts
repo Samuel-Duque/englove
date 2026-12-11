@@ -41,18 +41,34 @@ let lastSyncedAt: number | null = null;
 let justFlushed = false;
 let justFlushedTimer: NodeJS.Timeout | null = null;
 let hasBeenOffline = false;
-let activeQueueUserId: string | null = null;
+export interface OfflineIdentity {
+  readonly userId: string;
+  readonly generation: number;
+}
+
+let activeIdentity: OfflineIdentity | null = null;
+let pendingIdentity: { userId: string; ready: Promise<void> } | null = null;
 let identityGeneration = 0;
 let flushAbortController: AbortController | null = null;
 
+export function getOfflineIdentity(): OfflineIdentity | null {
+  return isLogoutPending() ? null : activeIdentity;
+}
+
 export function getOfflineUserId(): string | null {
-  return isLogoutPending() ? null : activeQueueUserId;
+  return getOfflineIdentity()?.userId ?? null;
+}
+
+export function isCurrentOfflineIdentity(identity: OfflineIdentity | null): identity is OfflineIdentity {
+  const active = getOfflineIdentity();
+  return identity !== null && identity.userId === active?.userId && identity.generation === active.generation;
 }
 
 export function suspendOfflineQueue(): void {
   flushAbortController?.abort();
   identityGeneration++;
-  activeQueueUserId = null;
+  activeIdentity = null;
+  pendingIdentity = null;
   isQueuePausedDueToAuth = true;
   resetBackoff();
   if (flushDebounceTimer) clearTimeout(flushDebounceTimer);
@@ -220,22 +236,31 @@ export async function hasPendingWork(userId: string): Promise<boolean> {
 
 export async function purgeOtherUsersEntries(currentUserId: string): Promise<void> {
   if (!currentUserId || isLogoutPending()) return;
-  if (activeQueueUserId === currentUserId) return;
+  if (activeIdentity?.userId === currentUserId) return;
+  if (pendingIdentity?.userId === currentUserId) return pendingIdentity.ready;
+
   const generation = ++identityGeneration;
+  const isCurrent = () => generation === identityGeneration && !isLogoutPending();
   flushAbortController?.abort();
-  activeQueueUserId = null;
-  try {
-    await purgeOtherUsersFromDb(currentUserId);
-    notifyStatus();
-  } catch {
-    // Ignore error
-  } finally {
-    if (generation === identityGeneration && !isLogoutPending()) {
-      activeQueueUserId = currentUserId;
+  activeIdentity = null;
+  const purge = typeof window !== "undefined" && window.indexedDB
+    ? purgeOtherUsersFromDb(currentUserId, isCurrent)
+    : Promise.resolve();
+  const ready = purge
+    .then(() => {
+      if (!isCurrent()) return;
+      activeIdentity = { userId: currentUserId, generation };
       isQueuePausedDueToAuth = false;
       notifyStatus();
-    }
-  }
+    })
+    .catch(() => {
+      // Una purga fallida deja la cola inaccesible hasta que se valide de nuevo la sesión.
+    })
+    .finally(() => {
+      if (generation === identityGeneration) pendingIdentity = null;
+    });
+  pendingIdentity = { userId: currentUserId, ready };
+  return ready;
 }
 
 export async function clearOfflineQueue(): Promise<void> {

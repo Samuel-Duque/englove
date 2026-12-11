@@ -8,6 +8,7 @@ import { getStringRecord } from './runner-helpers';
 import teensStyles from '../actividad-teens.module.css';
 
 interface FillBlankRunnerProps {
+  instructions?: string;
   items: FillBlankConfig['items'];
   answers: Record<string, unknown>;
   isKids: boolean;
@@ -16,21 +17,28 @@ interface FillBlankRunnerProps {
 }
 
 export function FillBlankRunnerSection({
+  instructions,
   items,
   answers,
   isKids,
   isFinished,
   onAnswerChange,
 }: FillBlankRunnerProps) {
+  const lead =
+    instructions?.trim() || 'Completa los espacios en blanco con la palabra correcta:';
+
   return (
     <div className="space-y-6">
-      <p
-        className={
-          isKids ? 'text-xs font-bold uppercase tracking-wider text-amber-800' : teensStyles.sectionLead
-        }
-      >
-        Completa los espacios en blanco con la palabra correcta:
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p
+          className={
+            isKids ? 'text-xs font-bold uppercase tracking-wider text-amber-800' : teensStyles.sectionLead
+          }
+        >
+          {lead}
+        </p>
+        {isKids && <ListenButton text={lead} />}
+      </div>
       {items.map((item, itemIdx) => (
         <div
           key={item.id}
@@ -131,6 +139,7 @@ export function FillBlankRunnerSection({
 }
 
 interface ExamRunnerProps {
+  instructions?: string;
   items: ExamConfig['items'];
   answers: Record<string, unknown>;
   isKids: boolean;
@@ -139,21 +148,27 @@ interface ExamRunnerProps {
 }
 
 export function ExamRunnerSection({
+  instructions,
   items,
   answers,
   isKids,
   isFinished,
   onAnswerChange,
 }: ExamRunnerProps) {
+  const lead = instructions?.trim() || 'Examen — Responde cada una de las oraciones:';
+
   return (
     <div className="space-y-6">
-      <p
-        className={
-          isKids ? 'text-xs font-bold uppercase tracking-wider text-amber-800' : teensStyles.sectionLead
-        }
-      >
-        Examen — Responde cada una de las oraciones:
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p
+          className={
+            isKids ? 'text-xs font-bold uppercase tracking-wider text-amber-800' : teensStyles.sectionLead
+          }
+        >
+          {lead}
+        </p>
+        {isKids && <ListenButton text={lead} />}
+      </div>
       {items.map((item, itemIdx) => {
         const itemAnswers = getStringRecord(answers[item.id]);
         return (

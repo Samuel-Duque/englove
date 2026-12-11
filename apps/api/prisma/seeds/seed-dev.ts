@@ -345,9 +345,51 @@ export async function seedDev() {
 
   // Published activities of all 5 types
   // 1. fill_blank
+  const fillBlankConfig = {
+    instructions: 'Fill the blanks with the correct verb form',
+    items: [
+      {
+        id: '11111111-1111-4111-8111-111111111101',
+        prompt: 'She {{22222222-2222-4222-8222-222222222101}} tennis every day.',
+        blanks: [
+          {
+            id: '22222222-2222-4222-8222-222222222101',
+            options: [
+              { id: '33333333-3333-4333-8333-333333333101', text: 'plays' },
+              { id: '33333333-3333-4333-8333-333333333102', text: 'play' },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  const fillBlankAnswerKey = {
+    items: {
+      '11111111-1111-4111-8111-111111111101': {
+        '22222222-2222-4222-8222-222222222101': '33333333-3333-4333-8333-333333333101',
+      },
+    },
+  };
+
   const actFillBlank = await prisma.activity.upsert({
     where: { id: '20000000-0000-4000-8000-000000000001' },
-    update: {},
+    update: {
+      title: 'Complete with Present Simple',
+      fill_blank_detail: {
+        upsert: {
+          update: {
+            config: fillBlankConfig,
+            answer_key: fillBlankAnswerKey,
+          },
+          create: {
+            organization_id: org.id,
+            config: fillBlankConfig,
+            answer_key: fillBlankAnswerKey,
+          },
+        },
+      },
+    },
     create: {
       id: '20000000-0000-4000-8000-000000000001',
       organization_id: org.id,
@@ -360,29 +402,8 @@ export async function seedDev() {
       fill_blank_detail: {
         create: {
           organization_id: org.id,
-          config: {
-            instructions: 'Fill the blanks with the correct verb form',
-            items: [
-              {
-                id: '11111111-1111-4111-8111-111111111101',
-                prompt: 'She {{22222222-2222-4222-8222-222222222101}} tennis every day.',
-                blanks: [
-                  {
-                    id: '22222222-2222-4222-8222-222222222101',
-                    options: [
-                      { id: '33333333-3333-4333-8333-333333333101', text: 'plays' },
-                      { id: '33333333-3333-4333-8333-333333333102', text: 'play' },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-          answer_key: {
-            items: {
-              '22222222-2222-4222-8222-222222222101': '33333333-3333-4333-8333-333333333101',
-            },
-          },
+          config: fillBlankConfig,
+          answer_key: fillBlankAnswerKey,
         },
       },
     },

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import type { StudentProfileView } from '@upward-english/shared';
 import { useQuery } from '@tanstack/react-query';
 import { StudentNav } from './student-nav';
@@ -10,7 +10,6 @@ import {
   isLogoutPending,
   subscribeSessionEpoch,
 } from '../lib/auth-session';
-import { purgeOtherUsersEntries } from '../lib/offline-queue';
 import { useStudentTheme } from '../lib/use-student-theme';
 
 interface StudentShellProps {
@@ -34,12 +33,6 @@ export function StudentShell({ children, profile: providedProfile, ageSegment: p
   });
 
   const profile = providedProfile === undefined ? fetchedProfile : providedProfile;
-
-  useEffect(() => {
-    if (profile?.user?.id) {
-      void purgeOtherUsersEntries(profile.user.id);
-    }
-  }, [profile?.user?.id]);
 
   const ageSegment = useStudentTheme(providedTheme ?? profile?.student?.ageSegment);
   const isKids = ageSegment === 'kids';

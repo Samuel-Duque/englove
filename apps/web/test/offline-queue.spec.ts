@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   enqueueEvent,
   getPendingAttemptAnswers,
+  getOfflineIdentity,
+  isCurrentOfflineIdentity,
   enqueueUpload,
   getPendingCount,
   hasPendingWork,
@@ -18,6 +20,7 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
   let eventsDb: PendingEventRecord[] = [];
   let uploadsDb: PendingUploadRecord[] = [];
   let autoIncId = 1;
+  let failNextPurge = false;
   let mockDb: any;
 
   it("reanuda únicamente las respuestas pendientes del alumno y del intento activos", async () => {
@@ -36,6 +39,7 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
     eventsDb = [];
     uploadsDb = [];
     autoIncId = 1;
+    failNextPurge = false;
 
     // In-memory IndexedDB mock
     mockDb = {
@@ -44,7 +48,11 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
           name === "pendingEvents" || name === "pendingUploads",
       },
       close: vi.fn(),
-      transaction: vi.fn(() => {
+      transaction: vi.fn((stores: string | string[], mode: IDBTransactionMode) => {
+        if (failNextPurge && Array.isArray(stores) && mode === "readwrite") {
+          failNextPurge = false;
+          throw new Error("IndexedDB no disponible temporalmente");
+        }
         let activeRequests = 0;
         const txObj = {
           oncomplete: null as (() => void) | null,
@@ -532,6 +540,51 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
 
       expect(eventsDb).toHaveLength(1);
       expect(eventsDb[0]?.userId).toBe("user-new");
+    });
+
+    it("S11-01: conserva solo las respuestas y audios de la sesión que se activa", async () => {
+      const previousIdentity = getOfflineIdentity();
+      for (const [index, userId] of ["user-1", "user-2"].entries()) {
+        eventsDb.push({
+          id: index + 1,
+          userId,
+          attemptId: `attempt-${userId}`,
+          clientEventId: `event-${userId}`,
+          eventType: "answered",
+          payload: { itemId: "answer", answer: userId },
+          attemptToken: "test-token",
+          createdAt: index + 1,
+        });
+        uploadsDb.push({
+          userId,
+          attemptId: `attempt-${userId}`,
+          blob: new Blob([userId]),
+          mimeType: "audio/webm",
+          durationMs: 2000,
+          mediaId: null,
+          createdAt: index + 1,
+        });
+      }
+
+      suspendOfflineQueue();
+      expect(getOfflineIdentity()).toBeNull();
+      await Promise.all([purgeOtherUsersEntries("user-2"), purgeOtherUsersEntries("user-2")]);
+
+      expect(isCurrentOfflineIdentity(previousIdentity)).toBe(false);
+      expect(getOfflineIdentity()?.userId).toBe("user-2");
+      expect(eventsDb.map((event) => event.userId)).toEqual(["user-2"]);
+      expect(uploadsDb.map((upload) => upload.userId)).toEqual(["user-2"]);
+      expect(await getPendingAttemptAnswers("user-2", "attempt-user-2")).toEqual({ answer: "user-2" });
+    });
+
+    it("S11-01: una purga fallida deja la cola inactiva hasta reintentar", async () => {
+      suspendOfflineQueue();
+      failNextPurge = true;
+      await purgeOtherUsersEntries("user-2");
+      expect(getOfflineIdentity()).toBeNull();
+
+      await purgeOtherUsersEntries("user-2");
+      expect(getOfflineIdentity()?.userId).toBe("user-2");
     });
 
     it("purges orphaned events and uploads with missing or different userId (P0-05)", async () => {

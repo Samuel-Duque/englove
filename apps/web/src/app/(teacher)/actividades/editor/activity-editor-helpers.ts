@@ -704,6 +704,10 @@ export function parseInitialOqQuestions(initialCfg: unknown): OqQuestionItem[] {
   ];
 }
 
+export function parseInitialGameInstructions(cfg: unknown): string {
+  return getStringProp(cfg, 'instructions', '').trim();
+}
+
 export interface BuildPayloadInput {
   title: string;
   type: ActivityType;
@@ -719,6 +723,7 @@ export interface BuildPayloadInput {
   spExampleUrl: string;
   spMaxDuration: string;
   gameMechanic: GameMechanicType;
+  gameInstructions?: string;
   orderWordsSentences: Array<{ id: string; text: string }>;
   matchPairs: Array<{ leftText: string; rightText: string }>;
   dragTargets: Array<{ name: string }>;
@@ -730,6 +735,10 @@ export interface BuildPayloadInput {
 
 function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKey: unknown } {
   const { gameMechanic } = input;
+  const trimmedInstructions = input.gameInstructions?.trim();
+  const instructionsConfig = trimmedInstructions
+    ? { instructions: trimmedInstructions }
+    : {};
   if (gameMechanic === 'order_words') {
     if (input.orderWordsSentences.length < 1) {
       throw new Error('Debes incluir al menos 1 oración para ordenar');
@@ -747,7 +756,11 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       solutionSentences[sentenceId] = tokens.map((t) => t.id);
     }
     return {
-      config: { mechanic: 'order_words', settings: { sentences: sentencesPayload } },
+      config: {
+        mechanic: 'order_words',
+        ...instructionsConfig,
+        settings: { sentences: sentencesPayload },
+      },
       answerKey: { solution: { sentences: solutionSentences } },
     };
   }
@@ -769,7 +782,7 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       if (r) pairs[l.id] = r.id;
     });
     return {
-      config: { mechanic: 'match', settings: { left, right } },
+      config: { mechanic: 'match', ...instructionsConfig, settings: { left, right } },
       answerKey: { solution: { pairs } },
     };
   }
@@ -802,7 +815,7 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       if (target) placements[obj.id] = target.id;
     });
     return {
-      config: { mechanic: 'drag_drop', settings: { targets, objects } },
+      config: { mechanic: 'drag_drop', ...instructionsConfig, settings: { targets, objects } },
       answerKey: { solution: { placements } },
     };
   }
@@ -826,7 +839,7 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       pairs.push([c1Id, c2Id]);
     });
     return {
-      config: { mechanic: 'memory', settings: { cards } },
+      config: { mechanic: 'memory', ...instructionsConfig, settings: { cards } },
       answerKey: { solution: { pairs } },
     };
   }
@@ -870,6 +883,7 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
   return {
     config: {
       mechanic: 'timed_choice',
+      ...instructionsConfig,
       settings: {
         timeLimitSeconds: timeLimit,
         questions: questionsWithKeys.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options })),
@@ -967,7 +981,10 @@ export function buildActivityPayload(
     if (totalWeight <= 0) {
       throw new Error('La suma de pesos del examen debe ser mayor a 0 %');
     }
-    config = { items: itemsPayload };
+    config = {
+      instructions: input.fbInstructions.trim() || undefined,
+      items: itemsPayload,
+    };
     answerKey = { items: answerKeyItems };
   } else if (input.type === ActivityType.game) {
     const gameResult = buildGamePayload(input);

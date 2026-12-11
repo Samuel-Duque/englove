@@ -1,5 +1,5 @@
 import { FillBlankConfig, GameAnswers, GamePublicConfig } from '@upward-english/shared';
-import { getOfflineUserId, openOfflineDb } from '../../../../../lib/offline-queue';
+import { isCurrentOfflineIdentity, openOfflineDb, type OfflineIdentity } from '../../../../../lib/offline-queue';
 
 export function formatClock(seconds: number): string {
   const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
@@ -57,12 +57,12 @@ export function getSupportedMimeType(): string {
 
 export async function loadLocalRecordingFromIdb(
   id: string,
-  userId: string,
+  identity: OfflineIdentity,
 ): Promise<{ blob: Blob; durationMs: number; mediaId: string | null } | null> {
-  if (!userId || userId !== getOfflineUserId()) return null;
+  if (!isCurrentOfflineIdentity(identity)) return null;
   try {
     const db = await openOfflineDb();
-    if (!db.objectStoreNames.contains('pendingUploads')) {
+    if (!isCurrentOfflineIdentity(identity) || !db.objectStoreNames.contains('pendingUploads')) {
       db.close();
       return null;
     }
@@ -74,7 +74,7 @@ export async function loadLocalRecordingFromIdb(
           db.close();
           const rec = getReq.result;
           if (rec && rec.blob instanceof Blob) {
-            if (rec.userId !== userId || userId !== getOfflineUserId()) {
+            if (rec.userId !== identity.userId || !isCurrentOfflineIdentity(identity)) {
               resolve(null);
             } else {
               resolve({
@@ -99,16 +99,26 @@ export async function loadLocalRecordingFromIdb(
   }
 }
 
-export async function clearLocalRecordingFromIdb(id: string): Promise<void> {
+export async function clearLocalRecordingFromIdb(
+  id: string,
+  identity: OfflineIdentity,
+): Promise<void> {
+  if (!isCurrentOfflineIdentity(identity)) return;
   try {
     const db = await openOfflineDb();
-    if (!db.objectStoreNames.contains('pendingUploads')) {
+    if (!isCurrentOfflineIdentity(identity) || !db.objectStoreNames.contains('pendingUploads')) {
       db.close();
       return;
     }
     return new Promise<void>((resolve) => {
       const tx = db.transaction('pendingUploads', 'readwrite');
-      tx.objectStore('pendingUploads').delete(id);
+      const store = tx.objectStore('pendingUploads');
+      const request = store.get(id);
+      request.onsuccess = () => {
+        if (isCurrentOfflineIdentity(identity) && request.result?.userId === identity.userId) {
+          store.delete(id);
+        }
+      };
       tx.oncomplete = () => {
         db.close();
         resolve();

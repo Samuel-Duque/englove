@@ -47,6 +47,7 @@ import {
   parseInitialDragDrop,
   parseInitialExamItems,
   parseInitialFillBlankItems,
+  parseInitialGameInstructions,
   parseInitialMatchPairs,
   parseInitialMemory,
   parseInitialOqQuestions,
@@ -254,6 +255,11 @@ export function ActivityEditorComponent({
   );
 
   // Game mechanics states
+  const [gameInstructions] = useState<string>(() =>
+    initialActivity?.type === ActivityType.game
+      ? parseInitialGameInstructions(initialCfg)
+      : '',
+  );
   const [orderWordsSentences, setOrderWordsSentences] = useState<
     Array<{ id: string; text: string }>
   >(() => parseInitialOrderWordsSentences(initialCfg));
@@ -297,6 +303,7 @@ export function ActivityEditorComponent({
         spExampleUrl,
         spMaxDuration,
         gameMechanic,
+        gameInstructions,
         orderWordsSentences,
         matchPairs,
         dragTargets,

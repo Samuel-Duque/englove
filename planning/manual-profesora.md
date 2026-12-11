@@ -125,7 +125,7 @@ En **Nueva actividad → Microjuego**, selecciona la mecánica, completa los cam
 
 Al publicar un microjuego, pasa al catálogo de práctica disponible para los alumnos si el módulo está habilitado. No se programa desde **Asignaciones** ni necesita que concedas un nuevo intento: se puede repetir. El nivel sirve para organizar contenido; los juegos no quedan restringidos al nivel del alumno.
 
-El editor actual no tiene un campo para una consigna personalizada del juego. Explica la dinámica en clase y comprueba la vista previa. La corrección está pendiente; no busques ese campo en otra pantalla.
+El editor actual no tiene un campo para editar la consigna personalizada del juego (las consignas ya incluidas en un juego existente se conservan al guardar o duplicar). Explica la dinámica en clase y comprueba la vista previa; no busques ese campo en otra pantalla.
 
 ### Guardar, publicar, duplicar y archivar
 

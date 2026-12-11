@@ -31,6 +31,7 @@ import {
   buildSubmissionsSummary,
   fetchAllGroupMembers,
   fetchAllReviewPages,
+  groupMembersAllQueryKey,
 } from './assignment-submissions';
 import styles from './asignacion-detail.module.css';
 
@@ -99,7 +100,7 @@ export function AsignacionDetailClient({ id }: { id: string }) {
   const hasGroupId = Boolean(groupId);
 
   const membersQuery = useQuery({
-    queryKey: ['teacher', 'group', groupId, 'members'],
+    queryKey: groupMembersAllQueryKey(groupId),
     enabled: hasGroupId,
     retry: false,
     queryFn: ({ signal }) => fetchAllGroupMembers(groupId, signal),

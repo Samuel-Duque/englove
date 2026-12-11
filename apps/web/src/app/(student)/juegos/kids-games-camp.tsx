@@ -14,6 +14,7 @@ import {
   Timer,
 } from "lucide-react";
 import {
+  AgeSegment,
   GAME_MECHANIC_LABELS,
   getGameMotivationMessage,
   scoreToGameStars,
@@ -85,6 +86,7 @@ function CampGameCard({
       ? "¡Juega para ganar tus primeras estrellas!"
       : getGameMotivationMessage(
           game.bestScore ?? (stars === 3 ? 4.5 : stars === 2 ? 3.5 : 1.5),
+          AgeSegment.kids,
         );
 
   return (

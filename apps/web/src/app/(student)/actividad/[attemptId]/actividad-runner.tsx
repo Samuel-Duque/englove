@@ -28,7 +28,15 @@ import { ErrorState } from '../../../../components/error-state';
 import { fireCelebrationConfetti } from '../../../../lib/confetti';
 import { uploadAudioBlob } from '../../../../lib/audio-upload';
 import { setActiveAttemptState } from '../../../../lib/pwa-manager';
-import { enqueueEvent, enqueueUpload, triggerFlush, getPendingAttemptAnswers, getOfflineUserId, purgeOtherUsersEntries } from '../../../../lib/offline-queue';
+import {
+  enqueueEvent,
+  enqueueUpload,
+  getOfflineIdentity,
+  getPendingAttemptAnswers,
+  isCurrentOfflineIdentity,
+  triggerFlush,
+  type OfflineIdentity,
+} from '../../../../lib/offline-queue';
 import { fetchSharedProfile, fetchSharedSession, requestSharedRefresh, getSharedSession } from '../../../../lib/auth-session';
 import { useStudentTheme } from '../../../../lib/use-student-theme';
 import { ActivityLoading } from './activity-loading';
@@ -61,9 +69,6 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string>(() => {
-    return (typeof window !== 'undefined' && getSharedSession()?.user?.id) || '';
-  });
   const [isOnline, setIsOnline] = useState(true);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'local' | 'error'>('idle');
 
@@ -113,19 +118,15 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const saveLocalRecording = async (
     id: string,
     blob: Blob,
-    userId: string,
+    identity: OfflineIdentity,
     durationSec: number = 0,
     uploadedMediaId: string | null = null,
   ): Promise<boolean> => {
-    const effectiveUserId = userId?.trim() || getOfflineUserId() || '';
-    if (!effectiveUserId) {
-      console.warn('[actividad-runner] Attempted to save local recording without valid userId');
-      return false;
-    }
+    if (!isCurrentOfflineIdentity(identity)) return false;
     try {
       await enqueueUpload({
         attemptId: id,
-        userId: effectiveUserId,
+        userId: identity.userId,
         blob,
         mimeType: blob.type || 'audio/webm',
         durationMs: Math.max(0, Math.round(durationSec * 1000)),
@@ -133,7 +134,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         attemptToken: runtime?.attemptToken ?? undefined,
         isDraft: true,
       });
-      return true;
+      return isCurrentOfflineIdentity(identity);
     } catch {
       return false;
     }
@@ -155,18 +156,26 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     queryKey: ['attempt', attemptId],
     queryFn: async () => {
       const profile = await fetchSharedProfile().catch(() => null);
-      const session = profile?.user?.id ? null : await fetchSharedSession().catch(() => null);
-      const userId = profile?.user?.id || session?.user?.id || getSharedSession()?.user?.id || '';
-      if (userId && getOfflineUserId() !== userId) {
-        await purgeOtherUsersEntries(userId);
+      const queueReady = getOfflineIdentity() !== null;
+      const session = profile?.user?.id && queueReady
+        ? null
+        : await fetchSharedSession(!queueReady).catch(() => null);
+      const userId = session?.user.id ?? profile?.user.id ?? '';
+      const activeIdentity = getOfflineIdentity();
+      if (!activeIdentity || activeIdentity.userId !== userId) {
+        throw new Error('OFFLINE_IDENTITY_REQUIRED');
       }
-      const pendingAnswers = await getPendingAttemptAnswers(userId, attemptId);
-      const [data, savedRec] = await Promise.all([
+      const identity = activeIdentity;
+      const [data, pendingAnswers, savedRec] = await Promise.all([
         apiFetch<RuntimeView>(`/api/v1/attempts/${attemptId}`, {
           schema: RuntimeViewSchema,
         }),
-        loadLocalRecordingFromIdb(attemptId, userId),
+        getPendingAttemptAnswers(identity.userId, attemptId),
+        loadLocalRecordingFromIdb(attemptId, identity),
       ]);
+      if (!isCurrentOfflineIdentity(identity)) {
+        throw new Error('OFFLINE_IDENTITY_REQUIRED');
+      }
       const restoredData =
         data.attempt.status === AttemptStatus.in_progress && Object.keys(pendingAnswers).length > 0
           ? { ...data, answers: { ...data.answers, ...pendingAnswers } }
@@ -174,7 +183,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       return {
         data: restoredData,
         profile,
-        resolvedUserId: userId,
+        identity,
         savedRec,
         hasPendingAnswers: Object.keys(pendingAnswers).length > 0,
       };
@@ -188,45 +197,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const runtime = attemptData?.data ?? null;
   const maxRecordingSeconds = getNumberProp(runtime?.activity.config, 'maxDurationSeconds') ?? 120;
   const minRecordingSeconds = getNumberProp(runtime?.activity.config, 'minDurationSeconds') ?? 2;
-  const effectiveUserId =
-    attemptData?.resolvedUserId ||
-    attemptData?.profile?.user?.id ||
-    shellProfile?.user?.id ||
-    currentUserId ||
-    getOfflineUserId() ||
-    (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') ||
-    '';
-
-  const resolveActiveUserId = useCallback(async (): Promise<string> => {
-    const directId =
-      effectiveUserId ||
-      getOfflineUserId() ||
-      (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') ||
-      '';
-    if (directId) {
-      if (getOfflineUserId() === directId) return directId;
-      await purgeOtherUsersEntries(directId);
-      if (getOfflineUserId() === directId) return directId;
-    }
-
-    const profile = await fetchSharedProfile().catch(() => null);
-    const profileUid = profile?.user?.id ?? '';
-    if (profileUid) {
-      await purgeOtherUsersEntries(profileUid);
-      setCurrentUserId(profileUid);
-      if (getOfflineUserId() === profileUid) return profileUid;
-    }
-
-    const session = await fetchSharedSession().catch(() => null);
-    const sessionUid = session?.user?.id ?? '';
-    if (sessionUid) {
-      await purgeOtherUsersEntries(sessionUid);
-      setCurrentUserId(sessionUid);
-      if (getOfflineUserId() === sessionUid) return sessionUid;
-    }
-
-    return '';
-  }, [effectiveUserId]);
+  const identity = attemptData?.identity ?? null;
 
   useEffect(() => {
     if (
@@ -238,11 +209,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     }
 
     initializedAttemptRef.current = attemptId;
-    const { data, profile, resolvedUserId: queryUserId, savedRec, hasPendingAnswers } = attemptData;
-    const resolvedUserId = queryUserId || profile?.user?.id || getSharedSession()?.user?.id || '';
-    if (resolvedUserId) {
-      setCurrentUserId(resolvedUserId);
-    }
+    const { data, profile, savedRec, hasPendingAnswers } = attemptData;
     const ageSegment = profile?.student?.ageSegment ?? getSharedSession()?.student?.ageSegment ?? 'kids';
     setSoundEnabled(ageSegment === 'kids');
     setAnswers((prev) => (Object.keys(prev).length === 0 ? data.answers || {} : prev));
@@ -289,17 +256,19 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       const pending = pendingEventsRef.current;
       const previousWrite = pending.get(itemId) ?? Promise.resolve();
       const write: Promise<void> = previousWrite
-        .then(resolveActiveUserId)
-        .then((activeUid) =>
-          enqueueEvent({
-            userId: activeUid,
+        .then(() => {
+          if (!isCurrentOfflineIdentity(identity)) {
+            throw new Error('OFFLINE_IDENTITY_REQUIRED');
+          }
+          return enqueueEvent({
+            userId: identity.userId,
             attemptId,
             clientEventId,
             eventType: 'answered',
             payload: { itemId, answer },
             attemptToken,
-          }),
-        )
+          });
+        })
         .then(() => {
           failedItemIdsRef.current.delete(itemId);
         })
@@ -315,7 +284,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       pending.set(itemId, write);
       return write;
     },
-    [attemptId, runtime?.attemptToken, resolveActiveUserId],
+    [attemptId, runtime?.attemptToken, identity],
   );
 
   const handleAnswerChange = (itemId: string, value: unknown) => {
@@ -384,8 +353,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   };
 
   const uploadAudioRecording = async (blobOverride?: Blob): Promise<string | null> => {
-    const uploadUserId = effectiveUserId || getOfflineUserId();
-    if (!uploadUserId || uploadUserId !== getOfflineUserId()) return null;
+    if (!isCurrentOfflineIdentity(identity)) return null;
     const blobToUpload = blobOverride ?? recordedAudioBlob;
     if (!blobToUpload) return mediaId;
     if (recordingDurationRef.current < minRecordingSeconds) {
@@ -410,10 +378,10 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         blob: blobToUpload,
         attemptToken: token,
       });
-      if (uploadUserId !== getOfflineUserId()) return null;
+      if (!isCurrentOfflineIdentity(identity)) return null;
 
       const confirmed = await confirmMediaUpload(uploadedMediaId, token);
-      if (uploadUserId !== getOfflineUserId()) return null;
+      if (!isCurrentOfflineIdentity(identity)) return null;
       if (!confirmed) {
         setMediaId(null);
         setUploadProgress(null);
@@ -423,11 +391,11 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       await saveLocalRecording(
         attemptId,
         blobToUpload,
-        uploadUserId,
+        identity,
         recordingDurationRef.current,
         uploadedMediaId,
       );
-      if (uploadUserId !== getOfflineUserId()) return null;
+      if (!isCurrentOfflineIdentity(identity)) return null;
       setMediaId(uploadedMediaId);
       setUploadProgress(null);
       setUploadError(null);
@@ -442,6 +410,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   };
 
   const startRecording = async () => {
+    if (!isCurrentOfflineIdentity(identity)) return;
     try {
       setUploadError(null);
       setMediaId(null);
@@ -453,6 +422,10 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!isCurrentOfflineIdentity(identity)) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const preferredMime = getSupportedMimeType();
       const mediaRecorder = preferredMime
         ? new MediaRecorder(stream, { mimeType: preferredMime })
@@ -466,14 +439,16 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       };
 
       mediaRecorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        if (!isCurrentOfflineIdentity(identity)) return;
         const mimeType = mediaRecorder.mimeType || preferredMime || 'audio/webm';
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         setRecordedAudioBlob(audioBlob);
         setSaveStatus('saving');
-        void saveLocalRecording(attemptId, audioBlob, effectiveUserId, recordingDurationRef.current)
-          .then((saved) => setSaveStatus(saved ? 'local' : 'error'));
-
-        stream.getTracks().forEach((track) => track.stop());
+        void saveLocalRecording(attemptId, audioBlob, identity, recordingDurationRef.current)
+          .then((saved) => {
+            if (isCurrentOfflineIdentity(identity)) setSaveStatus(saved ? 'local' : 'error');
+          });
 
         const currentlyOnline = typeof navigator === 'undefined' || navigator.onLine;
         if (recordingDurationRef.current < minRecordingSeconds) {
@@ -510,10 +485,13 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     mutationFn: async ({
       completeBody,
       attemptToken,
+      identity,
     }: {
       completeBody: Record<string, unknown>;
       attemptToken: string;
+      identity: OfflineIdentity;
     }) => {
+      if (!isCurrentOfflineIdentity(identity)) throw new Error('OFFLINE_IDENTITY_REQUIRED');
       let res = await fetch(`${apiUrl}/api/v1/attempts/${attemptId}/complete`, {
         method: 'POST',
         headers: {
@@ -525,9 +503,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         body: JSON.stringify(completeBody),
       });
 
-      if (!res.ok && res.status === 401) {
+      if (!res.ok && res.status === 401 && isCurrentOfflineIdentity(identity)) {
         const refreshed = await requestSharedRefresh().catch(() => false);
-        if (refreshed) {
+        if (refreshed && isCurrentOfflineIdentity(identity)) {
           res = await fetch(`${apiUrl}/api/v1/attempts/${attemptId}/complete`, {
             method: 'POST',
             headers: {
@@ -553,7 +531,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       const compData: CompletionView = await res.json();
       return compData;
     },
-    onSuccess: async (compData) => {
+    onSuccess: async (compData, { identity }) => {
+      if (!isCurrentOfflineIdentity(identity)) return;
       setCompletion(compData);
       setActiveAttemptState(false);
 
@@ -561,7 +540,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         fireCelebrationConfetti({ theme: effectiveTheme });
       }
 
-      await clearLocalRecordingFromIdb(attemptId);
+      await clearLocalRecordingFromIdb(attemptId, identity);
+      if (!isCurrentOfflineIdentity(identity)) return;
       queryClient.setQueryData<typeof attemptData>(['attempt', attemptId], (prev) =>
         prev
           ? {
@@ -600,7 +580,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   });
 
   const handleCompleteAttempt = async (overrideAnswers?: Record<string, unknown> | GameAnswers) => {
-    if (!runtime) return;
+    if (!runtime || !isCurrentOfflineIdentity(identity)) return;
     if (isSubmitting || completeAttemptMutation.isPending) return;
 
     if (isRecording) {
@@ -626,12 +606,14 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         await Promise.allSettled(pendingEventsRef.current.values());
       }
 
+      if (!isCurrentOfflineIdentity(identity)) return;
       try {
-        await triggerFlush(effectiveUserId);
+        await triggerFlush(identity.userId);
       } catch (flushErr) {
         console.warn('[OfflineQueue] Flush previo a entrega no fatal:', flushErr);
       }
 
+      if (!isCurrentOfflineIdentity(identity)) return;
       if (!navigator.onLine) throw new TypeError('Network request failed');
 
       if (runtime.activity.type === ActivityType.speaking) {
@@ -660,8 +642,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         completeBody.answers = effectiveAnswers;
       }
 
-      await completeAttemptMutation.mutateAsync({ completeBody, attemptToken: attemptToken || '' });
+      await completeAttemptMutation.mutateAsync({ completeBody, attemptToken: attemptToken || '', identity });
     } catch (err: unknown) {
+      if (!isCurrentOfflineIdentity(identity)) return;
       const errMsg = err instanceof Error ? err.message : '';
       const isNetworkError =
         (typeof navigator !== 'undefined' && !navigator.onLine) ||
@@ -673,8 +656,6 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           typeof crypto !== 'undefined' && crypto.randomUUID
             ? crypto.randomUUID()
             : `evt-comp-${Date.now()}`;
-        const effectiveUid =
-          effectiveUserId || (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') || '';
         try {
           if (recordedAudioBlob) {
             const effectiveDurationMs = Math.max(
@@ -682,7 +663,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
               (recordingDurationRef.current || recordingSeconds || 2) * 1000,
             );
             await enqueueUpload({
-              userId: effectiveUid,
+              userId: identity.userId,
               attemptId,
               blob: recordedAudioBlob,
               mimeType: recordedAudioBlob.type || 'audio/webm',
@@ -692,8 +673,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             });
           }
 
+          if (!isCurrentOfflineIdentity(identity)) return;
           await enqueueEvent({
-            userId: effectiveUid,
+            userId: identity.userId,
             attemptId,
             clientEventId: compEventId,
             eventType: 'completed',
@@ -704,6 +686,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             attemptToken: attemptToken || '',
           });
 
+          if (!isCurrentOfflineIdentity(identity)) return;
           setIsOfflineSaved(true);
           setActiveAttemptState(false);
         } catch {
@@ -732,6 +715,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   }
 
   if (!runtime) {
+    const identityUnavailable = queryError?.message === 'OFFLINE_IDENTITY_REQUIRED';
     if (isLoadingWithKidsShell) {
       return (
         <div className={styles.notebook}>
@@ -740,7 +724,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
               variant="kids"
               headingLevel="h1"
               code={queryError instanceof ApiError ? queryError.code || queryError.statusCode : undefined}
-              message={queryError instanceof ApiError ? undefined : 'No pudimos abrir tu actividad.'}
+              message={identityUnavailable ? 'No pudimos confirmar tu sesión. Intenta de nuevo.' : queryError instanceof ApiError ? undefined : 'No pudimos abrir tu actividad.'}
+            onRetry={identityUnavailable ? () => void refetchAttempt() : undefined}
             />
             <Link href="/inicio" className={styles.primary}>Volver al inicio</Link>
           </div>
@@ -754,7 +739,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             variant="teens"
             headingLevel="h1"
             code={queryError instanceof ApiError ? queryError.code || queryError.statusCode : undefined}
-            message={queryError instanceof ApiError ? undefined : 'No pudimos abrir la actividad.'}
+            message={identityUnavailable ? 'No pudimos confirmar tu sesión. Intenta de nuevo.' : queryError instanceof ApiError ? undefined : 'No pudimos abrir la actividad.'}
+          onRetry={identityUnavailable ? () => void refetchAttempt() : undefined}
           />
           <Link href="/inicio" className={teensStyles.primary}>Volver a inicio</Link>
         </div>
@@ -988,6 +974,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
 
         {hasValidActivityConfig && activity.type === ActivityType.fill_blank && fbConfig?.items && (
           <FillBlankRunnerSection
+            instructions={
+              typeof fbConfig.instructions === 'string' ? fbConfig.instructions : undefined
+            }
             items={fbConfig.items}
             answers={answers}
             isKids={isKids}
@@ -998,6 +987,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
 
         {activity.type === ActivityType.exam && examConfig?.items && (
           <ExamRunnerSection
+            instructions={examConfig.instructions}
             items={examConfig.items}
             answers={answers}
             isKids={isKids}

@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 11 de diciembre de 2026.** La etapa 11 está en preparación. La [auditoría de diciembre](./auditoria-master-2026-12/README.md) registra lo implementado en `work/desarrollo`. La [guía de aceptación](./pendientes-para-el-lider.md) reúne los resultados por versión y el trabajo pendiente de operaciones y producto.
+**Corte del 11 de diciembre de 2026.** La etapa 11 está en preparación. El [bloque 3 de optimización](./auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md) conserva los planes pendientes de índices (`B3-04`) y la hoja de ruta post-piloto (`B3-07`). La [guía de aceptación](./pendientes-para-el-lider.md) reúne los resultados por versión, las correcciones locales cerradas y el trabajo pendiente de operaciones y producto.
 
 La promoción de `ce49510` a staging quedó [confirmada el 2 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/46996833188/job/143883078683). `ENG-003` y `ENG-004` siguen abiertas por la preparación de producción. La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 

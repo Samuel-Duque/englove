@@ -424,9 +424,10 @@ export function buildRuntimeView(
   } else if (activity.type === ActivityType.open_question) {
     rawConfig = activity.open_question_detail?.config || {};
   } else if (activity.type === ActivityType.speaking) {
+    const exampleUrl = activity.speaking_detail?.example_url?.trim() || undefined;
     rawConfig = {
       prompt: activity.speaking_detail?.prompt || '',
-      exampleUrl: activity.speaking_detail?.example_url || null,
+      ...(exampleUrl ? { exampleUrl } : {}),
       minDurationSeconds: activity.speaking_detail?.min_duration_seconds || 2,
       maxDurationSeconds: activity.speaking_detail?.max_duration_seconds || 120,
     };

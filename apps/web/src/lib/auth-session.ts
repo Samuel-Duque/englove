@@ -589,6 +589,23 @@ export async function fetchSharedProfile(
         getQueryClient().clear();
       }
       cachedProfile = { data, timestamp: Date.now() };
+      try {
+        if (typeof window !== "undefined" && "localStorage" in window) {
+          const segment =
+            data.user?.role === "teacher" || data.user?.role === "admin"
+              ? "teacher"
+              : data.student?.ageSegment;
+          if (
+            segment === "kids" ||
+            segment === "teens" ||
+            segment === "teacher"
+          ) {
+            syncUserSegment(segment);
+          }
+        }
+      } catch {
+        // Ignorar si localStorage está bloqueado
+      }
       return data;
     } catch {
       return null;

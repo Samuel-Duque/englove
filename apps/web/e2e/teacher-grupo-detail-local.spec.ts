@@ -89,7 +89,7 @@ test('Plan 14: miembros, enlaces, diseño responsive y archivo protegido', async
   await main.getByRole('link', { name: 'Ver estadísticas' }).click();
   await expect(page).toHaveURL(/\/estadisticas\?tab=groups$/);
   expect((await stats).ok()).toBe(true);
-  await expect(main.getByRole('button', { name: 'Por Grupo' })).toBeVisible();
+  await expect(main.getByRole('tab', { name: 'Por Grupo' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('Plan 14: renombra, archiva y elimina un grupo temporal mediante la API local', async ({

@@ -11,7 +11,9 @@ export const SpeakingConfigSchema = z.object({
     .string()
     .url()
     .refine((url) => url.startsWith('https://'), { message: 'URL de ejemplo debe ser HTTPS' })
-    .optional(),
+    .nullable()
+    .optional()
+    .transform((url) => url ?? undefined),
   minDurationSeconds: z.literal(2).default(2),
   maxDurationSeconds: z.number().int().min(2).max(300, 'La grabación no puede durar más de 300 segundos').default(120),
 });

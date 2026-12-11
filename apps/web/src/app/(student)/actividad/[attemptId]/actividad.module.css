@@ -266,6 +266,63 @@
   margin-top: 8px;
 }
 
+.exampleBox {
+  display: grid;
+  gap: 10px;
+  padding: clamp(14px, 3vw, 18px);
+  border: 2px solid var(--border-soft);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.exampleHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-1);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.exampleAudio {
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+}
+
+.exampleError {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border-dashed);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.exampleLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-1);
+  color: var(--ink-1);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.exampleLink:hover {
+  background: var(--surface-featured);
+}
+
 .receipt {
   max-width: 640px;
   padding-block: 12px;
@@ -339,7 +396,7 @@
   padding: 12px 0;
 }
 
-.unavailable [role='alert'] :is(h2, p) {
+.unavailable [role='alert'] :is(h1, h2, p) {
   color: inherit;
 }
 

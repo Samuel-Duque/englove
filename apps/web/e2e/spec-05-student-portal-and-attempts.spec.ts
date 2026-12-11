@@ -594,4 +594,154 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     expect(uploadRequests).toBe(1);
     expect(pageErrors).toEqual([]);
   });
+
+  test('S01-01: Speaking conserva consigna, límites y voz Kids al abrir y reanudar con y sin ejemplo', async ({
+    page,
+    context,
+  }) => {
+    await addSessionCookie(context, 'mock-student-token');
+    await page.addInitScript(() => {
+      class MockSpeechSynthesisUtterance {
+        text: string;
+        lang = 'en-US';
+        rate = 1;
+        onend: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(text: string) {
+          this.text = text;
+        }
+      }
+      const mockVoices = [{ name: 'English Voice', lang: 'en-US', default: true }];
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: MockSpeechSynthesisUtterance,
+        configurable: true,
+      });
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: {
+          getVoices: () => mockVoices,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          speak: () => {},
+          cancel: () => {},
+        },
+        configurable: true,
+      });
+    });
+
+    const variants: Array<{
+      id: string;
+      config: Record<string, unknown>;
+    }> = [
+      {
+        id: 'null',
+        config: {
+          prompt: 'Describe your day.',
+          exampleUrl: null,
+          minDurationSeconds: 2,
+          maxDurationSeconds: 180,
+        },
+      },
+      {
+        id: 'omitted',
+        config: {
+          prompt: 'Describe your day.',
+          minDurationSeconds: 2,
+          maxDurationSeconds: 180,
+        },
+      },
+      {
+        id: 'https',
+        config: {
+          prompt: 'Describe your day.',
+          exampleUrl: 'https://assets.upwardenglish.edu/samples/day.mp3',
+          minDurationSeconds: 2,
+          maxDurationSeconds: 180,
+        },
+      },
+    ];
+
+    for (const ageSegment of ['kids', 'teens'] as const) {
+      const sessionPayload = {
+        user: {
+          id: `std-s01-01-${ageSegment}`,
+          name: ageSegment === 'kids' ? 'Sofía Kids' : 'Mateo Teens',
+          email: `${ageSegment}@upwardenglish.local`,
+          role: 'student',
+        },
+        student: {
+          id: `std-s01-01-${ageSegment}`,
+          level: 'A2',
+          ageSegment,
+          canSwitchInterface: false,
+        },
+        organizationId: 'org-e2e',
+      };
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.route('**/api/v1/me', (route) => route.fulfill({ status: 200, json: sessionPayload }));
+      await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 200, json: sessionPayload }));
+      await page.route('**/api/v1/auth/refresh', (route) => route.fulfill({ status: 200, json: sessionPayload }));
+      await page.route('**/api/v1/feature-flags', (route) =>
+        route.fulfill({ status: 200, json: { flags: { games: true, extra_content: true } } }),
+      );
+
+      for (const variant of variants) {
+        const attemptId = `att-s01-01-${ageSegment}-${variant.id}`;
+        await page.route(`**/api/v1/attempts/${attemptId}`, (route) =>
+          route.fulfill({
+            status: 200,
+            json: {
+              attempt: {
+                id: attemptId,
+                assignmentId: `asg-${attemptId}`,
+                attemptNumber: 1,
+                status: 'in_progress',
+                startedAt: '2026-12-10T10:00:00.000Z',
+                effectiveDueAt: '2026-12-15T18:00:00.000Z',
+                completeUntil: '2026-12-16T18:00:00.000Z',
+              },
+              activity: {
+                id: `act-${attemptId}`,
+                title: 'Daily Routine Speaking',
+                type: 'speaking',
+                level: 'A2',
+                config: variant.config,
+              },
+              answers: {},
+              mediaId: null,
+              correction: null,
+              attemptToken: `tok-${attemptId}`,
+            },
+          }),
+        );
+
+        const assertSpeakingView = async () => {
+          const promptBox = page.locator('[data-speaking-prompt]');
+          const promptParagraph = promptBox.locator('p');
+          await expect(promptParagraph).toHaveText('Describe your day.');
+          await expect(promptParagraph).toHaveAttribute('lang', 'en');
+          await expect(promptBox).not.toContainText('Graba tu voz leyendo la oración en voz alta.');
+          await expect(page.getByText('00:00 / 03:00')).toBeVisible();
+          await expect(page.getByText('Graba al menos 2 segundos.')).toBeVisible();
+
+          const listenPromptBtn = promptBox.getByRole('button', {
+            name: 'Escuchar: Describe your day.',
+          });
+          if (ageSegment === 'kids') {
+            await expect(listenPromptBtn).toBeVisible();
+          } else {
+            await expect(listenPromptBtn).toHaveCount(0);
+          }
+        };
+
+        // Apertura
+        await page.goto(`/actividad/${attemptId}`);
+        await assertSpeakingView();
+
+        // Reanudación / recarga
+        await page.reload();
+        await assertSpeakingView();
+      }
+    }
+  });
 });

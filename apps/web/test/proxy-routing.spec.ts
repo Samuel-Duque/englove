@@ -502,4 +502,88 @@ describe("RF-17: proxy routing and redirect logic", () => {
       else process.env.NEXT_PUBLIC_API_URL = prevPublicApiUrl;
     }
   });
+
+  it("S01-04: agrega solo el origen exacto del DSN válido a connect-src y bloquea DSNs inválidos o http fuera de local", async () => {
+    const prevPublicEnv = process.env.NEXT_PUBLIC_APP_ENV;
+    const prevAppEnv = process.env.APP_ENV;
+    const prevApiUrl = process.env.API_URL;
+    const prevPublicSentry = process.env.NEXT_PUBLIC_SENTRY_DSN;
+    const prevSentry = process.env.SENTRY_DSN;
+
+    try {
+      delete process.env.SENTRY_DSN;
+
+      // 1) staging con DSN HTTPS válido: añade solo el origen exacto a connect-src (no a script-src/img-src/media-src)
+      process.env.NEXT_PUBLIC_APP_ENV = "staging";
+      process.env.APP_ENV = "staging";
+      process.env.API_URL = "https://api-staging.upwardenglish.app";
+      process.env.NEXT_PUBLIC_SENTRY_DSN = "https://webkey@o12345.ingest.us.sentry.io/42";
+
+      const stagingValid = await proxy(new NextRequest("https://app-staging.upwardenglish.app/login"));
+      const stagingValidCsp = stagingValid.headers.get("content-security-policy") ?? "";
+      expect(stagingValidCsp).toContain(
+        "connect-src 'self' https://api-staging.upwardenglish.app https://*.r2.cloudflarestorage.com https://o12345.ingest.us.sentry.io",
+      );
+      expect(stagingValidCsp).not.toContain("webkey");
+      expect(stagingValidCsp).not.toContain("/42");
+      expect(stagingValidCsp).not.toMatch(/\bhttps:\b/);
+      expect(stagingValidCsp).toContain("script-src 'self' 'unsafe-inline';");
+
+      // 2) staging con DSN inválido o HTTP: no añade ningún origen extra
+      for (const badDsn of [
+        "",
+        "not-a-url",
+        "https://no-key.example.invalid/42",
+        "https://key@no-project.example.invalid/",
+        "https://key:secret@sentry.example.invalid/42",
+        "http://localkey@127.0.0.1:4319/42",
+        "http://key@remote.example.invalid/42",
+      ]) {
+        process.env.NEXT_PUBLIC_SENTRY_DSN = badDsn;
+        const res = await proxy(new NextRequest("https://app-staging.upwardenglish.app/login"));
+        const csp = res.headers.get("content-security-policy") ?? "";
+        expect(csp).toContain(
+          "connect-src 'self' https://api-staging.upwardenglish.app https://*.r2.cloudflarestorage.com;",
+        );
+      }
+
+      // 3) production con GlitchTip HTTPS con prefijo de ruta: añade solo su origen
+      process.env.NEXT_PUBLIC_APP_ENV = "production";
+      process.env.APP_ENV = "production";
+      process.env.API_URL = "https://api.upwardenglish.app";
+      process.env.NEXT_PUBLIC_SENTRY_DSN = "https://prodkey@glitchtip.upwardenglish.app/ingest/7";
+      const prodValid = await proxy(new NextRequest("https://app.upwardenglish.app/login"));
+      const prodCsp = prodValid.headers.get("content-security-policy") ?? "";
+      expect(prodCsp).toContain(
+        "connect-src 'self' https://api.upwardenglish.app https://*.r2.cloudflarestorage.com https://glitchtip.upwardenglish.app;",
+      );
+
+      // 4) local permite receptor loopback HTTP y rechaza HTTP remoto
+      process.env.NEXT_PUBLIC_APP_ENV = "local";
+      process.env.APP_ENV = "local";
+      process.env.API_URL = "http://localhost:3001";
+      process.env.NEXT_PUBLIC_SENTRY_DSN = "http://localkey@127.0.0.1:4319/42";
+      const localLoopback = await proxy(new NextRequest("http://localhost:3000/login"));
+      expect(localLoopback.headers.get("content-security-policy") ?? "").toContain(
+        "http://127.0.0.1:4319",
+      );
+
+      process.env.NEXT_PUBLIC_SENTRY_DSN = "http://key@remote-http.example.invalid/42";
+      const localRemoteHttp = await proxy(new NextRequest("http://localhost:3000/login"));
+      expect(localRemoteHttp.headers.get("content-security-policy") ?? "").not.toContain(
+        "remote-http.example.invalid",
+      );
+    } finally {
+      if (prevPublicEnv === undefined) delete process.env.NEXT_PUBLIC_APP_ENV;
+      else process.env.NEXT_PUBLIC_APP_ENV = prevPublicEnv;
+      if (prevAppEnv === undefined) delete process.env.APP_ENV;
+      else process.env.APP_ENV = prevAppEnv;
+      if (prevApiUrl === undefined) delete process.env.API_URL;
+      else process.env.API_URL = prevApiUrl;
+      if (prevPublicSentry === undefined) delete process.env.NEXT_PUBLIC_SENTRY_DSN;
+      else process.env.NEXT_PUBLIC_SENTRY_DSN = prevPublicSentry;
+      if (prevSentry === undefined) delete process.env.SENTRY_DSN;
+      else process.env.SENTRY_DSN = prevSentry;
+    }
+  });
 });

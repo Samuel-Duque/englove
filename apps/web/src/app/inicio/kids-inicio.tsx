@@ -122,7 +122,7 @@ function MissionCard({ card, position, startingCardId, onStart }: {
 
         {card.retryAvailable && (
           <p className={styles.callout} data-tone="retry">
-            Tu profesora te habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due)}` : ''}.
+            Tu profesora te habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due).trim().replace(/\.+$/, '')}` : ''}.
           </p>
         )}
         {isGracePeriod ? (

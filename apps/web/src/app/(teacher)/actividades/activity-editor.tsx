@@ -564,6 +564,8 @@ export function ActivityEditorComponent({
     return sum <= 0 ? null : normalizeExamWeights(itemsWithNumericWeight);
   })();
 
+  const publishedActivityId = initialActivity?.id || draftId;
+
   return (
     <div
       className={
@@ -575,18 +577,17 @@ export function ActivityEditorComponent({
           <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
           Volver a actividades
         </Link>
-        <nav aria-label="Migas de pan de la actividad" className={styles.breadcrumbNav}>
-          <Link href="/actividades" className={styles.breadcrumbLink}>
-            Actividades
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span
-            lang={isEditing && title ? 'en' : undefined}
-            className={styles.breadcrumbCurrent}
-          >
-            {isEditing ? title || 'Sin título' : 'Nueva actividad'}
-          </span>
-        </nav>
+        {isEditing && (
+          <nav aria-label="Migas de pan de la actividad" className={styles.breadcrumbNav}>
+            <Link href="/actividades" className={styles.breadcrumbLink}>
+              Actividades
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span lang="en" className={styles.breadcrumbCurrent}>
+              {title || 'Sin título'}
+            </span>
+          </nav>
+        )}
       </div>
 
       <header className={styles.headerBlock}>
@@ -619,12 +620,21 @@ export function ActivityEditorComponent({
           <div className={styles.bannerLead}>
             <Info size={18} strokeWidth={1.75} aria-hidden="true" />
             <p className={styles.bannerText}>
-              Esta actividad está publicada. Los cambios guardados aplican únicamente a nuevos
-              inicios sin alterar entregas cerradas ni calificadas, conservando los identificadores
-              de cada ítem y hueco. Si ya existen intentos de alumnos, deberás duplicarla para
-              crear una nueva versión editable.
+              {type === ActivityType.game
+                ? 'Esta actividad está publicada. Los microjuegos publicados quedan disponibles 24/7 para todos los alumnos y no se asignan a grupos. Los cambios guardados aplican únicamente a nuevos inicios sin alterar entregas cerradas ni calificadas; si ya existen intentos de alumnos, deberás duplicarla para crear una nueva versión editable.'
+                : 'Esta actividad está publicada. Los cambios guardados aplican únicamente a nuevos inicios sin alterar entregas cerradas ni calificadas, conservando los identificadores de cada ítem y hueco. Si ya existen intentos de alumnos, deberás duplicarla para crear una nueva versión editable.'}
             </p>
           </div>
+          {type !== ActivityType.game && publishedActivityId && (
+            <div className={styles.bannerActions}>
+              <Link
+                href={`/asignaciones/nueva?activityId=${encodeURIComponent(publishedActivityId)}`}
+                className={styles.primaryButton}
+              >
+                Asignar a un grupo
+              </Link>
+            </div>
+          )}
         </div>
       )}
 

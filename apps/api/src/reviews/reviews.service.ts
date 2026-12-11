@@ -103,8 +103,8 @@ export class ReviewsService {
         where,
         orderBy:
           status === AttemptStatus.pending_review
-            ? { finished_at: 'asc' }
-            : { graded_at: 'desc' },
+            ? [{ finished_at: 'asc' }, { id: 'asc' }]
+            : [{ graded_at: 'desc' }, { id: 'asc' }],
         skip: query.offset || 0,
         take: query.limit || 20,
         include: {

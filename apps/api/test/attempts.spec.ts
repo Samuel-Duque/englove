@@ -12,6 +12,7 @@ import {
   ActivityStatus,
   AttemptStatus,
   Level,
+  SpeakingConfigSchema,
 } from '@upward-english/shared';
 import {
   ConflictException,
@@ -940,6 +941,141 @@ describe('SPEC-05: AttemptsService & Ciclo de Vida de Intentos (RF-1 a RF-11)', 
           code: 'VALIDATION_ERROR',
         },
       });
+    });
+  });
+
+  describe('S01-01: proyección de speaking en apertura y reanudación (SPEC-03 RF-5, SPEC-05 RF-11..13)', () => {
+    it('omite exampleUrl cuando speaking_detail.example_url es null en startAttempt y getAttempt', async () => {
+      const speakingActivity = {
+        id: activityId,
+        title: 'My Daily Routine',
+        type: ActivityType.speaking,
+        level: Level.A1,
+        status: ActivityStatus.published,
+        speaking_detail: {
+          prompt: 'Describe your day.',
+          example_url: null,
+          min_duration_seconds: 2,
+          max_duration_seconds: 180,
+        },
+      };
+
+      mockPrisma.assignment.findFirst.mockResolvedValueOnce({
+        id: assignmentId,
+        organization_id: orgId,
+        group_id: groupId,
+        opens_at: new Date(Date.now() - 3600000),
+        due_at: new Date(Date.now() + 86400000),
+        cancelled_at: null,
+        activity: speakingActivity,
+      });
+
+      const started = await service.startAttempt(orgId, studentId, assignmentId);
+      expect(started.activity.config).toEqual({
+        prompt: 'Describe your day.',
+        minDurationSeconds: 2,
+        maxDurationSeconds: 180,
+      });
+      expect(Object.prototype.hasOwnProperty.call(started.activity.config, 'exampleUrl')).toBe(false);
+      expect(SpeakingConfigSchema.safeParse(started.activity.config).success).toBe(true);
+
+      mockPrisma.attempt.findFirst.mockResolvedValueOnce({
+        id: attemptId,
+        organization_id: orgId,
+        student_id: studentId,
+        assignment_id: assignmentId,
+        attempt_number: 1,
+        previous_attempt_id: null,
+        status: AttemptStatus.in_progress,
+        started_at: new Date(Date.now() - 60000),
+        finished_at: null,
+        graded_at: null,
+        score: null,
+        flags: [],
+        payload: { answers: {}, processedEventIds: [] },
+        assignment: {
+          id: assignmentId,
+          due_at: new Date(Date.now() + 86400000),
+          activity: speakingActivity,
+        },
+        previous_attempt: null,
+      });
+
+      const resumed = await service.getAttempt(orgId, studentId, attemptId);
+      expect(resumed.activity.config).toEqual({
+        prompt: 'Describe your day.',
+        minDurationSeconds: 2,
+        maxDurationSeconds: 180,
+      });
+      expect(Object.prototype.hasOwnProperty.call(resumed.activity.config, 'exampleUrl')).toBe(false);
+      expect(SpeakingConfigSchema.safeParse(resumed.activity.config).success).toBe(true);
+    });
+
+    it('conserva exampleUrl HTTPS válido en startAttempt y getAttempt', async () => {
+      const exampleUrl = 'https://assets.upwardenglish.edu/samples/day.mp3';
+      const speakingActivity = {
+        id: activityId,
+        title: 'My Daily Routine',
+        type: ActivityType.speaking,
+        level: Level.A1,
+        status: ActivityStatus.published,
+        speaking_detail: {
+          prompt: 'Describe your day.',
+          example_url: exampleUrl,
+          min_duration_seconds: 2,
+          max_duration_seconds: 180,
+        },
+      };
+
+      mockPrisma.assignment.findFirst.mockResolvedValueOnce({
+        id: assignmentId,
+        organization_id: orgId,
+        group_id: groupId,
+        opens_at: new Date(Date.now() - 3600000),
+        due_at: new Date(Date.now() + 86400000),
+        cancelled_at: null,
+        activity: speakingActivity,
+      });
+
+      const started = await service.startAttempt(orgId, studentId, assignmentId);
+      expect(started.activity.config).toEqual({
+        prompt: 'Describe your day.',
+        exampleUrl,
+        minDurationSeconds: 2,
+        maxDurationSeconds: 180,
+      });
+      expect(SpeakingConfigSchema.safeParse(started.activity.config).success).toBe(true);
+
+      mockPrisma.attempt.findFirst.mockResolvedValueOnce({
+        id: attemptId,
+        organization_id: orgId,
+        student_id: studentId,
+        assignment_id: assignmentId,
+        attempt_number: 1,
+        previous_attempt_id: null,
+        status: AttemptStatus.in_progress,
+        started_at: new Date(Date.now() - 60000),
+        finished_at: null,
+        graded_at: null,
+        score: null,
+        flags: [],
+        payload: { answers: {}, processedEventIds: [] },
+        assignment: {
+          id: assignmentId,
+          due_at: new Date(Date.now() + 86400000),
+          activity: speakingActivity,
+        },
+        previous_attempt: null,
+      });
+
+      const resumed = await service.getAttempt(orgId, studentId, attemptId);
+      expect(resumed.activity.config).toEqual({
+        prompt: 'Describe your day.',
+        exampleUrl,
+        minDurationSeconds: 2,
+        maxDurationSeconds: 180,
+      });
+      expect(SpeakingConfigSchema.safeParse(resumed.activity.config).success).toBe(true);
     });
   });
 });

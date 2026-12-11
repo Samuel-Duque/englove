@@ -1,5 +1,9 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
-import { getErrorMessage } from '../src/components/error-state';
+import { ApiError } from '../src/lib/api';
+import { ErrorState, getErrorMessage } from '../src/components/error-state';
+import { formatGamesQueryError } from '../src/app/(student)/juegos/juegos-client';
 
 describe('RF-2: boundary y ErrorState muestran fallback seguro en tres variantes', () => {
   it('displays correct messages for network/server errors across variants', () => {
@@ -53,5 +57,38 @@ describe('RF-2: boundary y ErrorState muestran fallback seguro en tres variantes
     expect(getErrorMessage('SOME_RANDOM_CODE_123', 'teens')).toBe(
       'Ocurrió un problema. Intenta de nuevo',
     );
+  });
+
+  it('S05-06: ErrorState rinde h2 por defecto y h1 cuando headingLevel="h1" en Kids y Teens', () => {
+    for (const variant of ['kids', 'teens'] as const) {
+      const defaultHtml = renderToStaticMarkup(
+        React.createElement(ErrorState, { variant, message: 'Fallo temporal' }),
+      );
+      expect(defaultHtml).toContain('<h2');
+      expect(defaultHtml).not.toContain('<h1');
+
+      const h1Html = renderToStaticMarkup(
+        React.createElement(ErrorState, {
+          variant,
+          headingLevel: 'h1',
+          message: 'Fallo temporal',
+        }),
+      );
+      expect(h1Html).toContain('<h1');
+      expect(h1Html).not.toContain('<h2');
+    }
+  });
+
+  it('S05-06: formatGamesQueryError traduce errores técnicos crudos y conserva mensajes localizados', () => {
+    expect(formatGamesQueryError(null, true)).toBeNull();
+    expect(
+      formatGamesQueryError(new ApiError(503, 'ERROR', 'Error 503: Service Unavailable'), true),
+    ).toBe('No pudimos cargar los microjuegos. Revisa tu conexión e inténtalo de nuevo.');
+    expect(
+      formatGamesQueryError(new TypeError('Failed to fetch'), false),
+    ).toBe('No pudimos cargar el catálogo de microjuegos. Revisa tu conexión e inténtalo de nuevo.');
+    expect(
+      formatGamesQueryError(new ApiError(503, 'SERVER_ERROR', 'No se pudo cargar el catálogo.'), true),
+    ).toBe('No se pudo cargar el catálogo.');
   });
 });

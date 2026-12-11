@@ -115,12 +115,14 @@ describe('SPEC-06: Microgames Components & Runtime Rules (ENG-080 to ENG-087)', 
       ).toBe(0.5);
     });
 
-    it('offline-queue incluye sentenceTokenIds junto con tokenIds para recuperación de eventos', () => {
+    it('offline-queue recupera cualquier itemId de evento answered (incluidos tokenIds y sentenceTokenIds)', () => {
       const offlineQueueSrc = fs.readFileSync(
         path.resolve(__dirname, '../src/lib/offline-queue.ts'),
         'utf8',
       );
-      expect(offlineQueueSrc).toMatch(/["']tokenIds["'][^)]*["']sentenceTokenIds["']/);
+      expect(offlineQueueSrc).toMatch(
+        /typeof itemId === ["']string["'] && itemId\.length > 0 && ["']answer["'] in event\.payload/,
+      );
     });
 
     it('fireCelebrationConfetti se ejecuta sin errores en entornos sin canvas', () => {

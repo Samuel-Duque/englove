@@ -20,7 +20,6 @@ export function OrderWordsGame({
   initialState,
   theme = 'kids',
   soundEnabled = true,
-  previewMode = false,
   onEvent,
   onComplete,
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
@@ -243,12 +242,6 @@ export function OrderWordsGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -312,13 +305,13 @@ export function OrderWordsGame({
       {/* Sentence Construction Line */}
       <div className="space-y-2 mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4
+          <h2
             className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
               isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
             }`}
           >
             Línea de construcción de oración:
-          </h4>
+          </h2>
           <span className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
             {tokenIds.length} de {originalTokens.length} palabras
           </span>
@@ -377,13 +370,13 @@ export function OrderWordsGame({
 
       {/* Token Bank */}
       <div className="space-y-3 mb-8">
-        <h4
+        <h2
           className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
             isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
           }`}
         >
           Banco de palabras:
-        </h4>
+        </h2>
 
         <div
           ref={bankRef}

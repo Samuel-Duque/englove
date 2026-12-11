@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleAlert, Clock, Info, X } from 'lucide-react';
 import {
   ActivityListResponse,
   ActivityListResponseSchema,
+  ActivitySummary,
+  ActivitySummarySchema,
   ActivityType,
   ActivityStatus,
   CreateAssignmentInput,
@@ -30,6 +32,8 @@ interface FieldErrors {
   opensAt?: string;
   dueAt?: string;
 }
+
+const activityIdPattern = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 
 // Convert datetime-local (Bogota wall-clock time) to ISO-8601 string with -05:00 offset
 function getIsoBogota(val: string): string {
@@ -77,7 +81,9 @@ function computeDefaultBogotaWindow(): { opensAt: string; dueAt: string } {
 
 export function NuevaAsignacionClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const preselectedActivityId = searchParams.get('activityId')?.trim().toLowerCase() ?? '';
 
   const activitiesQuery = useQuery({
     queryKey: ['teacher', 'activities', 'published'],
@@ -97,11 +103,45 @@ export function NuevaAsignacionClient() {
       }),
   });
 
+  const listedActivity = activitiesQuery.data?.items.find((a) => a.id === preselectedActivityId);
+  const hasValidShortcutId = activityIdPattern.test(preselectedActivityId);
+  const shouldFetchShortcut = activitiesQuery.isSuccess && hasValidShortcutId && !listedActivity;
+  const shortcutQuery = useQuery({
+    queryKey: ['teacher', 'activities', 'assignment-shortcut', preselectedActivityId],
+    queryFn: ({ signal }) =>
+      apiFetch<ActivitySummary>(`/api/v1/activities/${encodeURIComponent(preselectedActivityId)}`, {
+        schema: ActivitySummarySchema,
+        signal,
+      }),
+    enabled: shouldFetchShortcut,
+    retry: false,
+  });
+  const shortcutActivity =
+    listedActivity ?? (shouldFetchShortcut && shortcutQuery.isSuccess ? shortcutQuery.data : undefined);
+  const assignableShortcut =
+    shortcutActivity?.id === preselectedActivityId &&
+    shortcutActivity.status === ActivityStatus.published &&
+    shortcutActivity.type !== ActivityType.game
+      ? shortcutActivity
+      : null;
+  const shortcutNotFound =
+    shouldFetchShortcut &&
+    shortcutQuery.error instanceof ApiError &&
+    shortcutQuery.error.statusCode === 404;
+  const shortcutUnavailable =
+    Boolean(preselectedActivityId) &&
+    ((!listedActivity && !hasValidShortcutId) ||
+      (Boolean(shortcutActivity) && !assignableShortcut) || shortcutNotFound);
+
   const activities = useMemo(() => {
-    return (activitiesQuery.data?.items ?? []).filter((a) => a.type !== ActivityType.game);
-  }, [activitiesQuery.data]);
+    const published = (activitiesQuery.data?.items ?? []).filter(
+      (a) => a.status === ActivityStatus.published && a.type !== ActivityType.game,
+    );
+    return assignableShortcut && !listedActivity ? [assignableShortcut, ...published] : published;
+  }, [activitiesQuery.data, assignableShortcut, listedActivity]);
 
   const groups = groupsQuery.data?.items ?? [];
+  const isLoadingShortcut = shouldFetchShortcut && shortcutQuery.isFetching;
   const isLoading = activitiesQuery.isLoading || groupsQuery.isLoading;
   const loadError =
     (activitiesQuery.error instanceof ApiError
@@ -116,7 +156,8 @@ export function NuevaAsignacionClient() {
         : null);
 
   // Form selection state
-  const [selectedActivityId, setSelectedActivityId] = useState<string>('');
+  const [manualActivityId, setManualActivityId] = useState<string | null>(null);
+  const selectedActivityId = manualActivityId ?? assignableShortcut?.id ?? '';
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [opensAtInput, setOpensAtInput] = useState<string>(() => computeDefaultBogotaWindow().opensAt);
   const [dueAtInput, setDueAtInput] = useState<string>(() => computeDefaultBogotaWindow().dueAt);
@@ -154,7 +195,7 @@ export function NuevaAsignacionClient() {
         schema: CreateAssignmentResponseSchema,
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['teacher', 'assignments'] });
+      queryClient.removeQueries({ queryKey: ['teacher', 'assignments'] });
       const count = selectedGroupIds.length;
       const msg =
         count === 1
@@ -175,6 +216,7 @@ export function NuevaAsignacionClient() {
           );
         } else if (err.code === 'ACTIVITY_NOT_ASSIGNABLE') {
           void activitiesQuery.refetch();
+          if (shouldFetchShortcut) void shortcutQuery.refetch();
           showError('Solo puedes asignar actividades publicadas');
         } else if (err.code === 'GROUP_ARCHIVED') {
           void groupsQuery.refetch();
@@ -221,7 +263,7 @@ export function NuevaAsignacionClient() {
   }, [groups, selectedGroupIds]);
 
   const handleActivitySelect = (activityId: string) => {
-    setSelectedActivityId(activityId);
+    setManualActivityId(activityId);
     setFieldErrors((prev) => ({ ...prev, activity: undefined }));
   };
 
@@ -307,7 +349,7 @@ export function NuevaAsignacionClient() {
 
     setFormError(null);
 
-    if (!selectedActivityId) {
+    if (!selectedActivity) {
       const msg = 'Por favor selecciona una actividad';
       setFieldErrors({ activity: msg });
       showError(msg);
@@ -355,14 +397,14 @@ export function NuevaAsignacionClient() {
 
     setFieldErrors({});
     createMutation.mutate({
-      activityId: selectedActivityId,
+      activityId: selectedActivity.id,
       groupIds: selectedGroupIds,
       opensAt: opensAtIso,
       dueAt: dueAtIso,
     });
   };
 
-  if (isLoading) {
+  if (isLoading || (activities.length === 0 && isLoadingShortcut)) {
     return (
       <div className={styles.page} role="status" aria-live="polite">
         <div className={styles.loadingWrap}>
@@ -390,12 +432,33 @@ export function NuevaAsignacionClient() {
     );
   }
 
+  let shortcutNotice: React.ReactNode;
+  if (isLoadingShortcut && !shortcutActivity) {
+    shortcutNotice = <p role="status">Cargando la actividad del enlace…</p>;
+  } else if (shortcutUnavailable) {
+    shortcutNotice = <p role="status">La actividad del enlace no está disponible para asignar.</p>;
+  } else if (shouldFetchShortcut && shortcutQuery.isError) {
+    shortcutNotice = (
+      <div className={styles.filteredEmpty} role="alert">
+        <p>No pudimos cargar la actividad del enlace.</p>
+        <button
+          type="button"
+          className={styles.toggleAllButton}
+          onClick={() => void shortcutQuery.refetch()}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
   if (activities.length === 0) {
     return (
       <div className={styles.page}>
         <header className={styles.header}>
           <h1 className={styles.title}>Nueva asignación</h1>
         </header>
+        {shortcutNotice}
         <section className={styles.emptyCard} aria-labelledby="empty-activities-heading">
           <h2 id="empty-activities-heading">
             Publica una actividad para poder asignarla
@@ -424,6 +487,7 @@ export function NuevaAsignacionClient() {
         <header className={styles.header}>
           <h1 className={styles.title}>Nueva asignación</h1>
         </header>
+        {shortcutNotice}
         <section className={styles.emptyCard} aria-labelledby="empty-groups-heading">
           <h2 id="empty-groups-heading">
             Crea un grupo activo para poder asignar
@@ -533,6 +597,8 @@ export function NuevaAsignacionClient() {
                 </span>
               </div>
             </legend>
+
+            {shortcutNotice}
 
             <div className={styles.filterBar} role="group" aria-label="Filtrar actividades">
               <div className={styles.field}>

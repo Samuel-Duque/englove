@@ -250,7 +250,11 @@ export function AsignacionesClient() {
 
         <div className={styles.summaryWrap}>
           <span className={styles.countPill}>
-            {total} asignaci{total === 1 ? 'ón' : 'ones'}
+            {isLoading
+              ? 'Actualizando…'
+              : error
+                ? '—'
+                : `${total} asignaci${total === 1 ? 'ón' : 'ones'}`}
           </span>
         </div>
       </section>

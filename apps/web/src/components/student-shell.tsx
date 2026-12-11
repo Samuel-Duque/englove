@@ -11,6 +11,7 @@ import {
   subscribeSessionEpoch,
 } from '../lib/auth-session';
 import { purgeOtherUsersEntries } from '../lib/offline-queue';
+import { useStudentTheme } from '../lib/use-student-theme';
 
 interface StudentShellProps {
   children: React.ReactNode;
@@ -40,7 +41,7 @@ export function StudentShell({ children, profile: providedProfile, ageSegment: p
     }
   }, [profile?.user?.id]);
 
-  const ageSegment = providedTheme ?? profile?.student?.ageSegment ?? 'kids';
+  const ageSegment = useStudentTheme(providedTheme ?? profile?.student?.ageSegment);
   const isKids = ageSegment === 'kids';
 
   return (

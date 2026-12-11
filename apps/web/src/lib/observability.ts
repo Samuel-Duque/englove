@@ -1,15 +1,48 @@
 import { getSharedSession } from './auth-session';
+import {
+  parseWebSentryDsn,
+  resolveObservabilityAppEnv,
+  type ParsedWebSentryDsn,
+} from './observability-dsn';
 import { USER_SEGMENT_KEY } from './user-segment';
+
+export { parseWebSentryDsn, type ParsedWebSentryDsn };
 
 export const SENTRY_CLIENT_OPTIONS = {
   sendDefaultPii: false,
 } as const;
 
 const MAX_EVENTS_PER_SESSION = 20;
-const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
-const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
-const QUERY_RE = /\?[^\s#]+/g;
+const APP_VERSION_CORE_RE = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?=$|[-+])/;
+const APP_ENVIRONMENTS = ['local', 'staging', 'production'];
+const ERROR_BOUNDARIES = ['error-boundary', 'global-error', 'window-error', 'unhandled-rejection'] as const;
+const ERROR_TYPES = [
+  [TypeError, 'TypeError'],
+  [RangeError, 'RangeError'],
+  [ReferenceError, 'ReferenceError'],
+  [SyntaxError, 'SyntaxError'],
+  [URIError, 'URIError'],
+  [Error, 'Error'],
+] as const;
+
+// Solo se envían rutas conocidas. Los segmentos variables quedan en su plantilla.
+const STATIC_PATHS = new Set([
+  '/', '/login', '/registro', '/recuperar', '/recuperar-contrasena', '/terminos', '/offline',
+  '/inicio', '/progreso', '/perfil', '/feedback', '/extra', '/juegos',
+  '/actividades', '/actividades/nueva', '/alumnos', '/alumnos/bloqueados', '/alumnos/solicitudes',
+  '/asignaciones', '/asignaciones/nueva', '/contenido-extra', '/contenidos', '/contenidos/onboarding',
+  '/estadisticas', '/grupos', '/revision',
+]);
+const DYNAMIC_PATHS = new Map([
+  ['/actividad', '/actividad/[attemptId]'],
+  ['/actividades', '/actividades/[id]'],
+  ['/alumnos', '/alumnos/[id]'],
+  ['/asignaciones', '/asignaciones/[id]'],
+  ['/estadisticas/estudiantes', '/estadisticas/estudiantes/[id]'],
+  ['/grupos', '/grupos/[id]'],
+  ['/juegos', '/juegos/[activityId]'],
+  ['/restablecer', '/restablecer/[token]'],
+]);
 
 let sentEventCount = 0;
 
@@ -17,46 +50,31 @@ export function _resetWebObservabilityState(): void {
   sentEventCount = 0;
 }
 
-export interface ParsedWebSentryDsn {
-  endpoint: string;
-  publicKey: string;
-  projectId: string;
+function resolvePathnameTag(): string {
+  const pathname = typeof window === 'undefined' ? '' : window.location?.pathname ?? '';
+  const normalized = pathname === '/' ? pathname : pathname.replace(/\/$/, '');
+  if (STATIC_PATHS.has(normalized)) return normalized;
+  const parent = normalized.slice(0, normalized.lastIndexOf('/'));
+  return DYNAMIC_PATHS.get(parent) ?? '/[unknown]';
 }
 
-export function parseWebSentryDsn(dsn: string | undefined): ParsedWebSentryDsn | null {
-  if (!dsn || dsn.trim() === '') return null;
+function resolveErrorType(error: unknown): string {
   try {
-    const parsed = new URL(dsn.trim());
-    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !parsed.username) {
-      return null;
+    for (const [ErrorClass, type] of ERROR_TYPES) {
+      if (error instanceof ErrorClass) return type;
     }
-    const segments = parsed.pathname.split('/').filter(Boolean);
-    const projectId = segments.pop();
-    if (!projectId) return null;
-    const prefix = segments.length > 0 ? `/${segments.join('/')}` : '';
-    return {
-      endpoint: `${parsed.origin}${prefix}/api/${projectId}/envelope/`,
-      publicKey: parsed.username,
-      projectId,
-    };
   } catch {
-    return null;
+    // Un valor rechazado puede fallar incluso al consultar su prototipo.
   }
-}
-
-export function sanitizeWebObservabilityText(raw: string): string {
-  return raw
-    .replace(QUERY_RE, '?[redacted]')
-    .replace(EMAIL_RE, '[email-redacted]')
-    .replace(BEARER_RE, 'Bearer [redacted]')
-    .replace(JWT_RE, '[jwt-redacted]')
-    .slice(0, 512);
+  return 'NonErrorThrown';
 }
 
 function resolveClientRoleTag(explicitRole?: string): string {
-  if (explicitRole) return explicitRole;
+  if (explicitRole === 'teacher' || explicitRole === 'student' || explicitRole === 'anonymous') {
+    return explicitRole;
+  }
   const sessionRole = getSharedSession()?.user?.role;
-  if (sessionRole) return sessionRole;
+  if (sessionRole === 'teacher' || sessionRole === 'student') return sessionRole;
   if (typeof window !== 'undefined') {
     try {
       const seg = window.localStorage?.getItem(USER_SEGMENT_KEY);
@@ -77,8 +95,9 @@ function createEventId(): string {
 }
 
 export interface ClientErrorContext {
-  boundary: 'error-boundary' | 'global-error' | 'window-error' | 'unhandled-rejection';
+  boundary: (typeof ERROR_BOUNDARIES)[number];
   role?: string;
+  /** Entrada de compatibilidad con las fronteras de error. No se incluye en el evento. */
   digest?: string;
 }
 
@@ -88,25 +107,24 @@ export function captureClientError(
   options?: { fetchFn?: typeof globalThis.fetch },
 ): boolean {
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() ?? '';
-  const parsed = parseWebSentryDsn(dsn);
+  const appEnv = resolveObservabilityAppEnv();
+  const parsed = parseWebSentryDsn(dsn, { appEnv });
   if (!parsed || sentEventCount >= MAX_EVENTS_PER_SESSION) {
     return false;
   }
 
-  sentEventCount += 1;
-  const release = process.env.NEXT_PUBLIC_APP_VERSION?.trim() || '0.1.0';
-  const environment = process.env.NEXT_PUBLIC_APP_ENV?.trim() || 'local';
-  const role = resolveClientRoleTag(context.role);
+  const fetchFn = options?.fetchFn ?? globalThis.fetch;
+  if (typeof fetchFn !== 'function') {
+    return false;
+  }
 
-  const errorType =
-    error instanceof Error ? error.name || 'Error' : typeof error;
-  const rawMessage =
-    error instanceof Error ? error.message || error.name : String(error ?? 'Unknown error');
-  const message = sanitizeWebObservabilityText(rawMessage);
-  const pathname =
-    typeof window !== 'undefined' && window.location?.pathname
-      ? sanitizeWebObservabilityText(window.location.pathname)
-      : '/';
+  const appVersion = process.env.NEXT_PUBLIC_APP_VERSION?.trim() ?? '';
+  const release = APP_VERSION_CORE_RE.exec(appVersion)?.[0] ?? '0.1.0';
+  const environment = APP_ENVIRONMENTS.includes(appEnv) ? appEnv : 'unknown';
+  const role = resolveClientRoleTag(context.role);
+  const boundary = ERROR_BOUNDARIES.includes(context.boundary) ? context.boundary : 'unknown';
+  const errorType = resolveErrorType(error);
+  const pathname = resolvePathnameTag();
 
   const eventId = createEventId();
   const sentAt = new Date().toISOString();
@@ -128,28 +146,23 @@ export function captureClientError(
     tags: {
       runtime: 'web',
       role,
-      boundary: context.boundary,
+      boundary,
       pathname,
     },
-    extra: context.digest ? { digest: sanitizeWebObservabilityText(context.digest) } : undefined,
     exception: {
       values: [
         {
-          type: sanitizeWebObservabilityText(errorType),
-          value: message,
+          type: errorType,
+          value: `${boundary} at ${pathname}`,
         },
       ],
     },
   });
 
   const envelope = `${envelopeHeader}\n${itemHeader}\n${body}\n`;
-  const fetchFn = options?.fetchFn ?? globalThis.fetch;
-  if (typeof fetchFn !== 'function') {
-    return false;
-  }
 
-  void Promise.resolve(
-    fetchFn(parsed.endpoint, {
+  try {
+    const requestPromise = fetchFn(parsed.endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-sentry-envelope',
@@ -157,10 +170,13 @@ export function captureClientError(
       },
       body: envelope,
       keepalive: true,
-    }),
-  ).catch(() => {
-    // Observability failures must never break user flows
-  });
-
-  return true;
+    });
+    sentEventCount += 1;
+    void Promise.resolve(requestPromise).catch(() => {
+      // Observability failures must never break user flows
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

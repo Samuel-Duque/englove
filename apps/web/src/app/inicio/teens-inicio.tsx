@@ -179,7 +179,7 @@ function TeensAssignmentCard({
 
         {card.retryAvailable && (
           <p className={styles.callout} data-tone="retry">
-            Tu profesora habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due)}` : ''}.
+            Tu profesora habilitó un nuevo intento{hasDeadline ? ` hasta el ${dateFormat.format(due).trim().replace(/\.+$/, '')}` : ''}.
           </p>
         )}
 

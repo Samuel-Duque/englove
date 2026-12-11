@@ -18,7 +18,6 @@ export function DragDropGame({
   initialState,
   theme = 'kids',
   soundEnabled = true,
-  previewMode = false,
   onEvent,
   onComplete,
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
@@ -112,12 +111,6 @@ export function DragDropGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -172,13 +165,13 @@ export function DragDropGame({
       {/* Objects Tray */}
       <div className="space-y-3 mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4
+          <h2
             className={`${styles.label} text-xs font-extrabold uppercase tracking-wider ${
               isKids ? 'text-amber-800' : isTeens ? '' : 'text-zinc-400'
             }`}
           >
             Bandeja de objetos ({trayObjects.length} disponibles)
-          </h4>
+          </h2>
           {selectedObjectId && (
             <span
               className={`${styles.meta} text-xs font-bold ${
@@ -448,7 +441,7 @@ function TargetCategoryContainer({
               : 'Arrastra o selecciona'
             : isTargetActive
               ? '👈 Tocar para colocar aquí'
-              : '📥 Arrastra aquí'}
+              : '📥 Arrastra o toca aquí'}
         </span>
       </div>
     </div>

@@ -48,6 +48,9 @@ interface KidsGamesCampProps {
   gamesEnabled: boolean;
   catalogAvailable: boolean;
   queryError: Error | null;
+  queryErrorMessage: string | null;
+  onRetryQuery: () => void;
+  isRetryingQuery: boolean;
   isWaitingForNetwork: boolean;
   actionError: string | null;
   onDismissActionError: () => void;
@@ -169,6 +172,9 @@ export function KidsGamesCamp({
   gamesEnabled,
   catalogAvailable,
   queryError,
+  queryErrorMessage,
+  onRetryQuery,
+  isRetryingQuery,
   isWaitingForNetwork,
   actionError,
   onDismissActionError,
@@ -248,16 +254,31 @@ export function KidsGamesCamp({
 
       {(actionError || visibleQueryError) && (
         <div className={styles.alert}>
-          <p role="alert">{actionError ?? visibleQueryError?.message}</p>
-          <button
-            type="button"
-            onClick={() => {
-              if (actionError) onDismissActionError();
-              else setDismissedQueryError(queryError);
-            }}
-          >
-            Cerrar
-          </button>
+          <p role="alert">{actionError ?? queryErrorMessage ?? visibleQueryError?.message}</p>
+          <div className={styles.alertActions}>
+            {!actionError && visibleQueryError && (
+              <button
+                type="button"
+                className={styles.alertRetry}
+                disabled={isRetryingQuery}
+                onClick={() => {
+                  setDismissedQueryError(null);
+                  onRetryQuery();
+                }}
+              >
+                {isRetryingQuery ? "Reintentando…" : "Reintentar"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (actionError) onDismissActionError();
+                else setDismissedQueryError(queryError);
+              }}
+            >
+              Cerrar
+            </button>
+          </div>
         </div>
       )}
 

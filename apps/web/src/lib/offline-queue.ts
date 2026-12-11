@@ -106,22 +106,21 @@ export async function enqueueEvent(
     db.close();
     throw new Error("OFFLINE_IDENTITY_REQUIRED");
   }
-  return new Promise((resolve, reject) => {
+  let id: number;
+  try {
     const tx = db.transaction(EVENTS_STORE, "readwrite");
-    const store = tx.objectStore(EVENTS_STORE);
     const item: PendingEventRecord = { ...record, createdAt: Date.now() };
-    const req = store.add(item);
-    req.onsuccess = () => {
-      const generatedId = typeof req.result === "number" ? req.result : Number(req.result);
-      resolve(generatedId);
-    };
-    req.onerror = () => reject(req.error);
-    tx.oncomplete = () => {
-      db.close();
-      notifyStatus();
-      scheduleDebouncedFlush(250, record.userId);
-    };
-  });
+    const request = tx.objectStore(EVENTS_STORE).add(item);
+    id = await new Promise<number>((resolve, reject) => {
+      tx.oncomplete = () => resolve(Number(request.result));
+      tx.onabort = () => reject(tx.error ?? new Error("OFFLINE_EVENT_NOT_COMMITTED"));
+    });
+  } finally {
+    db.close();
+  }
+  notifyStatus();
+  scheduleDebouncedFlush(250, record.userId);
+  return id;
 }
 
 /** Enqueues an audio recording for background upload. */
@@ -173,12 +172,7 @@ export async function getPendingAttemptAnswers(
             continue;
           }
           const itemId = event.payload.itemId;
-          if (
-            typeof itemId === "string" &&
-            ["pairs", "tokenIds", "sentenceTokenIds", "placements", "selections", "choices"].includes(
-              itemId,
-            )
-          ) {
+          if (typeof itemId === "string" && itemId.length > 0 && "answer" in event.payload) {
             answers[itemId] = event.payload.answer;
           }
         }

@@ -12,6 +12,7 @@ import {
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { fetchSharedProfile } from '../../../lib/auth-session';
+import { useStudentTheme } from '../../../lib/use-student-theme';
 import { ErrorState } from '../../../components/error-state';
 import { FeedbackKids } from './feedback-kids';
 import { FeedbackKidsLoading, FeedbackTeensLoading } from './feedback-loading';
@@ -22,12 +23,14 @@ export function FeedbackClient() {
   const [retryError, setRetryError] = useState<string | null>(null);
   const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   const [startingAssignmentId, setStartingAssignmentId] = useState<string | null>(null);
-  const { data: profile, isPending: isProfileLoading } = useQuery({
+  const profileQuery = useQuery({
     queryKey: ['student', 'profile', 'shell'],
     queryFn: () => fetchSharedProfile(),
     retry: false,
   });
-  const isKids = (profile?.student?.ageSegment ?? 'kids') === 'kids';
+  const profile = profileQuery.data;
+  const isProfileLoading = profileQuery.isPending;
+  const isKids = useStudentTheme(profile?.student?.ageSegment) === 'kids';
 
   const { data: feedbackData, isLoading, isFetching, error: queryError, refetch: loadFeedback } = useQuery({
     queryKey: ['student', 'feedback'],
@@ -67,7 +70,14 @@ export function FeedbackClient() {
     retryMutation.mutate(assignmentId);
   };
 
-  if (isProfileLoading) return <FeedbackKidsLoading />;
+  const handleRetryFeedback = () => {
+    if (!profile) {
+      void profileQuery.refetch();
+    }
+    void loadFeedback();
+  };
+
+  if (isProfileLoading) return isKids ? <FeedbackKidsLoading /> : <FeedbackTeensLoading />;
 
   if (isKids) {
     if (isLoading || (isFetching && !feedbackData)) return <FeedbackKidsLoading />;
@@ -75,8 +85,9 @@ export function FeedbackClient() {
       return (
         <ErrorState
           variant="kids"
+          headingLevel="h1"
           message="No pudimos cargar tus comentarios. Revisa tu conexión e inténtalo de nuevo."
-          onRetry={() => { void loadFeedback(); }}
+          onRetry={handleRetryFeedback}
         />
       );
     }
@@ -99,8 +110,9 @@ export function FeedbackClient() {
     return (
       <ErrorState
         variant="teens"
+        headingLevel="h1"
         message="No pudimos cargar tu retroalimentación. Revisa tu conexión e inténtalo de nuevo."
-        onRetry={() => { void loadFeedback(); }}
+        onRetry={handleRetryFeedback}
       />
     );
   }

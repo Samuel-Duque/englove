@@ -28,8 +28,9 @@ import { ErrorState } from '../../../../components/error-state';
 import { fireCelebrationConfetti } from '../../../../lib/confetti';
 import { uploadAudioBlob } from '../../../../lib/audio-upload';
 import { setActiveAttemptState } from '../../../../lib/pwa-manager';
-import { enqueueEvent, enqueueUpload, triggerFlush, getPendingAttemptAnswers, getOfflineUserId } from '../../../../lib/offline-queue';
-import { fetchSharedProfile, requestSharedRefresh, getSharedSession } from '../../../../lib/auth-session';
+import { enqueueEvent, enqueueUpload, triggerFlush, getPendingAttemptAnswers, getOfflineUserId, purgeOtherUsersEntries } from '../../../../lib/offline-queue';
+import { fetchSharedProfile, fetchSharedSession, requestSharedRefresh, getSharedSession } from '../../../../lib/auth-session';
+import { useStudentTheme } from '../../../../lib/use-student-theme';
 import { ActivityLoading } from './activity-loading';
 import {
   clearLocalRecordingFromIdb,
@@ -59,12 +60,6 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const [completion, setCompletion] = useState<CompletionView | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [theme, setTheme] = useState<'kids' | 'teens'>(() => {
-    return typeof document !== 'undefined' &&
-      document.querySelector('[data-theme="teens"]') !== null
-      ? 'teens'
-      : 'kids';
-  });
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>(() => {
     return (typeof window !== 'undefined' && getSharedSession()?.user?.id) || '';
@@ -109,8 +104,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordingDurationRef = useRef<number>(0);
   const stopRecordingRef = useRef<() => void>(() => {});
-  const pendingEventsRef = useRef<Set<Promise<unknown>>>(new Set());
-  const saveFailedRef = useRef(false);
+  const pendingEventsRef = useRef(new Map<string, Promise<void>>());
+  const failedItemIdsRef = useRef(new Set<string>());
   const initializedAttemptRef = useRef<string | null>(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -155,11 +150,16 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     isLoading,
     isFetching,
     error: queryError,
+    refetch: refetchAttempt,
   } = useQuery({
     queryKey: ['attempt', attemptId],
     queryFn: async () => {
       const profile = await fetchSharedProfile().catch(() => null);
-      const userId = profile?.user?.id || getSharedSession()?.user?.id || '';
+      const session = profile?.user?.id ? null : await fetchSharedSession().catch(() => null);
+      const userId = profile?.user?.id || session?.user?.id || getSharedSession()?.user?.id || '';
+      if (userId && getOfflineUserId() !== userId) {
+        await purgeOtherUsersEntries(userId);
+      }
       const pendingAnswers = await getPendingAttemptAnswers(userId, attemptId);
       const [data, savedRec] = await Promise.all([
         apiFetch<RuntimeView>(`/api/v1/attempts/${attemptId}`, {
@@ -168,12 +168,13 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         loadLocalRecordingFromIdb(attemptId, userId),
       ]);
       const restoredData =
-        data.activity.type === ActivityType.game
+        data.attempt.status === AttemptStatus.in_progress && Object.keys(pendingAnswers).length > 0
           ? { ...data, answers: { ...data.answers, ...pendingAnswers } }
           : data;
       return {
         data: restoredData,
         profile,
+        resolvedUserId: userId,
         savedRec,
         hasPendingAnswers: Object.keys(pendingAnswers).length > 0,
       };
@@ -187,6 +188,45 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const runtime = attemptData?.data ?? null;
   const maxRecordingSeconds = getNumberProp(runtime?.activity.config, 'maxDurationSeconds') ?? 120;
   const minRecordingSeconds = getNumberProp(runtime?.activity.config, 'minDurationSeconds') ?? 2;
+  const effectiveUserId =
+    attemptData?.resolvedUserId ||
+    attemptData?.profile?.user?.id ||
+    shellProfile?.user?.id ||
+    currentUserId ||
+    getOfflineUserId() ||
+    (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') ||
+    '';
+
+  const resolveActiveUserId = useCallback(async (): Promise<string> => {
+    const directId =
+      effectiveUserId ||
+      getOfflineUserId() ||
+      (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') ||
+      '';
+    if (directId) {
+      if (getOfflineUserId() === directId) return directId;
+      await purgeOtherUsersEntries(directId);
+      if (getOfflineUserId() === directId) return directId;
+    }
+
+    const profile = await fetchSharedProfile().catch(() => null);
+    const profileUid = profile?.user?.id ?? '';
+    if (profileUid) {
+      await purgeOtherUsersEntries(profileUid);
+      setCurrentUserId(profileUid);
+      if (getOfflineUserId() === profileUid) return profileUid;
+    }
+
+    const session = await fetchSharedSession().catch(() => null);
+    const sessionUid = session?.user?.id ?? '';
+    if (sessionUid) {
+      await purgeOtherUsersEntries(sessionUid);
+      setCurrentUserId(sessionUid);
+      if (getOfflineUserId() === sessionUid) return sessionUid;
+    }
+
+    return '';
+  }, [effectiveUserId]);
 
   useEffect(() => {
     if (
@@ -198,13 +238,12 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     }
 
     initializedAttemptRef.current = attemptId;
-    const { data, profile, savedRec, hasPendingAnswers } = attemptData;
-    const resolvedUserId = profile?.user?.id || getSharedSession()?.user?.id || '';
+    const { data, profile, resolvedUserId: queryUserId, savedRec, hasPendingAnswers } = attemptData;
+    const resolvedUserId = queryUserId || profile?.user?.id || getSharedSession()?.user?.id || '';
     if (resolvedUserId) {
       setCurrentUserId(resolvedUserId);
     }
-    const ageSegment = profile?.student?.ageSegment ?? 'kids';
-    setTheme(ageSegment);
+    const ageSegment = profile?.student?.ageSegment ?? getSharedSession()?.student?.ageSegment ?? 'kids';
     setSoundEnabled(ageSegment === 'kids');
     setAnswers((prev) => (Object.keys(prev).length === 0 ? data.answers || {} : prev));
     if (data.mediaId) setMediaId(data.mediaId);
@@ -247,35 +286,47 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           : `evt-${Date.now()}-${Math.random()}`;
 
       setSaveStatus('saving');
-      const promise = enqueueEvent({
-        userId: currentUserId,
-        attemptId,
-        clientEventId,
-        eventType: 'answered',
-        payload: { itemId, answer },
-        attemptToken,
-      })
-        .then(() => {})
-        .catch((err) => {
-          saveFailedRef.current = true;
-          console.warn('[OfflineQueue] Fallback no fatal al encolar evento:', err);
+      const pending = pendingEventsRef.current;
+      const previousWrite = pending.get(itemId) ?? Promise.resolve();
+      const write: Promise<void> = previousWrite
+        .then(resolveActiveUserId)
+        .then((activeUid) =>
+          enqueueEvent({
+            userId: activeUid,
+            attemptId,
+            clientEventId,
+            eventType: 'answered',
+            payload: { itemId, answer },
+            attemptToken,
+          }),
+        )
+        .then(() => {
+          failedItemIdsRef.current.delete(itemId);
+        })
+        .catch(() => {
+          failedItemIdsRef.current.add(itemId);
+        })
+        .finally(() => {
+          if (pending.get(itemId) === write) pending.delete(itemId);
+          if (pending.size === 0) {
+            setSaveStatus(failedItemIdsRef.current.size > 0 ? 'error' : 'local');
+          }
         });
-
-      pendingEventsRef.current.add(promise);
-      promise.finally(() => {
-        pendingEventsRef.current.delete(promise);
-        if (pendingEventsRef.current.size === 0) {
-          setSaveStatus(saveFailedRef.current ? 'error' : 'local');
-        }
-      });
-      return promise;
+      pending.set(itemId, write);
+      return write;
     },
-    [attemptId, runtime?.attemptToken, currentUserId],
+    [attemptId, runtime?.attemptToken, resolveActiveUserId],
   );
 
   const handleAnswerChange = (itemId: string, value: unknown) => {
     setAnswers((prev) => ({ ...prev, [itemId]: value }));
     sendEvent(itemId, value);
+  };
+
+  const retryFailedAnswers = () => {
+    for (const itemId of failedItemIdsRef.current) {
+      if (!pendingEventsRef.current.has(itemId)) void sendEvent(itemId, answers[itemId]);
+    }
   };
 
   const stopRecording = useCallback(() => {
@@ -333,7 +384,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   };
 
   const uploadAudioRecording = async (blobOverride?: Blob): Promise<string | null> => {
-    const uploadUserId = currentUserId || getOfflineUserId();
+    const uploadUserId = effectiveUserId || getOfflineUserId();
     if (!uploadUserId || uploadUserId !== getOfflineUserId()) return null;
     const blobToUpload = blobOverride ?? recordedAudioBlob;
     if (!blobToUpload) return mediaId;
@@ -419,7 +470,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         setRecordedAudioBlob(audioBlob);
         setSaveStatus('saving');
-        void saveLocalRecording(attemptId, audioBlob, currentUserId, recordingDurationRef.current)
+        void saveLocalRecording(attemptId, audioBlob, effectiveUserId, recordingDurationRef.current)
           .then((saved) => setSaveStatus(saved ? 'local' : 'error'));
 
         stream.getTracks().forEach((track) => track.stop());
@@ -572,11 +623,11 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     let finalMediaId: string | null = mediaId;
     try {
       if (pendingEventsRef.current.size > 0) {
-        await Promise.allSettled(Array.from(pendingEventsRef.current));
+        await Promise.allSettled(pendingEventsRef.current.values());
       }
 
       try {
-        await triggerFlush(currentUserId);
+        await triggerFlush(effectiveUserId);
       } catch (flushErr) {
         console.warn('[OfflineQueue] Flush previo a entrega no fatal:', flushErr);
       }
@@ -623,7 +674,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             ? crypto.randomUUID()
             : `evt-comp-${Date.now()}`;
         const effectiveUid =
-          currentUserId || (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') || '';
+          effectiveUserId || (typeof window !== 'undefined' ? getSharedSession()?.user?.id : '') || '';
         try {
           if (recordedAudioBlob) {
             const effectiveDurationMs = Math.max(
@@ -671,7 +722,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     playAgainMutation.mutate(activity.id);
   };
 
-  const effectiveTheme = attemptData?.profile?.student?.ageSegment ?? shellProfile?.student?.ageSegment ?? theme;
+  const effectiveTheme = useStudentTheme(
+    attemptData?.profile?.student?.ageSegment ?? shellProfile?.student?.ageSegment,
+  );
   const isLoadingWithKidsShell = effectiveTheme === 'kids';
 
   if (isLoading || (runtime?.activity.type === ActivityType.game && isFetching)) {
@@ -685,6 +738,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           <div className={styles.unavailable}>
             <ErrorState
               variant="kids"
+              headingLevel="h1"
               code={queryError instanceof ApiError ? queryError.code || queryError.statusCode : undefined}
               message={queryError instanceof ApiError ? undefined : 'No pudimos abrir tu actividad.'}
             />
@@ -698,6 +752,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         <div className={teensStyles.unavailable}>
           <ErrorState
             variant="teens"
+            headingLevel="h1"
             code={queryError instanceof ApiError ? queryError.code || queryError.statusCode : undefined}
             message={queryError instanceof ApiError ? undefined : 'No pudimos abrir la actividad.'}
           />
@@ -764,6 +819,22 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const openQItems = getOpenQuestionItems(activity.config, activity.id);
   const parsedOpenQ = OpenQuestionConfigSchema.safeParse(activity.config);
   const openQInstructions = parsedOpenQ.success ? parsedOpenQ.data.instructions : undefined;
+  const hasValidActivityConfig = (() => {
+    switch (activity.type) {
+      case ActivityType.fill_blank:
+        return Boolean(fbConfig?.items && fbConfig.items.length > 0);
+      case ActivityType.exam:
+        return Boolean(examConfig?.items && examConfig.items.length > 0);
+      case ActivityType.open_question:
+        return parsedOpenQ.success || openQItems.length > 0;
+      case ActivityType.speaking:
+        return speakingConfig !== null;
+      case ActivityType.game:
+        return isGamePublicConfig(activity.config);
+      default:
+        return false;
+    }
+  })();
 
   return (
     <div className={isKids ? styles.notebook : teensStyles.study}>
@@ -789,7 +860,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {isKids ? (
           <div className={styles.notebookBar}>
             <Link href={returnHref} className={styles.back}>
-              <ArrowLeft size={20} aria-hidden="true" /> Volver a mi ruta
+              <ArrowLeft size={20} aria-hidden="true" /> {isGame ? 'Volver a juegos' : 'Volver a mi ruta'}
             </Link>
             <span className={styles.notebookLabel}>
               <BookOpen size={18} aria-hidden="true" /> Cuaderno de campo
@@ -896,7 +967,26 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           isKids ? (isGame ? 'min-w-0' : styles.body) : isGame ? 'min-w-0' : teensStyles.body
         }
       >
-        {activity.type === ActivityType.fill_blank && fbConfig?.items && (
+        {saveStatus === 'error' && activity.type !== ActivityType.speaking && (
+          <button
+            type="button"
+            className={isKids ? styles.secondary : teensStyles.secondary}
+            disabled={isSubmitting}
+            onClick={retryFailedAnswers}
+          >
+            Reintentar guardado
+          </button>
+        )}
+
+        {!hasValidActivityConfig && (
+          <ErrorState
+            variant={isKids ? 'kids' : 'teens'}
+            message="No pudimos cargar el contenido de esta actividad. Avísale a tu profesora o inténtalo de nuevo."
+            onRetry={() => void refetchAttempt()}
+          />
+        )}
+
+        {hasValidActivityConfig && activity.type === ActivityType.fill_blank && fbConfig?.items && (
           <FillBlankRunnerSection
             items={fbConfig.items}
             answers={answers}
@@ -927,9 +1017,10 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           />
         )}
 
-        {activity.type === ActivityType.speaking && (
+        {activity.type === ActivityType.speaking && speakingConfig && (
           <SpeakingRunnerSection
-            prompt={speakingConfig?.prompt}
+            prompt={speakingConfig.prompt}
+            exampleUrl={speakingConfig.exampleUrl}
             isKids={isKids}
             isFinished={isFinished}
             isRecording={isRecording}
@@ -966,7 +1057,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           />
         )}
 
-        {!isFinished && activity.type !== ActivityType.game && (
+        {!isFinished && hasValidActivityConfig && activity.type !== ActivityType.game && (
           <div className={isKids ? styles.footer : teensStyles.footer}>
             <button
               type="button"

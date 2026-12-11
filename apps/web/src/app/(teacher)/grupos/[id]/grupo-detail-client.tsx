@@ -371,10 +371,10 @@ export function GrupoDetailClient({ id }: { id: string }) {
                         {member.name}
                       </Link>
                     </th>
-                    <td>{member.email ?? '—'}</td>
-                    <td>{member.level ?? 'Sin nivel'}</td>
-                    <td className={styles.segment}>{member.ageSegment ?? '—'}</td>
-                    <td>
+                    <td data-label="Correo">{member.email ?? '—'}</td>
+                    <td data-label="Nivel MCER">{member.level ?? 'Sin nivel'}</td>
+                    <td data-label="Segmento" className={styles.segment}>{member.ageSegment ?? '—'}</td>
+                    <td className={styles.actionCell}>
                       <Link
                         href={`/alumnos/${member.id}`}
                         className={styles.link}

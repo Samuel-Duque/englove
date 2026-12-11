@@ -571,11 +571,20 @@ export function toPublicConfig(
   switch (type) {
     case ActivityType.fill_blank:
     case ActivityType.exam:
-    case ActivityType.open_question:
+    case ActivityType.open_question: {
+      const cloned = deepCloneRecord(config);
+      delete cloned.answerKey;
+      delete cloned.answer_key;
+      return cloned;
+    }
+
     case ActivityType.speaking: {
       const cloned = deepCloneRecord(config);
       delete cloned.answerKey;
       delete cloned.answer_key;
+      if (cloned.exampleUrl === null) {
+        delete cloned.exampleUrl;
+      }
       return cloned;
     }
 

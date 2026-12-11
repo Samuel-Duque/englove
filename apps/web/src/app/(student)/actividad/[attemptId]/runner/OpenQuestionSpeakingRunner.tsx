@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
-import { Check, Mic, Square } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Mic, Square, Volume2 } from 'lucide-react';
 import { ListenButton } from '../../../../../components/listen-button';
+import { resolveSpeakingExampleAudio } from '../../../../../lib/speaking-example-audio';
 import { formatClock } from './runner-helpers';
 import styles from '../actividad.module.css';
 import teensStyles from '../actividad-teens.module.css';
@@ -149,7 +150,8 @@ export function OpenQuestionRunnerSection({
 }
 
 interface SpeakingRunnerProps {
-  prompt?: string;
+  prompt: string;
+  exampleUrl?: string;
   isKids: boolean;
   isFinished: boolean;
   isRecording: boolean;
@@ -170,6 +172,7 @@ interface SpeakingRunnerProps {
 
 export function SpeakingRunnerSection({
   prompt,
+  exampleUrl,
   isKids,
   isFinished,
   isRecording,
@@ -187,6 +190,13 @@ export function SpeakingRunnerSection({
   onStopRecording,
   onRetryUpload,
 }: SpeakingRunnerProps) {
+  const exampleAudio = resolveSpeakingExampleAudio(
+    exampleUrl,
+    typeof window === 'undefined' ? undefined : window.location.origin,
+  );
+  const [failedExampleHref, setFailedExampleHref] = useState<string | null>(null);
+  const exampleAudioError = exampleAudio?.href === failedExampleHref;
+
   return (
     <div className="space-y-6">
       <div
@@ -209,14 +219,51 @@ export function SpeakingRunnerSection({
             {isKids ? 'Lee en voz alta' : 'Speaking · Lee en voz alta'}
           </h2>
           <p
-            lang={prompt ? 'en' : undefined}
+            lang="en"
             className={isKids ? 'text-lg font-bold' : teensStyles.promptText}
           >
-            {prompt || 'Graba tu voz leyendo la oración en voz alta.'}
+            {prompt}
           </p>
         </div>
-        {isKids && <ListenButton text={prompt || ''} />}
+        {isKids && <ListenButton text={prompt} />}
       </div>
+
+      {exampleAudio && (
+        <div
+          data-speaking-example=""
+          className={isKids ? styles.exampleBox : teensStyles.exampleBox}
+        >
+          <div className={isKids ? styles.exampleHeader : teensStyles.exampleHeader}>
+            <Volume2 size={18} aria-hidden="true" />
+            <span>{isKids ? 'Escuchar ejemplo de tu profesora' : 'Audio de ejemplo'}</span>
+          </div>
+          {exampleAudio.canEmbed && !exampleAudioError ? (
+            <audio
+              key={exampleAudio.href}
+              controls
+              preload="metadata"
+              src={exampleAudio.href}
+              aria-label="Escuchar ejemplo de tu profesora"
+              className={isKids ? styles.exampleAudio : teensStyles.exampleAudio}
+              onError={() => setFailedExampleHref(exampleAudio.href)}
+            />
+          ) : (
+            <div className={isKids ? styles.exampleError : teensStyles.exampleError}>
+              {exampleAudioError && (
+                <p role="status">No pudimos reproducir el audio aquí. Aún puedes grabar tu respuesta.</p>
+              )}
+              <a
+                href={exampleAudio.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={isKids ? styles.exampleLink : teensStyles.exampleLink}
+              >
+                Abrir audio de ejemplo
+              </a>
+            </div>
+          )}
+        </div>
+      )}
 
       {!isFinished && (
         <div className={isKids ? styles.recorder : teensStyles.recorder}>

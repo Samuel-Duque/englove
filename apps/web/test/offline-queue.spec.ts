@@ -782,4 +782,77 @@ describe("SPEC-09 RF-10, RF-11, RF-15, RF-5: Offline Queue Service", () => {
       );
     });
   });
+
+  describe("S01-05 / S05-02: Restauración de respuestas pendientes e identidad obligatoria", () => {
+    it("restaura el último valor de open_question, fill_blank, exam y juegos aislando por usuario", async () => {
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "open-1",
+        eventType: "answered",
+        payload: { itemId: "q-open-1", answer: "Borrador uno" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "open-2",
+        eventType: "answered",
+        payload: { itemId: "q-open-1", answer: "Borrador final" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "blank-1",
+        eventType: "answered",
+        payload: { itemId: "blank-uuid-1", answer: "am" },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-1",
+        eventType: "answered",
+        payload: { itemId: "choices", answer: {} },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-2",
+        eventType: "answered",
+        payload: { itemId: "tokenIds", answer: ["t1", "t2"] },
+        attemptToken: "tok",
+      });
+      await enqueueEvent({
+        userId: "user-1",
+        attemptId: "att-open-1",
+        clientEventId: "game-3",
+        eventType: "answered",
+        payload: { itemId: "sentenceTokenIds", answer: { s1: ["t1"] } },
+        attemptToken: "tok",
+      });
+
+      expect(await getPendingAttemptAnswers("user-1", "att-open-1")).toEqual({
+        "q-open-1": "Borrador final",
+        "blank-uuid-1": "am",
+        choices: {},
+        tokenIds: ["t1", "t2"],
+        sentenceTokenIds: { s1: ["t1"] },
+      });
+      expect(await getPendingAttemptAnswers("user-2", "att-open-1")).toEqual({});
+
+      await expect(
+        enqueueEvent({
+          userId: "",
+          attemptId: "att-open-1",
+          clientEventId: "missing-id",
+          eventType: "answered",
+          payload: { itemId: "q-open-1", answer: "Sin dueño" },
+          attemptToken: "tok",
+        }),
+      ).rejects.toThrow("OFFLINE_IDENTITY_REQUIRED");
+    });
+  });
 });

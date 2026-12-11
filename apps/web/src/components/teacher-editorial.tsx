@@ -36,7 +36,7 @@ export function EditorialBadge({ children, tone = 'neutral' }: {
 export function EditorialTable({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
   return (
     <div className={styles.tableScroll} role="region" aria-labelledby={labelledBy} tabIndex={0}>
-      <table className={styles.table}>{children}</table>
+      <table className={styles.table} role="table">{children}</table>
     </div>
   );
 }

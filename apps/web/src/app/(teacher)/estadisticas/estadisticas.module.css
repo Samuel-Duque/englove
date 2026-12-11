@@ -195,9 +195,9 @@
 
 .tablist {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  overflow-x: auto;
+  overflow-x: visible;
   max-width: 100%;
   padding: 3px 3px 0;
 }
@@ -477,6 +477,10 @@
 }
 
 .inlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 6px;
   color: var(--accent-primary-ink, #872e06);
   font-weight: 700;
   text-decoration: none;
@@ -490,8 +494,11 @@
 }
 
 .inlineLinkButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   border: 0;
-  padding: 0.25rem 0.35rem;
+  padding: 4px 8px;
   border-radius: 6px;
   background: transparent;
   color: var(--accent-primary-ink, #872e06);
@@ -719,6 +726,14 @@
   }
 }
 
+@media (max-width: 639px) {
+  .tab {
+    padding: 0.5rem 0.75rem;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @media (max-width: 1023px), (pointer: coarse) {
   .refreshButton,
   .segmentButton,
@@ -727,6 +742,12 @@
   .tab,
   .retryButton {
     min-height: 48px;
+  }
+
+  .inlineLink,
+  .inlineLinkButton {
+    min-height: 44px;
+    padding: 6px 8px;
   }
 }
 

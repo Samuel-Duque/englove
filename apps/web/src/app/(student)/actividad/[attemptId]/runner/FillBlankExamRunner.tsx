@@ -168,7 +168,7 @@ export function ExamRunnerSection({
           >
             <div className={isKids ? 'flex items-center justify-between' : teensStyles.questionMeta}>
               <span className={isKids ? 'text-xs font-extrabold text-amber-800' : undefined}>
-                Ítem #{itemIdx + 1} (Peso: {item.weight})
+                {isKids ? `Pregunta ${itemIdx + 1}` : `Ítem #${itemIdx + 1} (Peso: ${item.weight})`}
               </span>
               {isKids && <ListenButton text={formatBlankPromptForSpeech(item.prompt)} />}
             </div>

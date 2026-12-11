@@ -319,9 +319,9 @@
 }
 
 .nativeChoice {
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: 0.15rem 0 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.05rem 0 0;
   flex-shrink: 0;
   accent-color: var(--accent-primary);
   cursor: pointer;

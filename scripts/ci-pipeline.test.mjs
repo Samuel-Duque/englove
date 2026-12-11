@@ -96,6 +96,8 @@ test('OPS-01: promoción serializada, condicionada y construida para staging', (
   assert.ok(deployment.needs.includes('docker-build'));
   assert.match(deployment.if, /STAGING_DEPLOY_ENABLED/);
   assert.equal(deployment.env.CLOUDFLARE_ENV, 'staging');
+  assert.equal(deployment.env.NEXT_PUBLIC_SENTRY_DSN, '${{ vars.NEXT_PUBLIC_SENTRY_DSN }}');
+  assert.ok(turbo.tasks.build.env.includes('NEXT_PUBLIC_*'));
   for (const key of ['CLOUDFLARE_ENV', 'API_URL', 'COOKIE_PREFIX']) assert.ok(turbo.tasks.build.env.includes(key));
   assert.equal(parse(readFileSync(new URL('../render.yaml', import.meta.url), 'utf8')).services[0].autoDeployTrigger, 'off');
 });

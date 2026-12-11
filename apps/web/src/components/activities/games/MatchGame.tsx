@@ -19,7 +19,6 @@ export function MatchGame({
   initialState,
   theme = 'kids',
   soundEnabled = true,
-  previewMode = false,
   onEvent,
   onComplete,
 }: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
@@ -123,12 +122,6 @@ export function MatchGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}

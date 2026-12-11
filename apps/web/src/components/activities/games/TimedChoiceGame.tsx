@@ -56,9 +56,11 @@ export function TimedChoiceGame({
     };
   }, []);
 
-  // Decision 106: Always reset choices in attempt payload on initial mount
+  // Decision 106: Always reset choices in attempt payload on initial mount (except preview)
   useEffect(() => {
-    onEvent?.({ itemId: 'choices', answer: {} });
+    if (!previewMode) {
+      onEvent?.({ itemId: 'choices', answer: {} });
+    }
   }, []);
 
   // Countdown timer for each question
@@ -171,12 +173,6 @@ export function TimedChoiceGame({
             : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
       }`}
     >
-      {previewMode && (
-        <div className="mb-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold text-center">
-          👀 Vista previa: no se guardan respuestas
-        </div>
-      )}
-
       {/* Screen reader announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
@@ -231,14 +227,14 @@ export function TimedChoiceGame({
               : 'bg-zinc-800/90 border-zinc-700'
         }`}
       >
-        <h3
+        <h2
           lang="en"
           className={`${styles.prompt} text-lg sm:text-xl font-black leading-snug ${
             isTeens ? '' : isKids ? 'text-zinc-900' : 'text-zinc-100'
           }`}
         >
           {currentQuestion.prompt}
-        </h3>
+        </h2>
       </div>
 
       {/* Options List */}

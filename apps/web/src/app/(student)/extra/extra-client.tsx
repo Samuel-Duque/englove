@@ -11,6 +11,7 @@ import {
   FeatureFlagsResponseSchema,
 } from "@upward-english/shared";
 import { apiFetch, ApiError } from "../../../lib/api";
+import { useStudentTheme } from "../../../lib/use-student-theme";
 import { ErrorState } from "../../../components/error-state";
 import {
   KidsExtraLoading,
@@ -73,7 +74,7 @@ export function ExtraClient() {
   });
 
   // Level & Theme detection
-  const ageSegment = meQuery.data?.student?.ageSegment ?? "kids";
+  const ageSegment = useStudentTheme(meQuery.data?.student?.ageSegment);
   const isKids = ageSegment === "kids";
   const studentLevel = meQuery.data?.student?.level ?? null;
 
@@ -110,8 +111,12 @@ export function ExtraClient() {
     if (flagsQuery.isError && flagsQuery.data === undefined) {
       return (
         <ErrorState
+          headingLevel="h1"
           message="No pudimos cargar el mapa."
-          onRetry={() => void flagsQuery.refetch()}
+          onRetry={() => {
+            if (!meQuery.data) void meQuery.refetch();
+            void flagsQuery.refetch();
+          }}
         />
       );
     }
@@ -120,8 +125,12 @@ export function ExtraClient() {
     if (resourcesQuery.isError && resourcesQuery.data === undefined) {
       return (
         <ErrorState
+          headingLevel="h1"
           message="No pudimos cargar los recursos."
-          onRetry={() => void resourcesQuery.refetch()}
+          onRetry={() => {
+            if (!meQuery.data) void meQuery.refetch();
+            void resourcesQuery.refetch();
+          }}
         />
       );
     }
@@ -147,8 +156,12 @@ export function ExtraClient() {
     return (
       <ErrorState
         variant="teens"
+        headingLevel="h1"
         message="No pudimos cargar el contenido extra."
-        onRetry={() => void flagsQuery.refetch()}
+        onRetry={() => {
+          if (!meQuery.data) void meQuery.refetch();
+          void flagsQuery.refetch();
+        }}
       />
     );
   }
@@ -156,8 +169,12 @@ export function ExtraClient() {
     return (
       <ErrorState
         variant="teens"
+        headingLevel="h1"
         message="No pudimos cargar los recursos."
-        onRetry={() => void resourcesQuery.refetch()}
+        onRetry={() => {
+          if (!meQuery.data) void meQuery.refetch();
+          void resourcesQuery.refetch();
+        }}
       />
     );
   }

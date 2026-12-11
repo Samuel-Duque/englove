@@ -109,6 +109,11 @@
 }
 
 .breadcrumbLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: 6px;
   color: var(--accent-primary);
   font-weight: 600;
   text-decoration: none;
@@ -667,9 +672,9 @@
 .correctRadioLabel {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: var(--compact-height);
-  padding-inline: 4px;
+  padding: 4px 8px;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--status-ok-ink);
@@ -679,8 +684,8 @@
 
 .correctRadioLabel input[type='radio'] {
   accent-color: var(--accent-primary);
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   cursor: pointer;
 }
 
@@ -961,8 +966,7 @@
   border: 1px solid #e4d5c3;
   display: grid;
   gap: 14px;
-  max-height: 60vh;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .previewStageKids {
@@ -1132,6 +1136,11 @@
     --compact-height: 48px;
   }
 
+  .breadcrumbLink {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+
   .input,
   .select,
   .textarea {
@@ -1170,5 +1179,15 @@
 
   .footerGroup > * {
     flex: 1 1 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container,
+  .container *,
+  .previewDialog,
+  .previewDialog * {
+    animation: none !important;
+    transition: none !important;
   }
 }

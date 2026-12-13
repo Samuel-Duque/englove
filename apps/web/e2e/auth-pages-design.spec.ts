@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
 
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -27,14 +28,14 @@ for (const [width, height] of [[1280, 800], [800, 1280], [390, 844]] as const) {
 
       const controls = main.locator('a, button, input');
       for (const control of await controls.all()) {
-        const box = await control.boundingBox();
-        expect(box?.width).toBeGreaterThanOrEqual(48);
-        expect(box?.height).toBeGreaterThanOrEqual(48);
+        await expectTouchTargetMinSize(control, {
+          label: `${path} control at ${width}x${height}`,
+        });
         if (await control.evaluate((element) => element.matches('input:not([type=checkbox])'))) {
           await expect(control).toHaveCSS('font-size', '16px');
         }
       }
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expectNoHorizontalOverflow(page);
 
       await page.keyboard.press('Tab');
       await expect(page.getByRole('link', { name: 'Saltar al contenido principal' })).toBeFocused();

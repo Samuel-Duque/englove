@@ -215,7 +215,7 @@ export function LoginClient({ demoAccounts }: { demoAccounts: readonly DemoAccou
 
       {errorMessage && <AuthAlert message={errorMessage} />}
 
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className={styles.form} data-testid="auth-login-form">
         <div>
           <label htmlFor="email-input" className={styles.label}>Correo electrónico</label>
           <input

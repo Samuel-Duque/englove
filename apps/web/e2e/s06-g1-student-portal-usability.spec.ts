@@ -1,6 +1,7 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { expectTouchTargetMinSize } from './helpers/assertions';
+import { addSessionCookie } from './session';
 
 function createSilentWavBuffer(): Buffer {
   const sampleRate = 8000;
@@ -101,9 +102,9 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
         await page.goto(routePath);
         await expect(page.locator('[data-theme="teens"]')).toBeVisible();
 
-        const navLinks = page.locator('.teens-header .student-links');
-        const profileLink = page.locator('.teens-header a[href="/perfil"]');
-        const logoutBtn = page.locator('.teens-header button', { hasText: 'Salir' });
+        const navLinks = page.getByTestId('student-nav-links');
+        const profileLink = page.getByTestId('student-profile-link');
+        const logoutBtn = page.getByTestId('student-logout-button');
 
         await expect(navLinks).toBeVisible();
         await expect(profileLink).toBeVisible();
@@ -120,10 +121,12 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
         expect(navBox!.y, `Barra inferior en ${routePath} (${viewport.width}px)`).toBeGreaterThan(700);
         expect(profileBox!.y).toBeLessThan(100);
         expect(logoutBox!.y).toBeLessThan(100);
-        expect(profileBox!.width).toBeGreaterThanOrEqual(48);
-        expect(profileBox!.height).toBeGreaterThanOrEqual(48);
-        expect(logoutBox!.width).toBeGreaterThanOrEqual(48);
-        expect(logoutBox!.height).toBeGreaterThanOrEqual(48);
+        await expectTouchTargetMinSize(profileLink, {
+          label: `${routePath} ${viewport.width}px profileLink`,
+        });
+        await expectTouchTargetMinSize(logoutBtn, {
+          label: `${routePath} ${viewport.width}px logoutBtn`,
+        });
 
         const overlapsNav = (box: NonNullable<typeof profileBox>) =>
           !(
@@ -144,8 +147,8 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
             return Boolean(hit && (hit === el || el.contains(hit)));
           };
           return {
-            profileHit: checkCenter('.teens-header a[href="/perfil"]'),
-            logoutHit: checkCenter('.teens-header button.teens-logout'),
+            profileHit: checkCenter('[data-testid="student-profile-link"]'),
+            logoutHit: checkCenter('[data-testid="student-logout-button"]'),
           };
         });
         expect(hitChecks).toEqual({ profileHit: true, logoutHit: true });
@@ -286,7 +289,7 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
     await expect(page.getByText('No pudimos confirmar tu sesión. Intenta de nuevo.')).toBeVisible();
     identityReady = true;
     await page.getByRole('button', { name: 'Reintentar' }).click();
-    const textarea = page.locator('textarea');
+    const textarea = page.getByRole('textbox', { name: /Tu respuesta en inglés/ });
     await expect(textarea).toBeVisible();
 
     await context.setOffline(true);
@@ -487,23 +490,28 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
       await mockSpeakingAttempt(`att-spk-valid-${ageSegment}`, validSampleUrl);
       await page.goto(`/actividad/att-spk-valid-${ageSegment}`, { waitUntil: 'domcontentloaded' });
 
-      const promptParagraph = page.locator('[data-speaking-prompt] p');
+      const promptBox = page.getByTestId('speaking-prompt');
+      const promptParagraph = promptBox.getByRole('paragraph');
       await expect(promptParagraph).toHaveText('Describe your day.');
-      const exampleBox = page.locator('[data-speaking-example]');
+      const exampleBox = page.getByTestId('speaking-example');
       await expect(exampleBox).toBeVisible();
       const exampleAudio = exampleBox.locator('audio[controls][aria-label="Escuchar ejemplo de tu profesora"]');
       await expect(exampleAudio).toBeVisible();
       await expect(exampleAudio).toHaveAttribute('src', validSampleUrl);
-      expect((await exampleAudio.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+      await expectTouchTargetMinSize(exampleAudio, {
+        minWidth: 0,
+        minHeight: 48,
+        label: `speaking example audio (${ageSegment})`,
+      });
       await expect
         .poll(() => exampleAudio.evaluate((el: HTMLAudioElement) => el.readyState))
         .toBeGreaterThanOrEqual(1);
 
       if (ageSegment === 'teens') {
-        await expect(page.locator('#main-content').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
+        await expect(page.getByRole('main').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
       } else {
         await expect(
-          page.locator('[data-speaking-prompt]').getByRole('button', { name: 'Escuchar: Describe your day.' }),
+          promptBox.getByRole('button', { name: 'Escuchar: Describe your day.' }),
         ).toBeVisible();
       }
 
@@ -515,22 +523,26 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
 
       // 2) Con exampleUrl roto: aviso no bloqueante + enlace accesible + Grabar audio habilitado
       await mockSpeakingAttempt(`att-spk-broken-${ageSegment}`, brokenSampleUrl);
-      await page.goto(`/actividad/att-spk-broken-${ageSegment}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('[data-speaking-example] [role="status"]')).toBeVisible();
-      const fallbackLink = page.locator('[data-speaking-example]').getByRole('link', {
+      await page.goto(`/actividad/${`att-spk-broken-${ageSegment}`}`, { waitUntil: 'domcontentloaded' });
+      await expect(exampleBox.getByRole('status')).toBeVisible();
+      const fallbackLink = exampleBox.getByRole('link', {
         name: 'Abrir audio de ejemplo',
       });
       await expect(fallbackLink).toBeVisible();
       await expect(fallbackLink).toHaveAttribute('href', brokenSampleUrl);
       await expect(fallbackLink).toHaveAttribute('target', '_blank');
-      expect((await fallbackLink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+      await expectTouchTargetMinSize(fallbackLink, {
+        minWidth: 0,
+        minHeight: 48,
+        label: `speaking fallback link (${ageSegment})`,
+      });
       await expect(page.getByRole('button', { name: 'Grabar audio' })).toBeEnabled();
 
       // 3) Sin exampleUrl: cero reproductor de ejemplo, consigna S01-01 intacta
       await mockSpeakingAttempt(`att-spk-none-${ageSegment}`, null);
       await page.goto(`/actividad/att-spk-none-${ageSegment}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('[data-speaking-prompt] p')).toHaveText('Describe your day.');
-      await expect(page.locator('[data-speaking-example]')).toHaveCount(0);
+      await expect(promptParagraph).toHaveText('Describe your day.');
+      await expect(exampleBox).toHaveCount(0);
 
       // 4) Un origen HTTPS externo se ofrece en un enlace y no se intenta embeber.
       await mockSpeakingAttempt(`att-spk-external-${ageSegment}`, externalSampleUrl);
@@ -608,7 +620,7 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
     releaseProgress();
     const progressMain = page.getByRole('main');
     await expect(progressMain.getByRole('heading', { level: 1, name: 'Atención' })).toBeVisible();
-    await expect(progressMain.locator('h1')).toHaveCount(1);
+    await expect(progressMain.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByText('¡Ups!')).toHaveCount(0);
 
     failMe = false;
@@ -641,7 +653,7 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
     releaseFeedback();
     const feedbackMain = page.getByRole('main');
     await expect(feedbackMain.getByRole('heading', { level: 1, name: 'Atención' })).toBeVisible();
-    await expect(feedbackMain.locator('h1')).toHaveCount(1);
+    await expect(feedbackMain.getByRole('heading', { level: 1 })).toHaveCount(1);
 
     failMe = false;
     failFeedback = false;
@@ -655,18 +667,18 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
       route.fulfill({ status: 503, json: { statusCode: 503, code: 'UNAVAILABLE', message: 'Sin conexión' } }),
     );
     await page.goto('/extra');
-    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1);
 
     failMe = true;
     await page.goto('/perfil');
-    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1);
 
     failMe = false;
     await page.route('**/api/v1/attempts/att-error-h1', (route) =>
       route.fulfill({ status: 503, json: { statusCode: 503, code: 'UNAVAILABLE', message: 'Sin conexión' } }),
     );
     await page.goto('/actividad/att-error-h1');
-    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1);
 
     // 4) /juegos (Kids y Teens): error técnico crudo de /me/games muestra mensaje amigable en español + Reintentar >= 48x48 + recuperación
     for (const ageSegment of ['teens', 'kids'] as const) {
@@ -724,10 +736,8 @@ test.describe('Sesión 06 · Grupo 1: Portal del alumno y completitud de activid
       const closeBtn = main.getByRole('button', { name: 'Cerrar', exact: true });
       await expect(retryBtn).toBeVisible();
       await expect(closeBtn).toBeVisible();
-      expect((await retryBtn.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(48);
-      expect((await retryBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
-      expect((await closeBtn.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(48);
-      expect((await closeBtn.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+      await expectTouchTargetMinSize(retryBtn, { label: `games error retry (${ageSegment})` });
+      await expectTouchTargetMinSize(closeBtn, { label: `games error close (${ageSegment})` });
 
       gamesFail = false;
       await retryBtn.click();

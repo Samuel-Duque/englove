@@ -1,11 +1,11 @@
-import { addSessionCookie } from './session';
 import { test, expect } from '@playwright/test';
+import { makeUnsignedJwtCookie } from './helpers/auth';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaciones (ENG-145)', () => {
   test.beforeEach(async ({ context, page }) => {
     // Add teacher session cookies
-    const token = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-    await addSessionCookie(context, token);
+    await addSessionCookie(context, makeUnsignedJwtCookie('teacher'));
 
     // Mock teacher auth refresh & me & session
     await page.route('**/api/v1/auth/session', async (route) => {
@@ -75,10 +75,12 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
 
     // Reminder cards
     await expect(page.getByRole('heading', { name: 'Solicitudes de registro' })).toBeVisible();
-    await expect(page.locator('text=Hay 3 alumnos esperando aprobación de cuenta.')).toBeVisible();
+    await expect(page.getByText('Hay 3 alumnos esperando aprobación de cuenta.')).toBeVisible();
 
     await expect(page.getByRole('heading', { name: 'Entregas sin calificar' })).toBeVisible();
-    await expect(page.locator('text=Hay 2 entregas pendientes de calificar hace más de 3 días.')).toBeVisible();
+    await expect(
+      page.getByText('Hay 2 entregas pendientes de calificar hace más de 3 días.'),
+    ).toBeVisible();
 
     // Quick links
     const quickLinks = page.getByRole('region', { name: 'Accesos rápidos' });
@@ -100,12 +102,14 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     // 2.1 /contenidos -> /actividades
     await page.goto('/contenidos');
     await expect(page).toHaveURL(/\/actividades/);
-    await expect(page.locator('h1:has-text("Catálogo de Actividades")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Catálogo de Actividades' }),
+    ).toBeVisible();
 
     // 2.2 /contenidos/onboarding -> /actividades/nueva
     await page.goto('/contenidos/onboarding');
     await expect(page).toHaveURL(/\/actividades\/nueva/);
-    await expect(page.locator('h1:has-text("Nueva actividad")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nueva actividad' })).toBeVisible();
   });
 
   test('3. /actividades: Catálogo, filtros por nivel/tipo, duplicación estricta y archivo', async ({ page }) => {
@@ -145,9 +149,11 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     await page.goto('/actividades');
 
     // List displayed
-    await expect(page.locator('h1:has-text("Catálogo de Actividades")')).toBeVisible();
-    await expect(page.locator('text=Colors and Animals Fill Blank')).toBeVisible();
-    await expect(page.locator('text=Daily Routine Speaking')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Catálogo de Actividades' }),
+    ).toBeVisible();
+    await expect(page.getByText('Colors and Animals Fill Blank')).toBeVisible();
+    await expect(page.getByText('Daily Routine Speaking')).toBeVisible();
 
     // Duplication action (strict check, no conditional wrapper)
     await page.route('**/api/v1/activities/act-1/duplicate', async (route) => {
@@ -177,7 +183,9 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
       });
     });
 
-    const duplicateBtn = page.locator('button:has-text("Duplicar")').first();
+    const duplicateBtn = page.getByRole('button', {
+      name: 'Duplicar actividad: Colors and Animals Fill Blank',
+    });
     await expect(duplicateBtn).toBeVisible();
     await Promise.all([
       page.waitForResponse(
@@ -194,10 +202,11 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     page,
   }) => {
     await page.goto('/actividades/nueva');
-    await expect(page.locator('h1:has-text("Nueva actividad")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nueva actividad' })).toBeVisible();
 
     // Fill title
-    await page.fill('input#activity-title', 'Actividad Multitipo E2E');
+    const titleInput = page.getByLabel('Título de la actividad *');
+    await titleInput.fill('Actividad Multitipo E2E');
 
     // 4.1 Tipo fill_blank y previsualización
     const previewBtn = page.getByRole('button', { name: /Previsualizar|Probar vista previa/i });
@@ -206,26 +215,30 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
 
     const dialog = page.getByRole('dialog', { name: 'Previsualización Docente' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('h2:has-text("Previsualización Docente")')).toBeVisible();
     await expect(
-      dialog.locator('text=Vista previa: no se guardan respuestas (ENG-039). Modo interactivo de prueba sin alterar métricas.'),
+      dialog.getByRole('heading', { level: 2, name: 'Previsualización Docente' }),
     ).toBeVisible();
-    await dialog.locator('button[aria-label="Cerrar modal"]').click();
+    await expect(
+      dialog.getByText(
+        'Vista previa: no se guardan respuestas (ENG-039). Modo interactivo de prueba sin alterar métricas.',
+      ),
+    ).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
     await expect(dialog).not.toBeVisible();
 
     // 4.2 Cambiar a open_question y previsualizar
     await page.getByRole('radio', { name: /Pregunta abierta/i }).check();
-    await expect(page.locator('textarea#oq-prompt-0, textarea#oq-prompt')).toBeVisible();
+    await expect(page.getByLabel('Consigna / Pregunta *').first()).toBeVisible();
     await previewBtn.click();
     await expect(dialog).toBeVisible();
-    await dialog.locator('button[aria-label="Cerrar modal"]').click();
+    await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
 
     // 4.3 Cambiar a speaking y previsualizar
     await page.getByRole('radio', { name: /Expresión oral/i }).check();
-    await expect(page.locator('textarea#sp-prompt')).toBeVisible();
+    await expect(page.getByLabel('Consigna de grabación *')).toBeVisible();
     await previewBtn.click();
     await expect(dialog).toBeVisible();
-    await dialog.locator('button[aria-label="Cerrar modal"]').click();
+    await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
 
     // 4.4 Cambiar a game con mecánica match y previsualizar
     await page.getByRole('radio', { name: /Microjuego/i }).check();
@@ -234,12 +247,12 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     await matchRadio.check();
     await previewBtn.click();
     await expect(dialog).toBeVisible();
-    await dialog.locator('button[aria-label="Cerrar modal"]').click();
+    await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
 
     // 4.5 Cambiar a exam y verificar normalización de pesos a 100%
     await page.getByRole('radio', { name: /Examen/i }).check();
-    await expect(page.locator('input#exam-w1')).toBeVisible();
-    await expect(page.locator('input#exam-w2')).toBeVisible();
+    await expect(page.getByLabel('Peso de la oración 1')).toBeVisible();
+    await expect(page.getByLabel('Peso de la oración 2')).toBeVisible();
 
     await page.route('**/api/v1/activities', async (route) => {
       await route.fulfill({
@@ -268,9 +281,11 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
       });
     });
 
-    await page.fill('input#activity-title', 'Actividad Multitipo E2E');
+    await titleInput.fill('Actividad Multitipo E2E');
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
-    await expect(page.locator('h1:has-text("Editor de actividad")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Editor de actividad' }),
+    ).toBeVisible();
   });
 
   test('5. /grupos: Listado, creación, bloqueo de archivo con alumnos activos y detalle de grupo', async ({
@@ -290,11 +305,13 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
 
     await page.goto('/grupos');
     await expect(page.getByRole('heading', { name: 'Grupos', exact: true })).toBeVisible();
-    await expect(page.locator('text=Kids A1 Mañana')).toBeVisible();
-    await expect(page.locator('text=Kids A2 Tarde')).toBeVisible();
+    await expect(page.getByText('Kids A1 Mañana')).toBeVisible();
+    await expect(page.getByText('Kids A2 Tarde')).toBeVisible();
 
     // 5.1 Bloqueo estricto de archivo para grupo con alumnos activos (GROUP_HAS_ACTIVE_STUDENTS)
-    const archiveBtnWithStudents = page.locator('tr:has-text("Kids A1 Mañana") button:has-text("Archivar")');
+    const archiveBtnWithStudents = page
+      .getByRole('row', { name: /Kids A1 Mañana/ })
+      .getByRole('button', { name: 'Archivar' });
     await expect(archiveBtnWithStudents).toBeVisible();
     await archiveBtnWithStudents.click();
     await expect(
@@ -313,8 +330,8 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     await expect(createGroupBtn).toBeVisible();
     await createGroupBtn.click();
 
-    await page.fill('input#new-group-name', 'Teens B1 Nocturno');
-    await page.click('button[type="submit"]:has-text("Crear grupo")');
+    await page.getByLabel('Nombre del grupo').fill('Teens B1 Nocturno');
+    await page.getByRole('button', { name: 'Crear grupo', exact: true }).click();
 
     // 5.3 Navegar a ver miembros de grupo /grupos/:id
     await page.route('**/api/v1/groups/grp-active-1', async (route) => {
@@ -337,8 +354,8 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     });
 
     await page.goto('/grupos/grp-active-1');
-    await expect(page.locator('h1:has-text("Kids A1 Mañana")')).toBeVisible();
-    await expect(page.locator('text=Mateo Miembro')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Kids A1 Mañana/ })).toBeVisible();
+    await expect(page.getByText('Mateo Miembro')).toBeVisible();
   });
 
   test('6. /alumnos: Pestañas Solicitudes y Bloqueados, aprobación y ficha individual con cambio de correo y baja', async ({
@@ -402,16 +419,16 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
 
     // 6.1 Listado general de alumnos
     await page.goto('/alumnos');
-    await expect(page.locator('text=Camila Morales')).toBeVisible();
+    await expect(page.getByText('Camila Morales')).toBeVisible();
 
     // 6.2 Pestaña Solicitudes
-    await page.click('button:has-text("Solicitudes")');
-    await expect(page.locator('text=Nicolás Rojas')).toBeVisible();
-    await expect(page.locator('button:has-text("Aprobar")')).toBeVisible();
+    await page.getByRole('tab', { name: /Solicitudes de registro/ }).click();
+    await expect(page.getByText('Nicolás Rojas')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Aprobar' })).toBeVisible();
 
     // 6.3 Pestaña Bloqueados y desbloqueo en un clic
-    await page.click('button:has-text("Bloqueados")');
-    await expect(page.locator('text=Mateo Bloqueado')).toBeVisible();
+    await page.getByRole('tab', { name: /Bloqueados/ }).click();
+    await expect(page.getByText('Mateo Bloqueado')).toBeVisible();
 
     await page.route('**/api/v1/students/std-lck-1/unlock', async (route) => {
       await route.fulfill({
@@ -423,7 +440,7 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     const unlockBtn = page.getByRole('button', { name: 'Desbloquear cuenta (Mateo Bloqueado)', exact: true });
     await expect(unlockBtn).toBeVisible();
     await unlockBtn.click();
-    await expect(page.locator('text=desbloqueada exitosamente.')).toBeVisible();
+    await expect(page.getByText(/desbloqueada exitosamente\./)).toBeVisible();
 
     // 6.4 Ficha individual /alumnos/[id]: edición de ficha, cambio administrativo de correo y baja
     await page.route('**/api/v1/students/std-1', async (route) => {
@@ -478,14 +495,14 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     });
 
     await page.goto('/alumnos/std-1');
-    await expect(page.locator('h1:has-text("Camila Morales")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Camila Morales/ })).toBeVisible();
 
     // Edición de ficha
-    await page.click('button:has-text("Editar datos")');
-    await page.fill('input#edit-gname', 'Mamá Actualizada');
-    await page.fill('input#edit-gcontact', '+57 300 1234567');
-    await page.click('button:has-text("Guardar")');
-    await expect(page.locator('text=Ficha del alumno actualizada.')).toBeVisible();
+    await page.getByRole('button', { name: 'Editar datos' }).click();
+    await page.getByLabel('Nombre del acudiente').fill('Mamá Actualizada');
+    await page.getByLabel('Contacto del acudiente (teléfono o correo)').fill('+57 300 1234567');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Ficha del alumno actualizada.')).toBeVisible();
 
     // Cambio administrativo de correo con confirmación de identidad
     await page.route('**/api/v1/students/std-1/change-email', async (route) => {
@@ -495,13 +512,17 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
       });
     });
 
-    await page.click('button:has-text("Cambiar correo de acceso")');
-    const emailDialog = page.locator('div[role="dialog"]');
+    await page.getByRole('button', { name: 'Cambiar correo de acceso' }).click();
+    const emailDialog = page.getByRole('dialog');
     await expect(emailDialog).toBeVisible();
-    await emailDialog.locator('input#change-new-email').fill('camila.nueva@upwardenglish.local');
-    await emailDialog.locator('input[type="checkbox"]').check();
-    await emailDialog.locator('button:has-text("Confirmar cambio")').click();
-    await expect(page.locator('text=Correo actualizado exitosamente')).toBeVisible();
+    await emailDialog
+      .getByLabel('Nuevo correo electrónico *')
+      .fill('camila.nueva@upwardenglish.local');
+    await emailDialog
+      .getByRole('checkbox', { name: /Confirmo que verifiqué la identidad/ })
+      .check();
+    await emailDialog.getByRole('button', { name: 'Confirmar cambio' }).click();
+    await expect(page.getByText('Correo actualizado exitosamente')).toBeVisible();
 
     // Modal de baja en cascada
     await page.route('**/api/v1/students/std-1', async (route) => {
@@ -510,11 +531,11 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
       }
     });
 
-    await page.click('button:has-text("Dar de baja al estudiante")');
-    const deleteDialog = page.locator('div[role="dialog"]');
+    await page.getByRole('button', { name: 'Dar de baja al estudiante' }).click();
+    const deleteDialog = page.getByRole('dialog');
     await expect(deleteDialog).toBeVisible();
-    await deleteDialog.locator('input[placeholder="ELIMINAR"]').fill('ELIMINAR');
-    await deleteDialog.locator('button:has-text("Confirmar baja definitiva")').click();
+    await deleteDialog.getByPlaceholder('ELIMINAR').fill('ELIMINAR');
+    await deleteDialog.getByRole('button', { name: 'Confirmar baja definitiva' }).click();
     await expect(page).toHaveURL(/\/alumnos/);
   });
 
@@ -565,9 +586,9 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     });
 
     await page.goto('/asignaciones');
-    await expect(page.locator('h1:has-text("Asignaciones")')).toBeVisible();
-    await expect(page.locator('span:has-text("Cerrada")')).toBeVisible();
-    await expect(page.locator('span:has-text("Abierta")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Asignaciones' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Cerrada', { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('main').getByText('Abierta', { exact: true }).first()).toBeVisible();
 
     // 7.2 Nueva Asignación Multigrupo Atómica con aviso de +24 h
     await page.route('**/api/v1/activities?status=published*', async (route) => {
@@ -596,20 +617,22 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     });
 
     await page.goto('/asignaciones/nueva');
-    await expect(page.locator('h1:has-text("Nueva Asignación")')).toBeVisible();
-    await expect(page.locator('text=Hora de Colombia (America/Bogota)')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Nueva asignación/i })).toBeVisible();
+    await expect(page.getByText('Hora de Colombia (America/Bogota)')).toBeVisible();
     await expect(
-      page.locator('text=los alumnos pueden empezar hasta esta hora; quien haya empezado tendrá hasta 24 horas más para terminar.'),
+      page.getByText(
+        /los alumnos pueden empezar hasta esta hora; quien haya empezado tendrá hasta 24 horas más para terminar\./,
+      ),
     ).toBeVisible();
 
     // Seleccionar actividad
-    await page.locator('label:has-text("Activity One")').click();
+    await page.getByRole('radio', { name: /Activity One/ }).check();
 
     // Seleccionar múltiples grupos
-    await page.click('button:has-text("Seleccionar todos")');
+    await page.getByRole('button', { name: 'Seleccionar todos' }).click();
 
     // Crear asignaciones
-    await page.click('button:has-text("Programar asignación")');
+    await page.getByRole('button', { name: 'Programar asignación' }).click();
     await expect(page).toHaveURL(/\/asignaciones/);
 
     // 7.3 Detalle /asignaciones/:id y cancelación idempotente
@@ -636,17 +659,17 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     });
 
     await page.goto('/asignaciones/asg-2');
-    await expect(page.locator('h1:has-text("Activity Two")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Activity Two/ })).toBeVisible();
 
-    const cancelBtn = page.locator('button:has-text("Cancelar asignación")');
+    const cancelBtn = page.getByRole('button', { name: 'Cancelar asignación' });
     await expect(cancelBtn).toBeVisible();
     await cancelBtn.click();
 
     // Confirmar en modal
-    const cancelModal = page.locator('div[role="dialog"]');
+    const cancelModal = page.getByRole('dialog');
     await expect(cancelModal).toBeVisible();
-    await cancelModal.locator('button:has-text("Cancelar asignación")').click();
+    await cancelModal.getByRole('button', { name: 'Cancelar asignación' }).click();
 
-    await expect(page.locator('text=Asignación cancelada')).toBeVisible();
+    await expect(page.getByText('Asignación cancelada')).toBeVisible();
   });
 });

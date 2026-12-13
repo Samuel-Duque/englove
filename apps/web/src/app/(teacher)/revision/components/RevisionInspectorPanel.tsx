@@ -393,7 +393,10 @@ export function RevisionInspectorPanel({
                   )}
                 </>
               ) : (
-                <div className={styles.immutableScoreBox}>
+                <div
+                  className={styles.immutableScoreBox}
+                  data-testid="teacher-review-immutable-score"
+                >
                   <span className={styles.immutableScoreBadge}>
                     <Lock size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>🔒 Calificación inmutable:</span>

@@ -1,5 +1,6 @@
-import { addSessionCookie } from './session';
 import { test, expect } from '@playwright/test';
+import { fillAndSubmitLogin, mockUnauthenticatedRefresh } from './helpers/auth';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (ENG-145)', () => {
   test.beforeEach(async ({ page }) => {
@@ -28,18 +29,17 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
     });
 
     // Mock silent refresh as 401 so login form displays
-    await page.route('**/api/v1/auth/refresh', async (route) => {
-      await route.fulfill({ status: 401, json: { code: 'AUTH_UNAUTHORIZED' } });
-    });
+    await mockUnauthenticatedRefresh(page);
 
     // 1.1 Renderizado de login sin sesión previa: cero 401 en feature-flags o auth/refresh
     await page.goto('/login');
-    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.getByTestId('auth-login-form')).toBeVisible();
+    await expect(page.getByLabel('Correo electrónico')).toBeVisible();
     expect(unexpectedApi401s).toEqual([]);
-    await expect(page.locator('input[type="password"]')).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toBeVisible();
-    await expect(page.locator('*:has-text("¿Olvidaste tu contraseña?"), *:has-text("Olvidé mi contraseña")').first()).toBeVisible();
-    await expect(page.locator('*:has-text("Regístrate aquí"), *:has-text("Crear cuenta")').first()).toBeVisible();
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Regístrate aquí' })).toBeVisible();
 
     // 1.2 Credenciales inválidas (401)
     await page.route('**/api/v1/auth/login', async (route) => {
@@ -49,10 +49,13 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
       });
     });
 
-    await page.fill('input[type="email"]', 'wrong@upwardenglish.local');
-    await page.fill('input[type="password"]', 'WrongPass123');
-    await page.click('button[type="submit"]');
-    await expect(page.locator('text=El correo o la contraseña no son correctos')).toBeVisible();
+    await fillAndSubmitLogin(page, {
+      email: 'wrong@upwardenglish.local',
+      password: 'WrongPass123',
+    });
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'El correo o la contraseña no son correctos',
+    );
 
     // 1.3 Cuenta bloqueada (423 AUTH_ACCOUNT_LOCKED tras 10 intentos fallidos)
     await page.route('**/api/v1/auth/login', async (route) => {
@@ -62,9 +65,13 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
       });
     });
 
-    await page.fill('input[type="password"]', 'AttemptTenFail123');
-    await page.click('button[type="submit"]');
-    await expect(page.locator('text=Demasiados intentos. Intenta de nuevo en unos minutos')).toBeVisible();
+    await fillAndSubmitLogin(page, {
+      email: 'wrong@upwardenglish.local',
+      password: 'AttemptTenFail123',
+    });
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'Demasiados intentos. Intenta de nuevo en unos minutos',
+    );
 
     // 1.4 Cuenta en pending_approval
     await page.route('**/api/v1/auth/login', async (route) => {
@@ -74,9 +81,13 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
       });
     });
 
-    await page.fill('input[type="email"]', 'pending@upwardenglish.local');
-    await page.click('button[type="submit"]');
-    await expect(page.locator('text=Tu cuenta está pendiente de aprobación por tu profesora')).toBeVisible();
+    await fillAndSubmitLogin(page, {
+      email: 'pending@upwardenglish.local',
+      password: 'AttemptTenFail123',
+    });
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'Tu cuenta está pendiente de aprobación por tu profesora',
+    );
 
     // 1.5 Login exitoso redirige a /inicio
     await page.route('**/api/v1/auth/login', async (route) => {
@@ -108,9 +119,10 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
 
     await addSessionCookie(context, 'token-valid');
 
-    await page.fill('input[type="email"]', 'valid@upwardenglish.local');
-    await page.fill('input[type="password"]', 'ValidPass123');
-    await page.click('button[type="submit"]');
+    await fillAndSubmitLogin(page, {
+      email: 'valid@upwardenglish.local',
+      password: 'ValidPass123',
+    });
     await expect(page).toHaveURL(/\/inicio/);
   });
 
@@ -118,21 +130,26 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
     page,
   }) => {
     await page.goto('/registro');
-    await expect(page.locator('h1:has-text("Crea tu cuenta"), h1:has-text("Crear cuenta")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Crea tu cuenta' })).toBeVisible();
+    await expect(page.getByTestId('auth-signup-form')).toBeVisible();
 
     // 2.1 Validación client-side de política de contraseña (8–16 caracteres, sin espacios)
-    await page.fill('input[name="name"], input#name-input, input#name', 'Sofía Gómez');
-    await page.fill('input[name="email"], input#email-input, input#email', 'sofia@upwardenglish.local');
-    await page.fill('input[name="birthDate"], input#birth-date-input, input#birthDate', '2016-05-15');
-    await page.fill('input[name="password"], input#password-input, input#password', 'short');
-    await page.check('input[type="checkbox"]');
-    await page.click('button[type="submit"]');
-    await expect(page.locator('div[role="alert"]:has-text("Usa entre 8 y 16 caracteres, sin espacios")')).toBeVisible();
+    await page.getByLabel('Nombre completo del alumno').fill('Sofía Gómez');
+    await page.getByLabel('Correo electrónico').fill('sofia@upwardenglish.local');
+    await page.getByLabel('Fecha de nacimiento').fill('2016-05-15');
+    await page.getByLabel('Contraseña', { exact: true }).fill('short');
+    await page.getByRole('checkbox', { name: /Acepto los términos y condiciones/ }).check();
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'Usa entre 8 y 16 caracteres, sin espacios',
+    );
 
     // Contraseña con espacios rechazada
-    await page.fill('input[name="password"], input#password-input, input#password', 'pass with space');
-    await page.click('button[type="submit"]');
-    await expect(page.locator('div[role="alert"]:has-text("Usa entre 8 y 16 caracteres, sin espacios")')).toBeVisible();
+    await page.getByLabel('Contraseña', { exact: true }).fill('pass with space');
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'Usa entre 8 y 16 caracteres, sin espacios',
+    );
 
     // 2.2 Envío exitoso sin enumeración de correos
     await page.route('**/api/v1/auth/signup', async (route) => {
@@ -144,20 +161,27 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
       });
     });
 
-    await page.fill('input[name="password"], input#password-input, input#password', 'SecurePass123');
-    await page.fill('input[name="guardianName"], input#guardian-name-input, input#guardianName', 'Padre de Sofía');
-    await page.fill('input[name="guardianContact"], input#guardian-contact-input, input#guardianContact', 'padre@correo.com');
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Contraseña', { exact: true }).fill('SecurePass123');
+    await page.getByLabel('Nombre del acudiente').fill('Padre de Sofía');
+    await page.getByLabel('Teléfono o correo').fill('padre@correo.com');
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
 
     // Mensaje uniforme de confirmación
-    await expect(page.locator('h1:has-text("Solicitud")')).toBeVisible();
-    await expect(page.locator('text=Recibimos tu solicitud. Revisa tu correo.')).toBeVisible();
-    await expect(page.locator('a:has-text("inicio de sesión"), a:has-text("iniciar sesión")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Solicitud de registro enviada' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('auth-signup-success')).toContainText(
+      'Recibimos tu solicitud. Revisa tu correo.',
+    );
+    await expect(page.getByRole('link', { name: 'Ir al inicio de sesión' })).toBeVisible();
   });
 
   test('3. /recuperar-contrasena: Flujo de recuperación sin enumeración de correos', async ({ page }) => {
     await page.goto('/recuperar-contrasena');
-    await expect(page.locator('h1:has-text("Recuperar contraseña")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Recuperar contraseña' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('auth-forgot-form')).toBeVisible();
 
     await page.route('**/api/v1/auth/forgot-password', async (route) => {
       await route.fulfill({
@@ -168,14 +192,14 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
       });
     });
 
-    await page.fill('input#email', 'alguien@upwardenglish.local');
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Correo electrónico').fill('alguien@upwardenglish.local');
+    await page.getByRole('button', { name: 'Enviar enlace' }).click();
 
-    await expect(page.locator('h1:has-text("Revisa tu correo")')).toBeVisible();
-    await expect(
-      page.locator('text=Si el correo tiene una cuenta, recibirás un enlace para restablecer tu contraseña.'),
-    ).toBeVisible();
-    await expect(page.locator('a:has-text("Volver a iniciar sesión")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Revisa tu correo' })).toBeVisible();
+    await expect(page.getByTestId('auth-forgot-success')).toContainText(
+      'Si el correo tiene una cuenta, recibirás un enlace para restablecer tu contraseña.',
+    );
+    await expect(page.getByRole('link', { name: 'Volver a iniciar sesión' })).toBeVisible();
   });
 
   test('4. /restablecer/[token]: Restablecimiento con token, manejo de token inválido y éxito', async ({ page }) => {
@@ -191,14 +215,19 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
     });
 
     await page.goto('/restablecer/token-expirado-123');
-    await expect(page.locator('h1:has-text("Crear nueva contraseña")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Crear nueva contraseña' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('auth-reset-form')).toBeVisible();
 
-    await page.fill('input#newPassword', 'NewPass1234');
-    await page.fill('input#confirmPassword', 'NewPass1234');
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Nueva contraseña').fill('NewPass1234');
+    await page.getByLabel('Confirmar contraseña').fill('NewPass1234');
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
 
-    await expect(page.locator('text=El enlace no es válido o ya venció. Solicita uno nuevo')).toBeVisible();
-    await expect(page.locator('a:has-text("Solicitar un nuevo enlace")')).toBeVisible();
+    await expect(page.getByTestId('auth-alert')).toContainText(
+      'El enlace no es válido o ya venció. Solicita uno nuevo',
+    );
+    await expect(page.getByTestId('auth-reset-invalid-action')).toBeVisible();
 
     // 4.2 Restablecimiento exitoso con token válido
     await page.route('**/api/v1/auth/reset-password', async (route) => {
@@ -211,18 +240,24 @@ test.describe('SPEC-01 & SPEC-02: Rutas Públicas y Flujos de Autenticación (EN
     });
 
     await page.goto('/restablecer/token-valido-456');
-    await page.fill('input#newPassword', 'FreshPass890');
-    await page.fill('input#confirmPassword', 'FreshPass890');
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Nueva contraseña').fill('FreshPass890');
+    await page.getByLabel('Confirmar contraseña').fill('FreshPass890');
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
 
-    await expect(page.locator('h1:has-text("Contraseña actualizada")')).toBeVisible();
-    await expect(page.locator('text=Contraseña actualizada. Inicia sesión.')).toBeVisible();
-    await expect(page.locator('a:has-text("Iniciar sesión")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Contraseña actualizada' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('auth-reset-success')).toContainText(
+      'Contraseña actualizada. Inicia sesión.',
+    );
+    await expect(page.getByRole('link', { name: 'Iniciar sesión', exact: true })).toBeVisible();
   });
 
   test('5. /recuperar: Redirección transparente a /recuperar-contrasena', async ({ page }) => {
     await page.goto('/recuperar');
     await expect(page).toHaveURL(/\/recuperar-contrasena/);
-    await expect(page.locator('h1:has-text("Recuperar contraseña")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Recuperar contraseña' }),
+    ).toBeVisible();
   });
 });

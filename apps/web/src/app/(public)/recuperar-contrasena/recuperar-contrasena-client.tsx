@@ -71,7 +71,7 @@ export function RecuperarContrasenaClient() {
           <Mail size={28} strokeWidth={2.2} />
         </div>
         <h1 className={styles.title}>Revisa tu correo</h1>
-        <p className={styles.subtitle}>{successMessage}</p>
+        <p className={styles.subtitle} data-testid="auth-forgot-success">{successMessage}</p>
         <Link href="/login" className={styles.primary}>
           Volver a iniciar sesión
         </Link>
@@ -88,7 +88,7 @@ export function RecuperarContrasenaClient() {
 
       {errorMessage && <AuthAlert message={errorMessage} />}
 
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className={styles.form} data-testid="auth-forgot-form">
         <div className={styles.fields}>
           <div>
             <label htmlFor="email" className={styles.label}>

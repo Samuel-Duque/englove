@@ -1,6 +1,7 @@
-import { addSessionCookie } from './session';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-121)', () => {
   const teacherPayload = Buffer.from(
@@ -69,12 +70,15 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
       await page.goto('/contenido-extra');
 
       // Verifica aviso de sección oculta
-      await expect(page.locator('text=Sección oculta para los estudiantes')).toBeVisible();
-      await expect(page.locator('text=Puedes preparar los enlaces y activarla cuando estés lista.')).toBeVisible();
+      const hiddenBanner = page.getByTestId('teacher-extra-hidden-banner');
+      await expect(hiddenBanner).toContainText('Sección oculta para los estudiantes');
+      await expect(hiddenBanner).toContainText(
+        'Puedes preparar los enlaces y activarla cuando estés lista.',
+      );
 
       // Verifica estado vacío
-      await expect(page.locator('text=Aún no has publicado enlaces de contenido extra.')).toBeVisible();
-      await expect(page.locator('button:has-text("Agregar primer enlace")')).toBeVisible();
+      await expect(page.getByText('Aún no has publicado enlaces de contenido extra.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Agregar primer enlace' })).toBeVisible();
     });
 
     test('1.2 Validación en línea de URL https:// en formulario modal (RF-1, RF-4)', async ({ page }) => {
@@ -96,22 +100,25 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
       });
 
       await page.goto('/contenido-extra');
-      await page.click('button:has-text("+ Nuevo enlace")');
+      await page.getByRole('button', { name: '+ Nuevo enlace' }).click();
 
       // Modal abierto
-      await expect(page.locator('h2#modal-title')).toHaveText('Nuevo enlace');
+      const dialog = page.getByRole('dialog', { name: 'Nuevo enlace' });
+      await expect(dialog.getByRole('heading', { level: 2, name: 'Nuevo enlace' })).toBeVisible();
 
       // Intenta enviar con http:// inseguro
-      await page.fill('#form-title', 'Prueba Insegura');
-      await page.fill('#form-url', 'http://insecure.com/resource');
-      await page.click('button[type="submit"]');
+      await dialog.getByLabel('Título del recurso').fill('Prueba Insegura');
+      await dialog.getByLabel('Enlace externo (https://)').fill('http://insecure.com/resource');
+      await dialog.getByRole('button', { name: 'Crear enlace' }).click();
 
       // Debe mostrar advertencia en línea sin llamar a la API
-      await expect(page.locator('text=Ingresa un enlace válido que comience con https://')).toBeVisible();
+      await expect(
+        dialog.getByText('Ingresa un enlace válido que comience con https://'),
+      ).toBeVisible();
 
       // Cierre con Escape
       await page.keyboard.press('Escape');
-      await expect(page.locator('h2#modal-title')).not.toBeVisible();
+      await expect(dialog).not.toBeVisible();
     });
 
     test('1.3 Creación, renderizado, reordenamiento y confirmación de borrado (RF-1, RF-2, RF-4)', async ({ page }) => {
@@ -177,27 +184,28 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
       await page.goto('/contenido-extra');
 
       // 1. Alterna el flag de visibilidad
-      await page.click('button:has-text("○ Oculto para estudiantes")');
-      await expect(page.locator('text=✓ Visible para estudiantes')).toBeVisible();
+      const toggleBtn = page.getByTestId('teacher-extra-visibility-toggle');
+      await expect(toggleBtn).toContainText('○ Oculto para estudiantes');
+      await toggleBtn.click();
+      await expect(toggleBtn).toContainText('✓ Visible para estudiantes');
 
       // 2. Renderizado de lista
-      await expect(page.locator('text=Animals Memory - Educaplay')).toBeVisible();
-      await expect(page.locator('span:has-text("Nivel A1")')).toBeVisible();
-      await expect(page.locator('text=Diccionario Cambridge')).toBeVisible();
-      await expect(page.locator('span:has-text("General")')).toBeVisible();
+      const list = page.getByRole('list', { name: 'Lista de recursos de contenido extra' });
+      await expect(list.getByText('Animals Memory - Educaplay')).toBeVisible();
+      await expect(list.getByText('Nivel A1', { exact: true })).toBeVisible();
+      await expect(list.getByText('Diccionario Cambridge')).toBeVisible();
+      await expect(list.getByText('General', { exact: true })).toBeVisible();
 
       // 3. Modal de confirmación de borrado (RF-4)
-      await page
-        .getByRole('list', { name: 'Lista de recursos de contenido extra' })
-        .getByRole('button', { name: 'Eliminar' })
-        .first()
-        .click();
+      await list.getByRole('button', { name: 'Eliminar' }).first().click();
       await expect(
-        page.locator('text=¿Eliminar el enlace "Animals Memory - Educaplay"? Dejará de aparecer en el portal inmediatamente.'),
+        page.getByText(
+          '¿Eliminar el enlace "Animals Memory - Educaplay"? Dejará de aparecer en el portal inmediatamente.',
+        ),
       ).toBeVisible();
 
-      await page.click('button:has-text("Cancelar")');
-      await expect(page.locator('text=¿Eliminar el enlace')).not.toBeVisible();
+      await page.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(page.getByText(/¿Eliminar el enlace/)).not.toBeVisible();
     });
 
     test('1.4 Auditoría de accesibilidad con axe en /contenido-extra sin violaciones (T-05)', async ({ page }) => {
@@ -302,9 +310,9 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
 
       await page.goto('/extra');
 
-      await expect(page.locator('text=Contenido extra no disponible')).toBeVisible();
-      await expect(page.locator('text=El contenido extra no está habilitado en este momento.')).toBeVisible();
-      await expect(page.locator('a:has-text("Volver al inicio")')).toBeVisible();
+      await expect(page.getByText('Contenido extra no disponible')).toBeVisible();
+      await expect(page.getByText('El contenido extra no está habilitado en este momento.')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Volver al inicio' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Contenido extra', exact: true })).toHaveCount(0);
     });
 
@@ -357,12 +365,12 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
       await page.goto('/extra');
 
       // Verifica entrada en StudentNav con max 5 items
-      const extraNavLink = page.locator('a[aria-label="Contenido extra"]');
+      const extraNavLink = page.getByRole('link', { name: 'Contenido extra' });
       await expect(extraNavLink).toBeVisible();
 
       // Verifica tarjetas
-      await expect(page.locator('text=Animals Memory Game')).toBeVisible();
-      await expect(page.locator('text=Cambridge English Dictionary')).toBeVisible();
+      await expect(page.getByText('Animals Memory Game')).toBeVisible();
+      await expect(page.getByText('Cambridge English Dictionary')).toBeVisible();
 
       // Verifica enlace externo seguro en pestaña nueva (RF-6)
       const externalLink = page.getByRole('link', { name: 'Abrir recurso externo' }).first();
@@ -372,8 +380,8 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
 
       // Filtro local por píldora (RF-5)
       await page.getByRole('button', { name: 'Para todos' }).click();
-      await expect(page.locator('text=Cambridge English Dictionary')).toBeVisible();
-      await expect(page.locator('text=Animals Memory Game')).not.toBeVisible();
+      await expect(page.getByText('Cambridge English Dictionary')).toBeVisible();
+      await expect(page.getByText('Animals Memory Game')).not.toBeVisible();
     });
 
     test('2.3 Auditoría de accesibilidad con axe en /extra (kids y teens) sin violaciones (T-05)', async ({ page }) => {
@@ -515,14 +523,14 @@ test.describe('SPEC-10: Contenido Extra — E2E y Accesibilidad (ENG-120, ENG-12
       ];
       for (const { width, height } of viewports) {
         await page.setViewportSize({ width, height });
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await expectNoHorizontalOverflow(page);
         const rows = await page.getByRole('list', { name: 'Tarjetas de contenido extra' })
           .getByRole('listitem').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
         expect(new Set(rows).size).toBe(width <= 680 ? 2 : 1);
         for (const control of [externalButton, listenButton, page.getByRole('button', { name: 'Todos', exact: true })]) {
-          const box = await control.boundingBox();
-          expect(box?.width).toBeGreaterThanOrEqual(48);
-          expect(box?.height).toBeGreaterThanOrEqual(48);
+          await expectTouchTargetMinSize(control, {
+            label: `extra control at ${width}x${height}`,
+          });
         }
       }
 

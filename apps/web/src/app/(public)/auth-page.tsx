@@ -18,7 +18,9 @@ export function AuthPage({
           <ArrowLeft size={18} aria-hidden="true" />
           Volver al inicio
         </Link>
-        <article className={styles.card}>{children}</article>
+        <article className={styles.card} data-testid="auth-card">
+          {children}
+        </article>
       </div>
     </main>
   );
@@ -49,7 +51,7 @@ export function AuthLoading({ message }: { message: string }) {
   return (
     <AuthPage variant="loading">
       <AuthBrand />
-      <p role="status" className={styles.status}>
+      <p role="status" className={styles.status} data-testid="auth-loading-status">
         <span className={styles.spinner} aria-hidden="true" />
         {message}
       </p>
@@ -59,7 +61,7 @@ export function AuthLoading({ message }: { message: string }) {
 
 export function AuthAlert({ message }: { message: string }) {
   return (
-    <div role="alert" className={styles.alert}>
+    <div role="alert" className={styles.alert} data-testid="auth-alert">
       <CircleAlert size={20} aria-hidden="true" />
       <span>{message}</span>
     </div>

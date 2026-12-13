@@ -22,6 +22,7 @@
     "postinstall": "pnpm --filter @upward-english/api db:generate",
     "guardrails": "node .agents/skills/upward-english-guardrails/scripts/check-guardrails.mjs --all",
     "check:no-db-push": "node scripts/check-no-db-push.mjs",
+    "check:e2e-quality": "node scripts/check-e2e-quality.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

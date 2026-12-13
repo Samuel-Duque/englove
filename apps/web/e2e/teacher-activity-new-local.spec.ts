@@ -25,7 +25,7 @@ test('Nueva actividad con API y DB locales: enlaces, borrador, publicación y li
   const publishedTitle = `Smoke Published ${uniqueSuffix}`;
 
   // 3. Crear borrador real
-  await page.fill('input#activity-title', draftTitle);
+  await page.getByLabel('Título de la actividad *').fill(draftTitle);
   const createDraftResPromise = page.waitForResponse(
     (res) => new URL(res.url()).pathname === '/api/v1/activities' && res.request().method() === 'POST',
   );
@@ -39,8 +39,8 @@ test('Nueva actividad con API y DB locales: enlaces, borrador, publicación y li
   // 4. Crear y publicar directamente una actividad Speaking real desde /actividades/nueva
   await page.goto('/actividades/nueva');
   await page.getByRole('radio', { name: /Expresión oral/i }).check();
-  await page.fill('input#activity-title', publishedTitle);
-  await expect(page.locator('input#sp-max-dur')).toHaveValue('120');
+  await page.getByLabel('Título de la actividad *').fill(publishedTitle);
+  await expect(page.getByLabel('Duración máxima de grabación (segundos, 2-300)')).toHaveValue('120');
 
   const createPubResPromise = page.waitForResponse(
     (res) => new URL(res.url()).pathname === '/api/v1/activities' && res.request().method() === 'POST',

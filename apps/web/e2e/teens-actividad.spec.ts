@@ -134,10 +134,12 @@ test.describe('Portal Teens — Plan 4 (/actividad/[attemptId])', () => {
     ).click();
 
     await page.waitForURL(/\/actividad\/[^/]+/);
-    await expect(page.locator('#main-content h1')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Verificar ausencia de botones TTS repetidos en Teens
-    await expect(page.locator('#main-content').getByRole('button', { name: /^Escuchar/i })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: /^Escuchar/i })).toHaveCount(0);
 
     const mutedSound = page.getByRole('button', { name: 'Sonido: Silenciado', exact: true });
     const activeSound = page.getByRole('button', { name: 'Sonido: Activado', exact: true });
@@ -244,8 +246,10 @@ test.describe('Portal Teens — Plan 4 (/actividad/[attemptId])', () => {
     await expect(page.locator('[data-theme="teens"]')).toBeVisible();
     await expect(page.getByRole('link', { name: /Volver a inicio/i })).toBeVisible();
     await expect(page.getByText('Respuesta guardada en el servidor')).toBeVisible();
-    await expect(page.locator('#main-content h1')).toHaveText('First & Second Conditional Practice');
-    await expect(page.locator('#main-content').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'First & Second Conditional Practice',
+    );
+    await expect(page.getByRole('main').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
 
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -339,17 +343,17 @@ test.describe('Portal Teens — Plan 4 (/actividad/[attemptId])', () => {
     await page.goto('/actividad/att-teens-spk');
 
     await expect(page.getByText('00:00 / 03:00')).toBeVisible();
-    await expect(page.locator('#main-content').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
 
     const recordBtn = page.getByRole('button', { name: 'Grabar audio' });
     await expect(recordBtn).toBeVisible();
     const recordBox = await recordBtn.boundingBox();
     expect(recordBox?.height).toBeGreaterThanOrEqual(55.5);
 
-    // Iniciar y esperar 2.2s para cumplir minDurationSeconds
+    // Iniciar y esperar a que el reloj avance por encima de minDurationSeconds (2s)
     await recordBtn.click();
     await expect(page.getByRole('button', { name: 'Detener grabación' })).toBeVisible();
-    await page.waitForTimeout(2300);
+    await expect(page.getByText(/00:0[3-9] \/ 03:00/)).toBeVisible({ timeout: 6_000 });
 
     // Simular pérdida de conexión antes de detener para verificar preescucha y entrega offline
     await context.setOffline(true);
@@ -443,13 +447,13 @@ test.describe('Portal Teens — Plan 4 (/actividad/[attemptId])', () => {
     });
 
     await page.goto('/actividad/att-teens-open');
-    const textarea = page.locator('textarea');
+    const textarea = page.getByRole('textbox', { name: /Tu respuesta en inglés/ });
     await expect(textarea).toBeVisible();
     const box = await textarea.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(148);
     await textarea.fill('Students can bring reusable bottles.');
     await expect(page.getByText('36 / 500 caracteres')).toBeVisible();
-    await expect(page.locator('#main-content').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('button', { name: /Escuchar/i })).toHaveCount(0);
 
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });

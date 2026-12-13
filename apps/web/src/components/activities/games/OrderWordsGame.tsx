@@ -234,6 +234,7 @@ export function OrderWordsGame({
 
   return (
     <div
+      data-testid="game-order-words-board"
       className={`${styles.board} w-full max-w-4xl mx-auto p-4 sm:p-6 rounded-3xl ${
         isKids
           ? 'bg-amber-50/70 border-2 border-amber-200'
@@ -502,6 +503,7 @@ function DraggableBankToken({
     <button
       ref={elRef}
       type="button"
+      data-testid={`game-order-bank-token-${id}`}
       onClick={() => onAddToken(id)}
       className={`${styles.piece} ${styles.word} min-h-12 min-w-12 px-4 py-2.5 rounded-2xl font-black text-sm border-2 shadow-xs transition-all active:scale-95 touch-manipulation cursor-grab ${
         isKids

@@ -79,7 +79,7 @@ export function RevisionQueuePanel({
           </p>
         </div>
       ) : (
-        <ul className={styles.queueList}>
+        <ul className={styles.queueList} data-testid="teacher-review-queue-list">
           {currentList.map((item) => {
             const isSelected = selectedAttemptId === item.attempt.attemptId;
             const overdue = isPendingOverdue(item);
@@ -96,6 +96,7 @@ export function RevisionQueuePanel({
                   type="button"
                   onClick={() => onSelectAttempt(item.attempt.attemptId)}
                   aria-current={isSelected ? 'true' : undefined}
+                  data-testid={`teacher-review-queue-item-${item.attempt.attemptId}`}
                   className={styles.queueCard}
                 >
                   <div className={styles.queueCardTop}>

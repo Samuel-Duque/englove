@@ -137,10 +137,10 @@ export async function signInViaLoginUi(
   expectedOrigin: string,
 ): Promise<void> {
   await page.goto('/login');
-  const emailInput = page.locator('#email-input');
+  const emailInput = page.getByLabel('Correo electrónico');
   await expect(emailInput).toBeVisible({ timeout: 30_000 });
   await emailInput.fill(credentials.email);
-  await page.locator('#password-input').fill(credentials.password);
+  await page.getByLabel('Contraseña', { exact: true }).fill(credentials.password);
 
   const loginResponsePromise = page.waitForResponse((res) => {
     const url = new URL(res.url());

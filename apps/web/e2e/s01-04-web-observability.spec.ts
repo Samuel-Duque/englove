@@ -105,6 +105,11 @@ test.describe('S01-04 / ENG-131: Observabilidad web y política CSP en Chromium'
     const csp = response?.headers()['content-security-policy'] ?? '';
     expect(csp).toContain("connect-src 'self'");
 
+    const observedPageErrors: string[] = [];
+    page.on('pageerror', (err) => {
+      observedPageErrors.push(err.message);
+    });
+
     await page.evaluate(() => {
       setTimeout(() => {
         throw new Error('Error sintético sin DSN para kid@colegio.edu');
@@ -112,9 +117,9 @@ test.describe('S01-04 / ENG-131: Observabilidad web y política CSP en Chromium'
       void Promise.reject(new Error('Rechazo sintético sin DSN'));
     });
 
-    await page.waitForTimeout(300);
+    await expect.poll(() => observedPageErrors.length, { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
     expect(envelopeRequests).toEqual([]);
-    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.getByLabel('Correo electrónico')).toBeVisible();
   });
 
   test('2. CSP permite POST de observabilidad al origen exacto del DSN y bloquea orígenes no autorizados', async ({

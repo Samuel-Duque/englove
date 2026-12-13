@@ -1,5 +1,6 @@
+import { expect, test } from '@playwright/test';
+import { makeUnsignedJwtCookie } from './helpers/auth';
 import { openTeacherHomeForAudit, sessionCookieName } from './session';
-import { expect, test } from "@playwright/test";
 
 for (const failure of ["network", "500"] as const) {
   test(`SEG-01: ${failure} logout keeps retained HttpOnly cookies from reopening the old account`, async ({
@@ -101,14 +102,6 @@ for (const failure of ["network", "500"] as const) {
       .toBe(false);
     await expect(page).toHaveURL(/\/login/);
   });
-}
-
-function makeUnsignedJwtCookie(role: "teacher" | "student"): string {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({ role, exp: Math.floor(Date.now() / 1000) + 3600 }),
-  ).toString("base64url");
-  return `${header}.${payload}.sig`;
 }
 
 test("RT-04: multi-tab logout clears second tab immediately and removes private identity", async ({

@@ -133,8 +133,8 @@ test('Detalle de actividad: preserva UUIDs de ítems, huecos y opciones en fill_
   });
 
   await page.goto('/actividades/act-uuid-fb');
-  await page.fill('input#activity-title', 'Present Simple Updated');
-  await page.fill('input[aria-label="Opción 1 espacio 1 oración 1"]', 'runs');
+  await page.getByLabel('Título de la actividad *').fill('Present Simple Updated');
+  await page.getByLabel('Opción 1 espacio 1 oración 1').fill('runs');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Actividad guardada correctamente' })).toBeVisible();
 
@@ -246,10 +246,10 @@ test('Detalle de actividad: publicar borrador, restaurar archivada y duplicar an
 
   await page.goto('/actividades/act-arch-1');
   await expect(page.getByText('Archivada', { exact: true })).toBeVisible();
-  await expect(page.locator('input#activity-title')).toBeDisabled();
+  await expect(page.getByLabel('Título de la actividad *')).toBeDisabled();
   await page.getByRole('button', { name: 'Restaurar al catálogo' }).click();
   await expect(page.getByText('Borrador', { exact: true })).toBeVisible();
-  await expect(page.locator('input#activity-title')).toBeEnabled();
+  await expect(page.getByLabel('Título de la actividad *')).toBeEnabled();
 
   await page.route('**/api/v1/activities/act-locked-1', async (route) => {
     if (route.request().method() === 'PATCH') {
@@ -335,7 +335,7 @@ test('Detalle de actividad: microjuego bloquea mecánica y su vista previa no ha
   });
 
   await page.goto('/actividades/act-game-detail');
-  await expect(page.locator('select#game-mechanic')).toBeDisabled();
+  await expect(page.getByLabel('Mecánica del microjuego (no modificable tras creación)')).toBeDisabled();
   trackingPreview = true;
   await page.getByRole('button', { name: 'Previsualizar' }).click();
 

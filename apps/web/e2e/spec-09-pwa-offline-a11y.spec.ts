@@ -230,9 +230,9 @@ test.describe('SPEC-09: PWA, offline y accesibilidad (ENG-110, ENG-111, ENG-112,
     await page.goto(`/estadisticas/estudiantes/${studentId}`);
 
     // Verify section "Entregas que no llegaron a tiempo" renders with data
-    const section = page.locator('[data-testid="offline-undelivered-attempts-section"]');
+    const section = page.getByTestId('offline-undelivered-attempts-section');
     await expect(section).toBeVisible({ timeout: 5000 });
-    await expect(section.locator('text=Entregas que no llegaron a tiempo')).toBeVisible();
+    await expect(section.getByText('Entregas que no llegaron a tiempo')).toBeVisible();
     const lateAttempts = section.getByRole('table', { name: 'Entregas que no llegaron a tiempo' });
     await expect(lateAttempts.getByRole('columnheader', { name: 'Límite de entrega (Bogotá)' })).toBeVisible();
     await expect(lateAttempts.getByRole('rowheader', { name: 'Animal Kingdom Speaking' })).toBeVisible();

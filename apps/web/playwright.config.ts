@@ -61,11 +61,16 @@ export default defineConfig({
   },
   use: {
     ...desktopChrome,
-    headless: process.env.HEADED === '1' ? false : true,
+    headless:
+      Boolean(process.env.CI) ||
+      process.env.HEADLESS === '1' ||
+      process.env.HEADED === '0',
     baseURL,
+    testIdAttribute: 'data-testid',
     trace: 'on-first-retry',
     launchOptions: {
       slowMo: process.env.SLOWMO ? Number(process.env.SLOWMO) : 0,
+      args: ['--force-device-scale-factor=1'],
     },
   },
   projects: [

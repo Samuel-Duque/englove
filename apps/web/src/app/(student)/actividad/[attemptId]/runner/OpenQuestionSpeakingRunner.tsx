@@ -202,6 +202,7 @@ export function SpeakingRunnerSection({
       <div
         data-question=""
         data-speaking-prompt=""
+        data-testid="speaking-prompt"
         className={
           isKids
             ? 'p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2'
@@ -231,6 +232,7 @@ export function SpeakingRunnerSection({
       {exampleAudio && (
         <div
           data-speaking-example=""
+          data-testid="speaking-example"
           className={isKids ? styles.exampleBox : teensStyles.exampleBox}
         >
           <div className={isKids ? styles.exampleHeader : teensStyles.exampleHeader}>

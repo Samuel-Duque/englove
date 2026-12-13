@@ -165,6 +165,7 @@ export function TimedChoiceGame({
 
   return (
     <div
+      data-testid="game-timed-choice-board"
       className={`${styles.board} w-full max-w-2xl mx-auto p-4 sm:p-6 rounded-3xl ${
         isKids
           ? 'bg-amber-50/70 border-2 border-amber-200'
@@ -265,6 +266,7 @@ export function TimedChoiceGame({
             <button
               key={opt.id}
               type="button"
+              data-testid={`game-timed-option-${opt.id}`}
               aria-disabled={isWaitingFeedback}
               onClick={() => {
                 if (!isWaitingFeedback) {

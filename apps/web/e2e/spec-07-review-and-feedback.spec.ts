@@ -164,31 +164,35 @@ test.describe('SPEC-07: Revisión Docente y Feedback de Alumno (ENG-094 / ENG-14
     await page.goto('/revision');
 
     // 3. Verificar que la cola de revisión cargue el intento pendiente
-    await expect(page.locator('button:has-text("Speaking: My Daily Routine")').first()).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=Mateo Gómez').first()).toBeVisible();
+    const queueItem = page.getByTestId('teacher-review-queue-item-att-rev-1');
+    await expect(queueItem).toBeVisible({ timeout: 5000 });
+    await expect(queueItem).toContainText('Speaking: My Daily Routine');
+    await expect(queueItem).toContainText('Mateo Gómez');
 
     // 4. Seleccionar el intento para calificar
-    await page.locator('button:has-text("Speaking: My Daily Routine")').first().click();
+    await queueItem.click();
 
     // 5. Verificar panel de detalle y audio de speaking
     await expect(page.getByRole('heading', { name: 'Speaking: My Daily Routine' })).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=Describe your morning routine in 30 seconds.')).toBeVisible();
-    await expect(page.locator('button:has-text("Descargar audio")')).toBeVisible();
+    await expect(page.getByText('Describe your morning routine in 30 seconds.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Descargar audio' })).toBeVisible();
 
     // 6. Calificar con nota 4.5, comentario, sticker y reintento
-    const scoreInput = page.locator('input#score-input');
+    const scoreInput = page.getByLabel('Calificación (0,0 – 5,0)');
     await expect(scoreInput).toBeVisible();
     await scoreInput.fill('4.5');
 
-    const commentInput = page.locator('textarea#comment-input');
+    const commentInput = page.getByLabel('Comentario de retroalimentación');
     await expect(commentInput).toBeVisible();
     await commentInput.fill('¡Excelente fluidez y vocabulario!');
 
     // Seleccionar sticker
-    await page.locator('button:has-text("Estrella")').click();
+    await page.getByRole('button', { name: /Estrella/ }).click();
 
     // Habilitar reintento (checkbox has sr-only class)
-    await page.locator('input[type="checkbox"]').check({ force: true });
+    await page
+      .getByRole('switch', { name: 'Permitir nuevo intento al estudiante' })
+      .check({ force: true });
 
     // 7. Enviar calificación
     await page.route('**/api/v1/attempts/att-rev-1/review', async (route) => {
@@ -222,13 +226,14 @@ test.describe('SPEC-07: Revisión Docente y Feedback de Alumno (ENG-094 / ENG-14
     expect(savedReview.status()).toBe(200);
 
     // 8. Cambiar a pestaña Calificados y comprobar inmutabilidad de la nota
-    await page.click('button[role="tab"]:has-text("Calificados")');
-    await expect(page.locator('button:has-text("Speaking: My Daily Routine")').first()).toBeVisible();
-    await page.locator('button:has-text("Speaking: My Daily Routine")').first().click();
+    await page.getByRole('tab', { name: /Calificados/ }).click();
+    await expect(queueItem).toBeVisible();
+    await queueItem.click();
 
     // En estado graded, la calificación es inmutable y no muestra input editable
-    await expect(page.locator('text=🔒 Calificación inmutable:')).toBeVisible();
-    await expect(page.locator('text=4,5 / 5,0').first()).toBeVisible();
-    await expect(page.locator('input#score-input')).not.toBeVisible();
+    const immutableBox = page.getByTestId('teacher-review-immutable-score');
+    await expect(immutableBox).toContainText('🔒 Calificación inmutable:');
+    await expect(immutableBox).toContainText('4,5 / 5,0');
+    await expect(scoreInput).not.toBeVisible();
   });
 });

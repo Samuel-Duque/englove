@@ -109,7 +109,7 @@ export function RegistroClient() {
         <h1 ref={focusSuccessTitle} tabIndex={-1} className={styles.title}>
           Solicitud de registro enviada
         </h1>
-        <div className={styles.subtitle}>
+        <div className={styles.subtitle} data-testid="auth-signup-success">
           <p>{successMessage}</p>
           <p>Tu profesora revisará tu solicitud. Podrás iniciar sesión cuando apruebe tu cuenta.</p>
         </div>
@@ -129,7 +129,7 @@ export function RegistroClient() {
 
       {errorMessage && <AuthAlert message={errorMessage} />}
 
-      <form onSubmit={handleSubmit} className={styles.form}>
+      <form onSubmit={handleSubmit} className={styles.form} data-testid="auth-signup-form">
         <section aria-labelledby="student-details" className={styles.fields}>
           <h2 id="student-details" className={styles.sectionTitle}>Datos del estudiante</h2>
           <div>

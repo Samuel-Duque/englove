@@ -57,10 +57,14 @@ export function LandingHeader() {
   };
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-testid="landing-header">
       <div className="site-header__inner">
         <Link href="/" className="brand-link" onClick={closeMenu}>
-          <span className="brand-emblem" aria-hidden="true">
+          <span
+            className="brand-emblem"
+            aria-hidden="true"
+            data-testid="landing-header-emblem"
+          >
             <UpwardCompassEmblem size={28} />
           </span>
           <span>
@@ -68,7 +72,11 @@ export function LandingHeader() {
           </span>
         </Link>
 
-        <nav className="header-nav" aria-label="Navegación principal">
+        <nav
+          className="header-nav"
+          aria-label="Navegación principal"
+          data-testid="landing-header-nav"
+        >
           {NAV_ITEMS.map((item) => (
             <a key={item.href} href={item.href}>
               {item.label}
@@ -76,7 +84,7 @@ export function LandingHeader() {
           ))}
         </nav>
 
-        <div className="header-actions">
+        <div className="header-actions" data-testid="landing-header-actions">
           <Link href="/login" className="btn btn--surface">
             Entrar
           </Link>
@@ -89,6 +97,7 @@ export function LandingHeader() {
           ref={menuButtonRef}
           type="button"
           id="mobile-menu-btn"
+          data-testid="landing-mobile-menu-toggle"
           className="menu-toggle-btn"
           aria-expanded={isMenuOpen}
           aria-controls="mobile-menu-panel"
@@ -125,6 +134,7 @@ export function LandingHeader() {
 
       <nav
         id="mobile-menu-panel"
+        data-testid="landing-mobile-menu-panel"
         className="mobile-menu-panel"
         aria-label="Menú móvil"
         hidden={!isMenuOpen}

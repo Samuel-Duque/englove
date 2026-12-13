@@ -114,6 +114,7 @@ export function MatchGame({
 
   return (
     <div
+      data-testid="game-match-board"
       className={`${styles.board} w-full max-w-4xl mx-auto p-4 sm:p-6 rounded-3xl ${
         isKids
           ? 'bg-amber-50/70 border-2 border-amber-200'
@@ -279,6 +280,7 @@ function DraggableLeftItem({
   return (
     <div
       ref={elRef}
+      data-testid={`game-match-left-${id}`}
       data-state={isSelected ? 'selected' : isPaired ? 'linked' : undefined}
       className={`${styles.piece} min-h-12 p-2 sm:p-2.5 rounded-2xl border-2 flex items-center justify-between transition-all touch-manipulation select-none ${
         isTeens
@@ -421,6 +423,7 @@ function DropTargetRightItem({
     <button
       ref={elRef}
       type="button"
+      data-testid={`game-match-right-${id}`}
       data-state={isPaired ? 'linked' : undefined}
       data-target={isOver || isTargetActive}
       className={`${styles.piece} ${styles.matchControl} w-full min-h-12 p-3 sm:p-4 rounded-2xl border-2 flex items-center justify-between text-left transition-all touch-manipulation cursor-pointer select-none ${

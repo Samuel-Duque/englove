@@ -97,7 +97,7 @@ export function ResetPasswordForm() {
           <Check size={28} strokeWidth={2.5} />
         </div>
         <h1 className={styles.title}>Contraseña actualizada</h1>
-        <p className={styles.subtitle}>{successMessage}</p>
+        <p className={styles.subtitle} data-testid="auth-reset-success">{successMessage}</p>
         <Link href="/login" className={styles.primary}>
           Iniciar sesión
         </Link>
@@ -115,11 +115,15 @@ export function ResetPasswordForm() {
       {errorMessage && <AuthAlert message={errorMessage} />}
 
       {isTokenInvalid ? (
-        <Link href="/recuperar-contrasena" className={styles.primary}>
+        <Link
+          href="/recuperar-contrasena"
+          className={styles.primary}
+          data-testid="auth-reset-invalid-action"
+        >
           Solicitar un nuevo enlace
         </Link>
       ) : (
-        <form onSubmit={handleSubmit} className={styles.form}>
+        <form onSubmit={handleSubmit} className={styles.form} data-testid="auth-reset-form">
           <div className={styles.fields}>
             <div>
               <label htmlFor="newPassword" className={styles.label}>

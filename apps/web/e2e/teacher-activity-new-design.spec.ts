@@ -1,12 +1,13 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { expectNoHorizontalOverflow } from './helpers/assertions';
+import { makeUnsignedJwtCookie } from './helpers/auth';
+import { addSessionCookie } from './session';
 
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test.beforeEach(async ({ context, page }) => {
-  const token = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-  await addSessionCookie(context, token);
+  await addSessionCookie(context, makeUnsignedJwtCookie('teacher'));
   await page.route('**/api/v1/auth/session', (route) =>
     route.fulfill({
       json: {
@@ -30,7 +31,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [820, 1080], [390, 844]
     await expect(main.getByRole('button', { name: 'Guardar borrador' })).toBeVisible();
     await expect(main.getByRole('button', { name: 'Publicar actividad' })).toBeVisible();
 
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expectNoHorizontalOverflow(page);
     expect((await new AxeBuilder({ page }).withTags(wcagTags).analyze()).violations).toEqual([]);
   });
 }
@@ -46,9 +47,9 @@ test('Nueva actividad: 5 tipos, 5 mecánicas, examen al 100 %, validación speak
   }
 
   // 2. Examen: normalización proporcional en tiempo real y bloqueo al publicar con < 2 ítems
-  await page.fill('input#activity-title', 'Grammar Checkpoint Unit 1');
-  await page.fill('input#exam-w1', '30');
-  await page.fill('input#exam-w2', '30');
+  await page.getByLabel('Título de la actividad *').fill('Grammar Checkpoint Unit 1');
+  await page.getByLabel('Peso de la oración 1').fill('30');
+  await page.getByLabel('Peso de la oración 2').fill('30');
   const normList = page.getByLabel('Normalización proporcional al 100 %');
   await expect(normList).toContainText('Oración 1: 50,0 %');
   await expect(normList).toContainText('Oración 2: 50,0 %');
@@ -66,8 +67,9 @@ test('Nueva actividad: 5 tipos, 5 mecánicas, examen al 100 %, validación speak
 
   // 3. Speaking: duración por defecto 120 s y bloqueo fuera de 2-300 s
   await page.getByRole('radio', { name: /Expresión oral/i }).check();
-  await expect(page.locator('input#sp-max-dur')).toHaveValue('120');
-  await page.fill('input#sp-max-dur', '350');
+  const maxDurInput = page.getByLabel('Duración máxima de grabación (segundos, 2-300)');
+  await expect(maxDurInput).toHaveValue('120');
+  await maxDurInput.fill('350');
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.getByRole('main').getByRole('alert')).toContainText('entre 2 y 300 segundos');
 
@@ -133,7 +135,7 @@ test('Nueva actividad: guardar borrador y publicar directamente desde creación'
   });
 
   await page.goto('/actividades/nueva');
-  await page.fill('input#activity-title', 'Daily Routines Fill Blank');
+  await page.getByLabel('Título de la actividad *').fill('Daily Routines Fill Blank');
   await page.getByRole('button', { name: 'Publicar actividad' }).click();
 
   await expect(page).toHaveURL(/\/actividades\/act-created-draft-1$/);

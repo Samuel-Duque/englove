@@ -1,6 +1,8 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
+import { makeUnsignedJwtCookie } from './helpers/auth';
+import { addSessionCookie } from './session';
 
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -86,7 +88,7 @@ async function mockTeacherAuth(page: Page) {
 }
 
 async function assertSequentialHeadings(page: Page, contextLabel: string) {
-  const levels = await page.locator('main').evaluate((main) =>
+  const levels = await page.getByRole('main').evaluate((main) =>
     Array.from(main.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((el) =>
       Number(el.tagName.slice(1)),
     ),
@@ -255,8 +257,7 @@ test.describe('Sesión 06 · Grupo 3: Ergonomía de microjuegos, responsive doce
     context,
     baseURL,
   }) => {
-    const token = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-    await addSessionCookie(context, token, baseURL);
+    await addSessionCookie(context, makeUnsignedJwtCookie('teacher'), baseURL);
     await mockTeacherAuth(page);
 
     await page.route('**/api/v1/groups?limit=100', (route) =>
@@ -403,14 +404,16 @@ test.describe('Sesión 06 · Grupo 3: Ergonomía de microjuegos, responsive doce
       'Asignar actividad: Colors Fill Blank',
       'Eliminar borrador: Draft Weekend Writing',
     ]) {
-      const action = page.getByRole('main').locator(`[aria-label="${actionLabel}"]`);
+      const action = page
+        .getByRole('main')
+        .getByRole(actionLabel.startsWith('Eliminar') ? 'button' : 'link', { name: actionLabel });
       await expect(action).toBeVisible();
       const box = await action.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x, `${actionLabel} left`).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, `${actionLabel} right`).toBeLessThanOrEqual(390);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expectNoHorizontalOverflow(page);
     expect((await new AxeBuilder({ page }).withTags(wcagTags).analyze()).violations).toEqual([]);
 
     // 5. /grupos/[id] a 390×844 sin scroll horizontal en la tabla de miembros
@@ -442,7 +445,7 @@ test.describe('Sesión 06 · Grupo 3: Ergonomía de microjuegos, responsive doce
       .locator('[role="region"][aria-labelledby="group-members-title"]')
       .evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(memberRegionOverflow).toBeLessThanOrEqual(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await expectNoHorizontalOverflow(page);
   });
 
   test('S05-11: Pulido de puntos finales, memoryGrid par (800×1280), migas únicas, fila de acciones, Exam Kids y config corrupta', async ({
@@ -496,12 +499,12 @@ test.describe('Sesión 06 · Grupo 3: Ergonomía de microjuegos, responsive doce
 
     const gamesBtn = page.getByRole('link', { name: /Ir al campamento de juegos/ });
     const feedbackBtn = page.getByRole('link', { name: /Ver mi feedback/ });
+    await expectTouchTargetMinSize(gamesBtn, { minWidth: 0, minHeight: 48, label: 'gamesBtn' });
+    await expectTouchTargetMinSize(feedbackBtn, { minWidth: 0, minHeight: 48, label: 'feedbackBtn' });
     const gamesBox = await gamesBtn.boundingBox();
     const feedbackBox = await feedbackBtn.boundingBox();
     expect(gamesBox).not.toBeNull();
     expect(feedbackBox).not.toBeNull();
-    expect(gamesBox!.height).toBeGreaterThanOrEqual(48);
-    expect(feedbackBox!.height).toBeGreaterThanOrEqual(48);
     expect(Math.abs(gamesBox!.y - feedbackBox!.y)).toBeLessThanOrEqual(4);
 
     // Parte D: Kids Exam (Pregunta 1 sin "(Peso:") y config inválida con ErrorState
@@ -668,20 +671,13 @@ test.describe('Sesión 06 · Grupo 3: Ergonomía de microjuegos, responsive doce
     await page.setViewportSize({ width: 800, height: 1280 });
     await page.goto('/actividad/att-teens-mem');
     await expect(page.getByRole('button', { name: 'Empezar ahora' })).toBeVisible();
-    const memoryCols = await page.locator('main [data-theme="teens"]').evaluate((root) => {
-      const grids = Array.from(root.querySelectorAll('div')).filter((el) => {
-        const style = window.getComputedStyle(el);
-        return style.display === 'grid' && el.querySelectorAll('button[data-state]').length === 4;
-      });
-      const grid = grids[0];
-      if (!grid) return -1;
-      return window.getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;
-    });
+    const memoryCols = await page
+      .getByTestId('game-memory-grid')
+      .evaluate((grid) => window.getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
     expect([2, 4]).toContain(memoryCols);
 
     // Parte C: Docente /actividades/nueva sin doble breadcrumb y fila de acciones en /actividades a 1280×800
-    const teacherToken = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-    await addSessionCookie(context, teacherToken, baseURL);
+    await addSessionCookie(context, makeUnsignedJwtCookie('teacher'), baseURL);
     await mockTeacherAuth(page);
     await page.route('**/api/v1/activities?*', (route) =>
       route.fulfill({

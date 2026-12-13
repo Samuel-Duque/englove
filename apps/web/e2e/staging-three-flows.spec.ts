@@ -44,8 +44,8 @@ test.describe.serial('ENG-130: Tres flujos E2E contra staging', () => {
     await groupCheckbox.check();
 
     const { opensAt, dueAt } = computeOpenBogotaWindow();
-    await page.locator('#opens-at').fill(opensAt);
-    await page.locator('#due-at').fill(dueAt);
+    await page.getByLabel('Apertura').fill(opensAt);
+    await page.getByLabel('Cierre para empezar').fill(dueAt);
 
     const createAssignmentPromise = page.waitForResponse(
       (res) =>

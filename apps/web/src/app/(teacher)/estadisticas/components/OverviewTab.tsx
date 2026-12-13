@@ -28,13 +28,13 @@ export function OverviewTab({ overviewData, onSelectGroup }: OverviewTabProps) {
             {overviewData.organizationSummary.activeStudentsInPeriod}
           </p>
         </div>
-        <div className={styles.kpiCard}>
+        <div className={styles.kpiCard} data-testid="stats-kpi-average-score">
           <span className={styles.kpiLabel}>Nota promedio general</span>
           <p className={`${styles.kpiValue} ${styles.kpiValueAccent}`}>
             {formatScore(overviewData.organizationSummary.averageScore)}
           </p>
         </div>
-        <div className={styles.kpiCard}>
+        <div className={styles.kpiCard} data-testid="stats-kpi-completion-rate">
           <span className={styles.kpiLabel}>% Cumplimiento</span>
           <p className={styles.kpiValue}>
             {overviewData.organizationSummary.completionRatePercent !== null
@@ -57,7 +57,11 @@ export function OverviewTab({ overviewData, onSelectGroup }: OverviewTabProps) {
       </div>
 
       {overviewData.inactiveAlerts.length > 0 && (
-        <section className={styles.alertBox} aria-labelledby="inactive-alerts-heading">
+        <section
+          className={styles.alertBox}
+          aria-labelledby="inactive-alerts-heading"
+          data-testid="stats-inactive-alerts"
+        >
           <div className={styles.alertTitle}>
             <AlertTriangle size={18} aria-hidden="true" />
             <h2 id="inactive-alerts-heading">
@@ -66,7 +70,11 @@ export function OverviewTab({ overviewData, onSelectGroup }: OverviewTabProps) {
           </div>
           <div className={styles.alertGrid}>
             {overviewData.inactiveAlerts.map((st) => (
-              <article key={st.studentId} className={styles.alertCard}>
+              <article
+                key={st.studentId}
+                className={styles.alertCard}
+                data-testid="stats-inactive-alert-card"
+              >
                 <div>
                   <Link
                     href={`/estadisticas/estudiantes/${st.studentId}`}

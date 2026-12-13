@@ -41,8 +41,13 @@ loadLocalEnvDefaults([
 
 const baseURL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 const localSpecs = '**/*-local.spec.ts';
+const stagingSpecs = '**/staging-*.spec.ts';
 const fullstackTag = /@fullstack\b/;
 const desktopChrome = devices['Desktop Chrome'];
+const parsedBase = new URL(baseURL);
+const isRemoteTarget =
+  process.env.PLAYWRIGHT_STAGING === '1' ||
+  !['localhost', '127.0.0.1', '[::1]'].includes(parsedBase.hostname);
 
 export default defineConfig({
   testDir: './e2e',
@@ -66,7 +71,7 @@ export default defineConfig({
   projects: [
     {
       name: 'mocked-ci',
-      testIgnore: localSpecs,
+      testIgnore: [localSpecs, stagingSpecs],
       grepInvert: fullstackTag,
     },
     {
@@ -75,11 +80,19 @@ export default defineConfig({
       // grep incluye el nombre del archivo y los tags de cada prueba.
       grep: [/-local\.spec\.ts /, fullstackTag],
     },
+    {
+      name: 'staging',
+      testMatch: stagingSpecs,
+      workers: 1,
+      retries: process.env.CI ? 1 : 0,
+    },
   ],
-  webServer: {
-    command: `pnpm dev:next --port ${new URL(baseURL).port || '3000'}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: isRemoteTarget
+    ? undefined
+    : {
+        command: `pnpm dev:next --port ${parsedBase.port || '3000'}`,
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
 });

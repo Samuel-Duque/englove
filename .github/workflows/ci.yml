@@ -11,6 +11,10 @@ on:
         description: Ejecutar Playwright con PostgreSQL, MinIO y API sembrada
         type: boolean
         default: false
+      staging_e2e:
+        description: Ejecutar los tres flujos E2E (ENG-130) contra staging
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -195,6 +199,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' &&
       !inputs.fullstack &&
+      !inputs.staging_e2e &&
       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master') &&
       vars.STAGING_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
@@ -242,3 +247,53 @@ jobs:
         run: pnpm --filter @upward-english/web exec wrangler deploy --config dist/server/wrangler.json
       - name: Comprobar frontend publicado
         run: node scripts/deploy-render.mjs --check-web
+
+  staging-e2e:
+    name: E2E de los tres flujos en staging (ENG-130)
+    needs: [staging-deploy]
+    if: >-
+      always() &&
+      (needs.staging-deploy.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && inputs.staging_e2e)) &&
+      vars.STAGING_E2E_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    concurrency:
+      group: upward-english-staging
+      cancel-in-progress: false
+    env:
+      PLAYWRIGHT_STAGING: '1'
+      PLAYWRIGHT_TEST_BASE_URL: ${{ vars.STAGING_WEB_URL }}
+      NEXT_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+      COOKIE_PREFIX: upward_english_stg_
+      NEXT_PUBLIC_COOKIE_PREFIX: upward_english_stg_
+      STAGING_E2E_TEACHER_EMAIL: ${{ secrets.STAGING_E2E_TEACHER_EMAIL }}
+      STAGING_E2E_TEACHER_PASSWORD: ${{ secrets.STAGING_E2E_TEACHER_PASSWORD }}
+      STAGING_E2E_STUDENT_EMAIL: ${{ secrets.STAGING_E2E_STUDENT_EMAIL }}
+      STAGING_E2E_STUDENT_PASSWORD: ${{ secrets.STAGING_E2E_STUDENT_PASSWORD }}
+    steps:
+      - *checkout
+      - *setup-pnpm
+      - *setup-node
+      - name: Validar variables y secretos requeridos para ENG-130
+        run: |
+          for key in PLAYWRIGHT_TEST_BASE_URL NEXT_PUBLIC_API_URL STAGING_E2E_TEACHER_EMAIL STAGING_E2E_TEACHER_PASSWORD STAGING_E2E_STUDENT_EMAIL STAGING_E2E_STUDENT_PASSWORD; do
+            if [ -z "${!key}" ]; then
+              echo "Falta configuración requerida para staging-e2e: $key" >&2
+              exit 1
+            fi
+          done
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @upward-english/shared build
+      - run: pnpm --filter @upward-english/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e --project=staging
+      - name: Conservar trazas y reporte E2E de staging
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-staging-${{ github.sha }}
+          path: |
+            apps/web/test-results/
+            apps/web/playwright-report/
+          if-no-files-found: ignore

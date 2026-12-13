@@ -1,6 +1,6 @@
 # Promoción a staging
 
-Procedimiento de SPEC-01 RF-18. La [guía de aceptación](./pendientes-para-el-lider.md#evidencia-por-versión) conserva los despliegues confirmados y el resultado de cada recorrido. La última promoción registrada al 10 de diciembre de 2026 corresponde a `ce49510`.
+Procedimiento de SPEC-01 RF-18. La [guía de aceptación](./pendientes-para-el-lider.md#evidencia-por-versión) conserva los despliegues confirmados y el resultado de cada recorrido. La última promoción registrada al 12 de diciembre de 2026 corresponde a `2112e2e` (PR #13 integrado en `master`).
 
 ## Configuración previa
 
@@ -18,6 +18,8 @@ Crear el environment `staging` en GitHub y aplicar sus restricciones de acceso. 
 | Variable del repositorio | `STAGING_DEPLOY_ENABLED` | `true` únicamente tras aprovisionar y revisar los destinos anteriores |
 | Secret Render (API) | `SENTRY_DSN` | DSN de Sentry/GlitchTip para alertas `5xx` y fallos repetidos sin PII (`sendDefaultPii: false`, B3-05 / `ENG-131`) |
 | Variable del entorno `staging` | `NEXT_PUBLIC_SENTRY_DSN` | DSN público de Sentry/GlitchTip. El job lo pasa a la compilación web para capturar errores sin datos personales (ENG-131). |
+| Variable del repositorio | `STAGING_E2E_ENABLED` | `true` para habilitar el job `staging-e2e` (ENG-130) tras desplegar o mediante `workflow_dispatch` (`staging_e2e`) |
+| Secrets del environment `staging` | `STAGING_E2E_TEACHER_EMAIL`, `STAGING_E2E_TEACHER_PASSWORD`, `STAGING_E2E_STUDENT_EMAIL`, `STAGING_E2E_STUDENT_PASSWORD` | Cuentas dedicadas de profesora y estudiante aprobado con grupo activo para ejecutar los tres flujos E2E en staging sin hardcodear credenciales |
 
 El flag de habilitación es del repositorio: el `if` del job se evalúa antes de cargar el environment. Sin él, CI comprueba código e imagen, pero no migra ni publica. No interpretar un job omitido como despliegue aprobado.
 
@@ -30,6 +32,7 @@ Aplicar el blueprint `render.yaml` (`upward-english-api-staging` en plan `free` 
 3. El job hace checkout del SHA del evento, verifica configuración y autodeploy, construye con `CLOUDFLARE_ENV=staging` y prefijos `upward_english_stg_`, y empaqueta sin publicar. Turbo recibe esas variables explícitamente (`CLOUDFLARE_ENV`, `API_URL`, `COOKIE_PREFIX`, `DEPLOY_COMMIT`, `NEXT_PUBLIC_*`); `NEXT_PUBLIC_APP_VERSION` conserva formato SemVer para comparar con `APP_MIN_VERSION` y `DEPLOY_COMMIT` rota la revisión de `/offline` en el Service Worker servido desde `ASSETS` + `public/_headers`. No se reutiliza un build de otro entorno.
 4. Aplica migraciones con la conexión directa (incluyendo índices aditivos de `20261209000000_b3_04_perf_indexes`). Publica ese mismo SHA en Render mediante `commitId`; espera `live`, comprueba `commit.id` y `/health`. Después publica el Worker construido y comprueba `/login`.
 5. Conservar los logs del SHA, los resultados de los gates y la evidencia de aceptación en staging. La consulta Render y los thresholds de Worker son comprobaciones, no sustituyen cookies/audio/PWA/dispositivos reales.
+6. **Puerta E2E post-despliegue (`staging-e2e`, ENG-130):** si `STAGING_E2E_ENABLED == 'true'`, tras completarse `staging-deploy` (o manualmente con `workflow_dispatch` activando `staging_e2e` sin re-desplegar), el job `staging-e2e` corre `pnpm test:e2e --project=staging` ([`staging-three-flows.spec.ts`](../apps/web/e2e/staging-three-flows.spec.ts)) contra `STAGING_WEB_URL` y `STAGING_API_URL`, verificando creación/publicación/asignación, entrega de `fill_blank` y `open_question`, revisión docente y lectura de feedback del alumno, con cancelación/archivo automático de limpieza y subida de artefactos `playwright-staging-<sha>`.
 
 El código de promoción se prueba con respuestas sintéticas en `scripts/deploy-render.test.mjs`; los invariantes del workflow están en `scripts/ci-pipeline.test.mjs`. La documentación oficial de [Render para un commit concreto](https://render.com/docs/deploys#deploying-a-specific-commit) y [Blueprints](https://render.com/docs/blueprint-spec) define `commitId` y la desactivación de autodeploy.
 

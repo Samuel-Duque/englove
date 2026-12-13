@@ -18,7 +18,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 5. `planning/taskboard.md` — tareas.
 6. `specs/` — contratos y estados actuales; la verificación histórica no sustituye re-verificar una enmienda ni aceptar staging.
 
-Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (procedimiento técnico) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (planes de índices `B3-04` y hoja de ruta post-piloto). Los informes sustituidos se conservan en Git.
+Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (promoción a staging), `planning/despliegue-produccion.md` (aprovisionamiento y promoción a producción), `planning/respaldo-y-restauracion.md` (respaldos semanales `ENG-132`) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (verificación `B3-04` y hoja de ruta post-piloto `B3-07`). Los informes sustituidos se conservan en Git.
 
 Otros documentos: `planning/skills-propias-pendientes.md` (4 de 5 skills propias creadas: `upward-english-spec`, `upward-english-guardrails`, `upward-english-kids-ux` y `upward-english-cefr-content`; queda pendiente `upward-english-activity-type`).
 

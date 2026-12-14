@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { HealthController } from '../src/health/health.controller';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { isSwaggerDocsEnabled } from '../src/common/utils/identity.utils';
 
 describe('RF-4: health verifica Postgres y docs genera OpenAPI', () => {
   it('returns { status: "ok" } when database connectivity probe succeeds', async () => {
@@ -61,5 +62,13 @@ describe('RF-4: health verifica Postgres y docs genera OpenAPI', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('deshabilita Swagger /docs en staging (producción consolidada) y production, manteniéndolo en local', () => {
+    expect(isSwaggerDocsEnabled('local')).toBe(true);
+    expect(isSwaggerDocsEnabled('test')).toBe(true);
+    expect(isSwaggerDocsEnabled('staging')).toBe(false);
+    expect(isSwaggerDocsEnabled('production')).toBe(false);
+    expect(isSwaggerDocsEnabled(' Staging ')).toBe(false);
   });
 });

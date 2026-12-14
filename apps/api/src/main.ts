@@ -19,7 +19,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { ObservabilityService } from './common/observability/observability.service';
-import { resolveTrustProxySetting } from './common/utils/identity.utils';
+import { isSwaggerDocsEnabled, resolveTrustProxySetting } from './common/utils/identity.utils';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, bodyParser: false });
@@ -79,8 +79,8 @@ async function bootstrap() {
     ],
   });
 
-  // Swagger Documentation: enabled in local and staging, disabled (404) in production (Rule G-C07, RF-4)
-  if (appEnv !== 'production') {
+  // Swagger Documentation: enabled only in local/test; disabled (404) in staging (consolidated production) and production (Rule G-C07, Decisions 83 & 150)
+  if (isSwaggerDocsEnabled(appEnv)) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Upward English API')
       .setDescription('API de plataforma educativa Upward English')

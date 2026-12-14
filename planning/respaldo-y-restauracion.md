@@ -34,7 +34,7 @@ El workflow [`.github/workflows/db-backup.yml`](../.github/workflows/db-backup.y
 | Secret del environment | `R2_BACKUP_SECRET_ACCESS_KEY` o `R2_SECRET_ACCESS_KEY` | Secreto S3 del token de R2 |
 
 ### Política de retención y formato
-- **Formato:** PostgreSQL custom comprimido (`pg_dump --format=custom --compress=gzip:6 --no-owner --no-privileges`) con `postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5` (PostgreSQL `18.6`).
+- **Formato:** PostgreSQL custom comprimido (`pg_dump --format=custom --compress=gzip:6 --no-owner --no-privileges`) con `postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58` (PostgreSQL `18.7`).
 - **Clave en R2:** `backups/db/<entorno>/upward-english-<entorno>-<YYYYMMDDTHHMMSSZ>.dump`, con metadatos `sha256`, `app_env` y `format: pg_custom`.
 - **Integridad:** tras `pg_dump`, se verifica `pg_restore --list`, se calcula `sha256`, se sube al bucket privado y se valida `HeadObject` (`ContentLength` y `sha256`).
 - **Retención:** `BACKUP_RETENTION_COUNT=8` (conserva los últimos 8 respaldos semanales por entorno y elimina los más antiguos).
@@ -54,7 +54,7 @@ R2_ACCOUNT_ID="..." \
 R2_BUCKET_NAME="upward-english-staging" \
 R2_ACCESS_KEY_ID="..." \
 R2_SECRET_ACCESS_KEY="..." \
-PG_DOCKER_IMAGE="postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5" \
+PG_DOCKER_IMAGE="postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58" \
 node scripts/db-backup.mjs backup
 ```
 
@@ -69,7 +69,7 @@ R2_ACCOUNT_ID="..." \
 R2_BUCKET_NAME="upward-english-staging" \
 R2_ACCESS_KEY_ID="..." \
 R2_SECRET_ACCESS_KEY="..." \
-PG_DOCKER_IMAGE="postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5" \
+PG_DOCKER_IMAGE="postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58" \
 node scripts/db-backup.mjs restore --latest --confirm-target-db=<nombre_db>
 ```
 Para restaurar un snapshot específico en vez del más reciente, reemplazar `--latest` por `--key=backups/db/...dump`.

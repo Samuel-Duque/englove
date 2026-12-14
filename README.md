@@ -341,15 +341,16 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado del piloto al 12 de diciembre de 2026
+### Estado del piloto al 14 de diciembre de 2026
 
-Las once especificaciones figuran como verificadas. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. El equipo prepara la etapa 11, que incluye la aceptación docente, las pruebas en tablets y la decisión de lanzamiento.
+Las once especificaciones figuran como verificadas y todas las etapas del piloto (1–12, incluido el Hito H4 de lanzamiento) quedaron cerradas. La aplicación ya fue lanzada en **`https://upwardenglish.app`** con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando únicamente pendiente organizar el texto definitivo de **Términos y Condiciones** (`apps/web/src/app/(public)/terminos/page.tsx`).
 
 | Versión / Rama | Evidencia |
 | --- | --- |
 | `68c8c44` | El 1 de diciembre pasaron los cinco pasos manuales de la actividad oral, desde la asignación hasta el nuevo intento. |
-| `2112e2e` | Último despliegue confirmado en staging ([PR #13](https://github.com/Samuel-Duque/englove/pull/13), [run `48836240632`](https://github.com/Samuel-Duque/englove/actions/runs/48836240632)), verificado en vivo el 12 de diciembre (`/health` y `/login` HTTP 200). |
-| `work/desarrollo` (12 dic) | Paquete listo para PR con `ENG-130` (E2E de tres flujos en staging), verificación `B3-04` + simulacro `k6` (`512 MB / 0,5 vCPU`), `ENG-132` (respaldo semanal a R2 + restauración verificada) y `ENG-138` (workflow y runbook de producción). |
+| `2112e2e` | Promoción confirmada en staging ([PR #13](https://github.com/Samuel-Duque/englove/pull/13), [run `48836240632`](https://github.com/Samuel-Duque/englove/actions/runs/48836240632)), verificada en vivo el 12 de diciembre (`/health` y `/login` HTTP 200). |
+| `c7fa675` (`master`) | Promoción integrada en `master` ([PR #17](https://github.com/Samuel-Duque/englove/pull/17), [run `49196991216`](https://github.com/Samuel-Duque/englove/actions/runs/49196991216)) con `ENG-130`, `B3-04` + `k6` (`512 MB / 0,5 vCPU`), `ENG-132` (respaldo y restauración verificados en R2/Neon) y consolidación de producción (`ENG-138`, decisiones 149 y 150). |
+| `work/desarrollo` (14 dic) | Cierre de `ENG-135`, `ENG-139` y `ENG-137` (lanzamiento en `https://upwardenglish.app`), retiro de `app-staging.upwardenglish.app` en Wrangler y bloqueo de `/docs` en `staging` consolidado; pendiente únicamente texto final de T&C. |
 
 La [guía de aceptación](./planning/pendientes-para-el-lider.md) recoge la evidencia y el trabajo de cada frente. El [tablero](./planning/taskboard.md#hitos) reúne los criterios de cierre.
 
@@ -371,12 +372,12 @@ Todo colaborador y agente de desarrollo en Upward English debe respetar las sigu
 
 ## Despliegue e infraestructura
 
-La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisión operativa vigente (2026-12-13), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada) y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**:
+La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisiones operativas vigentes (2026-12-13, [decisiones 149 y 150](./.agents/CONTEXT.md#ronda-22--2026-12-13-dominio-web-definitivo-y-plan-gratuito-en-producción)), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada), toda la infraestructura permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**, y **`staging` es oficialmente el entorno de producción de ahora en adelante** (cierra `ENG-138` sin aprovisionar un entorno paralelo):
 
-- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`). El build y el empaquetado local no acreditan un despliegue cloud.
-- **Backend API (`apps/api`):** Destino previsto: **Render Free**, contenedor Docker en instancia única, con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
+- **Frontend (`apps/web`):** **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`), sirviendo `https://upwardenglish.app`.
+- **Backend API (`apps/api`):** **Render Free**, contenedor Docker en instancia única (`api-staging.upwardenglish.app`), con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
 
-La [guía de despliegue a staging](./planning/despliegue-staging.md), la [guía de producción](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
+La [guía de despliegue activo](./planning/despliegue-staging.md), la [guía de referencia para escalado futuro](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) refleja el cierre de la tarea de producción (`ENG-138`).
 
 - **Base de datos:** **PostgreSQL 18** gestionado en **Neon Free** (hasta aviso de la profesora; **Neon Launch** como referencia posterior), utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
 - **Almacenamiento multimedia:** **Cloudflare R2 Free** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.

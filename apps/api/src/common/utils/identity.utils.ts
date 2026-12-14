@@ -159,3 +159,12 @@ export function generateRandomSecret(bytes = 32): string {
 export function generateSixDigitOtp(): string {
   return crypto.randomInt(100000, 1000000).toString();
 }
+
+/**
+ * Determines whether Swagger (/docs) should be exposed for the current APP_ENV.
+ * Disabled (404) in both production and consolidated staging-as-production (Decisions 83 & 150).
+ */
+export function isSwaggerDocsEnabled(appEnv: string): boolean {
+  const normalized = appEnv.trim().toLowerCase();
+  return normalized !== 'production' && normalized !== 'staging';
+}

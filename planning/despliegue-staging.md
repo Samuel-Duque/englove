@@ -1,4 +1,7 @@
-# Promoción a staging
+# Promoción a staging (entorno activo de producción)
+
+> [!IMPORTANT]
+> **Decisión operativa vigente (2026-12-13, [CONTEXT §14 decisiones 149 y 150](../.agents/CONTEXT.md#ronda-22--2026-12-13-dominio-web-definitivo-y-plan-gratuito-en-producción)):** **`staging` es oficialmente el entorno de producción de ahora en adelante**, operando en el **plan gratuito** de todas las plataformas (`Cloudflare Workers Free`, `Render Free`, `Neon Free`, `R2 Free`, `Resend Free` y `Sentry/GlitchTip Free`) hasta aviso de la profesora. No modificar `CLOUDFLARE_ENV: staging`, `COOKIE_PREFIX: upward_english_stg_` ni `API_URL` en `ci.yml` / `wrangler.jsonc` sin migrar primero los recursos externos, para no interrumpir la aplicación activa en `master`.
 
 Procedimiento de SPEC-01 RF-18. La [guía de aceptación](./pendientes-para-el-lider.md#evidencia-por-versión) conserva los despliegues confirmados y el resultado de cada recorrido. La última promoción registrada al 12 de diciembre de 2026 corresponde a `2112e2e` (PR #13 integrado en `master`).
 

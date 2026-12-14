@@ -85,7 +85,6 @@ test('DEPLOY-WEB-01: Wrangler conserva el Worker activo y los dominios de cada e
   assert.equal(env.staging.vars.API_URL, 'https://api-staging.upwardenglish.app');
   assert.deepEqual(env.staging.routes, [
     { pattern: 'upwardenglish.app', custom_domain: true },
-    { pattern: 'app-staging.upwardenglish.app', custom_domain: true },
   ]);
   assert.equal(env.production.vars.API_URL, 'https://api.upwardenglish.app');
   assert.deepEqual(env.production.routes, [

@@ -27,9 +27,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || vars.DB_BACKUP_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'production' }}
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'staging' }}
     concurrency:
-      group: upward-english-db-backup-${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'production' }}
+      group: upward-english-db-backup-${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'staging' }}
       cancel-in-progress: false
     services:
       postgres-restore-check:
@@ -43,7 +43,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d upward_english_restore_check"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      APP_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'production' }}
+      APP_ENV: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || 'staging' }}
       MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
       R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ vars.R2_BACKUP_BUCKET_NAME || vars.R2_BUCKET_NAME }}

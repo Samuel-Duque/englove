@@ -1,6 +1,6 @@
 # Upward English — Guía para agentes
 
-Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. Las once especificaciones figuran como verificadas en `specs/README.md`. La etapa 11 requiere la aceptación operativa de H1–H3, los microjuegos en tablets y los criterios de lanzamiento. Consultar `planning/taskboard.md` para el estado de cada tarea. No se escribe código de producción sin spec aprobada.
+Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Todas las etapas (1–12) están implementadas y cerradas: las once especificaciones figuran como verificadas en `specs/README.md` y la plataforma ya fue lanzada en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando únicamente pendiente organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
 
 ## Dónde está cada cosa
 
@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–149).
+   - §14: registro de decisiones (1–150).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.
@@ -18,7 +18,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 5. `planning/taskboard.md` — tareas.
 6. `specs/` — contratos y estados actuales; la verificación histórica no sustituye re-verificar una enmienda ni aceptar staging.
 
-Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (promoción a staging), `planning/despliegue-produccion.md` (aprovisionamiento y promoción a producción), `planning/respaldo-y-restauracion.md` (respaldos semanales `ENG-132`) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (verificación `B3-04` y hoja de ruta post-piloto `B3-07`). Los informes sustituidos se conservan en Git.
+Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (runbook activo de despliegue continuo de producción, consolidado desde staging), `planning/despliegue-produccion.md` (guía de referencia diferida para un eventual entorno separado de pago), `planning/respaldo-y-restauracion.md` (respaldos semanales `ENG-132`) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (verificación `B3-04` y hoja de ruta post-piloto `B3-07`). Los informes sustituidos se conservan en Git.
 
 Otros documentos: `planning/skills-propias-pendientes.md` (4 de 5 skills propias creadas: `upward-english-spec`, `upward-english-guardrails`, `upward-english-kids-ux` y `upward-english-cefr-content`; queda pendiente `upward-english-activity-type`).
 
@@ -45,7 +45,7 @@ Si una skill pide crear un ADR o un término de glosario, añádelo en esas secc
 - Privacidad y seguridad: cero PII en logs y Sentry; sin `dangerouslySetInnerHTML`; limpiar IndexedDB y caché al hacer logout en tablets compartidas.
 - No reintroducir `Guardian`, `ConsentRecord` ni Supabase Storage (los archivos van a Cloudflare R2).
 - No construir nada de la lista fuera de alcance del piloto (§2.4).
-- Dominio web y planes de despliegue (actualización operativa 2026-12-13): el dominio web del proyecto es `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada), y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas (Cloudflare Workers Free, Render Free, Neon Free, Cloudflare R2 Free, Resend Free, Sentry/GlitchTip Free) **hasta aviso de la profesora**.
+- Dominio web, entorno único y planes de despliegue (actualización operativa 2026-12-13, decisiones 149 y 150): el dominio web del proyecto es `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada), toda la infraestructura permanece en el **plan gratuito** de todas las plataformas (Cloudflare Workers Free, Render Free, Neon Free, Cloudflare R2 Free, Resend Free, Sentry/GlitchTip Free) **hasta aviso de la profesora**, y **`staging` pasa a ser oficialmente el entorno de producción de ahora en adelante** (cierra `ENG-138` sin aprovisionar un entorno paralelo y sin alterar el pipeline activo `staging-deploy` en `master`).
 - Etapa 12 (decisiones 127 a 129): las tareas de corrección no añaden funcionalidades (única excepción: ENG-162, decisión 137) y no pasan a `Hecho` sin una prueba de regresión nombrada por el hallazgo. Decisiones vigentes de la etapa: 130 a 145 (microjuegos abiertos a todos sin `Assignment`, descarte de intentos de juego de prueba, estrellas de práctica, ranking de juegos privado de la profesora, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, sesión continua y coordinación de refresh, editor multi-oración/huecos, migración integral a TanStack Query, ffprobe real con /media/:id/confirm, y cookies seguras por entorno, entre otras).
 
 ## Skills

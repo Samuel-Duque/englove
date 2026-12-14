@@ -577,25 +577,25 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 - Suite E2E completa (tres flujos) implementada y validada en local (`ENG-130` cerrada por confirmación del líder el 2026-12-13).
 - Captura de errores de frontend con rol y versión, con alertas al equipo.
 - Verificación del historial de restauración de Neon, respaldo semanal con `pg_dump` a R2 y ensayo de restauración en staging.
-- **Producción en plan gratuito hasta aviso de la profesora (decisión 149):** toda la infraestructura de producción opera en `Cloudflare Workers Free`, `Render Free`, `Neon Free`, `Cloudflare R2 Free`, `Resend Free` y `Sentry/GlitchTip Free` hasta confirmación docente (el salto posterior a `Cloudflare Workers Paid`, `Render Starter` y `Neon Launch` de la decisión 82 queda diferido hasta aviso de la profesora). El simulacro de carga local (`Carga`) quedó cerrado por confirmación del líder el 2026-12-13.
-- Producción en Cloudflare (web en `upwardenglish.app`, con `app-staging.upwardenglish.app` descartada, y R2) y Render (API en `api.upwardenglish.app`), **una sola instancia de Render sin autoescalado** (decisión 64; en `Render Free` hasta aviso de la profesora, decisión 149), cookies con `Domain=.upwardenglish.app` y prefijo de producción (decisión 58), inventario de subdominios revisado, correo transaccional con dominio real verificado.
-- Contenido inicial cargado por la profesora: checklist por nivel A1–B2 con un mínimo acordado de actividades por nivel y tipo.
+- **Producción consolidada en `staging` y en plan gratuito hasta aviso de la profesora (decisiones 149 y 150):** al ya estar corriendo `staging`, ser el entorno que empezó a usar la profesora y ser nulo el salto técnico entre `staging` y `production` mientras todas las plataformas permanecen en plan gratuito (`Cloudflare Workers Free`, `Render Free`, `Neon Free`, `Cloudflare R2 Free`, `Resend Free` y `Sentry/GlitchTip Free`), **`staging` es oficialmente producción de ahora en adelante** y la tarea de Producción (`ENG-138`) queda cerrada sin aprovisionar un segundo entorno paralelo. El salto posterior a `Cloudflare Workers Paid`, `Render Starter` y `Neon Launch` (decisión 82) queda diferido hasta aviso de la profesora. El simulacro de carga local (`Carga`) quedó cerrado por confirmación del líder el 2026-12-13.
+- Producción activa en Cloudflare (`upwardenglish.app`, con `app-staging.upwardenglish.app` descartada, y R2 `upward-english-staging`) y Render (`api-staging.upwardenglish.app`), **una sola instancia de Render sin autoescalado** (decisión 64; en `Render Free` hasta aviso de la profesora, decisión 149), cookies con `Domain=.upwardenglish.app` y prefijo `upward_english_stg_` (decisiones 58 y 150), correo transaccional con dominio real verificado.
+- Contenido inicial cargado por la profesora: checklist por nivel A1–B2 con un mínimo acordado de actividades por nivel y tipo (`ENG-135` cerrada por confirmación del líder el 2026-12-14).
 - **Manual de uso de la profesora (Decidido, decisión 34 §19):** documento en español, tono casual y conversacional, que cubre alumnos (incluido cuándo usar el cambio administrativo del correo), grupos, actividades, asignaciones (con la tolerancia de 24 h), calificación, feedback, nuevo intento con plazo, estadísticas, bloqueados y configuración, con capturas o descripciones de cada flujo (`DOC-06` cerrada por confirmación del líder el 2026-12-13).
-- Alumnos activos auto-registrados y aprobados desde la bandeja antes del primer día; prueba de login de una muestra en producción.
-- Checklist de lanzamiento y reunión go/no-go.
+- Alumnos activos auto-registrados y aprobados desde la bandeja antes del primer día; prueba de login de una muestra en producción (`ENG-139` cerrada por confirmación del líder el 2026-12-14; la plataforma ya cuenta con alumnos reales).
+- Checklist de lanzamiento y reunión go/no-go (`ENG-137` / Hito H4 cerrados el 2026-12-14 tras el lanzamiento en `https://upwardenglish.app`; queda pendiente únicamente organizar el texto definitivo de Términos y Condiciones con la clienta).
 - Todas las specs SPEC-01 a SPEC-11 en estado Verificada (la Etapa 12 se cierra antes).
 
 **Entregables.** Producción desplegada; manual entregado; checklist firmada.
 
 **Criterios de salida** (condiciones de CONTEXT §12.11).
 
-- Contenido cargado según la checklist.
-- Estadísticas de rendimiento y constancia operativas y validadas por la profesora (Etapa 8).
+- Contenido cargado según la checklist (`ENG-135` cerrada el 2026-12-14).
+- Estadísticas de rendimiento y constancia operativas y validadas por la profesora (Etapa 8, cerrada el 2026-12-14).
 - Manual de uso revisado por la profesora (`DOC-06` cerrada por confirmación del líder el 2026-12-13).
-- Restauración de backup ensayada con éxito al menos una vez.
+- Restauración de backup ensayada con éxito al menos una vez (`ENG-132` cerrada el 2026-12-13).
 - Los tres E2E cubiertos (`ENG-130` cerrada por confirmación del líder el 2026-12-13).
-- Captura de errores recibiendo eventos de producción.
-- Ninguna spec en estado distinto de Verificada u Obsoleta (incluida SPEC-11).
+- Captura de errores recibiendo eventos de producción (`ENG-131` cerrada).
+- Ninguna spec en estado distinto de Verificada u Obsoleta (incluida SPEC-11). *(Lanzamiento cerrado el 2026-12-14; únicamente permanece pendiente organizar el texto definitivo de Términos y Condiciones).*
 
 **Dependencias.** Todas las anteriores, incluida la Etapa 12 (ENG-137 y ENG-138 dependen de ENG-161, decisión 127).
 

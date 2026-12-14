@@ -1,6 +1,6 @@
 # Upward English — Guía para agentes
 
-Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. Las once especificaciones figuran como verificadas en `specs/README.md`. La etapa 11 requiere la aceptación operativa de H1–H3, los microjuegos en tablets y los criterios de lanzamiento. Consultar `planning/taskboard.md` para el estado de cada tarea. No se escribe código de producción sin spec aprobada.
+Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Todas las etapas (1–12) están implementadas y cerradas: las once especificaciones figuran como verificadas en `specs/README.md` y la plataforma ya fue lanzada en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando únicamente pendiente organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
 
 ## Dónde está cada cosa
 
@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–149).
+   - §14: registro de decisiones (1–150).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.

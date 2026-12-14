@@ -371,16 +371,16 @@ Todo colaborador y agente de desarrollo en Upward English debe respetar las sigu
 
 ## Despliegue e infraestructura
 
-La plataforma está optimizada para operar con alta disponibilidad y costos contenidos:
+La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisión operativa vigente (2026-12-13), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada) y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**:
 
-- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers** mediante `vinext`. El build y el empaquetado local no acreditan un despliegue cloud.
-- **Backend API (`apps/api`):** Destino previsto: **Render**, contenedor Docker en instancia única, con cola serial de `ffmpeg`.
+- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`). El build y el empaquetado local no acreditan un despliegue cloud.
+- **Backend API (`apps/api`):** Destino previsto: **Render Free**, contenedor Docker en instancia única, con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
 
 La [guía de despliegue a staging](./planning/despliegue-staging.md), la [guía de producción](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
 
-- **Base de datos:** **PostgreSQL 18** gestionado en **Neon**, utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
-- **Almacenamiento multimedia:** **Cloudflare R2** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.
-- **Correo transaccional:** **Resend** para notificaciones críticas, alertas de entrega y recuperación de accesos.
+- **Base de datos:** **PostgreSQL 18** gestionado en **Neon Free** (hasta aviso de la profesora; **Neon Launch** como referencia posterior), utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
+- **Almacenamiento multimedia:** **Cloudflare R2 Free** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.
+- **Correo transaccional y observabilidad:** **Resend Free** (dominio verificado `upwardenglish.app`) para notificaciones críticas, y **Sentry / GlitchTip Free** sin PII.
 
 ---
 

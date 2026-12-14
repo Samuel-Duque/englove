@@ -36,7 +36,7 @@
   1. Fijado digest `node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4`, `NODE_OPTIONS="--max-old-space-size=256"` y `HEALTHCHECK` contra `/health`.
   2. Excluidos en [.dockerignore](../../.dockerignore) artefactos web, skills, propuestas de diseño, `planning/`, `specs/`, PDFs y reportes Playwright.
   3. Añadidos `OnModuleDestroy`, semáforo `maxConcurrentProbes = 2`, backoff corto (`2 s`, `5 s`) y tope de lote `50` en recuperación al arranque de [MediaService](../../apps/api/src/media/media.service.ts).
-  4. Definidos los servicios `upward-english-api-staging` (Free) y `upward-english-api-production` (Starter, instancia única, `autoDeployTrigger: 'off'`) en [render.yaml](../../render.yaml).
+  4. Definidos los servicios `upward-english-api-staging` (Free) y `upward-english-api-production` (Starter, instancia única, `autoDeployTrigger: 'off'`) en [render.yaml](../../render.yaml) *(nota operativa vigente del 2026-12-13: producción operará en el **plan gratuito** de todas las plataformas —Render Free, Neon Free, Cloudflare Workers Free, R2 Free, Resend Free y Sentry/GlitchTip Free— **hasta aviso de la profesora**, conservando Starter/Launch/Paid como referencia posterior al aviso)*.
 
 ### `B3-03` — Precaché PWA (`~2 MB`), fuentes offline y bundle Web (`PERF-PWA-01`, `PERF-WEB-01`) (**Implementado en `7fce562`**)
 - **Evidencia original:** `dist/client/sw.js` precacheaba `6.946 KiB` (74 % por 3 PNGs de `public/landing/`), omitía `.woff2`, limitaba `static-font-assets` a `8` y `auth-session.ts` importaba el barrel completo de `@upward-english/shared`.
@@ -78,7 +78,7 @@ Refactor interno modular completado sin alterar contratos HTTP, textos de UI, re
 
 ## `B3-07` — Hoja de ruta post-piloto (**NO implementada**): Qué tener en cuenta para Escalar el Proyecto (500 → 5.000+ Alumnos y Multi-Colegio)
 
-> **Nota arquitectónica:** La arquitectura actual fue diseñada intencionalmente para el piloto (`1` colegio, `1` profesora, `10–30` concurrentes, techo `100` alumnos en Render Starter `512 MB` con instancia única). Al superar esos límites se rompen los siguientes componentes en orden de impacto; cada cambio requiere primero una decisión en [CONTEXT.md](../../.agents/CONTEXT.md) §14.
+> **Nota arquitectónica y de planes (actualizada 2026-12-13):** La arquitectura actual fue diseñada intencionalmente para el piloto (`1` colegio, `1` profesora, `10–30` concurrentes, techo `100` alumnos en contenedor `512 MB` con instancia única). Por decisión operativa vigente (2026-12-13), producción permanece en el **plan gratuito** de todas las plataformas de despliegue (**Render Free** `512 MB` con suspensión tras 15 min de inactividad, **Neon Free**, **Cloudflare Workers Free** `3 MiB`, **R2 Free**, **Resend Free** y **Sentry/GlitchTip Free**) **hasta aviso de la profesora**; **Render Starter** (`512 MB`, siempre activo) y **Neon Launch** quedan como referencia posterior a ese aviso. Al superar los límites del piloto se rompen los siguientes componentes en orden de impacto; cada cambio requiere primero una decisión en [CONTEXT.md](../../.agents/CONTEXT.md) §14.
 
 ### Umbrales estimados de ruptura
 
@@ -111,7 +111,7 @@ Refactor interno modular completado sin alterar contratos HTTP, textos de UI, re
 
 4. **Correos, cuotas externas, Workers Paid y pruebas de carga:**
    - **Cola durable de correos (Resend):** sacar el envío de correo transaccional de los requests HTTP y de `setTimeout` en memoria ([mail.service.ts](../../apps/api/src/mail/mail.service.ts)), añadiendo backoff para el límite de tasa de Resend y manejo de webhooks de rebote.
-   - **Infraestructura y presupuestos:** migrar de Render Starter 512 MB / Cloudflare Workers Free (`3 MiB`) a planes pagados (`Workers Paid 10 MiB`, instancias API con autoscaling horizontal + Redis), vigilar cuotas de almacenamiento/cómputo en Neon y R2 con retención automatizada, y ejecutar pruebas `k6` simulando *bell-time* y entregas simultáneas de voz antes de cada salto de escala.
+   - **Infraestructura y presupuestos:** migrar de los planes gratuitos vigentes hasta aviso de la profesora (**Render Free** `512 MB`, **Neon Free**, **Cloudflare Workers Free** `3 MiB`, **R2 Free**, **Resend Free**, **Sentry/GlitchTip Free** —o su primer salto posterior al aviso hacia **Render Starter** / **Neon Launch**—) a planes pagados de mayor escala (`Workers Paid 10 MiB`, instancias API con autoscaling horizontal + Redis), vigilar cuotas de almacenamiento/cómputo en Neon y R2 con retención automatizada, y ejecutar pruebas `k6` simulando *bell-time* y entregas simultáneas de voz antes de cada salto de escala.
 
 ---
 

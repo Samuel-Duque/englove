@@ -5,7 +5,8 @@ Procedimiento técnico de respaldo semanal hacia Cloudflare R2 privado, verifica
 ## 1. Historial de restauración (PITR) en Neon
 
 - **Plan Free (staging):** conserva **`21.600 s` (`6` horas)** de historial de restauración (comprobado vía API de Neon sobre el proyecto `hidden-pond-08485990` / `Englove`).
-- **Plan Launch (producción):** ampliar/verificar hasta **`7` días (`604.800 s`)** antes de abrir el piloto.
+- **Producción — plan vigente Neon Free (hasta aviso de la profesora):** por decisión operativa vigente (2026-12-13), producción también opera en **Neon Free** hasta aviso de la profesora, por lo que conserva **`21.600 s` (`6` horas)** de historial PITR y depende del respaldo semanal `pg_dump` hacia R2 para retención superior.
+- **Referencia posterior al aviso de la profesora (Neon Launch):** al autorizarse el paso a planes de pago, ampliar/verificar PITR hasta **`7` días (`604.800 s`)**.
 - **Comprobación rápida vía API de Neon** (sin imprimir llaves):
   ```powershell
   $headers = @{ Authorization = "Bearer $env:NEON_API_KEY"; Accept = "application/json" }

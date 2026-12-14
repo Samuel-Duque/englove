@@ -136,7 +136,7 @@ Cada regla resume una decisión **ya tomada** y enlaza su fuente. El texto norma
 
 ### G-B06 — Worker de Cloudflare bien configurado y dentro del límite
 
-- **Regla:** `wrangler.jsonc` con `nodejs_compat`, `compatibility_date` >= 2024-09-23 y `assets`. Bundle comprimido <= 3 MB en Workers Free (staging/demo) y <= 10 MB en Workers Paid (producción).
+- **Regla:** `wrangler.jsonc` con `nodejs_compat`, `compatibility_date` >= 2024-09-23 y `assets`. Bundle comprimido <= 3 MB en Workers Free (staging, demo y producción mientras opere en plan gratuito hasta aviso de la profesora) y <= 10 MB si posteriormente se escala a Workers Paid.
 - **Fuente:** decisión 85; architecture §3.8, §11.3 y §11.5 (comprobación 3).
 - **Verificación:** Automática sobre `wrangler.json`/`wrangler.jsonc`/`wrangler.toml` (flags, fecha, assets). El tamaño es **Manual**: revisa la salida de `wrangler deploy --dry-run` o del build de CI.
 - **Excepciones:** ninguna.
@@ -150,14 +150,14 @@ Cada regla resume una decisión **ya tomada** y enlaza su fuente. El texto norma
 
 ### G-B08 — Una sola instancia de la API
 
-- **Regla:** Render ejecuta una única instancia, sin autoescalado; en producción, siempre activa. Nada de estado de proceso que asuma varias instancias. Externalizar cola o rate limiting (Redis, BullMQ…) exige antes una decisión nueva.
+- **Regla:** Render ejecuta una única instancia, sin autoescalado (en plan gratuito en producción hasta aviso de la profesora; siempre activa únicamente tras autorizar el paso a Render Starter). Nada de estado de proceso que asuma varias instancias. Externalizar cola o rate limiting (Redis, BullMQ…) exige antes una decisión nueva.
 - **Fuente:** decisión 64 (intacta tras la 82 (h)); architecture §4.5, §8.3, §11.3 y §11.4; CONTEXT §16.
 - **Verificación:** Automática — `ERROR` si `render.yaml` declara `numInstances` > 1 o un bloque `scaling`. Heurística — `AVISO` por `ioredis`, `redis`, `bullmq`, `bull`, almacenamiento Redis del throttler o `setInterval` en la API.
 - **Excepciones:** `setInterval` acotado a una prueba o a un temporizador de cliente.
 
 ### G-B09 — Cola de transcodificación serial con recuperación
 
-- **Regla:** una conversión a la vez (512 MB de Render Starter); rutina de recuperación al arrancar para `MediaAsset` `ready` sin `converted_key` ni `transcode_failed_at`; máximo 3 intentos (`transcode_attempts`), luego `transcode_failed_at` y fallback definitivo al raw; el raw solo se borra tras subir el convertido y guardar `converted_key`.
+- **Regla:** una conversión a la vez (presupuesto de 512 MB en Render Free/Starter); rutina de recuperación al arrancar para `MediaAsset` `ready` sin `converted_key` ni `transcode_failed_at`; máximo 3 intentos (`transcode_attempts`), luego `transcode_failed_at` y fallback definitivo al raw; el raw solo se borra tras subir el convertido y guardar `converted_key`.
 - **Fuente:** decisiones 64 y 84; architecture §3.5 y §4.5.
 - **Verificación:** Heurística — `AVISO` por `concurrency` > 1 o `Promise.all` cerca de `ffmpeg`. El resto es **Manual**.
 - **Excepciones:** ninguna.
@@ -171,7 +171,7 @@ Cada regla resume una decisión **ya tomada** y enlaza su fuente. El texto norma
 
 ### G-B11 — Cookies de sesión, tokens y CORS
 
-- **Regla:** refresh y access en cookies `HttpOnly`, `Secure`, `SameSite=Lax`, `Domain=.<dominio>` y nombre con `COOKIE_PREFIX` por entorno; secretos JWT distintos por entorno; nunca tokens en `localStorage`/`sessionStorage`. CORS con allowlist explícita y `credentials: true`; validación de `Origin` en peticiones mutantes.
+- **Regla:** refresh y access en cookies `HttpOnly`, `Secure`, `SameSite=Lax`, `Domain=.<dominio>` (dominio web raíz `upwardenglish.app`; `app-staging.upwardenglish.app` queda descartada) y nombre con `COOKIE_PREFIX` por entorno; secretos JWT distintos por entorno; nunca tokens en `localStorage`/`sessionStorage`. CORS con allowlist explícita y `credentials: true`; validación de `Origin` en peticiones mutantes.
 - **Fuente:** decisión 58; CONTEXT §10; architecture §4.6, §8.1 y §8.2.
 - **Verificación:** Heurística — `ERROR` por `res.cookie(` sin `httpOnly: true` cerca, tokens en `localStorage`/`sessionStorage` o CORS con `origin: '*'`/`origin: true`; `AVISO` por `sameSite: 'none'`.
 - **Revisión manual:** uso de `COOKIE_PREFIX` y `COOKIE_DOMAIN` (vacío en `local`), secretos separados y validación de `Origin`.
@@ -179,10 +179,10 @@ Cada regla resume una decisión **ya tomada** y enlaza su fuente. El texto norma
 
 ### G-B12 — Entornos y planes coherentes
 
-- **Regla:** `staging` y la demo usan el combo gratuito y **no son aptos para clases reales**; `production` usa Workers Paid, Render Starter siempre activo y Neon Launch (scale-to-zero desactivado en horario de clase). Recursos y secretos separados por entorno.
-- **Fuente:** decisiones 82 (e)–(g) y 86; CONTEXT §6 (Entornos y costes); architecture §11.1.
-- **Verificación:** Heurística — `AVISO` si un servicio de `render.yaml` cuyo nombre contiene `prod` usa `plan: free`. El resto es **Manual**.
-- **Excepciones:** ninguna.
+- **Regla:** `staging`, la demo y **`production`** permanecen en el **plan gratuito** de todas las plataformas de despliegue (Cloudflare Workers Free, Render Free, Neon Free, Cloudflare R2 Free, Resend Free y Sentry/GlitchTip Free) **hasta aviso de la profesora**, con recursos y secretos separados por entorno y el dominio web definitivo del proyecto en `upwardenglish.app` (`app-staging.upwardenglish.app` descartada). Cuando la profesora autorice el paso a planes de pago para operación continua sin suspensión, `production` escalará a Workers Paid, Render Starter siempre activo y Neon Launch (scale-to-zero desactivado en horario de clase).
+- **Fuente:** decisiones 82 (e)–(g), 86, 147 y 149; CONTEXT §6 (Entornos y costes) y §14; architecture §11.1.
+- **Verificación:** Heurística — el script actual emite `AVISO` si un servicio de `render.yaml` cuyo nombre contiene `prod` usa `plan: free` (aviso esperado y justificado mientras producción permanezca en el plan gratuito hasta aviso de la profesora). El resto es **Manual**.
+- **Excepciones:** uso de `plan: free` en producción hasta aviso de la profesora.
 
 ### G-B13 — Ejecución segura de ffmpeg y validación de subidas a R2
 

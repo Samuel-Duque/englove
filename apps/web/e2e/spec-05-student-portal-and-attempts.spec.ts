@@ -1,13 +1,14 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)', () => {
   test('RF-17: Acceso no autenticado a /inicio redirige a /login con parametro next seguro', async ({ page }) => {
     await page.goto('/inicio');
     await expect(page).toHaveURL(/\/login\?next=%2Finicio/);
-    await expect(page.locator('input[type="email"]')).toBeVisible();
-    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(page.getByLabel('Correo electrónico')).toBeVisible();
+    await expect(page.getByLabel('Contraseña', { exact: true })).toBeVisible();
   });
 
   test('RF-1 & RF-30: Flujo completo estudiante: ver asignación fill_blank, completar actividad y persistencia al recargar', async ({
@@ -238,32 +239,33 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
 
     // Verificar saludo
     await expect(page.getByRole('heading', { name: /Juanita Pérez/ })).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=Family Members Vocabulary')).toBeVisible();
+    await expect(page.getByText('Family Members Vocabulary')).toBeVisible();
 
     // 4. Hacer clic en el botón de la asignación para abrir el runner
-    await page.click('text=Continuar actividad');
+    await page.getByRole('link', { name: 'Continuar actividad' }).click();
     await expect(page).toHaveURL(/\/actividad\/att-e2e-1/);
 
     // 5. Verificar que el runner de fill_blank se renderice correctamente en el DOM
-    await expect(page.locator('text=Completa los espacios en blanco con la palabra correcta:')).toBeVisible();
-    const inputs = page.locator('input[type="text"]');
-    await expect(inputs).toHaveCount(2);
+    await expect(page.getByText('Completa los espacios en blanco con la palabra correcta:')).toBeVisible();
+    const blank1 = page.getByLabel('Espacio 1');
+    const blank2 = page.getByLabel('Espacio 2');
+    await expect(blank1).toBeVisible();
+    await expect(blank2).toBeVisible();
 
-    await inputs.nth(0).fill('mother');
-    await inputs.nth(1).fill('father');
+    await blank1.fill('mother');
+    await blank2.fill('father');
 
     // 6. Entregar la actividad
-    const submitButton = page.locator('button:has-text("Entregar actividad")');
-    await submitButton.first().click();
+    await page.getByRole('button', { name: 'Entregar actividad' }).click();
 
     // 7. Verificar pantalla de completado con estrellas (SPEC-05 RF-14, Decision 101: 5.0 = 3 estrellas)
-    await expect(page.locator('text=¡Misión completada!')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('*:has-text("5,0"), *:has-text("5.0")').first()).toBeVisible();
+    await expect(page.getByText('¡Misión completada!')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/5[.,]0/).first()).toBeVisible();
 
     // 8. RF-30: Recargar la página y verificar que el intento persiste completado
     await page.reload();
-    await expect(page.locator('text=¡Misión completada!')).toBeVisible();
-    await expect(page.locator('*:has-text("5,0"), *:has-text("5.0")').first()).toBeVisible();
+    await expect(page.getByText('¡Misión completada!')).toBeVisible();
+    await expect(page.getByText(/5[.,]0/).first()).toBeVisible();
 
     // 9. Navegar a /progreso y verificar racha y medallas
     await page.goto('/progreso');
@@ -339,18 +341,24 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     });
 
     await page.goto('/actividad/att-open-1');
-    await expect(page.locator('h1:has-text("Describe Your Hometown")')).toBeVisible();
-    await expect(page.locator('text=Write at least 3 sentences describing what you like about your hometown.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Describe Your Hometown/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Write at least 3 sentences describing what you like about your hometown.'),
+    ).toBeVisible();
 
-    const textarea = page.locator('textarea');
+    const textarea = page.getByRole('textbox', { name: /Tu respuesta en inglés/ });
     await textarea.fill('My hometown is beautiful. It has many parks and nice trees. I love the weather.');
 
-    await page.click('button:has-text("Entregar actividad")');
+    await page.getByRole('button', { name: 'Entregar actividad' }).click();
 
     // Mensaje de entrega exitosa en estado pending_review
-    await expect(page.locator('text=¡Actividad entregada con éxito!')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('¡Actividad entregada con éxito!')).toBeVisible({ timeout: 5000 });
     await expect(
-      page.locator('text=Tu respuesta ha quedado registrada. Tu profesora la revisará y calificará en los próximos días.'),
+      page.getByText(
+        'Tu respuesta ha quedado registrada. Tu profesora la revisará y calificará en los próximos días.',
+      ),
     ).toBeVisible();
   });
 
@@ -407,7 +415,7 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     await expect(update).toHaveCount(0);
     await context.setOffline(true);
     const answer = page.getByRole('combobox', { name: 'Espacio 1' });
-    expect((await answer.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    await expectTouchTargetMinSize(answer, { minWidth: 0, minHeight: 48, label: 'exam combobox' });
     await answer.selectOption({ label: 'am' });
     await expect(page.getByText('Guardado en este dispositivo', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Entregar actividad/ }).click();
@@ -551,14 +559,20 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     });
 
     await page.goto('/actividad/att-spk-1');
-    await expect(page.locator('h1:has-text("Introduce Yourself in English")')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Introduce Yourself in English/ }),
+    ).toBeVisible();
 
     const recordBtn = page.getByRole('button', { name: 'Grabar audio' });
     for (const [width, height] of [[320, 720], [390, 844], [800, 1280], [1280, 800]] as const) {
       await page.setViewportSize({ width, height });
       await expect(recordBtn).toBeVisible();
-      expect((await recordBtn.boundingBox())?.height).toBeGreaterThanOrEqual(56);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expectTouchTargetMinSize(recordBtn, {
+        minWidth: 0,
+        minHeight: 56,
+        label: `record audio button (${width}x${height})`,
+      });
+      await expectNoHorizontalOverflow(page);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByText('00:00 / 05:00')).toBeVisible();
@@ -572,25 +586,26 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     await expect(page.getByText('00:02 / 05:00')).toBeVisible();
 
     // Detener grabación
-    const stopBtn = page.locator('button:has-text("Detener grabación")');
+    const stopBtn = page.getByRole('button', { name: 'Detener grabación' });
     await expect(stopBtn).toBeVisible();
     await stopBtn.click();
 
-    await expect(page.locator('text=Grabación lista para enviar')).toBeVisible();
+    await expect(page.getByText('Grabación lista para enviar')).toBeVisible();
     const preview = page.locator('audio[controls]');
     await expect(preview).toHaveAttribute('src', /^blob:/);
-    expect((await preview.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    await expectTouchTargetMinSize(preview, { minWidth: 0, minHeight: 48, label: 'audio preview' });
 
     // OFF-01: apertura directa, borrador confirmado y recarga no duplican assets.
-    await expect(page.locator('button:has-text("Entregar actividad")')).toBeEnabled();
+    const submitSpeakingBtn = page.getByRole('button', { name: 'Entregar actividad' });
+    await expect(submitSpeakingBtn).toBeEnabled();
     expect(uploadRequests).toBe(1);
     await page.reload();
-    await expect(page.locator('text=Grabación lista para enviar')).toBeVisible();
-    await expect(page.locator('button:has-text("Entregar actividad")')).toBeEnabled();
+    await expect(page.getByText('Grabación lista para enviar')).toBeVisible();
+    await expect(submitSpeakingBtn).toBeEnabled();
 
     // Entregar actividad oral
-    await page.click('button:has-text("Entregar actividad")');
-    await expect(page.locator('text=¡Actividad entregada con éxito!')).toBeVisible({ timeout: 5000 });
+    await submitSpeakingBtn.click();
+    await expect(page.getByText('¡Actividad entregada con éxito!')).toBeVisible({ timeout: 5000 });
     expect(uploadRequests).toBe(1);
     expect(pageErrors).toEqual([]);
   });
@@ -716,8 +731,8 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
         );
 
         const assertSpeakingView = async () => {
-          const promptBox = page.locator('[data-speaking-prompt]');
-          const promptParagraph = promptBox.locator('p');
+          const promptBox = page.getByTestId('speaking-prompt');
+          const promptParagraph = promptBox.getByRole('paragraph');
           await expect(promptParagraph).toHaveText('Describe your day.');
           await expect(promptParagraph).toHaveAttribute('lang', 'en');
           await expect(promptBox).not.toContainText('Graba tu voz leyendo la oración en voz alta.');

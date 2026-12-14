@@ -103,6 +103,7 @@ export function DragDropGame({
 
   return (
     <div
+      data-testid="game-drag-drop-board"
       className={`${styles.board} w-full max-w-4xl mx-auto p-4 sm:p-6 rounded-3xl ${
         isKids
           ? 'bg-amber-50/70 border-2 border-amber-200'
@@ -274,6 +275,7 @@ function DraggableObjectToken({
     <button
       ref={elRef}
       type="button"
+      data-testid={`game-drag-object-${id}`}
       aria-pressed={isSelected}
       onClick={onSelect}
       onKeyDown={(e) => {
@@ -345,6 +347,7 @@ function TargetCategoryContainer({
   return (
     <div
       ref={elRef}
+      data-testid={`game-drag-target-${id}`}
       data-target={isOver || isTargetActive}
       className={`${styles.zone} min-h-36 p-4 rounded-3xl border-2 flex flex-col justify-between transition-all select-none ${
         isTeens

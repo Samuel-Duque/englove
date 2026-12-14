@@ -178,6 +178,7 @@ export function MemoryGame({
 
   return (
     <div
+      data-testid="game-memory-board"
       className={`${styles.board} w-full max-w-4xl mx-auto p-4 sm:p-6 rounded-3xl ${
         isKids
           ? 'bg-amber-50/70 border-2 border-amber-200'
@@ -240,7 +241,10 @@ export function MemoryGame({
       )}
 
       {/* Grid of cards */}
-      <div className={`${styles.memoryGrid} grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-8`}>
+      <div
+        data-testid="game-memory-grid"
+        className={`${styles.memoryGrid} grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 mb-8`}
+      >
         {shuffledCards.map((card) => {
           const isResolved = resolvedCardIds.has(card.id);
           const isTurnFlipped = activeFlippedIds.includes(card.id);
@@ -251,6 +255,7 @@ export function MemoryGame({
             <button
               key={card.id}
               type="button"
+              data-testid={`game-memory-card-${card.id}`}
               aria-disabled={isInactive}
               onClick={() => {
                 if (!isInactive) {

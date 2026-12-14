@@ -6,7 +6,7 @@
 >
 > Estados: **Decidido**, **Propuesto**, **Pendiente**, como en CONTEXT.
 >
-> Estado vigente: consultar [CONTEXT](../.agents/CONTEXT.md), [taskboard](./taskboard.md) y [la guía de aceptación](./pendientes-para-el-lider.md). Los conteos siguientes son evidencia histórica fechada, no el resultado de la ejecución actual. La remediación de la auditoría de 2026-11-11 se conserva en el historial de Git (`odd/tasks/audit-2026-11-11.md` e informes de bloques 1 y 2).
+> Estado vigente: consultar [CONTEXT](../.agents/CONTEXT.md), [taskboard](./taskboard.md) y [la guía de aceptación](./pendientes-para-el-lider.md). Actualización 2026-12-13 ([decisión 149](../.agents/CONTEXT.md#ronda-22--2026-12-13-dominio-web-definitivo-y-plan-gratuito-en-producción)): el dominio web definitivo es `upwardenglish.app` (`app-staging.upwardenglish.app` descartada), toda la infraestructura de producción permanece en el plan gratuito hasta aviso de la profesora, y quedan cerradas por confirmación del líder **Integración**, **ENG-130**, **ENG-008**, **Carga**, **H1** y **DOC-06**. Los conteos siguientes son evidencia histórica fechada, no el resultado de la ejecución actual. La remediación de la auditoría de 2026-11-11 se conserva en el historial de Git (`odd/tasks/audit-2026-11-11.md` e informes de bloques 1 y 2).
 >
 > Registro histórico: 2026-11-08. La **Etapa 12 «Calidad y remediación»** y la spec [`SPEC-11`](../specs/SPEC-11-calidad-y-correcciones.md) se encuentran **Completadas y Verificadas** (decisiones 127 a 137 de CONTEXT §14 formalizadas; tareas ENG-150 a ENG-162, DOC-09 y ENG-143 en Hecho con 566/566 tests en monorepo: 65 shared, 353 api, 148 web; 0 errores en guardrails); se ejecuta antes de cerrar la Etapa 11 (§2.1, §4). `SPEC-01` a `SPEC-11` en `Verificada`. Habilita el paso al aprovisionamiento de staging y lanzamiento.
 >
@@ -151,8 +151,8 @@ Una tarea o etapa está Hecha cuando:
 - Repositorio git con remoto (el local y el remoto ya existen a 2026-09-28; faltan la protección de la rama principal y la plantilla de PR).
 - Arranque de SDD: carpeta `specs/` con plantilla e índice (SPEC-00) y redacción de SPEC-01 (Scaffold). A 2026-10-20, SPEC-00 está Hecho; SPEC-01 fue aprobada por el líder y figura Verificada por su solicitud (trazabilidad en su §9/§12). Este seguimiento no cierra ENG-001 ni otras dependencias operativas del tablero.
 - **PoC go/no-go de plataforma (ENG-140, decisiones 81 y 82):** antes de aprobar SPEC-01, una prueba de 1–2 días con siete comprobaciones (architecture §11.5) que valida Next.js 16.4 sobre Cloudflare Workers, Neon y Render: adaptador `vinext` (Decidido, decisión 85), `proxy.ts`, React Compiler, tamaño de bundle, `ffmpeg` en Render Free, 30 logins simulados contra el pooler de Neon y despertar de Neon. Si falla, se registra una decisión nueva en CONTEXT §14; no se ajusta el código en silencio.
-- Cuentas en Cloudflare y Render (hosting Decidido, CONTEXT §6, decisión 82) con proyectos de staging y producción apuntando al repositorio; dominio provisional con `app.`, `api.`, `app-staging.` y `api-staging.`. **Todos los subdominios de la raíz quedan bajo control del proyecto** y no se publica ninguno no controlado, porque las cookies de sesión se comparten con `Domain=.<dominio>` (Decidido, decisión 58). El servicio de Render de la API se crea con una sola instancia, sin autoescalado (decisión 64).
-- Proyectos Neon de staging y producción (solo PostgreSQL, pooler y conexión directa; plan Free en staging, Launch en producción al iniciar el piloto). Cuenta de Cloudflare R2 con un bucket privado por entorno y credenciales con alcance a su bucket (Decidido, decisión 34 §21).
+- Cuentas en Cloudflare y Render (hosting Decidido, CONTEXT §6, decisión 82) con proyectos de staging y producción apuntando al repositorio; dominio web definitivo `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada; decisión 149) junto con `api.upwardenglish.app` y `api-staging.upwardenglish.app`. **Todos los subdominios de la raíz quedan bajo control del proyecto** y no se publica ninguno no controlado, porque las cookies de sesión se comparten con `Domain=.upwardenglish.app` (Decidido, decisiones 58 y 147). El servicio de Render de la API se crea con una sola instancia, sin autoescalado (decisión 64).
+- Proyectos Neon de staging y producción (solo PostgreSQL, pooler y conexión directa; plan **Neon Free** en staging y también en producción hasta aviso de la profesora según la decisión 149, dejando el salto a Neon Launch para cuando la profesora lo indique). Cuenta de Cloudflare R2 (`R2 Free`) con un bucket privado por entorno y credenciales con alcance a su bucket (Decidido, decisión 34 §21).
 - Texto de los Términos y Condiciones convencionales de uso que el alumno acepta al registrarse, más un procedimiento operativo externo para autorización de participación de menores, solicitudes de privacidad y borrado coordinado en Neon y R2. La plataforma no implementa consentimiento legal ni módulos de acudientes; la responsabilidad operativa corresponde a la clienta y a la profesora antes de incorporar estudiantes.
 - Especificación de tokens de diseño (dos conjuntos, Kids y Teens) y prototipo navegable del portal del alumno con la navegación de 2–4 clics por zona (architecture §3.1).
 - Sesiones de observación con 3 niños reales por segmento (CONTEXT §8).
@@ -200,7 +200,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Fuera de alcance.** Cualquier pantalla funcional.
 
-**Entregables.** `pnpm dev` levanta web y API en local; `/health` y `/docs` responden; CI verde con la migración inicial aplicada en staging; `/health` responde en `api-staging.<dominio>` y la web vacía carga en `app-staging.<dominio>`; `pnpm seed:dev` deja una base con datos operativos.
+**Entregables.** `pnpm dev` levanta web y API en local; `/health` y `/docs` responden; CI verde con la migración inicial aplicada en staging; `/health` responde en `api-staging.upwardenglish.app` y la web vacía carga en `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada; decisión 149); `pnpm seed:dev` deja una base con datos operativos.
 
 **Criterios de salida.**
 
@@ -212,7 +212,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Dependencias.** SPEC-01 Aprobada: es la compuerta de inicio de la etapa (decisión 65). ENG-001 (repositorio) antes de empezar; ENG-004 (Neon y R2) y ENG-003 (dominio) antes del despliegue de staging (ENG-015); ENG-140 (PoC) en verde antes de aprobar SPEC-01.
 
-**Riesgos.** Sobreingeniería del scaffold. Mitigación: nada que no se use en la Etapa 2 o 3. Instancia gratuita de Render que se duerme y cómputo de Neon Free que se suspende: aceptables en staging y demo; en producción se usan Render Starter siempre activo y Neon Launch antes del piloto (architecture §11.3). Compatibilidad de Next.js 16 (`proxy.ts`, React Compiler, bundle de 3 MB en Workers Free) con el adaptador de Cloudflare: se valida en ENG-140 antes de empezar.
+**Riesgos.** Sobreingeniería del scaffold. Mitigación: nada que no se use en la Etapa 2 o 3. Instancia gratuita de Render que se duerme y cómputo de Neon Free que se suspende: por decisión vigente (decisión 149), también producción permanece en los planes gratuitos (`Render Free`, `Neon Free`, `Cloudflare Workers Free`) hasta aviso de la profesora; el salto a `Render Starter`, `Neon Launch` y `Workers Paid` (decisión 82) queda diferido hasta confirmación docente. Compatibilidad de Next.js 16 (`proxy.ts`, React Compiler, bundle de 3 MB en Workers Free) con el adaptador de Cloudflare: se valida en ENG-140 antes de empezar.
 
 **Tamaño.** S, 1 semana.
 
@@ -241,7 +241,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Fuera de alcance.** Baja general de alumnos (`DELETE /students/:id`, SPEC-05 / ENG-070, decisión 93). Pantallas de `parent` y `admin`; el enum existe (Decidido). Aprobación o rechazo de solicitudes desde el panel (necesita grupos, Etapa 3; aquí solo se construye la API sin interfaz). Acceso por código de aula, PIN o avatar: descartado (decisión 22). Alta directa por la profesora y contraseñas temporales: eliminadas (decisión 34 §1). Cualquier entidad de acudiente o de consentimiento: eliminadas (decisión 34 §1 y §2).
 
-**Entregables.** Un alumno se registra en `/registro` y su cuenta queda pendiente; la profesora entra en `app-staging.<dominio>` con la cookie emitida por `api-staging.<dominio>` y el `proxy.ts` la redirige a su panel vacío; un intento de login del alumno pendiente es rechazado con `ACCOUNT_PENDING_APPROVAL`; un alumno recupera su contraseña desde el correo en staging; un alumno cambia su correo con OTP; una petición con JWT de otra organización recibe 403 o resultados vacíos; el undécimo login fallido desde la misma IP en 15 minutos recibe `429`.
+**Entregables.** Un alumno se registra en `/registro` y su cuenta queda pendiente; la profesora entra en `upwardenglish.app` (`app-staging.upwardenglish.app` descartada; decisión 149) con la cookie emitida por `api-staging.upwardenglish.app` y el `proxy.ts` la redirige a su panel vacío; un intento de login del alumno pendiente es rechazado con `ACCOUNT_PENDING_APPROVAL`; un alumno recupera su contraseña desde el correo en staging; un alumno cambia su correo con OTP; una petición con JWT de otra organización recibe 403 o resultados vacíos; el undécimo login fallido desde la misma IP en 15 minutos recibe `429`.
 
 **Criterios de salida.**
 
@@ -253,14 +253,14 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 - Test: `POST /auth/signup` crea `User` + `Student` (y ninguna otra fila) en `pending_approval`, rechaza contraseñas fuera de 8–16 caracteres o con espacios, y el login subsecuente es rechazado con `ACCOUNT_PENDING_APPROVAL` hasta que `approval_status` cambie a `approved`.
 - Test: un OTP incorrecto tres veces invalida la solicitud de cambio de correo; el OTP se envía al correo nuevo; el OTP correcto cambia `User.email`, revoca las demás sesiones y envía `email-changed` al correo anterior.
 - Test: `POST /auth/signup` con un correo ya registrado en cualquier organización no crea filas, responde con el mismo código y cuerpo que un registro nuevo y envía `signup-existing-account`; `User(email)` rechaza un duplicado a nivel de base de datos aunque cambie `organization_id`.
-- Verificación en staging: las cookies llevan `Domain=.<dominio>`, `Secure`, `HttpOnly` y `SameSite=Lax`; el `proxy.ts` de `app-staging.` las ve y redirige por rol; una petición mutante con `Origin` fuera de la allowlist recibe 403; las cookies de staging no interfieren con las de producción (prefijo por entorno).
+- Verificación en staging: las cookies llevan `Domain=.upwardenglish.app`, `Secure`, `HttpOnly` y `SameSite=Lax`; el `proxy.ts` de `upwardenglish.app` (`app-staging.upwardenglish.app` descartada; decisión 149) las ve y redirige por rol; una petición mutante con `Origin` fuera de la allowlist recibe 403; las cookies de staging no interfieren con las de producción (prefijo por entorno).
 - Test: cada límite de la tabla de rate limiting responde `429` al superarse.
 - Test: el correo de solicitud recibida y el de recuperación salen del mismo remitente.
 - SPEC-03 Aprobada (cumplido; verificada el 2026-10-22 por el líder del proyecto).
 
 **Dependencias.** Compuerta de inicio (decisión 65): SPEC-02 Aprobada y dependencias técnicas de la Etapa 1 entregadas (ENG-011 a ENG-015 y ENG-019; §2.1). ENG-019 (correo transaccional) es además necesario para la recuperación en staging.
 
-**Riesgos.** Cookies entre `app.` y `api.` mal configuradas en Cloudflare o Render. Mitigación: cookies con `Domain=.<dominio>` (decisión 58); probar el login y la redirección del `proxy.ts` en staging en la primera semana; plan B con rewrite de Next (architecture §8.2), no obligatorio. Un subdominio de la raíz apuntando a un servicio no controlado expondría la cookie compartida; mitigación: inventario de subdominios en ENG-003. Alumnos pequeños sin correo propio: se registran con el correo del acudiente y, cuando tengan el suyo, lo cambian desde el perfil con OTP.
+**Riesgos.** Cookies entre `upwardenglish.app` y `api.` / `api-staging.` mal configuradas en Cloudflare o Render. Mitigación: cookies con `Domain=.upwardenglish.app` (decisiones 58 y 147); probar el login y la redirección del `proxy.ts` en staging en la primera semana; plan B con rewrite de Next (architecture §8.2), no obligatorio. Un subdominio de la raíz apuntando a un servicio no controlado expondría la cookie compartida; mitigación: inventario de subdominios en ENG-003. Alumnos pequeños sin correo propio: se registran con el correo del acudiente y, cuando tengan el suyo, lo cambian desde el perfil con OTP.
 
 **Tamaño.** M, 2 semanas.
 
@@ -313,7 +313,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Tareas.** ENG-030 a ENG-041, ENG-043 a ENG-046, SPEC-04, SPEC-05. (ENG-042 se eliminó el 2026-09-22 por la decisión 34 §2; ENG-045 es nueva: recordatorios del dashboard; ENG-046 es nueva el 2026-09-28: cambio administrativo del correo con auditoría, decisión 63.)
 
-**Estado actual (2026-10-22).** Cierre técnico completado; cierre global de Etapa 3/H1 pendiente. SPEC-03 permanece en estado `Verificada` tras la aprobación y verificación formal por el líder del proyecto. Las 15 tareas técnicas (ENG-030 a ENG-038, ENG-040, ENG-041, ENG-043 a ENG-046) permanecen en `Hecho`, completadas y verificadas con 188 tests automatizados en el monorepo (110 API, 34 web, 44 shared), 0 infracciones de guardrails y builds de producción limpios. SPEC-04 y SPEC-05 se encuentran Verificadas. Para el cierre global de H1 falta acreditar los entregables de staging y el onboarding cronometrado (SPEC-03 §9/§11 y SPEC-02 §11). ENG-039 entregada y verificada en la Etapa 5 con SPEC-05.
+**Estado actual (2026-10-22; actualizado 2026-12-13).** Cierre técnico completado. SPEC-03 permanece en estado `Verificada` tras la aprobación y verificación formal por el líder del proyecto. Las 15 tareas técnicas (ENG-030 a ENG-038, ENG-040, ENG-041, ENG-043 a ENG-046) permanecen en `Hecho`, completadas y verificadas con 188 tests automatizados en el monorepo (110 API, 34 web, 44 shared), 0 infracciones de guardrails y builds de producción limpios. SPEC-04 y SPEC-05 se encuentran Verificadas. ENG-039 entregada y verificada en la Etapa 5 con SPEC-05. **Actualización 2026-12-13:** **H1 y DOC-06** quedaron cerrados por confirmación del líder ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 ---
 
@@ -347,7 +347,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Tareas.** ENG-050 a ENG-053.
 
-**Estado actual (2026-10-22).** Etapa 4 completada y [SPEC-04](../specs/SPEC-04-asignacion.md) en estado `Verificada` tras la implementación completa y verificación de las tareas ENG-050 a ENG-053 (254/254 tests en monorepo: 54 shared, 151 api, 49 web; suite de concurrencia e integración real en PostgreSQL 18 con Docker; guardrails sin errores; typecheck, lint y build limpios). Las cuatro tareas técnicas se encuentran en `Hecho`. El cierre global de Etapa 3/H1 queda pendiente de evidencia operativa de staging/onboarding de pbp Etapa 3; la dependencia técnica de SPEC-05 ya está cumplida (`Verificada`).
+**Estado actual (2026-10-22).** Etapa 4 completada y [SPEC-04](../specs/SPEC-04-asignacion.md) en estado `Verificada` tras la implementación completa y verificación de las tareas ENG-050 a ENG-053 (254/254 tests en monorepo: 54 shared, 151 api, 49 web; suite de concurrencia e integración real en PostgreSQL 18 con Docker; guardrails sin errores; typecheck, lint y build limpios). Las cuatro tareas técnicas se encuentran en `Hecho`. El cierre de Etapa 3/H1 quedó confirmado por el líder el 2026-12-13; la dependencia técnica de SPEC-05 ya está cumplida (`Verificada`).
 
 ---
 
@@ -405,7 +405,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Tareas.** ENG-060 a ENG-073, ENG-039, SPEC-06, SPEC-07. (ENG-073 es nueva: perfil del alumno y job mensual de `age_segment`.)
 
-**Estado actual (2026-10-23).** Etapa 5 completada a nivel técnico y [SPEC-05](../specs/SPEC-05-portal-e-intentos.md) en estado `Verificada` tras la resolución de Q-01 a Q-04 (Decisiones 100 a 103 de CONTEXT §14) y la implementación completa de ENG-039 y ENG-060 a ENG-073 (326/326 tests en monorepo: 54 shared, 213 api, 59 web; suite concurrente de intentos en PostgreSQL real con Docker, suite de jobs de mantenimiento con abandono y purga R2, racha semanal con 4 reglas, audios R2 con transcodificación y fallback, borrado en cascada con denominador congelado, propagación de error R2 y redacción de AuditLog; 0 errores de guardrails; builds limpios). Acreditación operativa de Hito H2 sujeta a pruebas de usuario en dispositivos reales.
+**Estado actual (2026-10-23; actualizado 2026-12-13).** Etapa 5 completada a nivel técnico y [SPEC-05](../specs/SPEC-05-portal-e-intentos.md) en estado `Verificada` tras la resolución de Q-01 a Q-04 (Decisiones 100 a 103 de CONTEXT §14) y la implementación completa de ENG-039 y ENG-060 a ENG-073 (326/326 tests en monorepo: 54 shared, 213 api, 59 web; suite concurrente de intentos en PostgreSQL real con Docker, suite de jobs de mantenimiento con abandono y purga R2, racha semanal con 4 reglas, audios R2 con transcodificación y fallback, borrado en cascada con denominador congelado, propagación de error R2 y redacción de AuditLog; 0 errores de guardrails; builds limpios). **Actualización 2026-12-13:** `ENG-008` quedó cerrada por confirmación del líder.
 
 ---
 
@@ -441,7 +441,7 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Tareas.** ENG-080 a ENG-087, SPEC-08.
 
-**Estado actual (2026-10-25).** Etapa 6 completada a nivel técnico y [SPEC-06 — Microjuegos](../specs/SPEC-06-microjuegos.md) en estado `Verificada` tras la aprobación formal del líder del proyecto y la implementación integral de las tareas ENG-080 a ENG-087 (370/370 tests en monorepo: 58 shared, 236 api, 76 web; scorers deterministas 0.0–5.0 en ScoringService para 5 mecánicas, generación de intentos individuales secuenciales según Decisión 104, flag implausible_duration, 5 componentes microjuegos desacoplados bajo ActivityRuntimeProps con interacción híbrida y a11y, GameRenderer con simulación in-memory en previewMode = true, efectos de sonido con Web Audio API nativa, sin Howler.js (decisión 107), confeti temático, chunks diferidos kids/teens y zona /juegos; 0 errores de guardrails; builds y linters limpios). Prueba física con usuarios en tablets Android reales pendiente para el cierre operativo formal.
+**Estado actual (2026-10-25; actualizado 2026-12-13).** Etapa 6 completada a nivel técnico y [SPEC-06 — Microjuegos](../specs/SPEC-06-microjuegos.md) en estado `Verificada` tras la aprobación formal del líder del proyecto y la implementación integral de las tareas ENG-080 a ENG-087 (370/370 tests en monorepo: 58 shared, 236 api, 76 web; scorers deterministas 0.0–5.0 en ScoringService para 5 mecánicas, generación de intentos individuales secuenciales según Decisión 104, flag implausible_duration, 5 componentes microjuegos desacoplados bajo ActivityRuntimeProps con interacción híbrida y a11y, GameRenderer con simulación in-memory en previewMode = true, efectos de sonido con Web Audio API nativa, sin Howler.js (decisión 107), confeti temático, chunks diferidos kids/teens y zona /juegos; 0 errores de guardrails; builds y linters limpios). **Actualización 2026-12-13:** `ENG-008` quedó cerrada por confirmación del líder.
 
 ---
 
@@ -574,13 +574,13 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 **Alcance.**
 
-- Suite E2E completa (tres flujos) ejecutándose en CI contra staging.
+- Suite E2E completa (tres flujos) implementada y validada en local (`ENG-130` cerrada por confirmación del líder el 2026-12-13).
 - Captura de errores de frontend con rol y versión, con alertas al equipo.
 - Verificación del historial de restauración de Neon, respaldo semanal con `pg_dump` a R2 y ensayo de restauración en staging.
-- Cambio de planes a producción (decisión 82): Cloudflare Workers Paid, Render Starter y Neon Launch con scale-to-zero desactivado en horario de clase; simulacro de clase (20 inicios de sesión en un minuto, 10 audios y polling de 30 s) con p95 de login ≤ 2,1 s y transcodificación sin OOM.
-- Producción en Cloudflare (web y R2) y Render (API) con dominio propio, **una sola instancia de Render siempre activa y sin autoescalado** (decisión 64), cookies con `Domain=.<dominio>` y prefijo de producción (decisión 58), inventario de subdominios revisado, correo transaccional con dominio real verificado.
+- **Producción en plan gratuito hasta aviso de la profesora (decisión 149):** toda la infraestructura de producción opera en `Cloudflare Workers Free`, `Render Free`, `Neon Free`, `Cloudflare R2 Free`, `Resend Free` y `Sentry/GlitchTip Free` hasta confirmación docente (el salto posterior a `Cloudflare Workers Paid`, `Render Starter` y `Neon Launch` de la decisión 82 queda diferido hasta aviso de la profesora). El simulacro de carga local (`Carga`) quedó cerrado por confirmación del líder el 2026-12-13.
+- Producción en Cloudflare (web en `upwardenglish.app`, con `app-staging.upwardenglish.app` descartada, y R2) y Render (API en `api.upwardenglish.app`), **una sola instancia de Render sin autoescalado** (decisión 64; en `Render Free` hasta aviso de la profesora, decisión 149), cookies con `Domain=.upwardenglish.app` y prefijo de producción (decisión 58), inventario de subdominios revisado, correo transaccional con dominio real verificado.
 - Contenido inicial cargado por la profesora: checklist por nivel A1–B2 con un mínimo acordado de actividades por nivel y tipo.
-- **Manual de uso de la profesora (Decidido, decisión 34 §19):** documento en español, tono casual y conversacional, que cubre alumnos (incluido cuándo usar el cambio administrativo del correo), grupos, actividades, asignaciones (con la tolerancia de 24 h), calificación, feedback, nuevo intento con plazo, estadísticas, bloqueados y configuración, con capturas o descripciones de cada flujo; entregado como `.md` o como sección de ayuda del panel.
+- **Manual de uso de la profesora (Decidido, decisión 34 §19):** documento en español, tono casual y conversacional, que cubre alumnos (incluido cuándo usar el cambio administrativo del correo), grupos, actividades, asignaciones (con la tolerancia de 24 h), calificación, feedback, nuevo intento con plazo, estadísticas, bloqueados y configuración, con capturas o descripciones de cada flujo (`DOC-06` cerrada por confirmación del líder el 2026-12-13).
 - Alumnos activos auto-registrados y aprobados desde la bandeja antes del primer día; prueba de login de una muestra en producción.
 - Checklist de lanzamiento y reunión go/no-go.
 - Todas las specs SPEC-01 a SPEC-11 en estado Verificada (la Etapa 12 se cierra antes).
@@ -591,9 +591,9 @@ Cerrado antes de esta versión: hosting, UX de acceso del alumno, retención de 
 
 - Contenido cargado según la checklist.
 - Estadísticas de rendimiento y constancia operativas y validadas por la profesora (Etapa 8).
-- Manual de uso revisado por la profesora.
+- Manual de uso revisado por la profesora (`DOC-06` cerrada por confirmación del líder el 2026-12-13).
 - Restauración de backup ensayada con éxito al menos una vez.
-- Los tres E2E verdes en la versión que se despliega.
+- Los tres E2E cubiertos (`ENG-130` cerrada por confirmación del líder el 2026-12-13).
 - Captura de errores recibiendo eventos de producción.
 - Ninguna spec en estado distinto de Verificada u Obsoleta (incluida SPEC-11).
 

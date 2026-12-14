@@ -1,0 +1,90 @@
+name: Despliegue controlado a producción (ENG-138)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: Escribe PRODUCCION para confirmar el despliegue a producción
+        type: string
+        required: true
+      app_version:
+        description: Versión SemVer de la release (MAJOR.MINOR.PATCH)
+        type: string
+        required: false
+        default: '0.1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  production-deploy:
+    name: Migrar y desplegar producción desde master
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/master' &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: upward-english-production
+      cancel-in-progress: false
+    env:
+      CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ENV: production
+      API_URL: ${{ vars.PROD_API_URL }}
+      NEXT_PUBLIC_API_URL: ${{ vars.PROD_API_URL }}
+      WEB_URL: ${{ vars.PROD_WEB_URL }}
+      NEXT_PUBLIC_APP_ENV: production
+      NEXT_PUBLIC_APP_VERSION: ${{ inputs.app_version || vars.APP_VERSION || '0.1.0' }}
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      COOKIE_PREFIX: upward_english_
+      NEXT_PUBLIC_COOKIE_PREFIX: upward_english_
+      DEPLOY_COMMIT: ${{ github.sha }}
+    steps:
+      - name: Validar confirmación explícita, versión SemVer y DSN HTTPS
+        run: |
+          if [ "$CONFIRM_PRODUCTION" != "PRODUCCION" ]; then
+            echo "Confirmación rechazada: escribe PRODUCCION para autorizar el despliegue." >&2
+            exit 1
+          fi
+          if ! [[ "$NEXT_PUBLIC_APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "NEXT_PUBLIC_APP_VERSION debe tener formato SemVer MAJOR.MINOR.PATCH." >&2
+            exit 1
+          fi
+          if [ -n "$NEXT_PUBLIC_SENTRY_DSN" ] && [[ "$NEXT_PUBLIC_SENTRY_DSN" != https://* ]]; then
+            echo "NEXT_PUBLIC_SENTRY_DSN debe usar protocolo HTTPS en producción." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.5.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validar configuración de producción y servicio Render sin mutar
+        run: node scripts/deploy-render.mjs --check
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-no-db-push.mjs
+      - run: pnpm guardrails
+      - run: pnpm build
+      - run: node scripts/check-worker-size.mjs
+      - name: Migración por conexión directa de producción
+        run: pnpm db:migrate
+      - name: API en Render, commit exacto y health satisfactorio
+        run: node scripts/deploy-render.mjs
+      - name: Verificar Swagger /docs deshabilitado (404)
+        run: node scripts/deploy-render.mjs --check-docs-disabled
+      - name: Worker de producción construido desde el mismo commit
+        run: pnpm --filter @upward-english/web exec wrangler deploy --config dist/server/wrangler.json
+      - name: Comprobar frontend publicado en producción
+        run: node scripts/deploy-render.mjs --check-web

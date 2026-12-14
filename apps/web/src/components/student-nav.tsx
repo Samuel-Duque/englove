@@ -130,6 +130,7 @@ export function StudentNav({
   return (
     <>
       <header
+        data-testid="student-header"
         className={`sticky top-0 z-40 w-full border-b ${
           isKids ? "kids-header" : "teens-header"
         }`}
@@ -154,6 +155,7 @@ export function StudentNav({
             </Link>
 
             <nav
+              data-testid="student-nav-links"
               className="student-links flex items-center gap-1 sm:gap-2"
               aria-label="Navegación del estudiante"
             >
@@ -202,6 +204,7 @@ export function StudentNav({
 
             <Link
               href="/perfil"
+              data-testid="student-profile-link"
               className={`flex items-center justify-center min-h-[48px] min-w-[48px] gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all focus:outline-none focus:ring-2 ${
                 isKids ? "kids-profile" : "teens-profile"
               }`}
@@ -232,6 +235,7 @@ export function StudentNav({
 
             <button
               type="button"
+              data-testid="student-logout-button"
               onClick={handleLogoutClick}
               disabled={isLoggingOut || isAttemptingFlush}
               className={`inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-xl px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2 disabled:opacity-50 cursor-pointer ${

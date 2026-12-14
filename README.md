@@ -310,11 +310,12 @@ pnpm test
 pnpm guardrails
 ```
 
-Playwright tiene dos proyectos. `mocked-ci` solo necesita el frontend. Para `fullstack`, inicia PostgreSQL y MinIO, migra y siembra una base local de pruebas con `pnpm db:migrate` y `pnpm seed:dev`, y arranca una instancia nueva de la API con `pnpm --filter @upward-english/api dev`.
+Playwright tiene tres proyectos. `mocked-ci` solo necesita el frontend. Para `fullstack`, inicia PostgreSQL y MinIO, migra y siembra una base local de pruebas con `pnpm db:migrate` y `pnpm seed:dev`, y arranca una instancia nueva de la API con `pnpm --filter @upward-english/api dev`. El proyecto `staging` (`ENG-130`) ejecuta los tres flujos contra el entorno desplegado usando `PLAYWRIGHT_STAGING=1` y las cuentas dedicadas de prueba.
 
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3000 pnpm test:e2e --project=mocked-ci
 pnpm test:e2e --project=fullstack
+PLAYWRIGHT_STAGING=1 pnpm test:e2e --project=staging
 ```
 
 Ejecuta `mocked-ci` con el puerto web libre para que Playwright arranque el servidor con ese origen. En PowerShell, establece `$env:NEXT_PUBLIC_API_URL` antes de ejecutar el comando y elimina la variable antes de cambiar de proyecto. Ambos proyectos arrancan en Chromium headless con `SLOWMO=0`. Las cuentas sembradas pueden sustituirse con `UPWARD_SMOKE_EMAIL` y `UPWARD_SMOKE_PASSWORD`, o con los pares `UPWARD_SMOKE_KIDS_*` y `UPWARD_SMOKE_TEENS_*`.
@@ -340,15 +341,15 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado del piloto al 10 de diciembre de 2026
+### Estado del piloto al 12 de diciembre de 2026
 
 Las once especificaciones figuran como verificadas. Las etapas 1–10 están implementadas y la etapa 12 de calidad está cerrada. El equipo prepara la etapa 11, que incluye la aceptación docente, las pruebas en tablets y la decisión de lanzamiento.
 
-| Versión | Evidencia |
+| Versión / Rama | Evidencia |
 | --- | --- |
 | `68c8c44` | El 1 de diciembre pasaron los cinco pasos manuales de la actividad oral, desde la asignación hasta el nuevo intento. |
-| `ce49510` | Último [despliegue confirmado en staging](https://github.com/Samuel-Duque/englove/actions/runs/46996833188/job/143883078683), el 2 de diciembre. |
-| `52d940e` | Versión de `work/desarrollo` con los tres bloques de diciembre y la corrección de imágenes AVIF. Pendientes la integración en `master` y la aceptación de esta versión. |
+| `2112e2e` | Último despliegue confirmado en staging ([PR #13](https://github.com/Samuel-Duque/englove/pull/13), [run `48836240632`](https://github.com/Samuel-Duque/englove/actions/runs/48836240632)), verificado en vivo el 12 de diciembre (`/health` y `/login` HTTP 200). |
+| `work/desarrollo` (12 dic) | Paquete listo para PR con `ENG-130` (E2E de tres flujos en staging), verificación `B3-04` + simulacro `k6` (`512 MB / 0,5 vCPU`), `ENG-132` (respaldo semanal a R2 + restauración verificada) y `ENG-138` (workflow y runbook de producción). |
 
 La [guía de aceptación](./planning/pendientes-para-el-lider.md) recoge la evidencia y el trabajo de cada frente. El [tablero](./planning/taskboard.md#hitos) reúne los criterios de cierre.
 
@@ -370,16 +371,16 @@ Todo colaborador y agente de desarrollo en Upward English debe respetar las sigu
 
 ## Despliegue e infraestructura
 
-La plataforma está optimizada para operar con alta disponibilidad y costos contenidos:
+La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisión operativa vigente (2026-12-13), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada) y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**:
 
-- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers** mediante `vinext`. El build y el empaquetado local no acreditan un despliegue cloud.
-- **Backend API (`apps/api`):** Destino previsto: **Render**, contenedor Docker en instancia única, con cola serial de `ffmpeg`.
+- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`). El build y el empaquetado local no acreditan un despliegue cloud.
+- **Backend API (`apps/api`):** Destino previsto: **Render Free**, contenedor Docker en instancia única, con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
 
-La [guía de despliegue](./planning/despliegue-staging.md) describe cómo promover un mismo commit a staging y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
+La [guía de despliegue a staging](./planning/despliegue-staging.md), la [guía de producción](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
 
-- **Base de datos:** **PostgreSQL 18** gestionado en **Neon**, utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
-- **Almacenamiento multimedia:** **Cloudflare R2** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.
-- **Correo transaccional:** **Resend** para notificaciones críticas, alertas de entrega y recuperación de accesos.
+- **Base de datos:** **PostgreSQL 18** gestionado en **Neon Free** (hasta aviso de la profesora; **Neon Launch** como referencia posterior), utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
+- **Almacenamiento multimedia:** **Cloudflare R2 Free** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.
+- **Correo transaccional y observabilidad:** **Resend Free** (dominio verificado `upwardenglish.app`) para notificaciones críticas, y **Sentry / GlitchTip Free** sin PII.
 
 ---
 

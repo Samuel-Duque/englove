@@ -36,7 +36,7 @@ export function LeaderboardsTab({
 
   return (
     <>
-      <aside className={styles.privacyBanner}>
+      <aside className={styles.privacyBanner} data-testid="stats-leaderboard-privacy-banner">
         <Lock size={18} className={styles.privacyIcon} aria-hidden="true" />
         <div>
           <p className={styles.privacyTitle}>
@@ -58,7 +58,12 @@ export function LeaderboardsTab({
       >
         <div className={styles.filterGroup}>
           <span className={styles.filterLabel}>Filtrar por Nivel:</span>
-          <div className={styles.segmented} role="group" aria-label="Nivel MCER">
+          <div
+            className={styles.segmented}
+            role="group"
+            aria-label="Nivel MCER"
+            data-testid="stats-leaderboard-level-filters"
+          >
             {['', 'A1', 'A2', 'B1', 'B2'].map((lvl) => (
               <button
                 key={lvl}

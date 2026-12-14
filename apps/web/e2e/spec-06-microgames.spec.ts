@@ -1,6 +1,7 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
   test.beforeEach(async ({ page, context, baseURL }) => {
@@ -211,16 +212,14 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     await expect(page).toHaveURL(/\/juegos/);
 
     // Verificar que la pestaña Juegos cargue y muestre la tarjeta
-    await expect(page.locator('text=Colors Match Challenge')).toBeVisible();
+    await expect(page.getByText('Colors Match Challenge')).toBeVisible();
     expect(consoleErrors.filter((e) => e.toLowerCase().includes('hydration'))).toEqual([]);
     await expect(page.getByRole('heading', { name: 'Campamento de Microjuegos' })).toBeVisible();
     await expect(page.getByText('Estrellas de práctica: 3 / 3')).toBeVisible();
     await expect(page.getByText('Partidas jugadas: 1')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Estrellas de práctica: 3 de 3' })).toBeVisible();
     const listen = page.getByRole('button', { name: 'Escuchar: Colors Match Challenge' });
-    const listenBounds = await listen.boundingBox();
-    expect(listenBounds?.width).toBe(48);
-    expect(listenBounds?.height).toBe(48);
+    await expectTouchTargetMinSize(listen, { label: 'listen game title button' });
     await listen.press('Enter');
     const stop = page.getByRole('button', { name: 'Detener: Colors Match Challenge' });
     await expect(stop).toHaveAttribute('aria-pressed', 'true');
@@ -228,22 +227,32 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     await expect(listen).toHaveAttribute('aria-pressed', 'false');
 
     // 4. Abrir la actividad de juego pulsando en Reanudar partida o Continuar juego
-    await page.locator('a:has-text("Reanudar partida"), a:has-text("Continuar juego")').click();
+    await page.getByRole('link', { name: /Reanudar partida|Continuar juego/ }).click();
     await expect(page).toHaveURL(/\/actividad\/att-game-1/);
 
     // 5. Verificar que GameRenderer renderice los elementos interactivos del microjuego match
-    await expect(page.locator('text=Une los colores en español con su traducción.').first()).toBeVisible();
-    await expect(page.locator('text=Rojo')).toBeVisible();
-    await expect(page.locator('text=Azul')).toBeVisible();
+    await expect(page.getByTestId('game-match-board')).toBeVisible();
+    await expect(page.getByText('Une los colores en español con su traducción.').first()).toBeVisible();
+    await expect(
+      page.getByTestId('game-match-left-11111111-1111-4111-8111-111111111111'),
+    ).toContainText('Rojo');
+    await expect(
+      page.getByTestId('game-match-left-22222222-2222-4222-8222-222222222222'),
+    ).toContainText('Azul');
     await expect(page.getByRole('button', { name: 'Red', exact: true })).toBeVisible();
-    await expect(page.locator('text=Blue')).toBeVisible();
+    await expect(
+      page.getByTestId('game-match-right-33333333-3333-4333-8333-333333333333'),
+    ).toContainText('Red');
+    await expect(
+      page.getByTestId('game-match-right-44444444-4444-4444-8444-444444444444'),
+    ).toContainText('Blue');
     // La respuesta ya persistida debe estar visible al reanudar y al recargar.
     await expect(page.getByText('1 de 2 parejas formadas')).toBeVisible();
     await page.reload();
     await expect(page.getByText('1 de 2 parejas formadas')).toBeVisible();
     await page.getByRole('link', { name: 'Microjuegos', exact: true }).click();
     persistedPairs = { ...persistedPairs, '22222222-2222-4222-8222-222222222222': '44444444-4444-4444-8444-444444444444' };
-    await page.locator('a:has-text("Reanudar partida"), a:has-text("Continuar juego")').click();
+    await page.getByRole('link', { name: /Reanudar partida|Continuar juego/ }).click();
     await expect(page.getByText('2 de 2 parejas formadas')).toBeVisible();
 
     // 6. Completar partida
@@ -262,9 +271,11 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
       });
     });
 
-    await page.click('button:has-text("Finalizar")');
-    await expect(page.locator('*:has-text("¡Partida completada!"), *:has-text("¡Misión completada!")').first()).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('button:has-text("Jugar de nuevo")')).toBeVisible();
+    await page.getByRole('button', { name: /Finalizar/ }).click();
+    await expect(page.getByText(/¡Partida completada!|¡Misión completada!/).first()).toBeVisible({
+      timeout: 5000,
+    });
+    await expect(page.getByRole('button', { name: 'Jugar de nuevo' })).toBeVisible();
   });
 
   test('RF-11: Zona /juegos cuando feature flag games = false muestra aviso informativo', async ({
@@ -291,9 +302,9 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     });
 
     await page.goto('/juegos');
-    await expect(page.locator('text=Microjuegos no disponibles')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Microjuegos no disponibles')).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(/El Campamento de Microjuegos aún no está abierto/)).toBeVisible();
-    await expect(page.locator('a:has-text("Volver al inicio")')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Volver al inicio' })).toBeVisible();
   });
 
   test('Campamento Kids distingue un fallo del catálogo de un catálogo vacío', async ({ page }) => {
@@ -314,9 +325,7 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     await expect(alert).toHaveText('No se pudo cargar el catálogo.');
     await expect(empty).toHaveCount(0);
     const close = main.getByRole('button', { name: 'Cerrar', exact: true });
-    const bounds = await close.boundingBox();
-    expect(bounds?.width).toBeGreaterThanOrEqual(48);
-    expect(bounds?.height).toBeGreaterThanOrEqual(48);
+    await expectTouchTargetMinSize(close, { label: 'games error close button' });
     await close.press('Enter');
     await expect(alert).toHaveCount(0);
 
@@ -377,7 +386,7 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
       await page.setViewportSize({ width, height });
       const boxes = await Promise.all([0, 1, 2].map((index) => cards.nth(index).boundingBox()));
       expect(new Set(boxes.map((box) => box?.x)).size).toBe(columns);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expectNoHorizontalOverflow(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -390,7 +399,7 @@ test.describe('SPEC-06: Microjuegos en Navegador Real (ENG-145)', () => {
     await expect(cards).toHaveCount(2);
     await expect(main.getByText('Estrellas de práctica: 2 / 9')).toBeVisible();
     const play = main.getByRole('button', { name: 'Jugar', exact: true });
-    expect((await play.boundingBox())?.height).toBeGreaterThanOrEqual(52);
+    await expectTouchTargetMinSize(play, { minWidth: 0, minHeight: 52, label: 'Jugar button' });
     const requestPromise = page.waitForRequest('**/api/v1/activities/game-new/attempts');
     await play.click();
     expect((await requestPromise).method()).toBe('POST');

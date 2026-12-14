@@ -1,6 +1,8 @@
-import { addSessionCookie } from './session';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { expectTouchTargetMinSize } from './helpers/assertions';
+import { makeUnsignedJwtCookie } from './helpers/auth';
+import { addSessionCookie } from './session';
 
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -80,8 +82,7 @@ async function mockTeacherAuth(page: Page) {
 
 test.describe('Sesión 06 · Grupo 2: Flujo docente Crear → Asignar y accesibilidad del editor', () => {
   test.beforeEach(async ({ context, page, baseURL }) => {
-    const token = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-    await addSessionCookie(context, token, baseURL);
+    await addSessionCookie(context, makeUnsignedJwtCookie('teacher'), baseURL);
     await mockTeacherAuth(page);
   });
 
@@ -165,7 +166,7 @@ test.describe('Sesión 06 · Grupo 2: Flujo docente Crear → Asignar y accesibi
 
     // 1. Crear -> Publicar -> enlace único "Asignar a un grupo" -> /asignaciones/nueva?activityId=...
     await page.goto('/actividades/nueva');
-    await page.fill('input#activity-title', 'Quick Daily Verbs');
+    await page.getByLabel('Título de la actividad *').fill('Quick Daily Verbs');
     await page.getByRole('button', { name: 'Publicar actividad' }).click();
     await expect(page).toHaveURL(new RegExp(`/actividades/${createdId}$`));
 
@@ -205,8 +206,7 @@ test.describe('Sesión 06 · Grupo 2: Flujo docente Crear → Asignar y accesibi
     // 4. En /asignaciones/nueva?activityId=<game-o-inexistente>, ignora sin error ni selección
     await page.goto(`/asignaciones/nueva?activityId=${publishedGame.id}`);
     await expect(page.getByRole('radio', { name: /Quick Daily Verbs/ })).toBeVisible();
-    const checkedRadios = await page.locator('input[type="radio"]:checked').count();
-    expect(checkedRadios).toBe(0);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   });
 
   test('S05-04: preselecciona una actividad publicada fuera de la primera página', async ({ page }) => {
@@ -390,15 +390,20 @@ test.describe('Sesión 06 · Grupo 2: Flujo docente Crear → Asignar y accesibi
       // 1) /actividades/nueva
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.goto('/actividades/nueva');
-      const editorRadios = page.locator('label', { hasText: 'Correcta' }).locator('input[type="radio"]');
+      const editorRadios = page.getByRole('radio', { name: /como correcta para espacio/ });
       await expect(editorRadios.first()).toBeVisible();
-      const radioBox = await editorRadios.first().boundingBox();
-      expect(radioBox!.width, `Radio Correcta width (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minEditorRadio);
-      expect(radioBox!.height, `Radio Correcta height (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minEditorRadio);
+      await expectTouchTargetMinSize(editorRadios.first(), {
+        minWidth: viewport.minEditorRadio,
+        minHeight: viewport.minEditorRadio,
+        label: `Radio Correcta (${viewport.name})`,
+      });
 
       const editorBreadcrumb = page.getByRole('navigation', { name: 'Ruta actual' }).getByRole('link', { name: 'Actividades' });
-      const editorBreadcrumbBox = await editorBreadcrumb.boundingBox();
-      expect(editorBreadcrumbBox!.height, `Breadcrumb editor (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
+      await expectTouchTargetMinSize(editorBreadcrumb, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Breadcrumb editor (${viewport.name})`,
+      });
 
       // 2) /asignaciones/nueva
       await page.goto('/asignaciones/nueva');
@@ -407,33 +412,63 @@ test.describe('Sesión 06 · Grupo 2: Flujo docente Crear → Asignar y accesibi
       const assignCheckbox = page.getByRole('checkbox', { name: /Kids A1 Mañana/ });
       await expect(assignRadio).toBeVisible();
       await expect(assignCheckbox).toBeVisible();
-      expect((await assignBreadcrumb.boundingBox())!.height, `Assign breadcrumb (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
-      expect((await assignRadio.boundingBox())!.width, `Assign radio (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minAssignChoice);
-      expect((await assignRadio.boundingBox())!.height, `Assign radio (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minAssignChoice);
-      expect((await assignCheckbox.boundingBox())!.width, `Assign checkbox (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minAssignChoice);
-      expect((await assignCheckbox.boundingBox())!.height, `Assign checkbox (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minAssignChoice);
+      await expectTouchTargetMinSize(assignBreadcrumb, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Assign breadcrumb (${viewport.name})`,
+      });
+      await expectTouchTargetMinSize(assignRadio, {
+        minWidth: viewport.minAssignChoice,
+        minHeight: viewport.minAssignChoice,
+        label: `Assign radio (${viewport.name})`,
+      });
+      await expectTouchTargetMinSize(assignCheckbox, {
+        minWidth: viewport.minAssignChoice,
+        minHeight: viewport.minAssignChoice,
+        label: `Assign checkbox (${viewport.name})`,
+      });
 
       // 3) /estadisticas
       await page.goto('/estadisticas');
       const statsStudentLink = page.getByRole('main').getByRole('link', { name: 'Camila Morales' });
       const statsGroupBtn = page.getByRole('main').getByRole('button', { name: 'Grupo A1 Mañana' });
       await expect(statsStudentLink).toBeVisible();
-      expect((await statsStudentLink.boundingBox())!.height, `Stats student link (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
-      expect((await statsGroupBtn.boundingBox())!.height, `Stats group button (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
+      await expectTouchTargetMinSize(statsStudentLink, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Stats student link (${viewport.name})`,
+      });
+      await expectTouchTargetMinSize(statsGroupBtn, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Stats group button (${viewport.name})`,
+      });
 
       // 4) /alumnos
       await page.goto('/alumnos');
       const alumnosStudentLink = page.getByRole('main').getByRole('link', { name: 'Camila Morales', exact: true });
       await expect(alumnosStudentLink).toBeVisible();
-      expect((await alumnosStudentLink.boundingBox())!.height, `Alumnos student link (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
+      await expectTouchTargetMinSize(alumnosStudentLink, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Alumnos student link (${viewport.name})`,
+      });
 
       // 5) /grupos/grp-1
       await page.goto('/grupos/grp-1');
       const groupStudentLink = page.getByRole('main').getByRole('link', { name: 'Camila Morales', exact: true });
       const groupBreadcrumb = page.getByRole('main').getByRole('link', { name: 'Grupos', exact: true });
       await expect(groupStudentLink).toBeVisible();
-      expect((await groupBreadcrumb.boundingBox())!.height, `Grupo breadcrumb (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
-      expect((await groupStudentLink.boundingBox())!.height, `Grupo student link (${viewport.name})`).toBeGreaterThanOrEqual(viewport.minLinkH);
+      await expectTouchTargetMinSize(groupBreadcrumb, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Grupo breadcrumb (${viewport.name})`,
+      });
+      await expectTouchTargetMinSize(groupStudentLink, {
+        minWidth: 0,
+        minHeight: viewport.minLinkH,
+        label: `Grupo student link (${viewport.name})`,
+      });
 
       const axe = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       expect(axe.violations).toEqual([]);

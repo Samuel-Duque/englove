@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–148).
+   - §14: registro de decisiones (1–149).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.
@@ -18,7 +18,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 5. `planning/taskboard.md` — tareas.
 6. `specs/` — contratos y estados actuales; la verificación histórica no sustituye re-verificar una enmienda ni aceptar staging.
 
-Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (procedimiento técnico) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (planes de índices `B3-04` y hoja de ruta post-piloto). Los informes sustituidos se conservan en Git.
+Para preparar el piloto, consultar `planning/pendientes-para-el-lider.md` (evidencias y responsables), `planning/despliegue-staging.md` (promoción a staging), `planning/despliegue-produccion.md` (aprovisionamiento y promoción a producción), `planning/respaldo-y-restauracion.md` (respaldos semanales `ENG-132`) y `planning/auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md` (verificación `B3-04` y hoja de ruta post-piloto `B3-07`). Los informes sustituidos se conservan en Git.
 
 Otros documentos: `planning/skills-propias-pendientes.md` (4 de 5 skills propias creadas: `upward-english-spec`, `upward-english-guardrails`, `upward-english-kids-ux` y `upward-english-cefr-content`; queda pendiente `upward-english-activity-type`).
 
@@ -45,6 +45,7 @@ Si una skill pide crear un ADR o un término de glosario, añádelo en esas secc
 - Privacidad y seguridad: cero PII en logs y Sentry; sin `dangerouslySetInnerHTML`; limpiar IndexedDB y caché al hacer logout en tablets compartidas.
 - No reintroducir `Guardian`, `ConsentRecord` ni Supabase Storage (los archivos van a Cloudflare R2).
 - No construir nada de la lista fuera de alcance del piloto (§2.4).
+- Dominio web y planes de despliegue (actualización operativa 2026-12-13): el dominio web del proyecto es `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada), y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas (Cloudflare Workers Free, Render Free, Neon Free, Cloudflare R2 Free, Resend Free, Sentry/GlitchTip Free) **hasta aviso de la profesora**.
 - Etapa 12 (decisiones 127 a 129): las tareas de corrección no añaden funcionalidades (única excepción: ENG-162, decisión 137) y no pasan a `Hecho` sin una prueba de regresión nombrada por el hallazgo. Decisiones vigentes de la etapa: 130 a 145 (microjuegos abiertos a todos sin `Assignment`, descarte de intentos de juego de prueba, estrellas de práctica, ranking de juegos privado de la profesora, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, sesión continua y coordinación de refresh, editor multi-oración/huecos, migración integral a TanStack Query, ffprobe real con /media/:id/confirm, y cookies seguras por entorno, entre otras).
 
 ## Skills
@@ -57,3 +58,8 @@ Skills propias del proyecto (fuente en `.agents/skills/`; al modificarlas, actua
 - `upward-english-guardrails`: verificar de forma automatizada e interactiva las invariantes de persistencia (Neon y Prisma), despliegue (Cloudflare Workers con `vinext`, Render en instancia única y Cloudflare R2) y negocio (`CONTEXT.md` §16 y `architecture-overview.md`). Úsala antes de escribir o cerrar código de producción y junto con `code-review` y `security-review`. Incluye `scripts/check-guardrails.mjs` y el catálogo `references/reglas.md`.
 - `upward-english-kids-ux` (también identificable como `englove-kids-ux`): diseñar, implementar o revisar UX del portal del alumno Kids/Teens y microjuegos, respetando permisos de tema, interacción táctil/teclado, movimiento reducido, voz y WCAG 2.2 AA. Entrada breve y referencias de interacción/verificación bajo demanda; no sustituye contenido MCER ni revisiones exclusivas del panel o backend.
 - `upward-english-cefr-content`: generar, revisar y validar actividades, microjuegos, bancos A1–B2, seeds locales y ejemplos de feedback docente alineados con `planning/rubrica-pedagogica-a1-b2.md` y los contratos de `packages/shared`, separando edad (Kids/Teens) y nivel MCER. Incluye `scripts/validate-cefr-content.mjs` para verificación determinista offline; no introduce IA en runtime ni sustituye la autoría final de la profesora (`ENG-135`).
+
+## Monitoreo y CLIs de staging
+
+- Las credenciales de API para monitorear o consultar staging (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NEON_API_KEY` y `RENDER_API_KEY`) están definidas en `.env.staging`. Como la shell no las carga automáticamente, cárgalas al entorno del proceso desde `.env.staging` (sin imprimir valores) antes de ejecutar `wrangler`, `neon` o consultas a la API de Render (`https://api.render.com/v1/`).
+

@@ -33,10 +33,10 @@ test('Detalle de actividad con API y PostgreSQL locales: duplicar, editar preser
   await expect(page).toHaveURL(new RegExp(`/actividades/${duplicated.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Editor de actividad' })).toBeVisible();
   await expect(page.getByText('Borrador', { exact: true })).toBeVisible();
-  await expect(page.locator('select#activity-type')).toBeDisabled();
+  await expect(page.getByLabel('Tipo de actividad')).toBeDisabled();
 
   const updatedTitle = `Midterm Exam E2E ${Date.now()}`;
-  await page.fill('input#activity-title', updatedTitle);
+  await page.getByLabel('Título de la actividad *').fill(updatedTitle);
 
   const patchPromise = page.waitForResponse(
     (res) => res.url().includes(`/api/v1/activities/${duplicated.id}`) && res.request().method() === 'PATCH',
@@ -68,7 +68,7 @@ test('Detalle de actividad con API y PostgreSQL locales: duplicar, editar preser
   // Verify seeded microgame detail & preview modal
   await page.goto('/actividades/20000000-0000-4000-8000-000000000011');
   await expect(page.getByRole('heading', { level: 1, name: 'Editor de actividad' })).toBeVisible();
-  await expect(page.locator('select#game-mechanic')).toBeDisabled();
+  await expect(page.getByLabel('Mecánica del microjuego (no modificable tras creación)')).toBeDisabled();
   await page.getByRole('button', { name: 'Previsualizar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Previsualización Docente' });
   await expect(dialog).toBeVisible();

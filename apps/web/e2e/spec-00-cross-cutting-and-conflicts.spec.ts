@@ -1,5 +1,6 @@
-import { addSessionCookie, sessionCookieName } from './session';
 import { test, expect } from '@playwright/test';
+import { makeUnsignedJwtCookie } from './helpers/auth';
+import { addSessionCookie, sessionCookieName } from './session';
 
 test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integridad E2E (ENG-145)', () => {
   test('1. Aislamiento de sesión y tablets compartidas: Logout limpia cookies, IndexedDB y TanStack Query evitando fuga de datos', async ({
@@ -58,8 +59,8 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/inicio');
-    await expect(page.locator('h1:has-text("¡Hola, Alumno Uno!")')).toBeVisible();
-    await expect(page.locator('text=Misión Privada Alumno Uno')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '¡Hola, Alumno Uno!' })).toBeVisible();
+    await expect(page.getByText('Misión Privada Alumno Uno')).toBeVisible();
 
     // 1.2 Ejecutar Logout
     let logoutCalled = false;
@@ -134,12 +135,12 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/inicio');
-    await expect(page.locator('h1:has-text("¡Hola, Alumno Dos!")')).toBeVisible();
-    await expect(page.locator('text=Misión Alumno Dos')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '¡Hola, Alumno Dos!' })).toBeVisible();
+    await expect(page.getByText('Misión Alumno Dos')).toBeVisible();
 
     // Confirmar que no hay datos residuales de Alumno Uno
-    await expect(page.locator('h1:has-text("Alumno Uno")')).not.toBeVisible();
-    await expect(page.locator('text=Misión Privada Alumno Uno')).not.toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Alumno Uno/ })).not.toBeVisible();
+    await expect(page.getByText('Misión Privada Alumno Uno')).not.toBeVisible();
   });
 
   test('2. Autorización cruzada y Anti-IDOR: Estudiante no puede acceder a secciones ni endpoints docentes', async ({
@@ -179,7 +180,7 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     await page.goto('/estadisticas');
 
     // Debe mostrar error de permisos en el banner de error
-    await expect(page.locator('text=No tienes permisos de docente').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('No tienes permisos de docente').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('3. Flujo Conectado: Registro de Alumno -> Aprobación Docente con Nivel y Grupo -> Login exitoso', async ({
@@ -195,18 +196,17 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/registro');
-    await page.fill('input[name="name"], input#name-input, input#name', 'Mateo Nuevo');
-    await page.fill('input[name="email"], input#email-input, input#email', 'mateo.nuevo@upwardenglish.local');
-    await page.fill('input[name="birthDate"], input#birth-date-input, input#birthDate', '2016-03-20');
-    await page.fill('input[name="password"], input#password-input, input#password', 'ClaveSegura123');
-    await page.check('input[type="checkbox"]');
-    await page.click('button[type="submit"]');
+    await page.getByLabel('Nombre completo del alumno').fill('Mateo Nuevo');
+    await page.getByLabel('Correo electrónico').fill('mateo.nuevo@upwardenglish.local');
+    await page.getByLabel('Fecha de nacimiento').fill('2016-03-20');
+    await page.getByLabel('Contraseña', { exact: true }).fill('ClaveSegura123');
+    await page.getByRole('checkbox', { name: /Acepto los términos y condiciones/ }).check();
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
 
-    await expect(page.locator('h1:has-text("Solicitud")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Solicitud/ })).toBeVisible();
 
     // 3.2 Profesora entra a /alumnos?tab=requests y aprueba
-    const teacherToken = `header.${Buffer.from(JSON.stringify({ role: 'teacher' })).toString('base64url')}.signature`;
-    await addSessionCookie(context, teacherToken);
+    await addSessionCookie(context, makeUnsignedJwtCookie('teacher'));
     await page.route('**/api/v1/auth/session', (route) =>
       route.fulfill({
         json: {
@@ -257,15 +257,16 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/alumnos?tab=requests');
-    await expect(page.locator('text=Mateo Nuevo')).toBeVisible();
+    await expect(page.getByText('Mateo Nuevo')).toBeVisible();
 
     // Click Aprobar
-    const approveBtn = page.locator('button:has-text("Aprobar")');
+    const approveBtn = page.getByRole('button', { name: 'Aprobar' });
     await expect(approveBtn).toBeVisible();
     await approveBtn.click();
 
     // Modal de aprobación con selección de nivel y grupo
-    await expect(page.locator('h2:has-text("Aprobar alumno")')).toBeVisible();
+    const approval = page.getByRole('dialog', { name: /Aprobar alumno/ });
+    await expect(approval.getByRole('heading', { level: 2, name: /Aprobar alumno/ })).toBeVisible();
 
     let approvedPayload: Record<string, unknown> | null = null;
     await page.route('**/api/v1/students/std-req-mateo/approve', async (route) => {
@@ -281,13 +282,12 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
       });
     });
 
-    const approval = page.getByRole('dialog', { name: /Aprobar alumno/ });
     await approval.getByLabel('Nivel MCER').selectOption('A1');
     await approval.getByLabel('Grupo inicial').selectOption({ index: 1 });
 
     // Confirmar aprobación
-    await page.click('div[role="dialog"] button:has-text("Confirmar aprobación")');
-    await expect(page.locator('div[role="dialog"]')).not.toBeVisible();
+    await approval.getByRole('button', { name: 'Confirmar aprobación' }).click();
+    await expect(approval).not.toBeVisible();
     expect(approvedPayload).not.toBeNull();
   });
 
@@ -347,7 +347,7 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/asignaciones/nueva');
-    await expect(page.locator('h1:has-text("Nueva Asignación")')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Nueva asignación/i })).toBeVisible();
 
     // 4.2 Alumno del grupo A1 entra a /inicio y ve la nueva asignación
     await context.clearCookies();
@@ -393,8 +393,8 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/inicio');
-    await expect(page.locator('text=Animals & Pets Vocabulary')).toBeVisible();
-    await expect(page.locator('button:has-text("Empezar actividad")')).toBeVisible();
+    await expect(page.getByText('Animals & Pets Vocabulary')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Empezar actividad' })).toBeVisible();
   });
 
   test('5. Decisión 95: Actividad archivada con asignación abierta permite que el alumno complete su intento sin error', async ({
@@ -504,17 +504,17 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
 
     // Cargar /inicio
     await page.goto('/inicio');
-    await expect(page.locator('text=Actividad Archivada pero Vigente')).toBeVisible();
+    await expect(page.getByText('Actividad Archivada pero Vigente')).toBeVisible();
 
     // Abrir runner y completar intento
     await page.getByRole('link', { name: 'Continuar actividad' }).click();
     await expect(page).toHaveURL(/\/actividad\/att-dec95-1/);
 
-    await page.fill('input[type="text"]', 'world');
-    await page.click('button:has-text("Entregar actividad")');
+    await page.getByLabel('Espacio 1').fill('world');
+    await page.getByRole('button', { name: 'Entregar actividad' }).click();
 
     // Misión completada sin error (cumpliendo Decisión 95)
-    await expect(page.locator('text=¡Misión completada!')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('¡Misión completada!')).toBeVisible({ timeout: 5000 });
   });
 
   test('6. Flujo Conectado: Resolución -> Revisión docente con stickers y reintento -> Consumo en /feedback -> Reflejo en /estadisticas y /progreso', async ({
@@ -582,9 +582,11 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/actividad/att-f6-1');
-    await page.fill('textarea', 'I love painting landscapes on weekends.');
-    await page.click('button:has-text("Entregar actividad")');
-    await expect(page.locator('text=¡Actividad entregada con éxito!')).toBeVisible();
+    await page
+      .getByRole('textbox', { name: /Tu respuesta en inglés/ })
+      .fill('I love painting landscapes on weekends.');
+    await page.getByRole('button', { name: 'Entregar actividad' }).click();
+    await expect(page.getByText('¡Actividad entregada con éxito!')).toBeVisible();
 
     // 6.2 Profesora entra a /revision, califica con 4.0, sticker y habilita reintento
     await context.clearCookies();
@@ -641,12 +643,14 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/revision');
-    await page.locator('button:has-text("My Favorite Hobby Essay")').first().click();
+    await page.getByRole('button', { name: /My Favorite Hobby Essay/ }).first().click();
 
-    await page.fill('input#score-input', '4.0');
-    await page.fill('textarea#comment-input', '¡Gran uso del presente simple Valeria!');
-    await page.locator('button:has-text("Estrella")').click();
-    await page.locator('input[type="checkbox"]').check({ force: true });
+    await page.getByLabel('Calificación (0,0 – 5,0)').fill('4.0');
+    await page.getByLabel('Comentario de retroalimentación').fill('¡Gran uso del presente simple Valeria!');
+    await page.getByRole('button', { name: /Estrella/ }).click();
+    await page
+      .getByRole('switch', { name: 'Permitir nuevo intento al estudiante' })
+      .check({ force: true });
 
     await page.route('**/api/v1/attempts/att-f6-1/review', async (route) => {
       await route.fulfill({
@@ -712,8 +716,8 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
     });
 
     await page.goto('/feedback');
-    await expect(page.locator('text=My Favorite Hobby Essay')).toBeVisible();
-    await expect(page.locator('text=¡Tu profesora te habilitó un nuevo intento!')).toBeVisible();
+    await expect(page.getByText('My Favorite Hobby Essay')).toBeVisible();
+    await expect(page.getByText('¡Tu profesora te habilitó un nuevo intento!')).toBeVisible();
 
     await page.route('**/api/v1/assignments/asg-f6-1/attempts', async (route) => {
       await route.fulfill({
@@ -726,7 +730,7 @@ test.describe('SPEC-00 a SPEC-08: Ausencia de Conflictos Transversales e Integri
       });
     });
 
-    await page.click('button:has-text("Intentar de nuevo")');
+    await page.getByRole('button', { name: 'Intentar de nuevo' }).click();
     await expect(page).toHaveURL(/\/actividad\/att-f6-2/);
 
     // 6.4 Verificación en /progreso del alumno

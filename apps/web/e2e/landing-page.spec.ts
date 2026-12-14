@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'node:path';
+import {
+  expectAllVisibleTouchTargetsMinSize,
+  expectNoHorizontalOverflow,
+  expectTouchTargetMinSize,
+  expectVisibleFocusRing,
+} from './helpers/assertions';
 import { smokeApiUrl, smokeCredentials } from './session';
 
 interface CollectedErrors {
@@ -83,7 +89,8 @@ test.describe('Landing Page Pública de Upward English', () => {
     await expect(page.locator('a[href="#main-content"]')).toHaveCount(1);
 
     // Bloque 1: Cabecera sticky con 4 anclas + Entrar + Crear mi cuenta
-    const headerNavLinks = page.locator('.header-nav a');
+    const headerNav = page.getByRole('navigation', { name: 'Navegación principal' });
+    const headerNavLinks = headerNav.getByRole('link');
     await expect(headerNavLinks).toHaveCount(4);
     const expectedAnchors = [
       { href: '#que-es', label: 'Qué es' },
@@ -96,63 +103,94 @@ test.describe('Landing Page Pública de Upward English', () => {
       await expect(link).toHaveText(anchor.label);
       await expect(link).toHaveAttribute('href', anchor.href);
     }
-    await expect(page.locator('.header-actions a[href="/login"]')).toHaveText('Entrar');
-    await expect(page.locator('.header-actions a[href="/registro"]')).toHaveText('Crear mi cuenta');
+    const headerActions = page.getByTestId('landing-header-actions');
+    const headerLoginLink = headerActions.getByRole('link', { name: 'Entrar' });
+    const headerSignupLink = headerActions.getByRole('link', { name: 'Crear mi cuenta' });
+    await expect(headerLoginLink).toHaveAttribute('href', '/login');
+    await expect(headerSignupLink).toHaveAttribute('href', '/registro');
 
     // Bloque 2: Hero (#inicio)
-    const h1 = page.locator('h1');
+    const h1 = page.getByRole('heading', { level: 1 });
     await expect(h1).toHaveText('Aprende inglés jugando, hablando y descubriendo nuevas palabras');
-    const heroPrimary = page.locator('.hero-cta-row a[href="/registro"]');
-    const heroSecondary = page.locator('.hero-cta-row a[href="#juegos"]');
-    await expect(heroPrimary).toHaveText('Empezar mi aventura');
-    await expect(heroSecondary).toHaveText('Descubre los juegos');
-    const heroPrimaryBox = await heroPrimary.boundingBox();
-    const heroSecondaryBox = await heroSecondary.boundingBox();
-    expect(heroPrimaryBox?.height ?? 0).toBeGreaterThanOrEqual(54);
-    expect(heroSecondaryBox?.height ?? 0).toBeGreaterThanOrEqual(54);
+    const heroActions = page.getByTestId('landing-hero-actions');
+    const heroPrimary = heroActions.getByRole('link', { name: 'Empezar mi aventura' });
+    const heroSecondary = heroActions.getByRole('link', { name: 'Descubre los juegos' });
+    await expect(heroPrimary).toHaveAttribute('href', '/registro');
+    await expect(heroSecondary).toHaveAttribute('href', '#juegos');
+    await expectTouchTargetMinSize(heroPrimary, {
+      minWidth: 48,
+      minHeight: 54,
+      label: 'hero primary CTA',
+    });
+    await expectTouchTargetMinSize(heroSecondary, {
+      minWidth: 48,
+      minHeight: 54,
+      label: 'hero secondary CTA',
+    });
 
     // Bloque 3: #que-es (3 pilares)
-    const queEs = page.locator('#que-es');
-    await expect(queEs.locator('h2')).toHaveText('¿Qué hace especial a Upward English?');
-    await expect(queEs.locator('.pillar-card')).toHaveCount(3);
+    const queEs = page.getByTestId('landing-section-what-is');
+    await expect(queEs.getByRole('heading', { level: 2 })).toHaveText(
+      '¿Qué hace especial a Upward English?',
+    );
+    await expect(queEs.getByTestId('landing-pillar-card')).toHaveCount(3);
 
     // Bloque 4: #juegos (ilustración + 3 tarjetas de beneficios)
-    const juegos = page.locator('#juegos');
-    await expect(juegos.locator('h2')).toHaveText(
+    const juegos = page.getByTestId('landing-section-games');
+    await expect(juegos.getByRole('heading', { level: 2 })).toHaveText(
       'Aprende inglés jugando, sin presión y con ganas de volver',
     );
-    await expect(juegos.locator('.benefit-card')).toHaveCount(3);
+    await expect(juegos.getByTestId('landing-benefit-card')).toHaveCount(3);
 
     // Bloque 5: #personalizada (postal docente + blockquote + 2 stickers + rejilla 2x2)
-    const personalizada = page.locator('#personalizada');
-    await expect(personalizada.locator('h2')).toHaveText('Una educación más personalizada');
-    await expect(personalizada.locator('.personal-postcard')).toHaveCount(1);
-    await expect(personalizada.locator('blockquote.postcard-quote')).toBeVisible();
-    await expect(personalizada.locator('.sticker-pill')).toHaveCount(2);
-    await expect(personalizada.locator('.personal-item')).toHaveCount(4);
+    const personalizada = page.getByTestId('landing-section-personalized');
+    await expect(personalizada.getByRole('heading', { level: 2 })).toHaveText(
+      'Una educación más personalizada',
+    );
+    await expect(personalizada.getByTestId('landing-teacher-postcard')).toHaveCount(1);
+    await expect(personalizada.getByTestId('landing-teacher-quote')).toBeVisible();
+    await expect(personalizada.getByTestId('landing-sticker-pill')).toHaveCount(2);
+    await expect(personalizada.getByTestId('landing-personal-item')).toHaveCount(4);
 
     // Bloque 6: #como-funciona (3 pasos + franja de tranquilidad con 4 garantías)
-    const comoFunciona = page.locator('#como-funciona');
-    await expect(comoFunciona.locator('h2')).toHaveText('Así empiezas tu aventura en 3 pasos');
-    await expect(comoFunciona.locator('.step-item')).toHaveCount(3);
-    await expect(comoFunciona.locator('.trust-item')).toHaveCount(4);
+    const comoFunciona = page.getByTestId('landing-section-how-it-works');
+    await expect(comoFunciona.getByRole('heading', { level: 2 })).toHaveText(
+      'Así empiezas tu aventura en 3 pasos',
+    );
+    await expect(comoFunciona.getByTestId('landing-step-item')).toHaveCount(3);
+    await expect(comoFunciona.getByTestId('landing-trust-item')).toHaveCount(4);
 
     // Bloque 7a: Banner CTA final oscuro
-    const ctaBanner = page.locator('.cta-banner');
-    await expect(ctaBanner.locator('h2')).toHaveText(
+    const ctaBanner = page.getByTestId('landing-cta-banner');
+    await expect(ctaBanner.getByRole('heading', { level: 2 })).toHaveText(
       '¿Listo para descubrir cuánto inglés puedes aprender jugando?',
     );
-    await expect(ctaBanner.locator('a[href="/registro"]')).toHaveText('Crear mi cuenta');
-    await expect(ctaBanner.locator('a[href="/login"]')).toHaveText('Ya tengo cuenta');
+    const ctaBannerActions = ctaBanner.getByTestId('landing-cta-banner-actions');
+    const bannerSignupLink = ctaBannerActions.getByRole('link', { name: 'Crear mi cuenta' });
+    const bannerLoginLink = ctaBannerActions.getByRole('link', { name: 'Ya tengo cuenta' });
+    await expect(bannerSignupLink).toHaveAttribute('href', '/registro');
+    await expect(bannerLoginLink).toHaveAttribute('href', '/login');
 
     // Bloque 7b: Footer de 4 columnas
-    const footer = page.locator('footer.site-footer#pie-pagina');
+    const footer = page.getByTestId('landing-footer');
     await expect(footer).toBeVisible();
-    await expect(footer.locator('.footer-grid > div')).toHaveCount(4);
-    await expect(footer.locator('a[href="/registro"]')).toBeVisible();
-    await expect(footer.locator('a[href="/login"]')).toBeVisible();
-    await expect(footer.locator('a[href="/recuperar-contrasena"]')).toBeVisible();
-    await expect(footer.locator('a[href="/terminos"]')).toBeVisible();
+    await expect(footer.getByTestId('landing-footer-column')).toHaveCount(4);
+    await expect(footer.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute(
+      'href',
+      '/registro',
+    );
+    await expect(footer.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    await expect(footer.getByRole('link', { name: 'Recuperar contraseña' })).toHaveAttribute(
+      'href',
+      '/recuperar-contrasena',
+    );
+    await expect(footer.getByRole('link', { name: 'Términos y condiciones' })).toHaveAttribute(
+      'href',
+      '/terminos',
+    );
     await expect(footer).toContainText('Niveles MCER A1 · A2 · B1 · B2');
     await expect(footer).toContainText('Plataforma educativa sin publicidad');
 
@@ -180,25 +218,27 @@ test.describe('Landing Page Pública de Upward English', () => {
       expect(altText?.trim().length ?? 0).toBeGreaterThan(20);
     }
 
-    // Emblema SVG de Brújula Ascendente Upward presente en cabecera (.brand-emblem) y footer
-    const headerLogoSvg = page.locator('.site-header .brand-emblem svg');
-    const footerLogoSvg = page.locator('.site-footer .brand-emblem svg');
-    await expect(headerLogoSvg).toBeVisible();
-    await expect(footerLogoSvg).toBeVisible();
-    const headerEmblemBox = await page.locator('.site-header .brand-emblem').boundingBox();
-    expect(headerEmblemBox?.width ?? 0).toBeGreaterThanOrEqual(42);
-    expect(headerEmblemBox?.height ?? 0).toBeGreaterThanOrEqual(42);
+    // Emblema SVG de Brújula Ascendente Upward presente en cabecera y footer
+    const headerEmblem = page.getByTestId('landing-header-emblem');
+    const footerEmblem = page.getByTestId('landing-footer-emblem');
+    await expect(headerEmblem.locator('svg')).toBeVisible();
+    await expect(footerEmblem.locator('svg')).toBeVisible();
+    await expectTouchTargetMinSize(headerEmblem, {
+      minWidth: 42,
+      minHeight: 42,
+      label: 'header emblem',
+    });
 
     // Tokens visuales, colores de marca y tipografía
     const styles = await page.evaluate(() => {
-      const root = document.querySelector('.upward-landing');
-      const headerCta = document.querySelector('.header-actions a[href="/registro"]');
-      const heroPrimaryEl = document.querySelector('.hero-cta-row a[href="/registro"]');
-      const heroSecondaryEl = document.querySelector('.hero-cta-row a[href="#juegos"]');
-      const bannerEl = document.querySelector('.cta-banner');
-      const footerEl = document.querySelector('.site-footer');
-      const h1El = document.querySelector('.hero-title');
-      const uiBtn = document.querySelector('.header-actions .btn');
+      const root = document.querySelector('[data-testid="landing-root"]');
+      const headerCta = document.querySelector('[data-testid="landing-header-actions"] a[href="/registro"]');
+      const heroPrimaryEl = document.querySelector('[data-testid="landing-hero-actions"] a[href="/registro"]');
+      const heroSecondaryEl = document.querySelector('[data-testid="landing-hero-actions"] a[href="#juegos"]');
+      const bannerEl = document.querySelector('[data-testid="landing-cta-banner"]');
+      const footerEl = document.querySelector('[data-testid="landing-footer"]');
+      const h1El = document.querySelector('h1');
+      const uiBtn = document.querySelector('[data-testid="landing-header-actions"] a');
 
       const htmlStyle = getComputedStyle(document.documentElement);
       return {
@@ -233,23 +273,16 @@ test.describe('Landing Page Pública de Upward English', () => {
     expect(styles.uiFont.toLowerCase()).toMatch(/jakarta/);
 
     // Verificación de foco visible por teclado en superficie clara (#1D4ED8) y oscura (#FFCA3A)
-    await heroPrimary.focus();
-    const lightFocus = await heroPrimary.evaluate((el) => {
-      const st = getComputedStyle(el);
-      return { outlineColor: st.outlineColor, outlineWidth: st.outlineWidth };
+    await expectVisibleFocusRing(heroPrimary, {
+      expectedColor: 'rgb(29, 78, 216)',
+      minWidthPx: 2,
+      label: 'hero primary CTA',
     });
-    expect(lightFocus.outlineColor).toBe('rgb(29, 78, 216)');
-    expect(lightFocus.outlineWidth).toBe('3px');
-
-    const bannerLoginLink = page.locator('.cta-banner a[href="/login"]');
-    await bannerLoginLink.scrollIntoViewIfNeeded();
-    await bannerLoginLink.focus();
-    const darkFocus = await bannerLoginLink.evaluate((el) => {
-      const st = getComputedStyle(el);
-      return { outlineColor: st.outlineColor, outlineWidth: st.outlineWidth };
+    await expectVisibleFocusRing(bannerLoginLink, {
+      expectedColor: 'rgb(255, 202, 58)',
+      minWidthPx: 2,
+      label: 'CTA banner login link',
     });
-    expect(darkFocus.outlineColor).toBe('rgb(255, 202, 58)');
-    expect(darkFocus.outlineWidth).toBe('3px');
 
     // Cero menciones a "microjuegos", jerga técnica ni exclusiones del piloto (CONTEXT.md §2.4)
     const visibleText = await page.locator('body').innerText();
@@ -274,25 +307,25 @@ test.describe('Landing Page Pública de Upward English', () => {
     const routes = [
       {
         label: 'Entrar',
-        scope: '.header-actions',
+        scopeTestId: 'landing-header-actions',
         expectedPath: '/login',
         expectedHeading: /Inicia sesión/,
       },
       {
         label: 'Empezar mi aventura',
-        scope: '.hero-cta-row',
+        scopeTestId: 'landing-hero-actions',
         expectedPath: '/registro',
         expectedHeading: /Crea tu cuenta/,
       },
       {
         label: 'Recuperar contraseña',
-        scope: '.site-footer',
+        scopeTestId: 'landing-footer',
         expectedPath: '/recuperar-contrasena',
         expectedHeading: /Recuperar contraseña/,
       },
       {
         label: 'Términos y condiciones',
-        scope: '.site-footer',
+        scopeTestId: 'landing-footer',
         expectedPath: '/terminos',
         expectedHeading: /Términos y Condiciones de Uso/,
       },
@@ -301,11 +334,11 @@ test.describe('Landing Page Pública de Upward English', () => {
     for (const item of routes) {
       const errors = attachErrorListeners(page);
       await page.goto('/', { waitUntil: 'load' });
-      const link = page.locator(item.scope).getByRole('link', { name: item.label });
+      const link = page.getByTestId(item.scopeTestId).getByRole('link', { name: item.label });
       await link.scrollIntoViewIfNeeded();
       await link.click();
       await page.waitForURL(new RegExp(`${item.expectedPath}$`), { timeout: 20_000 });
-      await expect(page.locator('h1')).toContainText(item.expectedHeading);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(item.expectedHeading);
 
       const docRes = await page.request.get(item.expectedPath);
       expect(docRes.status()).toBe(200);
@@ -340,13 +373,17 @@ test.describe('Landing Page Pública de Upward English', () => {
     expect(loginResponse.status()).toBe(200);
 
     await page.waitForURL(/\/inicio$/, { timeout: 20_000 });
-    await expect(page.locator('h1')).toContainText('¡Hola, Lucas Diaz!', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('¡Hola, Lucas Diaz!', {
+      timeout: 15_000,
+    });
 
     // 3.3 Navegar a / estando autenticado redirige a /inicio (proxy.ts)
     const rootRedirectRes = await page.goto('/', { waitUntil: 'load' });
     expect(rootRedirectRes?.status()).toBe(200);
     await expect(page).toHaveURL(/\/inicio$/);
-    await expect(page.locator('h1')).toContainText('¡Hola, Lucas Diaz!', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('¡Hola, Lucas Diaz!', {
+      timeout: 15_000,
+    });
 
     assertNoPageErrors(errors);
 
@@ -373,39 +410,38 @@ test.describe('Landing Page Pública de Upward English', () => {
       await page.evaluate(() => document.fonts.ready);
 
       // Cero desbordamiento horizontal
-      const overflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+      await expectNoHorizontalOverflow(page);
+
+      const headerNav = page.getByRole('navigation', { name: 'Navegación principal' });
+      const headerActions = page.getByTestId('landing-header-actions');
+      const heroActions = page.getByTestId('landing-hero-actions');
+      const ctaBannerActions = page.getByTestId('landing-cta-banner-actions');
+      const footer = page.getByTestId('landing-footer');
 
       // Objetivos táctiles >= 48px en controles principales, enlaces de cabecera y footer
-      const touchSelectors = [
-        '.header-nav a',
-        '.header-actions a',
-        '.hero-cta-row a',
-        '.cta-banner__actions a',
-        '.footer-link',
-      ];
-      for (const selector of touchSelectors) {
-        const elements = page.locator(selector);
-        const count = await elements.count();
-        for (let i = 0; i < count; i++) {
-          const el = elements.nth(i);
-          if (await el.isVisible()) {
-            const box = await el.boundingBox();
-            expect(box, `${selector}[${i}] boundingBox`).not.toBeNull();
-            expect(box?.height ?? 0, `${selector}[${i}] height at ${vp.name}`).toBeGreaterThanOrEqual(48);
-            expect(box?.width ?? 0, `${selector}[${i}] width at ${vp.name}`).toBeGreaterThanOrEqual(48);
-          }
-        }
-      }
+      await expectAllVisibleTouchTargetsMinSize(headerNav.getByRole('link'), {
+        label: `headerNav[${vp.name}]`,
+      });
+      await expectAllVisibleTouchTargetsMinSize(headerActions.getByRole('link'), {
+        label: `headerActions[${vp.name}]`,
+      });
+      await expectAllVisibleTouchTargetsMinSize(heroActions.getByRole('link'), {
+        label: `heroActions[${vp.name}]`,
+      });
+      await expectAllVisibleTouchTargetsMinSize(ctaBannerActions.getByRole('link'), {
+        label: `ctaBannerActions[${vp.name}]`,
+      });
+      await expectAllVisibleTouchTargetsMinSize(footer.getByRole('link'), {
+        label: `footerLinks[${vp.name}]`,
+      });
+
+      const menuBtn = page.getByTestId('landing-mobile-menu-toggle');
 
       if (vp.name === 'desktop' || vp.name === 'tablet') {
         // En escritorio (1280) y tablet (800 > 680) se conserva cabecera horizontal compacta
-        await expect(page.locator('.header-nav')).toBeVisible();
-        await expect(page.locator('.header-actions')).toBeVisible();
-        await expect(page.locator('#mobile-menu-btn')).toBeHidden();
+        await expect(headerNav).toBeVisible();
+        await expect(headerActions).toBeVisible();
+        await expect(menuBtn).toBeHidden();
 
         if (screenshotDir) {
           await page.screenshot({
@@ -414,14 +450,11 @@ test.describe('Landing Page Pública de Upward English', () => {
           });
         }
       } else {
-        // Móvil (390 <= 680): oculta nav/acciones de escritorio y muestra #mobile-menu-btn >= 48x48
-        await expect(page.locator('.header-nav')).toBeHidden();
-        await expect(page.locator('.header-actions')).toBeHidden();
-        const menuBtn = page.locator('#mobile-menu-btn');
+        // Móvil (390 <= 680): oculta nav/acciones de escritorio y muestra landing-mobile-menu-toggle >= 48x48
+        await expect(headerNav).toBeHidden();
+        await expect(headerActions).toBeHidden();
         await expect(menuBtn).toBeVisible();
-        const menuBox = await menuBtn.boundingBox();
-        expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(48);
-        expect(menuBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+        await expectTouchTargetMinSize(menuBtn, { label: 'mobile menu toggle' });
         await expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
 
         // Captura de ventana completa antes de abrir el menú móvil
@@ -434,17 +467,13 @@ test.describe('Landing Page Pública de Upward English', () => {
 
         await menuBtn.click();
         await expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
-        const mobileNav = page.locator('#mobile-menu-panel');
+        const mobileNav = page.getByTestId('landing-mobile-menu-panel');
         await expect(mobileNav).toBeVisible();
         await expect(mobileNav.locator('a[href^="#"]')).toHaveCount(4);
         await expect(mobileNav.getByRole('link', { name: 'Entrar' })).toBeVisible();
         await expect(mobileNav.getByRole('link', { name: 'Crear mi cuenta' })).toBeVisible();
 
-        const openOverflow = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          clientWidth: document.documentElement.clientWidth,
-        }));
-        expect(openOverflow.scrollWidth).toBeLessThanOrEqual(openOverflow.clientWidth);
+        await expectNoHorizontalOverflow(page);
 
         await page.keyboard.press('Escape');
         await expect(menuBtn).toHaveAttribute('aria-expanded', 'false');

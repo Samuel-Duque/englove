@@ -313,7 +313,7 @@ export function ContenidoExtraClient() {
   return (
     <div className={styles.page}>
       {flagsQuery.data && !isExtraContentEnabled && (
-        <div className={styles.banner}>
+        <div className={styles.banner} data-testid="teacher-extra-hidden-banner">
           <div role="status">
             <p className={styles.strong}>
               Sección oculta para los estudiantes.
@@ -345,6 +345,7 @@ export function ContenidoExtraClient() {
             <button
               type="button"
               className={styles.visibility}
+              data-testid="teacher-extra-visibility-toggle"
               onClick={() => toggleFlagMutation.mutate(!isExtraContentEnabled)}
               disabled={toggleFlagMutation.isPending}
               aria-pressed={isExtraContentEnabled}

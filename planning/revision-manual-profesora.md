@@ -1,6 +1,6 @@
 # DOC-06 — Revisión del manual con la profesora
 
-**Preparada el 11 de diciembre de 2026. Estado: pendiente de realizar.**
+**Preparada el 11 de diciembre de 2026. Estado: cerrada por confirmación del líder (2026-12-13); hoja sin sesión presencial registrada.**
 
 Material: [Manual de la profesora](./manual-profesora.md). Esta hoja registra la lectura y el uso observado; no sustituye las pruebas de staging, tablets ni la decisión de lanzamiento de la [guía de aceptación](./pendientes-para-el-lider.md).
 
@@ -65,4 +65,6 @@ Preguntar sin mostrar primero las respuestas esperadas. Usar datos ficticios o p
 - Decisión sobre el manual: **pendiente** (aceptado / requiere ajustes).
 - Ajustes abiertos y fecha de repetición: **pendiente de la revisión**.
 
-La profesora valida claridad y uso pedagógico. El compañero conserva la evidencia operativa: correo recibido, audio real, sincronización, dispositivos y versión de staging. El líder registra el cierre formal de DOC-06 solo después de la revisión docente; la entrega local del archivo no cierra H1, H3 ni el lanzamiento. No se ha enviado una invitación ni acordado una fecha con la profesora.
+La profesora valida claridad y uso pedagógico. El compañero conserva la evidencia operativa: correo recibido, audio real, sincronización, dispositivos y versión de staging.
+
+**Actualización 2026-12-13:** **DOC-06 y H1** quedan cerrados por confirmación del líder en [la guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente) y en [el tablero](./taskboard.md), conservando esta hoja intacta como plantilla de referencia si se realiza una sesión de lectura posterior con la profesora.

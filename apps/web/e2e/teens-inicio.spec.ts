@@ -249,7 +249,7 @@ test('Plan 0 y Plan 1 Teens: base compartida, /inicio responsive, estados, naveg
     }).toBe(vp.cardColumns);
 
     // Objetivos táctiles >= 48px en cabecera, navegación y página
-    const header = page.locator('header');
+    const header = page.getByRole('banner');
     await expect(header.locator('.teens-badge')).toBeVisible();
     await expectTouchTarget(header.getByRole('link', { name: /Upward English/i }));
     await expectTouchTarget(header.getByRole('link', { name: /Perfil/i }));
@@ -412,7 +412,7 @@ test('Plan 0 y Plan 1 Teens: flujo real contra API local y PostgreSQL Docker', {
     await expect(page.locator('[data-theme="teens"]')).toBeVisible();
   }
 
-  await page.locator('header').getByRole('link', { name: /Perfil/i }).click();
+  await page.getByRole('banner').getByRole('link', { name: /Perfil/i }).click();
   await expect(page).toHaveURL(/\/perfil$/);
   await expect(page.locator('[data-theme="teens"]')).toBeVisible();
 
@@ -420,7 +420,7 @@ test('Plan 0 y Plan 1 Teens: flujo real contra API local y PostgreSQL Docker', {
   await expect(page).toHaveURL(/\/inicio$/);
   await expectAccessible(page);
 
-  await page.locator('header').getByRole('button', { name: 'Salir' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Salir' }).click();
   await expect(page).toHaveURL(/\/login/);
 });
 

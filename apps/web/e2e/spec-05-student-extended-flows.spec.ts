@@ -1,6 +1,7 @@
-import { addSessionCookie } from './session';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { expectNoHorizontalOverflow, expectTouchTargetMinSize } from './helpers/assertions';
+import { addSessionCookie } from './session';
 
 test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y Perfil (ENG-145)', () => {
   test.beforeEach(async ({ context, page }) => {
@@ -130,7 +131,7 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
     releaseLoading();
     await expect(main.getByText('No pudimos cargar tus comentarios.', { exact: false })).toBeVisible();
     const reload = main.getByRole('button', { name: 'Reintentar' });
-    expect((await reload.boundingBox())?.height).toBeGreaterThanOrEqual(52);
+    await expectTouchTargetMinSize(reload, { minWidth: 0, minHeight: 52, label: 'feedback reload button' });
     feedbackFailed = false;
     await reload.press('Enter');
 
@@ -138,18 +139,18 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
     await expect(page.getByRole('heading', { name: 'Postales de tu Profesora', level: 1 })).toBeVisible();
 
     // Ver tarjeta con título, nota formateada con coma, comentario de la profesora y sticker
-    await expect(page.locator('text=Speaking: My Weekend Routine')).toBeVisible();
+    await expect(main.getByText('Speaking: My Weekend Routine')).toBeVisible();
     await expect(main.getByRole('heading', { name: 'Speaking: My Weekend Routine' })).toHaveAttribute('lang', 'en');
     await expect(main.getByText('3,5', { exact: true })).toBeVisible();
     await expect(main.getByText('3,5 / 5,0', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(main.getByRole('img', { name: '2 de 3 estrellas' })).toBeVisible();
     await expect(
-      page.locator('text=¡Muy buen vocabulario Valeria! Practica la pronunciación de verbos en pasado.'),
+      main.getByText('¡Muy buen vocabulario Valeria! Practica la pronunciación de verbos en pasado.'),
     ).toBeVisible();
-    await expect(page.locator('text=Estrella')).toBeVisible();
+    await expect(main.getByText('Estrella')).toBeVisible();
 
     // Ver aviso de nuevo intento concedido
-    await expect(page.locator('text=¡Tu profesora te habilitó un nuevo intento!')).toBeVisible();
+    await expect(main.getByText('¡Tu profesora te habilitó un nuevo intento!')).toBeVisible();
 
     const listen = main.getByRole('button', { name: 'Escuchar comentario' });
     const history = main.getByRole('button', { name: 'Ver historial de intentos (2)' });
@@ -161,11 +162,11 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
       { width: 1280, height: 800 },
     ]) {
       await page.setViewportSize(viewport);
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      await expectNoHorizontalOverflow(page);
       for (const control of [listen, history, retryBtn]) {
-        const box = await control.boundingBox();
-        expect(box?.width).toBeGreaterThanOrEqual(48);
-        expect(box?.height).toBeGreaterThanOrEqual(48);
+        await expectTouchTargetMinSize(control, {
+          label: `feedback control at ${viewport.width}x${viewport.height}`,
+        });
       }
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -224,7 +225,11 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
     const dialog = page.getByRole('dialog', { name: 'Aviso de intento' });
     await expect(dialog).toContainText('Revisa el plazo con tu profesora.');
     const understood = dialog.getByRole('button', { name: 'Entendido' });
-    expect((await understood.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    await expectTouchTargetMinSize(understood, {
+      minWidth: 0,
+      minHeight: 48,
+      label: 'feedback dialog understood button',
+    });
     await understood.click();
     await expect(dialog).toBeHidden();
     await listen.click();
@@ -243,7 +248,7 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
     const main = page.getByRole('main');
     await expect(main.getByText('Todavía no tienes postales calificadas.', { exact: false })).toBeVisible();
     const home = main.getByRole('link', { name: 'Ir a mi ruta' });
-    expect((await home.boundingBox())?.height).toBeGreaterThanOrEqual(52);
+    await expectTouchTargetMinSize(home, { minWidth: 0, minHeight: 52, label: 'Ir a mi ruta link' });
     await home.click();
     await expect(page).toHaveURL(/\/inicio$/);
   });
@@ -258,8 +263,8 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
 
     // Información básica
     await expect(page.getByRole('heading', { name: 'Mi perfil: Credencial de Explorador', level: 1 })).toBeVisible();
-    await expect(page.locator('main').locator('text=Valeria Restrepo')).toBeVisible();
-    await expect(page.locator('text=student.extended@upwardenglish.local')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Valeria Restrepo')).toBeVisible();
+    await expect(page.getByText('student.extended@upwardenglish.local')).toBeVisible();
 
     // Conmutación de interfaz Kids -> Teens (canSwitchInterface = true)
     await page.route('**/api/v1/me/interface', async (route) => {
@@ -284,17 +289,17 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
       });
     });
 
-    const changeEmailToggle = page.locator('button:has-text("Cambiar correo electrónico")');
+    const changeEmailToggle = page.getByRole('button', { name: 'Cambiar correo electrónico' });
     await expect(changeEmailToggle).toBeVisible();
     await changeEmailToggle.click();
 
-    await page.fill('input[type="email"]', 'valeria.new@upwardenglish.local');
-    await page.fill('input[type="password"]', 'CurrentPassword123');
-    await page.click('button:has-text("Solicitar cambio")');
+    await page.getByLabel('Nuevo correo electrónico').fill('valeria.new@upwardenglish.local');
+    await page.getByLabel('Contraseña actual para confirmar').fill('CurrentPassword123');
+    await page.getByRole('button', { name: 'Solicitar cambio' }).click();
 
     // Formulario de OTP de 6 dígitos
-    await expect(page.locator('text=Código OTP enviado')).toBeVisible();
-    await page.fill('input[placeholder="123456"]', '123456');
+    await expect(page.getByText(/Código OTP enviado/)).toBeVisible();
+    await page.getByLabel('Código de verificación OTP').fill('123456');
 
     await page.route('**/api/v1/me/email-change/confirm', async (route) => {
       expect(route.request().postDataJSON()).toEqual({ otp: '123456' });
@@ -304,7 +309,7 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
       });
     });
 
-    await page.click('button:has-text("Confirmar nuevo correo")');
-    await expect(page.locator('text=¡Correo actualizado exitosamente!')).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar nuevo correo' }).click();
+    await expect(page.getByText(/¡Correo actualizado exitosamente!/)).toBeVisible();
   });
 });

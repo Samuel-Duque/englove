@@ -99,19 +99,19 @@ El repositorio cuenta con skills públicas instaladas en `.agents/skills/`. Su i
   - `proxy.ts` solo inspecciona presencia de cookie / claim de rol para redirigir entre grupos de rutas o intentar refresco silencioso; **nunca decide autorización de negocio** (decisión 58).
   - Caché explícito con la directiva `use cache` y `cacheComponents: true` (Next.js 16); prohibido cachear respuestas o datos autenticados (architecture §3.8).
   - Arrastrar y soltar implementado con `@atlaskit/pragmatic-drag-and-drop` (prohibido `@dnd-kit`, decisión 81).
-  - Límite de tamaño de Worker comprimido: <= 3 MB en Workers Free (staging/demo), <= 10 MB en Workers Paid (producción).
+  - Límite de tamaño de Worker comprimido: <= 3 MB en Workers Free (vigente en staging y, por actualización 2026-12-13, también en producción hasta aviso de la profesora); <= 10 MB en Workers Paid (referencia posterior al aviso).
 - **Backend (`apps/api`) en Render (decisión 64 intacta):**
   - Web Service Docker desde `apps/api`. La imagen Docker incluye obligatoriamente `ffmpeg` y `ffprobe` (architecture §11.3).
   - **Una sola instancia activa**: prohibido el autoescalado o múltiples instancias en Render. La API mantiene estado en memoria (cola serial de transcodificación, contadores de rate limiting en memoria `@nestjs/throttler`, y cron jobs de `@nestjs/schedule` que se duplicarían).
-  - Cola de transcodificación **serial** (1 tarea a la vez en los 512 MB de Render Starter) con rutina de recuperación al arrancar (máx 3 intentos en `transcode_attempts`, luego `transcode_failed_at` y fallback definitivo al audio raw original, decisiones 64 y 84).
+  - Cola de transcodificación **serial** (1 tarea a la vez en los 512 MB de Render Free / Render Starter) con rutina de recuperación al arrancar (máx 3 intentos en `transcode_attempts`, luego `transcode_failed_at` y fallback definitivo al audio raw original, decisiones 64 y 84).
 - **Archivos en Cloudflare R2:**
   - Almacenamiento en buckets privados de Cloudflare R2 vía S3 API (`@aws-sdk/client-s3`). Prohibido Supabase Storage o almacenamiento en disco local del servidor.
   - Subida directa con URLs prefirmadas (el stream de audio no pasa por la API de Render para proteger el ancho de banda del plan).
 - **Topología de red y cookies:**
-  - Cookies de sesión `httpOnly` con `Domain=.<dominio>`, prefijo diferenciado por entorno (`COOKIE_PREFIX`) y secretos JWT separados entre staging y producción. Subdominios `app.<dominio>` y `api.<dominio>`.
-- **Diferenciación por entornos:**
-  - Staging y demo en combo gratuito ($0; advertencia: no apto para clases reales por suspensión de Neon y Render).
-  - Producción (piloto) en planes mínimos de pago (~$16–19/mes: Cloudflare Workers Paid, Render Starter siempre activo, Neon Launch con scale-to-zero desactivado en horario de clases).
+  - Cookies de sesión `httpOnly` con `Domain=.upwardenglish.app`, prefijo diferenciado por entorno (`COOKIE_PREFIX`) y secretos JWT separados entre staging y producción. Dominio web `upwardenglish.app` (`app-staging.upwardenglish.app` descartada) y subdominios de API (`api.upwardenglish.app`, `api-staging.upwardenglish.app`).
+- **Diferenciación por entornos (actualización 2026-12-13):**
+  - Staging y producción operan en el **plan gratuito** de todas las plataformas (**Cloudflare Workers Free**, **Render Free**, **Neon Free**, **Cloudflare R2 Free**, **Resend Free** y **Sentry/GlitchTip Free**, $0) **hasta aviso de la profesora** (aceptando temporalmente la suspensión por inactividad de Neon Free a los 5 min y Render Free a los 15 min).
+  - *Referencia posterior al aviso de la profesora:* paso a planes mínimos de pago (~$16–19/mes: Cloudflare Workers Paid si se requiere, Render Starter siempre activo, Neon Launch con *scale-to-zero* desactivado en horario de clases).
 
 ### C. Reglas de Negocio, Integridad y Seguridad
 - Identificadores de código en inglés; documentación, comentarios de negocio y textos de UI en español.

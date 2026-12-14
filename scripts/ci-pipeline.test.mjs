@@ -89,7 +89,7 @@ test('DEPLOY-WEB-01: Wrangler conserva el Worker activo y los dominios de cada e
   ]);
   assert.equal(env.production.vars.API_URL, 'https://api.upwardenglish.app');
   assert.deepEqual(env.production.routes, [
-    { pattern: 'app.upwardenglish.app', custom_domain: true },
+    { pattern: 'upwardenglish.app', custom_domain: true },
   ]);
 });
 test('OPS-01: promoción serializada, condicionada y construida para staging', () => {
@@ -173,4 +173,128 @@ test('B3-02 (PERF-MEM-01): Dockerfile fija digest sha256, heap 256MB, HEALTHCHEC
     assert.equal(svc.autoDeployTrigger, 'off');
     assert.equal(svc.healthCheckPath, '/health');
   }
+});
+test('ENG-130: la suite E2E de los tres flujos contra staging corre tras desplegar o por disparo manual, exige secretos y conserva evidencia', () => {
+  assert.equal(workflow.on.workflow_dispatch.inputs.staging_e2e.type, 'boolean');
+  assert.equal(workflow.on.workflow_dispatch.inputs.staging_e2e.default, false);
+  assert.match(workflow.jobs['staging-deploy'].if, /!inputs\.staging_e2e/);
+
+  const stagingE2e = workflow.jobs['staging-e2e'];
+  assert.ok(stagingE2e, 'Debe existir el job staging-e2e');
+  assert.deepEqual(stagingE2e.needs, ['staging-deploy']);
+  assert.equal(stagingE2e.environment, 'staging');
+  assert.equal(stagingE2e.concurrency.group, 'upward-english-staging');
+  assert.equal(stagingE2e.concurrency['cancel-in-progress'], false);
+  assert.match(stagingE2e.if, /STAGING_E2E_ENABLED/);
+  assert.match(stagingE2e.if, /inputs\.staging_e2e/);
+  assert.ok(!stagingE2e['continue-on-error']);
+
+  for (const secretKey of [
+    'STAGING_E2E_TEACHER_EMAIL',
+    'STAGING_E2E_TEACHER_PASSWORD',
+    'STAGING_E2E_STUDENT_EMAIL',
+    'STAGING_E2E_STUDENT_PASSWORD',
+  ]) {
+    assert.equal(stagingE2e.env[secretKey], `\${{ secrets.${secretKey} }}`);
+  }
+
+  const runStep = stagingE2e.steps.find((step) => step.run === 'pnpm test:e2e --project=staging');
+  assert.ok(runStep, 'Debe ejecutar pnpm test:e2e --project=staging');
+  assert.ok(!runStep['continue-on-error']);
+  assert.ok(
+    stagingE2e.steps.some(
+      (step) => step.uses?.startsWith('actions/upload-artifact@') && step.if === 'always()',
+    ),
+  );
+});
+test('ENG-132: el workflow de respaldo semanal a R2 fija digests/SHAs, usa conexión directa Neon y ensaya restauración en PG 18', () => {
+  const backupWorkflow = parse(
+    readFileSync(new URL('../.github/workflows/db-backup.yml', import.meta.url), 'utf8'),
+  );
+  assert.ok(Array.isArray(backupWorkflow.on.schedule) && backupWorkflow.on.schedule.length === 1);
+  assert.equal(backupWorkflow.on.schedule[0].cron, '0 8 * * 0');
+  assert.equal(backupWorkflow.on.workflow_dispatch.inputs.target_environment.type, 'choice');
+  assert.deepEqual(backupWorkflow.on.workflow_dispatch.inputs.target_environment.options, [
+    'staging',
+    'production',
+  ]);
+
+  const job = backupWorkflow.jobs['backup-and-verify'];
+  assert.ok(job, 'Debe existir el job backup-and-verify');
+  assert.match(job.if, /DB_BACKUP_ENABLED/);
+  assert.equal(job.concurrency['cancel-in-progress'], false);
+  assert.equal(job.env.MIGRATION_DATABASE_URL, '${{ secrets.MIGRATION_DATABASE_URL }}');
+  assert.match(
+    job.services['postgres-restore-check'].image,
+    /^postgres:18-alpine@sha256:[0-9a-f]{64}$/,
+  );
+
+  for (const step of job.steps ?? []) {
+    if (typeof step.uses === 'string') {
+      assert.match(step.uses, /^[^@]+@[0-9a-f]{40}$/, `La acción ${step.uses} debe usar SHA de 40 chars`);
+    }
+  }
+
+  const runs = (job.steps ?? []).map((step) => step.run);
+  assert.ok(runs.includes('node scripts/db-backup.mjs --check'));
+  assert.ok(runs.includes('node scripts/db-backup.mjs backup'));
+  assert.ok(
+    runs.includes(
+      'node scripts/db-backup.mjs restore --latest --confirm-target-db=upward_english_restore_check',
+    ),
+  );
+});
+test('ENG-138: el workflow de producción es manual sobre master, serializado, con environment production, SHAs fijados y comprobación de /docs en 404', () => {
+  const prodWorkflow = parse(
+    readFileSync(new URL('../.github/workflows/production-deploy.yml', import.meta.url), 'utf8'),
+  );
+  assert.equal(prodWorkflow.on.push, undefined);
+  assert.equal(prodWorkflow.on.pull_request, undefined);
+  assert.ok(prodWorkflow.on.workflow_dispatch);
+  assert.equal(prodWorkflow.on.workflow_dispatch.inputs.confirm_production.type, 'string');
+  assert.equal(prodWorkflow.on.workflow_dispatch.inputs.confirm_production.required, true);
+  assert.equal(prodWorkflow.on.workflow_dispatch.inputs.app_version.type, 'string');
+
+  const job = prodWorkflow.jobs['production-deploy'];
+  assert.ok(job, 'Debe existir el job production-deploy');
+  assert.equal(job.environment, 'production');
+  assert.equal(job.concurrency.group, 'upward-english-production');
+  assert.equal(job.concurrency['cancel-in-progress'], false);
+  assert.match(job.if, /refs\/heads\/master/);
+  assert.match(job.if, /PRODUCTION_DEPLOY_ENABLED/);
+
+  assert.equal(job.env.CLOUDFLARE_ENV, 'production');
+  assert.equal(job.env.NEXT_PUBLIC_APP_ENV, 'production');
+  assert.equal(job.env.COOKIE_PREFIX, 'upward_english_');
+  assert.equal(job.env.NEXT_PUBLIC_COOKIE_PREFIX, 'upward_english_');
+  assert.equal(job.env.MIGRATION_DATABASE_URL, '${{ secrets.MIGRATION_DATABASE_URL }}');
+  assert.equal(job.env.NEXT_PUBLIC_SENTRY_DSN, '${{ vars.NEXT_PUBLIC_SENTRY_DSN }}');
+
+  for (const step of job.steps ?? []) {
+    if (typeof step.uses === 'string') {
+      assert.match(step.uses, /^[^@]+@[0-9a-f]{40}$/, `La acción ${step.uses} debe usar SHA de 40 chars`);
+    }
+  }
+
+  const runs = (job.steps ?? []).map((step) => step.run);
+  const precheck = runs.indexOf('node scripts/deploy-render.mjs --check');
+  const build = runs.indexOf('pnpm build');
+  const workerSize = runs.indexOf('node scripts/check-worker-size.mjs');
+  const migrate = runs.indexOf('pnpm db:migrate');
+  const renderDeploy = runs.indexOf('node scripts/deploy-render.mjs');
+  const docsDisabled = runs.indexOf('node scripts/deploy-render.mjs --check-docs-disabled');
+  const wranglerDeploy = runs.indexOf('pnpm --filter @upward-english/web exec wrangler deploy --config dist/server/wrangler.json');
+  const webCheck = runs.indexOf('node scripts/deploy-render.mjs --check-web');
+
+  assert.ok(
+    precheck >= 0 &&
+      precheck < build &&
+      build < workerSize &&
+      workerSize < migrate &&
+      migrate < renderDeploy &&
+      renderDeploy < docsDisabled &&
+      docsDisabled < wranglerDeploy &&
+      wranglerDeploy < webCheck,
+    'Los pasos de producción deben respetar precheck -> build -> tamaño -> migración -> Render -> /docs 404 -> Worker -> web check',
+  );
 });

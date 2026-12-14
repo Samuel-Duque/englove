@@ -133,7 +133,7 @@ test('ENG-132: buildPgToolInvocation soporta binario directo y contenedor postgr
   assert.deepEqual(direct.args, ['--format=custom', 'postgresql://localhost/db']);
 
   const image =
-    'postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5';
+    'postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58';
   const viaDocker = buildPgToolInvocation({
     tool: 'pg_restore',
     pgDockerImage: image,

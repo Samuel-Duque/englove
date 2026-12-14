@@ -371,12 +371,12 @@ Todo colaborador y agente de desarrollo en Upward English debe respetar las sigu
 
 ## Despliegue e infraestructura
 
-La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisión operativa vigente (2026-12-13), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada) y toda la infraestructura de producción permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**:
+La plataforma está optimizada para operar con alta disponibilidad y costos contenidos. Por decisiones operativas vigentes (2026-12-13, [decisiones 149 y 150](./.agents/CONTEXT.md#ronda-22--2026-12-13-dominio-web-definitivo-y-plan-gratuito-en-producción)), el dominio web del proyecto es **`upwardenglish.app`** (`app-staging.upwardenglish.app` queda descartada), toda la infraestructura permanece en el **plan gratuito** de todas las plataformas de despliegue **hasta aviso de la profesora**, y **`staging` es oficialmente el entorno de producción de ahora en adelante** (cierra `ENG-138` sin aprovisionar un entorno paralelo):
 
-- **Frontend (`apps/web`):** Destino previsto: **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`). El build y el empaquetado local no acreditan un despliegue cloud.
-- **Backend API (`apps/api`):** Destino previsto: **Render Free**, contenedor Docker en instancia única, con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
+- **Frontend (`apps/web`):** **Cloudflare Workers Free** mediante `vinext` (límite de bundle comprimido `<= 3 MiB`), sirviendo `https://upwardenglish.app`.
+- **Backend API (`apps/api`):** **Render Free**, contenedor Docker en instancia única (`api-staging.upwardenglish.app`), con cola serial de `ffmpeg` (paso a **Render Starter** reservado para después del aviso de la profesora).
 
-La [guía de despliegue a staging](./planning/despliegue-staging.md), la [guía de producción](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) detalla el aprovisionamiento pendiente para producción.
+La [guía de despliegue activo](./planning/despliegue-staging.md), la [guía de referencia para escalado futuro](./planning/despliegue-produccion.md) y el procedimiento de [respaldo y restauración](./planning/respaldo-y-restauracion.md) describen cómo promover un mismo commit, operar backups en R2 y comprobar la API y la web. El [tablero](./planning/taskboard.md) refleja el cierre de la tarea de producción (`ENG-138`).
 
 - **Base de datos:** **PostgreSQL 18** gestionado en **Neon Free** (hasta aviso de la profesora; **Neon Launch** como referencia posterior), utilizando endpoint con PgBouncer para runtime y conexión directa para migraciones estructuradas de Prisma.
 - **Almacenamiento multimedia:** **Cloudflare R2 Free** para la retención y entrega privada de archivos de audio e imágenes sin costos de egreso de datos.

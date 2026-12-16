@@ -78,6 +78,9 @@ describe('SPEC-03: Gestor de Contenidos — Students Admin Operations (ENG-040, 
       emailChangeRequest: {
         deleteMany: vi.fn(),
       },
+      userOAuthAccount: {
+        deleteMany: vi.fn(),
+      },
       authSession: {
         updateMany: vi.fn(),
       },
@@ -512,6 +515,9 @@ describe('SPEC-03: Gestor de Contenidos — Students Admin Operations (ENG-040, 
         where: { organization_id: orgId, user_id: studentUserId },
       });
       expect(mockPrisma.emailChangeRequest.deleteMany).toHaveBeenCalledWith({
+        where: { organization_id: orgId, user_id: studentUserId },
+      });
+      expect(mockPrisma.userOAuthAccount.deleteMany).toHaveBeenCalledWith({
         where: { organization_id: orgId, user_id: studentUserId },
       });
 

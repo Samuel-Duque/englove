@@ -166,7 +166,15 @@ export class ReviewsService {
                   select: { id: true, config: true, answer_key: true },
                 },
                 open_question_detail: { select: { id: true, config: true } },
-                speaking_detail: { select: { id: true, prompt: true, max_duration_seconds: true } },
+                speaking_detail: {
+                  select: {
+                    id: true,
+                    prompt: true,
+                    max_duration_seconds: true,
+                    rubric: true,
+                    show_rubric_to_student: true,
+                  },
+                },
                 exam_detail: {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },

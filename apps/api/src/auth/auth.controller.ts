@@ -3,15 +3,18 @@ import {
   Get,
   Post,
   Body,
+  Query,
   Req,
   Res,
   HttpCode,
   HttpStatus,
+  Optional,
   UseInterceptors,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
+import { GoogleOAuthService } from './google-oauth.service';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
@@ -33,6 +36,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
+    @Optional() private readonly googleOAuthService?: GoogleOAuthService,
   ) {
     this.cookiePrefix = this.configService.get<string>('COOKIE_PREFIX', 'upward_english_');
   }
@@ -121,5 +125,44 @@ export class AuthController {
     @Body() dto: ResetPasswordDto,
   ): Promise<MessageResponse> {
     return this.authService.resetPassword(dto);
+  }
+
+  @Public()
+  @Get('google')
+  googleStart(
+    @Query('next') next: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): void {
+    if (!this.googleOAuthService) {
+      res.setHeader('Cache-Control', 'no-store');
+      const webBaseUrl = this.configService
+        .get<string>('WEB_BASE_URL', 'http://localhost:3000')
+        .replace(/\/+$/, '');
+      res.redirect(302, `${webBaseUrl}/login?oauthError=OAUTH_PROVIDER_DISABLED`);
+      return;
+    }
+    this.googleOAuthService.startLogin(next, this.extractIp(req), res);
+  }
+
+  @Public()
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') state: string | undefined,
+    @Query('error') error: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (!this.googleOAuthService) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      const webBaseUrl = this.configService
+        .get<string>('WEB_BASE_URL', 'http://localhost:3000')
+        .replace(/\/+$/, '');
+      res.redirect(302, `${webBaseUrl}/login?oauthError=OAUTH_PROVIDER_DISABLED`);
+      return;
+    }
+    await this.googleOAuthService.handleCallback({ code, state, error }, req, res);
   }
 }

@@ -11,17 +11,23 @@ import {
   ParseUUIDPipe,
   BadRequestException,
   UnauthorizedException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { MediaService } from './media.service';
+import { ActivityMediaService } from './activity-media.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
-import { MediaUploadUrlDto } from './dto/media.dto';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
+import { MediaUploadUrlDto, ActivityImageUploadUrlDto } from './dto/media.dto';
 import {
   Role,
   MediaUploadUrlResponse,
   MediaPlaybackUrlResponse,
   MediaConfirmResponse,
+  ActivityImageUploadUrlResponse,
+  ActivityImageConfirmResponse,
 } from '@upward-english/shared';
 
 const uuidPipe = new ParseUUIDPipe({
@@ -37,7 +43,46 @@ const uuidPipe = new ParseUUIDPipe({
 @Controller('media')
 @UseInterceptors(NoCacheInterceptor)
 export class MediaController {
-  constructor(private readonly mediaService: MediaService) {}
+  constructor(
+    private readonly mediaService: MediaService,
+    @Optional() private readonly activityMediaService?: ActivityMediaService,
+    @Optional() private readonly rateLimiterService?: RateLimiterService,
+  ) {}
+
+  @Post('activity-images/upload-url')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.CREATED)
+  async getActivityImageUploadUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ActivityImageUploadUrlDto,
+  ): Promise<ActivityImageUploadUrlResponse> {
+    if (!this.activityMediaService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de imágenes no disponible',
+      });
+    }
+    this.rateLimiterService?.check(`api:user:activity-image-upload:${user.id}`, 60, 60 * 1000);
+    return this.activityMediaService.createUploadUrl(user.organizationId, user.id, dto);
+  }
+
+  @Post('activity-images/:id/confirm')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async confirmActivityImage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<ActivityImageConfirmResponse> {
+    if (!this.activityMediaService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de imágenes no disponible',
+      });
+    }
+    return this.activityMediaService.confirmUpload(user.organizationId, id);
+  }
 
   @Post('upload-url')
   @Roles(Role.student)

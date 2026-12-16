@@ -1,4 +1,5 @@
-import { IsString, IsUUID, IsInt, Min, Max, Matches } from 'class-validator';
+import { IsString, IsUUID, IsInt, Min, Max, Matches, IsIn, IsOptional } from 'class-validator';
+import { ACTIVITY_IMAGE_ALLOWED_MIME_TYPES } from '@upward-english/shared';
 
 export class MediaUploadUrlDto {
   @IsUUID('4', { message: 'attemptId debe ser un UUID v4 válido' })
@@ -14,4 +15,20 @@ export class MediaUploadUrlDto {
   @Min(1, { message: 'sizeBytes debe ser mayor a 0' })
   @Max(10 * 1024 * 1024, { message: 'sizeBytes no puede superar 10 MB' })
   sizeBytes!: number;
+}
+
+export class ActivityImageUploadUrlDto {
+  @IsString({ message: 'mimeType debe ser una cadena válida' })
+  @IsIn([...ACTIVITY_IMAGE_ALLOWED_MIME_TYPES], {
+    message: 'Solo se permiten imágenes PNG, JPEG o WebP',
+  })
+  mimeType!: string;
+
+  @IsInt({ message: 'sizeBytes debe ser un número entero' })
+  @Min(1, { message: 'sizeBytes debe ser mayor a 0' })
+  sizeBytes!: number;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'activityId debe ser un UUID v4 válido' })
+  activityId?: string;
 }

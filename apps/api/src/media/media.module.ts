@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { MediaService } from './media.service';
+import { ActivityMediaService } from './activity-media.service';
 import { MediaController } from './media.controller';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 
 @Module({
   imports: [
@@ -21,7 +23,7 @@ import { MediaController } from './media.controller';
     }),
   ],
   controllers: [MediaController],
-  providers: [MediaService],
-  exports: [MediaService],
+  providers: [MediaService, ActivityMediaService, RateLimiterService],
+  exports: [MediaService, ActivityMediaService],
 })
 export class MediaModule {}

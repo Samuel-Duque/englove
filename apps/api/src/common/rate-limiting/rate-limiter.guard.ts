@@ -23,6 +23,15 @@ function isClassroomSessionPath(request: Request | undefined): boolean {
   if (method === 'GET' && (normalizedPath === '/api/v1/auth/session' || normalizedPath === '/auth/session')) {
     return true;
   }
+  if (
+    method === 'GET' &&
+    (normalizedPath === '/api/v1/auth/google' ||
+      normalizedPath === '/auth/google' ||
+      normalizedPath === '/api/v1/auth/google/callback' ||
+      normalizedPath === '/auth/google/callback')
+  ) {
+    return true;
+  }
   return false;
 }
 

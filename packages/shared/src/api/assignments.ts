@@ -39,6 +39,7 @@ export const AssignmentViewSchema = z.object({
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   cancelledAt: z.string().nullable().optional().default(null),
   historicalStudentCount: z.number().int().nullable().optional().default(null),
+  obligatedStudentCount: z.number().int().nonnegative().optional(),
   availability: z.nativeEnum(AssignmentAvailability).optional().default(AssignmentAvailability.open),
   totalAttempts: z.number().int().optional(),
   submittedAttempts: z.number().int().optional(),

@@ -37,6 +37,12 @@ export const FillBlankItemSchema = z
       .max(5000)
       .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' }),
     blanks: z.array(FillBlankBlankSchema).min(1).max(20),
+    explanation: z
+      .string()
+      .trim()
+      .max(1000)
+      .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
+      .optional(),
   })
   .superRefine((val, ctx) => {
     const blankIds = new Set(val.blanks.map((b) => b.id));

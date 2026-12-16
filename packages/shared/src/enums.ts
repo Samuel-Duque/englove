@@ -106,3 +106,8 @@ export const AttemptFlag = {
 } as const;
 export type AttemptFlag = (typeof AttemptFlag)[keyof typeof AttemptFlag];
 
+export const OAuthProvider = {
+  google: 'google',
+} as const;
+export type OAuthProvider = (typeof OAuthProvider)[keyof typeof OAuthProvider];
+

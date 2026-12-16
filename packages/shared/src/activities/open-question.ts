@@ -8,7 +8,12 @@ const OpenQuestionItemSchema = z.object({
     .min(1)
     .max(5000)
     .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' }),
-  rubric: z.string().trim().max(2000).optional(),
+  rubric: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
+    .optional(),
   maxLength: z.number().int().min(1).max(10000).default(2000),
 });
 
@@ -21,13 +26,19 @@ const SingleItemShape = {
     .min(1)
     .max(5000)
     .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' }),
-  rubric: z.string().trim().max(2000).optional(),
+  rubric: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
+    .optional(),
   maxLength: z.number().int().min(1).max(10000).default(2000),
 };
 
 export const OpenQuestionConfigSchema = z
   .object({
     instructions: z.string().trim().max(2000).optional(),
+    showRubricToStudent: z.boolean().optional().default(false),
     items: z.array(OpenQuestionItemSchema).min(1).max(50).optional(),
     ...SingleItemShape,
     prompt: SingleItemShape.prompt.optional(),

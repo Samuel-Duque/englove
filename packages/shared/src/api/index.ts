@@ -9,3 +9,4 @@ export * from './reviews';
 export * from './stats';
 export * from './resources';
 export * from './feature-flags';
+export * from './media';

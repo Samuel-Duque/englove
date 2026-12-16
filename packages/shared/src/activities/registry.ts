@@ -570,11 +570,41 @@ export function toPublicConfig(
 ): Record<string, unknown> {
   switch (type) {
     case ActivityType.fill_blank:
-    case ActivityType.exam:
+    case ActivityType.exam: {
+      const cloned = deepCloneRecord(config);
+      delete cloned.answerKey;
+      delete cloned.answer_key;
+      if (Array.isArray(cloned.items)) {
+        cloned.items = cloned.items.map((item) => {
+          if (!isRecord(item)) return item;
+          const rest = { ...item };
+          delete rest.explanation;
+          return rest;
+        });
+      }
+      return cloned;
+    }
+
     case ActivityType.open_question: {
       const cloned = deepCloneRecord(config);
       delete cloned.answerKey;
       delete cloned.answer_key;
+      const showRubric = cloned.showRubricToStudent === true;
+      delete cloned.showRubricToStudent;
+      if (!showRubric) {
+        delete cloned.rubric;
+        delete cloned.rubricText;
+        delete cloned.rubric_text;
+        if (Array.isArray(cloned.items)) {
+          cloned.items = cloned.items.map((item) => {
+            if (!isRecord(item)) return item;
+            const rest = { ...item };
+            delete rest.rubric;
+            delete rest.rubricText;
+            return rest;
+          });
+        }
+      }
       return cloned;
     }
 
@@ -584,6 +614,11 @@ export function toPublicConfig(
       delete cloned.answer_key;
       if (cloned.exampleUrl === null) {
         delete cloned.exampleUrl;
+      }
+      const showRubric = cloned.showRubricToStudent === true;
+      delete cloned.showRubricToStudent;
+      if (!showRubric) {
+        delete cloned.rubric;
       }
       return cloned;
     }

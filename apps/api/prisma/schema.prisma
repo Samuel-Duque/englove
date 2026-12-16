@@ -85,6 +85,10 @@ enum JobRunStatus {
   failed
 }
 
+enum OAuthProvider {
+  google
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -94,6 +98,7 @@ model Organization {
 
   users               User[]
   auth_sessions       AuthSession[]
+  oauth_accounts      UserOAuthAccount[]
   reset_tokens        PasswordResetToken[]
   email_requests      EmailChangeRequest[]
   students            Student[]
@@ -111,8 +116,9 @@ model Organization {
   progress_events     ProgressEvent[]
   badge_rules         BadgeRule[]
   badge_awards        BadgeAward[]
-  media_assets        MediaAsset[]
-  audit_logs          AuditLog[]
+  media_assets          MediaAsset[]
+  activity_media_assets ActivityMediaAsset[]
+  audit_logs            AuditLog[]
   job_runs            ScheduledJobRun[]
   external_resources  ExternalResource[]
   feature_flags       FeatureFlag[]
@@ -137,13 +143,15 @@ model User {
   organization           Organization         @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   student                Student?
   sessions               AuthSession[]
+  oauth_accounts         UserOAuthAccount[]
   password_reset_tokens  PasswordResetToken[]
   email_change_requests  EmailChangeRequest[]
   activities             Activity[]           @relation("ActivityCreator")
   reviews                Review[]             @relation("ReviewAuthor")
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
-  audit_logs             AuditLog[]           @relation("AuditLogActor")
-  external_resources     ExternalResource[]   @relation("ExternalResourceCreator")
+  audit_logs            AuditLog[]           @relation("AuditLogActor")
+  activity_media_assets ActivityMediaAsset[] @relation("ActivityMediaUploader")
+  external_resources    ExternalResource[]   @relation("ExternalResourceCreator")
 
   @@index([organization_id, role])
   @@map("users")
@@ -167,6 +175,24 @@ model AuthSession {
   @@index([user_id])
   @@index([expires_at])
   @@map("auth_sessions")
+}
+
+model UserOAuthAccount {
+  id                  String        @id @default(uuid()) @db.Uuid
+  organization_id     String        @db.Uuid
+  user_id             String        @db.Uuid
+  provider            OAuthProvider
+  provider_account_id String        @map("provider_account_id")
+  created_at          DateTime      @default(now()) @db.Timestamptz
+  updated_at          DateTime      @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, provider_account_id])
+  @@unique([user_id, provider])
+  @@index([organization_id, user_id])
+  @@map("user_oauth_accounts")
 }
 
 model PasswordResetToken {
@@ -294,8 +320,9 @@ model Activity {
   speaking_detail      SpeakingDetail?
   game_detail          GameDetail?
   exam_detail          ExamDetail?
-  assignments          Assignment[]
-  attempts             Attempt[]
+  assignments           Assignment[]
+  attempts              Attempt[]
+  activity_media_assets ActivityMediaAsset[]
 
   @@index([organization_id, level, type, status])
   @@index([parent_id])
@@ -340,7 +367,9 @@ model SpeakingDetail {
   example_url          String?  @map("example_url")
   min_duration_seconds Int      @default(2) @map("min_duration_seconds")
   max_duration_seconds Int      @default(120) @map("max_duration_seconds")
-  created_at           DateTime @default(now()) @db.Timestamptz
+  rubric                 String?  @db.Text
+  show_rubric_to_student Boolean  @default(false) @map("show_rubric_to_student")
+  created_at             DateTime @default(now()) @db.Timestamptz
   updated_at           DateTime @updatedAt @db.Timestamptz
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
@@ -549,6 +578,31 @@ model MediaAsset {
   @@index([status, created_at])
   @@index([retention_until])
   @@map("media_assets")
+}
+
+model ActivityMediaAsset {
+  id              String           @id @default(uuid()) @db.Uuid
+  organization_id String           @db.Uuid
+  uploaded_by     String           @db.Uuid @map("uploaded_by")
+  activity_id     String?          @db.Uuid @map("activity_id")
+  key             String           @unique
+  mime_type       String           @map("mime_type")
+  size_bytes      BigInt           @map("size_bytes")
+  width           Int?
+  height          Int?
+  status          MediaAssetStatus @default(pending_upload)
+  deleted_at      DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at      DateTime         @default(now()) @db.Timestamptz
+  updated_at      DateTime         @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  uploader     User         @relation("ActivityMediaUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+  activity     Activity?    @relation(fields: [activity_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, activity_id])
+  @@index([organization_id, status, created_at])
+  @@index([uploaded_by])
+  @@map("activity_media_assets")
 }
 
 model AuditLog {

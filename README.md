@@ -103,6 +103,7 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 |                           | React                    | `19.3.1`              | Biblioteca de interfaz de usuario reactiva                      |
 |                           | Tailwind CSS             | `^4.3.5`              | Sistema de estilos CSS atómico moderno                          |
 |                           | Pragmatic Drag and Drop  | `^1.5.0`              | Motor accesible de arrastrar y soltar para ejercicios           |
+|                           | Motion (`motion/react`)  | `^15.0.3`             | Animaciones diferenciadas (`LazyMotion`) en microjuegos         |
 |                           | vinext / Wrangler        | `^1.4.8` / `^4.172.1` | Adaptador y CLI para despliegue en Cloudflare Workers           |
 | **Backend (`apps/api`)**  | NestJS                   | `^11.0.11`            | Arquitectura modular orientada a servicios, guards y DI         |
 |                           | Express                  | `^5.3.0`              | Servidor HTTP subyacente para el framework NestJS               |
@@ -129,7 +130,7 @@ Upward English une la enseñanza rigurosa del idioma con mecánicas de motivaci�
 ```
 upward-english/
 ├── .agents/
-│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–148)
+│ ├── CONTEXT.md # Fuente única de verdad técnica y de producto (Decisiones 1–155)
 │ └── skills/ # Habilidades del proyecto (guardrails, spec, UX Kids/Teens)
 ├── apps/
 │ ├── api/ # Backend NestJS 11
@@ -169,7 +170,7 @@ upward-english/
 │ ├── architecture-overview.md# Especificación técnica exhaustiva de la arquitectura del sistema
 │ ├── sdd-process.md # Manual del proceso Spec-Driven Development
 │ └── taskboard.md # Tablero de tareas del proyecto
-├── specs/ # Especificaciones formales por capacidad (SPEC-01 a SPEC-11 Verificadas)
+├── specs/ # Especificaciones formales por capacidad (SPEC-01 a SPEC-12 Verificadas; SPEC-13 y SPEC-14 Implementadas)
 ├── tooling/ # Configuraciones transversales compartidas (tsconfig, eslint, prettier)
 ├── docker-compose.yml # Configuración de contenedores locales (PostgreSQL 18, MinIO S3 y Mailpit SMTP)
 ├── package.json # Scripts globales y dependencias de la raíz del monorepo
@@ -341,16 +342,16 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado del piloto al 14 de diciembre de 2026
+### Estado del proyecto al 16 de diciembre de 2026
 
-Las once especificaciones figuran como verificadas y todas las etapas del piloto (1–12, incluido el Hito H4 de lanzamiento) quedaron cerradas. La aplicación ya fue lanzada en **`https://upwardenglish.app`** con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando únicamente pendiente organizar el texto definitivo de **Términos y Condiciones** (`apps/web/src/app/(public)/terminos/page.tsx`).
+Las doce primeras especificaciones (`SPEC-01` a `SPEC-12`) figuran como `Verificada` y todas las etapas del piloto (1–12, incluido el Hito H4 de lanzamiento) y la Etapa 13 (`SPEC-12`) quedaron cerradas. La plataforma opera en **`https://upwardenglish.app`** con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`). En `work/desarrollo` quedaron además implementadas [`SPEC-13`](./specs/SPEC-13-inicio-de-sesion-con-google.md) (Google OAuth + PKCE) y [`SPEC-14`](./specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (experiencia audiovisual y multimedia de microjuegos) en estado `Implementada`, junto con la corrección `PROP-S11-02` en `SPEC-04`; quedan pendientes el texto definitivo de **Términos y Condiciones** (`apps/web/src/app/(public)/terminos/page.tsx`) y las validaciones manuales en producción/dispositivos reales para promover `SPEC-13` y `SPEC-14` a `Verificada`.
 
 | Versión / Rama | Evidencia |
 | --- | --- |
 | `68c8c44` | El 1 de diciembre pasaron los cinco pasos manuales de la actividad oral, desde la asignación hasta el nuevo intento. |
 | `2112e2e` | Promoción confirmada en staging ([PR #13](https://github.com/Samuel-Duque/englove/pull/13), [run `48836240632`](https://github.com/Samuel-Duque/englove/actions/runs/48836240632)), verificada en vivo el 12 de diciembre (`/health` y `/login` HTTP 200). |
-| `c7fa675` (`master`) | Promoción integrada en `master` ([PR #17](https://github.com/Samuel-Duque/englove/pull/17), [run `49196991216`](https://github.com/Samuel-Duque/englove/actions/runs/49196991216)) con `ENG-130`, `B3-04` + `k6` (`512 MB / 0,5 vCPU`), `ENG-132` (respaldo y restauración verificados en R2/Neon) y consolidación de producción (`ENG-138`, decisiones 149 y 150). |
-| `work/desarrollo` (14 dic) | Cierre de `ENG-135`, `ENG-139` y `ENG-137` (lanzamiento en `https://upwardenglish.app`), retiro de `app-staging.upwardenglish.app` en Wrangler y bloqueo de `/docs` en `staging` consolidado; pendiente únicamente texto final de T&C. |
+| `c7fa675` / `0a8612a` (`master`) | Promoción integrada en `master` ([PR #17](https://github.com/Samuel-Duque/englove/pull/17) y [PR #18](https://github.com/Samuel-Duque/englove/pull/18)) con `ENG-130`, `B3-04` + `k6`, `ENG-132` (respaldo y restauración en R2/Neon), consolidación de producción (`ENG-138`), cierre de `ENG-135`/`ENG-139`/`ENG-137` y bloqueo de `/docs` en producción. |
+| `work/desarrollo` (16 dic) | Ronda 23 (`PROP-S11-02`, `SPEC-12` `Verificada`, `SPEC-13` `Implementada` y `SPEC-14` `Implementada`): validado localmente con `lint`, `typecheck`, `guardrails` (`0` errores), `check:e2e-quality` (`0` violaciones), pruebas unitarias (`shared` 82/82, `web` 392/392, `api` 470/470 sin Docker PG y `scripts` 30/30) y build de Worker (`691.681 bytes` gzip < `3 MiB`). |
 
 La [guía de aceptación](./planning/pendientes-para-el-lider.md) recoge la evidencia y el trabajo de cada frente. El [tablero](./planning/taskboard.md#hitos) reúne los criterios de cierre.
 

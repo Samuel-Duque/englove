@@ -1,6 +1,6 @@
 # Banco local A1–B2 · Sesión 09
 
-**11 de diciembre de 2026 · Muestra editable pendiente de revisión docente · ENG-135 sigue en Backlog.**
+**11 de diciembre de 2026 (actualizado 2026-12-16) · Muestra editable de referencia (`ENG-135` cerrada el 2026-12-14; `DEC-PED-01–06` cerradas en `SPEC-12` el 2026-12-16).**
 
 Entrega: **21 actividades**, las 20 iniciales de la sesión (una por nivel y tipo) y un juego B1 complementario para cubrir la quinta mecánica. No es un currículo completo ni el mínimo definitivo del piloto. No se cargó ni publicó contenido en el panel.
 

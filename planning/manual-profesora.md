@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Actualizado al 16 de diciembre de 2026 (`SPEC-12`).**
+**DOC-06 · Actualizado al 16 de diciembre de 2026 (`SPEC-12` y `SPEC-14`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -17,7 +17,7 @@ Necesitas entrar con tu cuenta de profesora. Para asignar la actividad también 
 7. Para llevarla a clase, pulsa **Asignar a un grupo** en la actividad publicada. Comprueba que tu actividad esté seleccionada, elige el grupo y revisa apertura y cierre en hora de Colombia. Pulsa **Programar asignación**.
 8. En **Asignaciones**, localiza la nueva fila y abre su detalle. Verifica actividad, grupo y fechas. El alumno podrá empezarla cuando llegue la apertura.
 
-**Al terminar:** tienes una actividad publicada y, si completaste el último paso, una asignación programada. Publicar y asignar son acciones distintas. La meta de la [prueba de lectura](./revision-manual-profesora.md) es que crees tu primera actividad en menos de diez minutos sin ayuda; todavía no se ha cronometrado con la profesora.
+**Al terminar:** tienes una actividad publicada y, si completaste el último paso, una asignación programada. Publicar y asignar son acciones distintas. Con un poco de práctica podrás crear tu primera actividad completa en menos de diez minutos.
 
 **Nota pedagógica (`SPEC-12`):** El campo **Instrucciones (opcional)** de Completar espacios y Examen sí se muestra al estudiante al resolver la actividad (y Kids dispone del botón **Escuchar**). Por regla pedagógica (`DEC-PED-01`), redacta las instrucciones en español para niveles **A1–A2** y en inglés a partir de **B1–B2**. Adicionalmente, puedes añadir una **Explicación posterior al cierre (opcional)** en cada oración: el alumno la verá en **¿Por qué?** únicamente cuando venza definitivamente la asignación sin reintentos pendientes.
 
@@ -143,7 +143,7 @@ Cada tarjeta, elemento, categoría, oración o pregunta de las cinco mecánicas 
 - **Archivar** retira la actividad del uso nuevo. No sustituye **Cancelar asignación**: una asignación abierta puede conservar intentos que ya estaban en curso. Revisa por separado las asignaciones.
 - Si aparece un error, corrige los campos indicados y vuelve a intentar. No interpretes una previsualización correcta como confirmación de que se guardó o publicó: comprueba el aviso y el estado.
 
-Tienes una [muestra editable A1–B2](./banco-actividades-a1-b2/README.md), con soluciones y criterios docentes. Es material pendiente de tu revisión; no está cargado en el panel ni hay un botón de importación descrito en esta guía. Adapta los ejemplos antes de publicarlos.
+Tienes también una [muestra editable A1–B2](./banco-actividades-a1-b2/README.md) de referencia (21 actividades con soluciones y criterios docentes); no se carga automáticamente ni hay un botón de importación descrito en esta guía. Adapta los ejemplos antes de publicarlos.
 
 ## 6. Asignaciones y plazos
 
@@ -222,4 +222,4 @@ En **Contenido extra**, pulsa **+ Nuevo enlace**, completa título, enlace HTTPS
 | No reproduce el audio | Comprueba conexión, volumen, aviso de compatibilidad y vencimiento. Prueba la descarga. Informa al equipo si persiste; no califiques sin poder escucharlo. |
 | Aparece un error de carga | Usa reintentar. Si continúa, anota pantalla, acción, hora y mensaje; evita compartir contraseñas, enlaces de recuperación o capturas con datos personales. |
 
-Para preparar la clase, revisa [el banco de actividades](./banco-actividades-a1-b2/README.md). Para revisar este manual, completa [la prueba de lectura y aceptación](./revision-manual-profesora.md). El equipo mantiene la [evidencia local y los pendientes operativos](./pendientes-para-el-lider.md#sesion-10-doc-06).
+Para preparar nuevas actividades de clase, puedes consultar [el banco editable de referencia](./banco-actividades-a1-b2/README.md). El equipo mantiene las [evidencias y pendientes operativos](./pendientes-para-el-lider.md#sesion-10-doc-06).

@@ -1,6 +1,6 @@
 # Upward English — Guía para agentes
 
-Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Todas las etapas (1–12) están implementadas y cerradas: las once especificaciones figuran como verificadas en `specs/README.md` y la plataforma ya fue lanzada en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando únicamente pendiente organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
+Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–13 están implementadas y cerradas (`SPEC-01` a `SPEC-12` figuran como `Verificada` en `specs/README.md`), `SPEC-13` (Etapa 14 — Inicio de sesión con Google, decisión 154) figura como `Implementada` con `ENG-180` a `ENG-184` en `Hecho` (pendiente validación manual en producción tras activar credenciales OAuth) y `SPEC-14` (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, decisión 155) figura como `Implementada` con `ENG-190` a `ENG-195` en `Hecho` (pendiente validación manual en dispositivos reales para `Verificada`). La plataforma ya opera en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando pendiente con la clienta organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
 
 ## Dónde está cada cosa
 
@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–150).
+   - §14: registro de decisiones (1–155).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.
@@ -47,6 +47,7 @@ Si una skill pide crear un ADR o un término de glosario, añádelo en esas secc
 - No construir nada de la lista fuera de alcance del piloto (§2.4).
 - Dominio web, entorno único y planes de despliegue (actualización operativa 2026-12-13, decisiones 149 y 150): el dominio web del proyecto es `upwardenglish.app` (`app-staging.upwardenglish.app` queda descartada), toda la infraestructura permanece en el **plan gratuito** de todas las plataformas (Cloudflare Workers Free, Render Free, Neon Free, Cloudflare R2 Free, Resend Free, Sentry/GlitchTip Free) **hasta aviso de la profesora**, y **`staging` pasa a ser oficialmente el entorno de producción de ahora en adelante** (cierra `ENG-138` sin aprovisionar un entorno paralelo y sin alterar el pipeline activo `staging-deploy` en `master`).
 - Etapa 12 (decisiones 127 a 129): las tareas de corrección no añaden funcionalidades (única excepción: ENG-162, decisión 137) y no pasan a `Hecho` sin una prueba de regresión nombrada por el hallazgo. Decisiones vigentes de la etapa: 130 a 145 (microjuegos abiertos a todos sin `Assignment`, descarte de intentos de juego de prueba, estrellas de práctica, ranking de juegos privado de la profesora, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, sesión continua y coordinación de refresh, editor multi-oración/huecos, migración integral a TanStack Query, ffprobe real con /media/:id/confirm, y cookies seguras por entorno, entre otras).
+- Pruebas E2E Playwright y `data-testid` (`apps/web/e2e/README.md`): exponer `data-testid` en `kebab-case` por dominio (`landing-*`, `auth-*`, `teacher-*`, `stats-*`, `student-*`, `speaking-*`, `game-*`) en elementos interactivos/dinámicos del frontend; en E2E usar `getByRole` → `getByLabel`/`getByPlaceholder` → `getByText` → `getByTestId` (sin `waitForTimeout`, acciones legadas `page.click/fill` ni `.locator('[data-testid=...')`) y validar con `pnpm check:e2e-quality`.
 
 ## Skills
 

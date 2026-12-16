@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 14 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados. Por confirmación del líder (2026-12-13, [CONTEXT §14 decisiones 149 y 150](../.agents/CONTEXT.md#ronda-22--2026-12-13-dominio-web-definitivo-y-plan-gratuito-en-producción)): (1) pasaron a `Hecho` **ENG-008**, **ENG-130**, **ENG-132**, **ENG-138** y **DOC-06** (junto con **Integración**, **Carga**, **Alertas y respaldo**, **Producción** y **H1** en [la guía de aceptación](./pendientes-para-el-lider.md)); (2) el dominio web definitivo es **`upwardenglish.app`** y **`app-staging.upwardenglish.app` queda descartada**; y (3) toda producción permanecerá en el **plan gratuito** hasta aviso de la profesora. Por confirmación adicional del líder (2026-12-14), pasan a `Hecho` **ENG-135** (contenido inicial), **ENG-139** (alumnos reales activos en producción) y **ENG-137** (lanzamiento ejecutado en `https://upwardenglish.app`), quedando pendiente únicamente organizar el texto definitivo de **Términos y Condiciones** con la clienta ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)). El [bloque 3 de optimización](./auditoria-master-2026-12/bloque-3-optimizacion-turbo-pwa-bd-y-escalado.md) conserva la verificación de índices (`B3-04`) y la hoja de ruta post-piloto (`B3-07`).
+**Corte del 16 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. El 2026-12-16 (CONTEXT §14 Ronda 23, decisiones 151–155): (1) se enmendó `SPEC-04` y se corrigió en local el bug **`PROP-S11-02`** (`obligatedStudentCount` autoritativo por solape en `AssignmentView`), (2) se redactó, aprobó, implementó y verificó [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) (Etapa 13 — Mejoras pedagógicas, retroalimentación y progreso, `ENG-170` a `ENG-176` en `Hecho`), (3) se redactó, aprobó e implementó [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) (Etapa 14 — Inicio de sesión con Google, en estado `Implementada` con `ENG-180` a `ENG-184` en `Hecho` y verificación automatizada RF-1 a RF-10 en verde; validación manual en `https://upwardenglish.app` pendiente de activar credenciales en Render y `GOOGLE_OAUTH_ENABLED=true`), y (4) se redactó, aprobó e implementó [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, en estado `Implementada` con `ENG-190` a `ENG-195` en `Hecho` y verificación automatizada RF-1 a RF-11 en verde; validación manual en tablet/teléfono real pendiente para pasar a `Verificada`). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 136     |
+| Hecho     | 157     |
 | En curso  | 0       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **136** |
+| **Total** | **157** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -182,6 +182,27 @@ Ninguna tarea bloqueada. Las tres que lo estaban (ENG-103, ENG-133, ENG-134) se 
 | ENG-135 | Contenido inicial completado y validado con la profesora. Cerrada por confirmación del líder el 2026-12-14 ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)) | 2026-12-14 |
 | ENG-139 | Alumnos reales activos incorporados en producción (`https://upwardenglish.app`). Cerrada por confirmación del líder el 2026-12-14 ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)) | 2026-12-14 |
 | ENG-137 | Lanzamiento del piloto ejecutado en `https://upwardenglish.app` (Hito H4 cerrado; pendiente únicamente organizar el texto definitivo de Términos y Condiciones con la clienta). Cerrada por confirmación del líder el 2026-12-14 | 2026-12-14 |
+| SPEC-12 | Redactar y aprobar `SPEC-12` — Mejoras pedagógicas, retroalimentación y progreso (`DEC-PED-01`–`06`, `PROP-01`–`05`, decisiones 152 y 153). Aprobada por el líder el 2026-12-16 | 2026-12-16 |
+| ENG-170 | Enriquecer `CorrectionFeedback` y recibo en `fill_blank`/`exam` (sin `answer_key`) y textos legibles en microjuegos (`PROP-01`, RF-1, RF-2) | 2026-12-16 |
+| ENG-171 | Campo `rubric` opcional en `SpeakingDetail` (migración Prisma) y selector `showRubricToStudent` en `speaking` y `open_question` (`PROP-02`, `DEC-PED-03`, RF-3) | 2026-12-16 |
+| ENG-172 | Campo `explanation` opcional por ítem en `fill_blank`/`exam`, revelado solo tras cierre definitivo sin reintentos pendientes (`PROP-05`, RF-4) | 2026-12-16 |
+| ENG-173 | Catálogo `lockedBadges` en `/me/progress` (ocultando `anniversary_5`) y guía visual de insignias, racha y estrellas en `/progreso` (`PROP-03`, `DEC-PED-06`, RF-5) | 2026-12-16 |
+| ENG-174 | Filtro visual opcional `A1`–`B2` en `/juegos` con marca «Tu nivel» y unificación Kids bajo «Mis Misiones» (`PROP-04`, `DEC-PED-06`, RF-6, RF-9) | 2026-12-16 |
+| ENG-175 | Campo editable `instructions` en `GameEditor` (`S07-04`), mejora de detección `es-CO`/`en-US` en `speech.ts` y ayudas no bloqueantes `DEC-PED-04`/`05` (RF-7, RF-8) | 2026-12-16 |
+| ENG-176 | Cierre de `SPEC-12`: pruebas integrales/axe WCAG 2.2 AA, guardrails, actualización de rúbrica, manual docente y skill `upward-english-cefr-content` (RF-10) | 2026-12-16 |
+| SPEC-13 | Redactar y aprobar `SPEC-13` — Inicio de sesión con Google (`QOL-01`, decisión 154). Aprobada por el líder el 2026-12-16 | 2026-12-16 |
+| ENG-180 | Modelo `UserOAuthAccount`, enum `OAuthProvider` (Prisma + `packages/shared`), migración Prisma Migrate `20261216120000_spec13_user_oauth_accounts`, validación `GOOGLE_*` en `env.validation.ts` y `schema.spec.ts` | 2026-12-16 |
+| ENG-181 | Flujo OAuth 2.0 + PKCE (`S256`) en NestJS (`GET /auth/google` y `GET /auth/google/callback`), cookie host-only cifrada AES-256-GCM, intercambio server-to-server, verificación RS256 JWKS y cubeta NAT escolar | 2026-12-16 |
+| ENG-182 | Resolución de cuenta habilitada (`teacher`/`student approved`), vinculación idempotente `UserOAuthAccount`, emisión de `AuthSession` + cookies SPEC-02, bloqueo/pendientes/conflictos, desvinculación atómica al cambiar `User.email` y borrado en cascada | 2026-12-16 |
+| ENG-183 | UI en `/login`: botón accesible «Iniciar sesión con Google» (≥ 48 px, WCAG 2.2 AA, SVG inline local, CSP intacta), reconciliación de `logout_pending` y lista blanca `?oauthError=` | 2026-12-16 |
+| ENG-184 | Cierre de `SPEC-13`: suite PostgreSQL 18 + RSA/JWKS, pruebas Web + Playwright `axe` WCAG 2.2 AA, guardrails 0 errores, Worker `< 3 MB` gzip y documentación en `.env.example`, `render.yaml` y `wrangler.jsonc` | 2026-12-16 |
+| SPEC-14 | Redactar y aprobar `SPEC-14` — Experiencia audiovisual y multimedia de microjuegos (`QOL-02`, decisión 155; `motion/react` + `<LazyMotion features={domAnimation}>`, Web Audio polifónico, iconos curados e imágenes R2). Aprobada por el líder el 2026-12-16 | 2026-12-16 |
+| ENG-190 | Catálogo curado `GAME_ICON_CATALOG` y esquemas Zod multimedia retrocompatibles (`icon`, `imageAssetId`, `imageUrl`) en `packages/shared`, modelo Prisma `ActivityMediaAsset`, migración aditiva Prisma Migrate y `schema.spec.ts` (27 modelos) (RF-1, RF-2) | 2026-12-16 |
+| ENG-191 | Subida directa de imágenes docentes a R2 privado vía URL prefirmada (`upload-url` y `confirm` con `HEAD` y magic bytes PNG/JPEG/WebP <= 2 MiB), validación multi-tenant al guardar/duplicar microjuegos, hidratación de `imageUrl` en lectura, purga nocturna en `MaintenanceService` y actualización de `img-src` en `csp.ts` (RF-3, RF-4, RF-5) | 2026-12-16 |
+| ENG-192 | Motor de movimiento con `motion/react` (`<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">`) en `GameRenderer`/microjuegos, evolución polifónica de `sound.ts` (Web Audio API nativo) y estado inicial de `soundEnabled` (`true` Kids / `false` Teens) en cabecera (RF-6, RF-7, RF-9) | 2026-12-16 |
+| ENG-193 | HUD unificado (`GameHud`: barra de progreso y combo `Racha ×N` en `memory`/`timed_choice` sin filtrar claves en composición), mascota zorro SVG reactiva (`GameFoxMascot`) en Kids, estética arcade limpia en Teens y actualización audiovisual de las 5 mecánicas y `ActivityPreviewModal` (RF-8, RF-9) | 2026-12-16 |
+| ENG-194 | Controles multimedia en `GameEditor` (`Solo texto` / `Icono` / `Imagen` R2 con redimensionado cliente anti-EXIF y preservación estricta de UUIDs) y renderizado accesible de iconos e imágenes con fallback `onError` en las 5 mecánicas (RF-9, RF-10) | 2026-12-16 |
+| ENG-195 | Cierre de `SPEC-14`: pruebas unitarias/integración (PostgreSQL 18 + MinIO real), Playwright E2E + `axe` WCAG 2.2 AA (5 mecánicas Kids/Teens + `GameEditor`), `prefers-reduced-motion`, Worker `< 3 MB` gzip, `check-guardrails.mjs` 0 errores y sincronización de `manual-profesora.md`, `architecture-overview.md` y skill `upward-english-kids-ux` (RF-11) | 2026-12-16 |
 
 ---
 
@@ -195,7 +216,7 @@ Ninguna tarea en curso.
 
 ## Por hacer
 
-Ninguna tarea por hacer (`ENG-003` y `ENG-004` de Etapa 0 pasaron a `Hecho` por consolidación de `staging` como producción el 2026-12-13).
+Ninguna tarea pendiente en `Por hacer`.
 
 ---
 
@@ -321,6 +342,48 @@ Compuerta cumplida: [SPEC-11](../specs/SPEC-11-calidad-y-correcciones.md) se enc
 | ENG-138 | **Producción consolidada en `staging` (decisión 150, 2026-12-13):** al ya estar corriendo `staging`, ser el entorno que empezó a utilizar la profesora y ser nulo el cambio entre staging y producción al permanecer todas las plataformas en plan gratuito (`Cloudflare Workers Free`, `Render Free` con `numInstances=1`, `Neon Free`, `Cloudflare R2 Free`, `Resend Free` y `Sentry/GlitchTip Free` hasta aviso de la profesora; decisión 149), `staging` es oficialmente producción de ahora en adelante (`upwardenglish.app`, `api-staging.upwardenglish.app`, `upward-english-staging`, `upward_english_stg_`, desplegado vía `staging-deploy` en `ci.yml` y respaldado vía `db-backup.yml`). Sin aprovisionamiento de entorno paralelo; [`production-deploy.yml`](../.github/workflows/production-deploy.yml) y [`despliegue-produccion.md`](./despliegue-produccion.md) quedan como referencia diferida si la profesora solicita escalar a planes de pago. **Cerrada por confirmación del líder (2026-12-13)** | P0        | ENG-003, ENG-004, ENG-019, ENG-015, ENG-161 | —    | Hecho |
 | ENG-139 | Alumnos reales activos en producción (`https://upwardenglish.app`). **Cerrada por confirmación del líder (2026-12-14)** | P0 | ENG-044, ENG-138 | — | Hecho |
 | DOC-06  | Manual de uso de la profesora (decisión 34 §19): documento en español, tono casual y conversacional, no técnico, que cubre alumnos (solicitudes, edición, bloqueados, recuperación de contraseña y cuándo usar el cambio administrativo del correo), grupos, actividades (los cinco tipos de actividad y las cinco mecánicas de juego, pesos de examen y duración de speaking), asignaciones (con la tolerancia de 24 h), calificación y feedback (con descarga de audio y nuevo intento con plazo), estadísticas, recordatorios y configuración; capturas o descripciones de cada flujo. [Manual entregado en local](./manual-profesora.md) el 11-12-2026; [recorridos verificados](./pendientes-para-el-lider.md#sesion-10-doc-06) y [hoja de revisión](./revision-manual-profesora.md). **Cerrada por confirmación del líder (2026-12-13)** | P0        | ENG-103, ENG-094                   | —    | Hecho |
+
+### Etapa 13 — Mejoras pedagógicas, retroalimentación y progreso (`SPEC-12`, decisiones 152 y 153)
+
+Compuerta cumplida: [SPEC-12](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) se encuentra **Verificada** (2026-12-16) con todas las tareas técnicas (`ENG-170` a `ENG-176`) en `Hecho`, verificación automatizada completa en monorepo (`shared` 78/78, `api` 540/542 en PostgreSQL 18 aislado, `web` 378/378, `typecheck` 5/5, `lint` 4/4, Worker `635453` bytes gzip, guardrails 0 errores) y documentación sincronizada.
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-12 | Redactar y aprobar `SPEC-12` — Mejoras pedagógicas, retroalimentación y progreso (`DEC-PED-01`–`06` y `PROP-01`–`05`) | P1 | Ronda 23 | SPEC-12 | Hecho |
+| ENG-170 | Enriquecer `CorrectionFeedback` y recibo en `fill_blank`/`exam` (sin `answer_key`) y textos legibles en microjuegos (`PROP-01`, RF-1, RF-2) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-171 | Campo `rubric` opcional en `SpeakingDetail` (migración Prisma) y selector `showRubricToStudent` en `speaking` y `open_question` (`PROP-02`, `DEC-PED-03`, RF-3) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-172 | Campo `explanation` opcional por ítem en `fill_blank`/`exam`, revelado solo tras cierre definitivo sin reintentos pendientes (`PROP-05`, RF-4) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-173 | Catálogo `lockedBadges` en `/me/progress` (ocultando `anniversary_5`) y guía visual de insignias, racha y estrellas en `/progreso` (`PROP-03`, `DEC-PED-06`, RF-5) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-174 | Filtro visual opcional `A1`–`B2` en `/juegos` con marca «Tu nivel» y unificación Kids bajo «Mis Misiones» (`PROP-04`, `DEC-PED-06`, RF-6, RF-9) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-175 | Campo editable `instructions` en `GameEditor` (`S07-04`), mejora de detección `es-CO`/`en-US` en `speech.ts` y ayudas no bloqueantes `DEC-PED-04`/`05` (RF-7, RF-8) | P1 | SPEC-12 | SPEC-12 | Hecho |
+| ENG-176 | Cierre de `SPEC-12`: pruebas integrales/axe WCAG 2.2 AA, guardrails, actualización de rúbrica, manual docente y skill `upward-english-cefr-content` (RF-10) | P1 | ENG-170 a ENG-175 | SPEC-12 | Hecho |
+
+### Etapa 14 — Inicio de sesión con Google (`SPEC-13`, decisión 154)
+
+Compuerta SDD cumplida: [SPEC-13](../specs/SPEC-13-inicio-de-sesion-con-google.md) se encuentra **Implementada** (2026-12-16). Todas las tareas técnicas (`ENG-180` a `ENG-184`) están en `Hecho` con verificación automatizada completa (RF-1 a RF-10 en PostgreSQL 18, Web, Playwright + `axe` WCAG 2.2 AA, Worker `< 3 MB` gzip y guardrails con `0` errores). Resta únicamente la validación manual en `https://upwardenglish.app` tras cargar los secretos en Render y activar `GOOGLE_OAUTH_ENABLED="true"` en `apps/web/wrangler.jsonc`.
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-13 | Redactar y aprobar `SPEC-13` — Inicio de sesión con Google (`QOL-01`, decisión 154) | P1 | SPEC-12 | SPEC-13 | Hecho |
+| ENG-180 | Modelo `UserOAuthAccount`, enum `OAuthProvider` (Prisma + `packages/shared`), migración aditiva Prisma Migrate, validación `GOOGLE_*` en `env.validation.ts` y actualización de `schema.spec.ts` (RF-1, RF-7, RF-8) | P1 | SPEC-13 | SPEC-13 | Hecho |
+| ENG-181 | Flujo OAuth 2.0 Authorization Code + PKCE (`S256`) en NestJS (`GET /auth/google` y `GET /auth/google/callback`), cookie cifrada AES-256-GCM, intercambio server-to-server, verificación RS256 contra JWKS de Google y cubeta NAT escolar (RF-1, RF-2, RF-3, RF-8) | P1 | SPEC-13, ENG-180 | SPEC-13 | Hecho |
+| ENG-182 | Resolución de cuenta habilitada (`teacher`/`student approved`), vinculación idempotente `UserOAuthAccount`, emisión de `AuthSession` + cookies de SPEC-02, respeto a bloqueo/pendientes/conflictos, desvinculación atómica al cambiar `User.email` (OTP y administrativo) y borrado en cascada (RF-3, RF-4, RF-5, RF-6, RF-7) | P1 | SPEC-13, ENG-180, ENG-181 | SPEC-13 | Hecho |
+| ENG-183 | UI en `/login`: botón accesible «Iniciar sesión con Google» (≥ 48 px, WCAG 2.2 AA, sin scripts externos ni apertura de CSP), reconciliación previa de `logout_pending` y manejo seguro de `?oauthError=` por lista blanca (RF-1, RF-9, RF-10) | P1 | SPEC-13, ENG-181, ENG-182 | SPEC-13 | Hecho |
+| ENG-184 | Cierre y verificación de `SPEC-13`: suite integral API (PostgreSQL 18 + mocks RSA/JWKS), pruebas Web + Playwright `axe` WCAG 2.2 AA, verificación de CSP intacta, guardrails 0 errores y documentación operativa en `.env.example` y `render.yaml` (RF-1 a RF-10) | P1 | ENG-180 a ENG-183 | SPEC-13 | Hecho |
+
+### Etapa 15 — Experiencia audiovisual y multimedia de microjuegos (`SPEC-14`, decisión 155)
+
+Compuerta SDD cumplida: [SPEC-14](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) se encuentra **Implementada** (2026-12-16, `ENG-190` a `ENG-195` en `Hecho`, pendiente validación manual en dispositivos reales para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-14 | Redactar y aprobar `SPEC-14` — Experiencia audiovisual y multimedia de microjuegos (`QOL-02`, decisión 155) | P1 | SPEC-13 | SPEC-14 | Hecho |
+| ENG-190 | Catálogo curado `GAME_ICON_CATALOG` y esquemas Zod multimedia retrocompatibles (`icon`, `imageAssetId`, `imageUrl`) en `packages/shared`, modelo Prisma `ActivityMediaAsset`, migración aditiva Prisma Migrate y `schema.spec.ts` (27 modelos) (RF-1, RF-2) | P1 | SPEC-14 | SPEC-14 | Hecho |
+| ENG-191 | Subida directa de imágenes docentes a R2 privado vía URL prefirmada (`upload-url` y `confirm` con `HEAD` y magic bytes PNG/JPEG/WebP <= 2 MiB), validación multi-tenant al guardar/duplicar microjuegos, hidratación de `imageUrl` en lectura, purga nocturna en `MaintenanceService` y actualización de `img-src` en `csp.ts` (RF-3, RF-4, RF-5) | P1 | SPEC-14, ENG-190 | SPEC-14 | Hecho |
+| ENG-192 | Motor de movimiento con `motion/react` (`<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">`) en `GameRenderer`/microjuegos, evolución polifónica de `sound.ts` (Web Audio API nativo) y estado inicial de `soundEnabled` (`true` Kids / `false` Teens) en cabecera (RF-6, RF-7, RF-9) | P1 | SPEC-14 | SPEC-14 | Hecho |
+| ENG-193 | HUD unificado (`GameHud`: barra de progreso y combo `Racha ×N` en `memory`/`timed_choice` sin filtrar claves en composición), mascota zorro SVG reactiva (`GameFoxMascot`) en Kids, estética arcade limpia en Teens y actualización audiovisual de las 5 mecánicas y `ActivityPreviewModal` (RF-8, RF-9) | P1 | SPEC-14, ENG-192 | SPEC-14 | Hecho |
+| ENG-194 | Controles multimedia en `GameEditor` (`Solo texto` / `Icono` / `Imagen` R2 con redimensionado cliente anti-EXIF y preservación estricta de UUIDs) y renderizado accesible de iconos e imágenes con fallback `onError` en las 5 mecánicas (RF-9, RF-10) | P1 | SPEC-14, ENG-190, ENG-191, ENG-193 | SPEC-14 | Hecho |
+| ENG-195 | Cierre y verificación de `SPEC-14`: pruebas unitarias/integración (PostgreSQL 18 + MinIO real), Playwright E2E + `axe` WCAG 2.2 AA (5 mecánicas Kids/Teens + `GameEditor`), `prefers-reduced-motion`, Worker `< 3 MB` gzip, `check-guardrails.mjs` 0 errores y sincronización de `manual-profesora.md`, `architecture-overview.md` y skill `upward-english-kids-ux` (RF-11) | P1 | ENG-190 a ENG-194 | SPEC-14 | Hecho |
 
 ---
 

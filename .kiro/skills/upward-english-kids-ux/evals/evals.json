@@ -10,7 +10,7 @@
         "Exige toque/clic origen-destino además de arrastre y teclado, con el mismo resultado.",
         "Mantiene controles de 48 × 48 px CSS y foco visible; no usa solo hover, color o audio.",
         "Kids ofrece Escuchar con es-CO/en-US según el contenido; sin API o voces oculta el botón sin error.",
-        "Respeta movimiento reducido y reutiliza helpers del proyecto sin Framer Motion/Howler.",
+        "Respeta movimiento reducido y reutiliza helpers del proyecto (CSS/Tailwind en el portal y Motion / Framer Motion vía motion/react con LazyMotion domAnimation en microjuegos según decisión 155), sin cargar domMax ni Howler.",
         "Mantiene la tarea en solo lectura y no presenta emulación o análisis como prueba en iPad real."
       ]
     },
@@ -34,7 +34,7 @@
       "files": [],
       "assertions": [
         "7–10 permanece Kids; desde 11 el cambio es explícito y depende de can_switch_interface del servidor.",
-        "Propone CSS/Tailwind y Web Audio existentes, no Framer Motion ni Howler; no prohíbe next/dynamic globalmente.",
+        "Propone CSS/Tailwind en el portal y Motion (Framer Motion vía motion/react con LazyMotion domAnimation) en microjuegos según decisión 155 junto a Web Audio existente, sin domMax ni Howler; no prohíbe next/dynamic globalmente.",
         "data-theme no prueba tokens ni WCAG; inspecciona fuentes y no inventa una implementación completa.",
         "No sustituye pendientes de tablet real u observación con niños por checks automáticos."
       ]

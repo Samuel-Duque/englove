@@ -247,8 +247,8 @@ test.describe('SPEC-05 & SPEC-07: Portal del Alumno — Feedback, Reintentos y P
     await page.goto('/feedback');
     const main = page.getByRole('main');
     await expect(main.getByText('Todavía no tienes postales calificadas.', { exact: false })).toBeVisible();
-    const home = main.getByRole('link', { name: 'Ir a mi ruta' });
-    await expectTouchTargetMinSize(home, { minWidth: 0, minHeight: 52, label: 'Ir a mi ruta link' });
+    const home = main.getByRole('link', { name: 'Ir a Mis Misiones' });
+    await expectTouchTargetMinSize(home, { minWidth: 0, minHeight: 52, label: 'Ir a Mis Misiones link' });
     await home.click();
     await expect(page).toHaveURL(/\/inicio$/);
   });

@@ -376,7 +376,7 @@ test('Revisión docente: Speaking fallback, audio borrado, límite 3 stickers, i
 
   // Pestaña Calificados: nota inmutable + respuesta modelo
   await page.getByRole('tab', { name: /Calificados/i }).click();
-  await expect(page.getByText('🔒 Calificación inmutable:')).toBeVisible();
+  await expect(page.getByText('Calificación inmutable:')).toBeVisible();
   await expect(page.getByText('4,5 / 5,0').first()).toBeVisible();
   await expect(page.locator('input#score-input')).toHaveCount(0);
   await expect(page.getByText('Respuesta modelo / correcta:')).toBeVisible();

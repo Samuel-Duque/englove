@@ -92,6 +92,7 @@ jobs:
         run: pnpm audit --prod --audit-level=moderate
       - run: node scripts/check-no-db-push.mjs
       - run: pnpm guardrails
+      - run: pnpm check:e2e-quality
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Migrar exclusivamente la base efímera de pruebas

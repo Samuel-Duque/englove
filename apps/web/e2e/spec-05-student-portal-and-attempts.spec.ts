@@ -576,7 +576,7 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByText('00:00 / 05:00')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Volver a mi ruta' })).toHaveAttribute('href', '/inicio');
+    await expect(page.getByRole('link', { name: 'Volver a Mis Misiones' })).toHaveAttribute('href', '/inicio');
     const accessibility = await new AxeBuilder({ page }).include('main').withTags([
       'wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa',
     ]).analyze();
@@ -591,7 +591,7 @@ test.describe('SPEC-05: Portal del Alumno y Ciclo de Intentos (ENG-145 / RF-30)'
     await stopBtn.click();
 
     await expect(page.getByText('Grabación lista para enviar')).toBeVisible();
-    const preview = page.locator('audio[controls]');
+    const preview = page.getByLabel('Escuchar tu grabación');
     await expect(preview).toHaveAttribute('src', /^blob:/);
     await expectTouchTargetMinSize(preview, { minWidth: 0, minHeight: 48, label: 'audio preview' });
 

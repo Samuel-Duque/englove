@@ -45,6 +45,7 @@ test('Plan 5 Teens: carga, reintento, insignias responsive, historial y estados 
       icon: 'star',
       awardedAt: '2026-11-12T02:00:00.000Z',
     })),
+    lockedBadges: [],
     activities: [
       { attemptId: 'attempt-graded', attemptNumber: 2, activityTitle: 'Unit 4 Reading Check', score: 4.5, stars: 3 },
       { attemptId: 'attempt-review', activityTitle: 'My travel podcast', score: null, stars: 0 },

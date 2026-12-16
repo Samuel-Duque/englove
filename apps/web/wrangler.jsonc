@@ -21,7 +21,8 @@
         "API_URL": "https://api-staging.upwardenglish.app",
         "NEXT_PUBLIC_APP_ENV": "staging",
         "COOKIE_PREFIX": "upward_english_stg_",
-        "NEXT_PUBLIC_COOKIE_PREFIX": "upward_english_stg_"
+        "NEXT_PUBLIC_COOKIE_PREFIX": "upward_english_stg_",
+        "GOOGLE_OAUTH_ENABLED": "true"
       }
     },
     "production": {
@@ -31,7 +32,8 @@
         "API_URL": "https://api.upwardenglish.app",
         "NEXT_PUBLIC_APP_ENV": "production",
         "COOKIE_PREFIX": "upward_english_",
-        "NEXT_PUBLIC_COOKIE_PREFIX": "upward_english_"
+        "NEXT_PUBLIC_COOKIE_PREFIX": "upward_english_",
+        "GOOGLE_OAUTH_ENABLED": "false"
       }
     }
   }

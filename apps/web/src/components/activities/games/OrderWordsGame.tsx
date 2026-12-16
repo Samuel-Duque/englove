@@ -1,10 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
-  ActivityRuntimeProps,
-  GamePublicConfig,
-  GameAnswers,
   OrderWordsSettingsSchema,
   OrderWordsSolutionSchema,
   deterministicShuffle,
@@ -12,6 +10,8 @@ import {
 } from '@upward-english/shared';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { soundManager } from '../../../lib/sound';
+import { GameItemVisual } from './GameItemVisual';
+import type { GameMechanicRuntimeProps } from './game-hud-types';
 import kidsStyles from './kids-game.module.css';
 import teensStyles from './teens-game.module.css';
 
@@ -22,7 +22,8 @@ export function OrderWordsGame({
   soundEnabled = true,
   onEvent,
   onComplete,
-}: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
+  onHudChange,
+}: GameMechanicRuntimeProps) {
   const parsedSettings = OrderWordsSettingsSchema.safeParse(config.settings);
   const settings = parsedSettings.success ? parsedSettings.data : null;
   const parsedSol = OrderWordsSolutionSchema.safeParse(config.answerKey?.solution);
@@ -55,7 +56,6 @@ export function OrderWordsGame({
         (s.expectedTokenIds.join('-') || 'seed');
       let shuffled = deterministicShuffle(s.tokens, seed);
 
-      // If shuffled order matches solution, reverse to guarantee difference
       if (s.expectedTokenIds.length >= 2 && shuffled.length >= 2) {
         const shuffledIds = shuffled.map((t) => t.id);
         const isIdentical = shuffledIds.every((id, idx) => id === s.expectedTokenIds[idx]);
@@ -97,6 +97,45 @@ export function OrderWordsGame({
 
   const tokenIds = sentenceTokenIds[currentSentenceId] ?? [];
   const [liveStatus, setLiveStatus] = useState<string>('');
+
+  const totalTokensCount = useMemo(
+    () => normalizedSentences.reduce((sum, s) => sum + s.tokens.length, 0),
+    [normalizedSentences],
+  );
+  const placedTotalCount = useMemo(
+    () =>
+      normalizedSentences.reduce(
+        (sum, s) => sum + (sentenceTokenIds[s.id]?.length ?? 0),
+        0,
+      ),
+    [normalizedSentences, sentenceTokenIds],
+  );
+
+  useEffect(() => {
+    const allPlaced = totalTokensCount > 0 && placedTotalCount >= totalTokensCount;
+    onHudChange?.({
+      current: placedTotalCount,
+      total: Math.max(1, totalTokensCount),
+      progressLabel:
+        normalizedSentences.length > 1
+          ? `${placedTotalCount} de ${totalTokensCount} palabras`
+          : `${tokenIds.length} de ${originalTokens.length} palabras`,
+      showCombo: false,
+      mood: allPlaced ? 'happy' : placedTotalCount > 0 ? 'thinking' : 'idle',
+      microMessage: allPlaced
+        ? '¡Oración lista para comprobar!'
+        : placedTotalCount > 0
+          ? 'Sigue ordenando las palabras'
+          : 'Ordena las palabras de la oración',
+    });
+  }, [
+    placedTotalCount,
+    totalTokensCount,
+    normalizedSentences.length,
+    tokenIds.length,
+    originalTokens.length,
+    onHudChange,
+  ]);
 
   const tokenMap = useMemo(() => {
     const map = new Map<string, { id: string; text: string }>();
@@ -231,6 +270,7 @@ export function OrderWordsGame({
   const completedSentencesCount = normalizedSentences.filter(
     (s) => (sentenceTokenIds[s.id]?.length ?? 0) === s.tokens.length,
   ).length;
+  const hasSentenceVisual = Boolean(currentSentence?.icon || currentSentence?.imageUrl);
 
   return (
     <div
@@ -249,7 +289,9 @@ export function OrderWordsGame({
       </div>
 
       {config.instructions && (
-        <div className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}>
+        <div
+          className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}
+        >
           <p className="text-sm sm:text-base font-semibold text-zinc-800 leading-relaxed">
             {config.instructions}
           </p>
@@ -267,7 +309,9 @@ export function OrderWordsGame({
             >
               Oración {safeSentenceIdx + 1} de {totalSentences}
             </span>
-            <span className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
+            <span
+              className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}
+            >
               {completedSentencesCount} de {totalSentences} completas
             </span>
           </div>
@@ -303,6 +347,31 @@ export function OrderWordsGame({
         </div>
       )}
 
+      {/* Visual cue for active sentence (SPEC-14 RF-9) */}
+      {hasSentenceVisual && currentSentence && (
+        <div
+          className={`mb-5 flex items-center gap-3 rounded-2xl border p-3 ${
+            isTeens
+              ? 'border-[#D8C2A8] bg-[#FAF6EE]'
+              : 'border-amber-300 bg-white/90'
+          }`}
+        >
+          <GameItemVisual
+            icon={currentSentence.icon}
+            imageUrl={currentSentence.imageUrl}
+            size="lg"
+          />
+          <div className="min-w-0">
+            <p className={`${styles.label} text-xs font-extrabold`}>
+              Pista visual de la oración
+            </p>
+            <p className={`${styles.meta} text-xs font-medium`}>
+              Usa la imagen como guía para ordenar las palabras.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Sentence Construction Line */}
       <div className="space-y-2 mb-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -313,7 +382,9 @@ export function OrderWordsGame({
           >
             Línea de construcción de oración:
           </h2>
-          <span className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
+          <span
+            className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}
+          >
             {tokenIds.length} de {originalTokens.length} palabras
           </span>
         </div>
@@ -340,31 +411,37 @@ export function OrderWordsGame({
           {tokenIds.length === 0 ? (
             <p
               className={`text-xs sm:text-sm font-semibold text-center select-none ${
-                isKids ? 'text-amber-950 font-medium' : isTeens ? 'text-[#5E3E2C] font-medium' : 'text-zinc-400'
+                isKids
+                  ? 'text-amber-950 font-medium'
+                  : isTeens
+                    ? 'text-[#5E3E2C] font-medium'
+                    : 'text-zinc-400'
               }`}
             >
               Arrastra o toca palabras del banco hacia aquí para construir la frase.
             </p>
           ) : (
-            tokenIds.map((id, index) => {
-              const token = tokenMap.get(id);
-              if (!token) return null;
+            <AnimatePresence initial={false}>
+              {tokenIds.map((id, index) => {
+                const token = tokenMap.get(id);
+                if (!token) return null;
 
-              return (
-                <DraggablePlacedToken
-                  key={id}
-                  id={id}
-                  index={index}
-                  text={token.text}
-                  totalCount={tokenIds.length}
-                  isKids={isKids}
-                  isTeens={isTeens}
-                  onMoveToken={handleMoveToken}
-                  onInsertBankToken={handleInsertBankToken}
-                  onRemoveToken={handleRemoveToken}
-                />
-              );
-            })
+                return (
+                  <DraggablePlacedToken
+                    key={id}
+                    id={id}
+                    index={index}
+                    text={token.text}
+                    totalCount={tokenIds.length}
+                    isKids={isKids}
+                    isTeens={isTeens}
+                    onMoveToken={handleMoveToken}
+                    onInsertBankToken={handleInsertBankToken}
+                    onRemoveToken={handleRemoveToken}
+                  />
+                );
+              })}
+            </AnimatePresence>
           )}
         </div>
       </div>
@@ -391,7 +468,9 @@ export function OrderWordsGame({
           }`}
         >
           {bankTokens.length === 0 ? (
-            <p className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-400'} italic`}>
+            <p
+              className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-400'} italic`}
+            >
               Todas las palabras han sido colocadas en la oración.
             </p>
           ) : (
@@ -410,7 +489,9 @@ export function OrderWordsGame({
       </div>
 
       {/* Footer */}
-      <div className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex flex-wrap items-center justify-between gap-2`}>
+      <div
+        className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex flex-wrap items-center justify-between gap-2`}
+      >
         <button
           type="button"
           onClick={() => {
@@ -488,6 +569,7 @@ function DraggableBankToken({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLButtonElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -500,12 +582,18 @@ function DraggableBankToken({
   }, [id]);
 
   return (
-    <button
+    <m.button
       ref={elRef}
       type="button"
       data-testid={`game-order-bank-token-${id}`}
       onClick={() => onAddToken(id)}
-      className={`${styles.piece} ${styles.word} min-h-12 min-w-12 px-4 py-2.5 rounded-2xl font-black text-sm border-2 shadow-xs transition-all active:scale-95 touch-manipulation cursor-grab ${
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 420, damping: 22 }
+      }
+      className={`${styles.piece} ${styles.word} min-h-12 min-w-12 px-4 py-2.5 rounded-2xl font-black text-sm border-2 shadow-xs transition-colors touch-manipulation cursor-grab ${
         isKids
           ? 'border-amber-300 bg-amber-200/90 text-amber-950 hover:bg-amber-300 hover:border-amber-400'
           : isTeens
@@ -513,8 +601,9 @@ function DraggableBankToken({
             : 'border-zinc-700 bg-zinc-800 text-zinc-100 hover:bg-zinc-700'
       }`}
     >
-      <span aria-hidden="true">+ </span><span lang="en">{text}</span>
-    </button>
+      <span aria-hidden="true">+ </span>
+      <span lang="en">{text}</span>
+    </m.button>
   );
 }
 
@@ -541,7 +630,12 @@ function DraggablePlacedToken({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLDivElement>(null);
+  const onMoveTokenRef = useRef(onMoveToken);
+  onMoveTokenRef.current = onMoveToken;
+  const onInsertBankTokenRef = useRef(onInsertBankToken);
+  onInsertBankTokenRef.current = onInsertBankToken;
   const [isOver, setIsOver] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -560,9 +654,9 @@ function DraggablePlacedToken({
         setIsOver(false);
         const data = source.data;
         if (data?.type === 'placed-token' && typeof data.index === 'number') {
-          onMoveToken(data.index, index);
+          onMoveTokenRef.current(data.index, index);
         } else if (data?.type === 'bank-token' && typeof data.tokenId === 'string') {
-          onInsertBankToken(data.tokenId, index);
+          onInsertBankTokenRef.current(data.tokenId, index);
         }
       },
     });
@@ -571,17 +665,23 @@ function DraggablePlacedToken({
       cleanupDraggable();
       cleanupDropTarget();
     };
-  }, [id, index, onMoveToken, onInsertBankToken]);
+  }, [id, index]);
 
   return (
-    <div
+    <m.div
       ref={elRef}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, scale: isOver && !isTeens && !prefersReducedMotion ? 1.05 : 1 }}
+      exit={{ opacity: 0 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 400, damping: 24 }
+      }
       data-state="selected"
       data-target={isOver}
-      className={`${styles.piece} group inline-flex items-center gap-1 rounded-xl border ${isTeens ? 'px-3 py-1.5' : 'px-3 py-2'} shadow-xs transition-all cursor-grab active:scale-95 ${
-        isOver && !isTeens
-          ? 'ring-2 ring-indigo-500 scale-105'
-          : ''
+      className={`${styles.piece} group inline-flex items-center gap-1 rounded-xl border ${isTeens ? 'px-3 py-1.5' : 'px-3 py-2'} shadow-xs transition-colors cursor-grab ${
+        isOver && !isTeens ? 'ring-2 ring-indigo-500' : ''
       } ${
         isKids
           ? 'bg-amber-100 border-amber-300'
@@ -663,7 +763,7 @@ function DraggablePlacedToken({
       >
         ✕
       </button>
-    </div>
+    </m.div>
   );
 }
 

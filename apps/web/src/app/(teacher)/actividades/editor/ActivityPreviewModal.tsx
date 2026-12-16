@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
 import { formatBlankPrompt } from '../../../../lib/blank-prompt';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../../lib/activity-labels';
-import { GameRenderer } from '../../../../components/activities/GameRenderer';
 import { AccessibleModal } from '../../../../components/ui/modal';
+
+const GameRenderer = lazy(() => import('../../../../components/activities/GameRenderer'));
 import {
   FormSentenceItem,
   GameMechanicType,
@@ -50,6 +52,33 @@ export function ActivityPreviewModal({
   gameMechanic,
   buildPreviewPayload,
 }: ActivityPreviewModalProps) {
+  const [previewSoundEnabled, setPreviewSoundEnabled] = useState(previewTheme === 'kids');
+  const userToggledSoundRef = useRef(false);
+  const buildPreviewPayloadRef = useRef(buildPreviewPayload);
+  buildPreviewPayloadRef.current = buildPreviewPayload;
+
+  const previewGameConfig = useMemo<GamePublicConfig | null>(() => {
+    if (!isOpen || type !== ActivityType.game) return null;
+    try {
+      const payload = buildPreviewPayloadRef.current();
+      if (!payload || !isGamePublicConfig(payload.config) || !isGameAnswerKey(payload.answerKey)) {
+        return null;
+      }
+      return {
+        ...payload.config,
+        answerKey: payload.answerKey,
+      };
+    } catch {
+      return null;
+    }
+  }, [isOpen, type, gameMechanic]);
+
+  useEffect(() => {
+    if (!userToggledSoundRef.current) {
+      setPreviewSoundEnabled(previewTheme === 'kids');
+    }
+  }, [previewTheme]);
+
   return (
     <AccessibleModal
       isOpen={isOpen}
@@ -61,6 +90,25 @@ export function ActivityPreviewModal({
     >
       <div className={styles.sectionBody}>
         <div className={styles.previewControlsRow}>
+          {type === ActivityType.game && (
+            <button
+              type="button"
+              aria-pressed={previewSoundEnabled}
+              aria-label={
+                previewSoundEnabled
+                  ? 'Sonido activo: pulsar para silenciar efectos'
+                  : 'Silencio: pulsar para activar efectos de sonido'
+              }
+              onClick={() => {
+                userToggledSoundRef.current = true;
+                setPreviewSoundEnabled((prev) => !prev);
+              }}
+              className={styles.previewSoundBtn}
+            >
+              {previewSoundEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+              <span>{previewSoundEnabled ? 'Sonido activo' : 'Silencio'}</span>
+            </button>
+          )}
           <div
             className={styles.themeToggleGroup}
             role="group"
@@ -213,44 +261,34 @@ export function ActivityPreviewModal({
             </div>
           )}
 
-          {type === ActivityType.game && (() => {
-            let previewConfig: GamePublicConfig | null;
-            try {
-              const payload = buildPreviewPayload();
-              if (!payload || !isGamePublicConfig(payload.config) || !isGameAnswerKey(payload.answerKey)) {
-                previewConfig = null;
-              } else {
-                previewConfig = {
-                  ...payload.config,
-                  answerKey: payload.answerKey,
-                };
-              }
-            } catch {
-              previewConfig = null;
-            }
-
-            if (!previewConfig) {
-              return (
-                <div className={styles.previewContentBox}>
-                  <p className={styles.itemTitle}>Previsualización de {gameMechanic}</p>
-                  <p className={styles.helperText}>
-                    Completa los campos requeridos de la mecánica para interactuar con la
-                    previsualización.
-                  </p>
-                </div>
-              );
-            }
-
-            return (
+          {type === ActivityType.game && (
+            previewGameConfig ? (
               <div className={styles.previewContentBox}>
-                <GameRenderer
-                  config={previewConfig}
-                  previewMode={true}
-                  theme={previewTheme}
-                />
+                <Suspense
+                  fallback={
+                    <p className={styles.helperText} role="status">
+                      Cargando previsualización interactiva…
+                    </p>
+                  }
+                >
+                  <GameRenderer
+                    config={previewGameConfig}
+                    previewMode={true}
+                    theme={previewTheme}
+                    soundEnabled={previewSoundEnabled}
+                  />
+                </Suspense>
               </div>
-            );
-          })()}
+            ) : (
+              <div className={styles.previewContentBox}>
+                <p className={styles.itemTitle}>Previsualización de {gameMechanic}</p>
+                <p className={styles.helperText}>
+                  Completa los campos requeridos de la mecánica para interactuar con la
+                  previsualización.
+                </p>
+              </div>
+            )
+          )}
         </div>
 
         <div className={styles.previewCloseRow}>

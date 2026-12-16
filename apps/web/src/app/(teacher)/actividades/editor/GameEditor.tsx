@@ -1,25 +1,41 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Lock, Plus, Trash2 } from 'lucide-react';
+import { Level } from '@upward-english/shared';
 import { generateUuid } from './activity-editor-helpers';
-import { GameMechanicType, TimedQuestionItem, isGameMechanicType } from './types';
+import { GameVisualPicker } from './GameVisualPicker';
+import {
+  DragObjectItem,
+  DragTargetItem,
+  GameMechanicType,
+  MatchPairItem,
+  MemoryPairItem,
+  OrderWordsSentenceItem,
+  TimedQuestionItem,
+  VisualMediaRef,
+  isGameMechanicType,
+} from './types';
 import styles from '../activity-editor.module.css';
 
 export interface GameEditorProps {
+  activityId?: string;
   isEditing: boolean;
+  level?: Level;
+  instructions?: string;
+  onInstructionsChange?: (value: string) => void;
   gameMechanic: GameMechanicType;
   onGameMechanicChange: (mechanic: GameMechanicType) => void;
-  orderWordsSentences: Array<{ id: string; text: string }>;
-  onOrderWordsChange: (next: Array<{ id: string; text: string }>) => void;
-  matchPairs: Array<{ leftText: string; rightText: string }>;
-  onMatchPairsChange: (next: Array<{ leftText: string; rightText: string }>) => void;
-  dragTargets: Array<{ name: string }>;
-  onDragTargetsChange: (next: Array<{ name: string }>) => void;
-  dragObjects: Array<{ text: string; targetIndex: number }>;
-  onDragObjectsChange: (next: Array<{ text: string; targetIndex: number }>) => void;
-  memoryPairs: Array<{ card1Text: string; card2Text: string }>;
-  onMemoryPairsChange: (next: Array<{ card1Text: string; card2Text: string }>) => void;
+  orderWordsSentences: OrderWordsSentenceItem[];
+  onOrderWordsChange: (next: OrderWordsSentenceItem[]) => void;
+  matchPairs: MatchPairItem[];
+  onMatchPairsChange: (next: MatchPairItem[]) => void;
+  dragTargets: DragTargetItem[];
+  onDragTargetsChange: (next: DragTargetItem[]) => void;
+  dragObjects: DragObjectItem[];
+  onDragObjectsChange: (next: DragObjectItem[]) => void;
+  memoryPairs: MemoryPairItem[];
+  onMemoryPairsChange: (next: MemoryPairItem[]) => void;
   timedChoiceLimit: string;
   onTimedChoiceLimitChange: (limit: string) => void;
   timedQuestions: TimedQuestionItem[];
@@ -27,7 +43,11 @@ export interface GameEditorProps {
 }
 
 export function GameEditor({
+  activityId,
   isEditing,
+  level,
+  instructions = '',
+  onInstructionsChange,
   gameMechanic,
   onGameMechanicChange,
   orderWordsSentences,
@@ -45,8 +65,81 @@ export function GameEditor({
   timedQuestions,
   onTimedQuestionsChange,
 }: GameEditorProps) {
+  const isEnglishGuidelineLevel = level === Level.B1 || level === Level.B2;
+
+  const totalImagesCount = useMemo(() => {
+    const ids = new Set<string>();
+    const addIfPresent = (id?: string) => {
+      if (id) ids.add(id);
+    };
+    if (gameMechanic === 'order_words') {
+      orderWordsSentences.forEach((s) => addIfPresent(s.imageAssetId));
+    } else if (gameMechanic === 'match') {
+      matchPairs.forEach((p) => {
+        addIfPresent(p.leftImageAssetId);
+        addIfPresent(p.rightImageAssetId);
+      });
+    } else if (gameMechanic === 'drag_drop') {
+      dragTargets.forEach((t) => addIfPresent(t.imageAssetId));
+      dragObjects.forEach((o) => addIfPresent(o.imageAssetId));
+    } else if (gameMechanic === 'memory') {
+      memoryPairs.forEach((p) => {
+        addIfPresent(p.card1ImageAssetId);
+        addIfPresent(p.card2ImageAssetId);
+      });
+    } else if (gameMechanic === 'timed_choice') {
+      timedQuestions.forEach((q) => {
+        addIfPresent(q.promptImageAssetId);
+        addIfPresent(q.opt1ImageAssetId);
+        addIfPresent(q.opt2ImageAssetId);
+      });
+    }
+    return ids.size;
+  }, [
+    gameMechanic,
+    orderWordsSentences,
+    matchPairs,
+    dragTargets,
+    dragObjects,
+    memoryPairs,
+    timedQuestions,
+  ]);
+
+  const toVisualFields = (v: VisualMediaRef) => ({
+    icon: v.icon,
+    imageAssetId: v.imageAssetId,
+    imageUrl: v.imageUrl,
+  });
+
   return (
     <div className={styles.sectionBody}>
+      {onInstructionsChange && (
+        <div className={styles.field}>
+          <label htmlFor="game-instructions" className={styles.label}>
+            Consigna para el estudiante (opcional)
+          </label>
+          <input
+            id="game-instructions"
+            type="text"
+            lang={isEnglishGuidelineLevel ? 'en' : 'es'}
+            maxLength={2000}
+            value={instructions}
+            onChange={(e) => onInstructionsChange(e.target.value)}
+            placeholder={
+              isEnglishGuidelineLevel
+                ? 'Ej. Match each word with its definition before time runs out.'
+                : 'Ej. Une cada palabra en inglés con su traducción al español.'
+            }
+            className={styles.input}
+          />
+          <p className={styles.helperText}>
+            {isEnglishGuidelineLevel
+              ? 'Guía pedagógica (B1–B2): redacta la consigna en inglés claro.'
+              : 'Guía pedagógica (A1–A2): redacta la consigna en español claro.'}
+          </p>
+        </div>
+      )}
+
       {isEditing && (
         <div className={styles.field}>
           <label htmlFor="game-mechanic" className={styles.label}>
@@ -147,6 +240,23 @@ export function GameEditor({
                     {wordCount} {wordCount === 1 ? 'palabra' : 'palabras'} (el alumno las
                     recibirá desordenadas para organizarlas en el orden exacto).
                   </p>
+                  <GameVisualPicker
+                    label={`oración ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: sentence.icon,
+                      imageAssetId: sentence.imageAssetId,
+                      imageUrl: sentence.imageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onOrderWordsChange(
+                        orderWordsSentences.map((item, i) =>
+                          i === idx ? { ...item, ...toVisualFields(nextVisual) } : item,
+                        ),
+                      )
+                    }
+                  />
                 </div>
               </div>
             );
@@ -172,41 +282,93 @@ export function GameEditor({
           </div>
           <div className={styles.pairList}>
             {matchPairs.map((pair, idx) => (
-              <div key={idx} className={styles.pairRow}>
-                <input
-                  id={`match-pair-left-${idx}`}
-                  lang="en"
-                  aria-label={`Elemento izquierdo pareja ${idx + 1}`}
-                  type="text"
-                  placeholder="Elemento izquierdo (ej. Apple)"
-                  value={pair.leftText}
-                  onChange={(e) =>
-                    onMatchPairsChange(
-                      matchPairs.map((p, i) =>
-                        i === idx ? { ...p, leftText: e.target.value } : p,
-                      ),
-                    )
-                  }
-                  className={`${styles.input} ${styles.inputCompact}`}
-                />
+              <div key={pair.leftId || idx} className={styles.pairRow}>
+                <div className={styles.pairItemCell}>
+                  <input
+                    id={`match-pair-left-${idx}`}
+                    lang="en"
+                    aria-label={`Elemento izquierdo pareja ${idx + 1}`}
+                    type="text"
+                    placeholder="Elemento izquierdo (ej. Apple)"
+                    value={pair.leftText}
+                    onChange={(e) =>
+                      onMatchPairsChange(
+                        matchPairs.map((p, i) =>
+                          i === idx ? { ...p, leftText: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    className={`${styles.input} ${styles.inputCompact}`}
+                  />
+                  <GameVisualPicker
+                    label={`elemento izquierdo pareja ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: pair.leftIcon,
+                      imageAssetId: pair.leftImageAssetId,
+                      imageUrl: pair.leftImageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onMatchPairsChange(
+                        matchPairs.map((p, i) =>
+                          i === idx
+                            ? {
+                                ...p,
+                                leftIcon: nextVisual.icon,
+                                leftImageAssetId: nextVisual.imageAssetId,
+                                leftImageUrl: nextVisual.imageUrl,
+                              }
+                            : p,
+                        ),
+                      )
+                    }
+                  />
+                </div>
                 <span className={styles.pairConnector} aria-hidden="true">
                   ↔
                 </span>
-                <input
-                  id={`match-pair-right-${idx}`}
-                  aria-label={`Elemento derecho pareja ${idx + 1}`}
-                  type="text"
-                  placeholder="Elemento derecho (ej. Manzana)"
-                  value={pair.rightText}
-                  onChange={(e) =>
-                    onMatchPairsChange(
-                      matchPairs.map((p, i) =>
-                        i === idx ? { ...p, rightText: e.target.value } : p,
-                      ),
-                    )
-                  }
-                  className={`${styles.input} ${styles.inputCompact}`}
-                />
+                <div className={styles.pairItemCell}>
+                  <input
+                    id={`match-pair-right-${idx}`}
+                    aria-label={`Elemento derecho pareja ${idx + 1}`}
+                    type="text"
+                    placeholder="Elemento derecho (ej. Manzana)"
+                    value={pair.rightText}
+                    onChange={(e) =>
+                      onMatchPairsChange(
+                        matchPairs.map((p, i) =>
+                          i === idx ? { ...p, rightText: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    className={`${styles.input} ${styles.inputCompact}`}
+                  />
+                  <GameVisualPicker
+                    label={`elemento derecho pareja ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: pair.rightIcon,
+                      imageAssetId: pair.rightImageAssetId,
+                      imageUrl: pair.rightImageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onMatchPairsChange(
+                        matchPairs.map((p, i) =>
+                          i === idx
+                            ? {
+                                ...p,
+                                rightIcon: nextVisual.icon,
+                                rightImageAssetId: nextVisual.imageAssetId,
+                                rightImageUrl: nextVisual.imageUrl,
+                              }
+                            : p,
+                        ),
+                      )
+                    }
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={matchPairs.length <= 2}
@@ -242,25 +404,44 @@ export function GameEditor({
             </div>
             <div className={styles.pairList}>
               {dragTargets.map((target, idx) => (
-                <div key={idx} className={styles.dragTargetRow}>
-                  <div className={styles.field}>
-                    <label htmlFor={`drag-target-${idx}`} className={styles.labelCompact}>
-                      Categoría {idx + 1}
-                    </label>
-                    <input
-                      id={`drag-target-${idx}`}
-                      aria-label={`Nombre de la categoría ${idx + 1}`}
-                      type="text"
-                      placeholder="Nombre del destino (ej. Fruits)"
-                      value={target.name}
-                      onChange={(e) =>
+                <div key={target.id || idx} className={styles.dragTargetRow}>
+                  <div className={styles.pairItemCell}>
+                    <div className={styles.field}>
+                      <label htmlFor={`drag-target-${idx}`} className={styles.labelCompact}>
+                        Categoría {idx + 1}
+                      </label>
+                      <input
+                        id={`drag-target-${idx}`}
+                        aria-label={`Nombre de la categoría ${idx + 1}`}
+                        type="text"
+                        placeholder="Nombre del destino (ej. Fruits)"
+                        value={target.name}
+                        onChange={(e) =>
+                          onDragTargetsChange(
+                            dragTargets.map((t, i) =>
+                              i === idx ? { ...t, name: e.target.value } : t,
+                            ),
+                          )
+                        }
+                        className={`${styles.input} ${styles.inputCompact}`}
+                      />
+                    </div>
+                    <GameVisualPicker
+                      label={`categoría ${idx + 1}`}
+                      activityId={activityId}
+                      totalImagesCount={totalImagesCount}
+                      value={{
+                        icon: target.icon,
+                        imageAssetId: target.imageAssetId,
+                        imageUrl: target.imageUrl,
+                      }}
+                      onChange={(nextVisual) =>
                         onDragTargetsChange(
                           dragTargets.map((t, i) =>
-                            i === idx ? { ...t, name: e.target.value } : t,
+                            i === idx ? { ...t, ...toVisualFields(nextVisual) } : t,
                           ),
                         )
                       }
-                      className={`${styles.input} ${styles.inputCompact}`}
                     />
                   </div>
                   <button
@@ -308,23 +489,42 @@ export function GameEditor({
             </div>
             <div className={styles.pairList}>
               {dragObjects.map((obj, idx) => (
-                <div key={idx} className={styles.dragObjectRow}>
-                  <input
-                    id={`drag-object-${idx}`}
-                    lang="en"
-                    aria-label={`Texto del elemento a clasificar ${idx + 1}`}
-                    type="text"
-                    placeholder="Texto del elemento (ej. Orange)"
-                    value={obj.text}
-                    onChange={(e) =>
-                      onDragObjectsChange(
-                        dragObjects.map((o, i) =>
-                          i === idx ? { ...o, text: e.target.value } : o,
-                        ),
-                      )
-                    }
-                    className={`${styles.input} ${styles.inputCompact}`}
-                  />
+                <div key={obj.id || idx} className={styles.dragObjectRow}>
+                  <div className={styles.pairItemCell}>
+                    <input
+                      id={`drag-object-${idx}`}
+                      lang="en"
+                      aria-label={`Texto del elemento a clasificar ${idx + 1}`}
+                      type="text"
+                      placeholder="Texto del elemento (ej. Orange)"
+                      value={obj.text}
+                      onChange={(e) =>
+                        onDragObjectsChange(
+                          dragObjects.map((o, i) =>
+                            i === idx ? { ...o, text: e.target.value } : o,
+                          ),
+                        )
+                      }
+                      className={`${styles.input} ${styles.inputCompact}`}
+                    />
+                    <GameVisualPicker
+                      label={`elemento a clasificar ${idx + 1}`}
+                      activityId={activityId}
+                      totalImagesCount={totalImagesCount}
+                      value={{
+                        icon: obj.icon,
+                        imageAssetId: obj.imageAssetId,
+                        imageUrl: obj.imageUrl,
+                      }}
+                      onChange={(nextVisual) =>
+                        onDragObjectsChange(
+                          dragObjects.map((o, i) =>
+                            i === idx ? { ...o, ...toVisualFields(nextVisual) } : o,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
                   <span className={styles.pairConnector} aria-hidden="true">
                     →
                   </span>
@@ -371,7 +571,9 @@ export function GameEditor({
           <div className={styles.sectionToolbar}>
             <div>
               <h3 className={styles.sectionHeading}>Parejas de memoria</h3>
-              <p className={styles.helperText}>Mínimo 2 parejas (4 tarjetas en total).</p>
+              <p className={styles.helperText}>
+                Mínimo 2 parejas (4 tarjetas en total). Guía orientativa: A1–A2 (Kids) 4–6 parejas · B1–B2 (Teens) 6–10 parejas.
+              </p>
             </div>
             <button
               type="button"
@@ -386,41 +588,93 @@ export function GameEditor({
           </div>
           <div className={styles.pairList}>
             {memoryPairs.map((pair, idx) => (
-              <div key={idx} className={styles.pairRow}>
-                <input
-                  id={`memory-card-1-${idx}`}
-                  lang="en"
-                  aria-label={`Tarjeta 1 pareja ${idx + 1}`}
-                  type="text"
-                  placeholder="Tarjeta 1 (ej. Dog)"
-                  value={pair.card1Text}
-                  onChange={(e) =>
-                    onMemoryPairsChange(
-                      memoryPairs.map((p, i) =>
-                        i === idx ? { ...p, card1Text: e.target.value } : p,
-                      ),
-                    )
-                  }
-                  className={`${styles.input} ${styles.inputCompact}`}
-                />
+              <div key={pair.card1Id || idx} className={styles.pairRow}>
+                <div className={styles.pairItemCell}>
+                  <input
+                    id={`memory-card-1-${idx}`}
+                    lang="en"
+                    aria-label={`Tarjeta 1 pareja ${idx + 1}`}
+                    type="text"
+                    placeholder="Tarjeta 1 (ej. Dog)"
+                    value={pair.card1Text}
+                    onChange={(e) =>
+                      onMemoryPairsChange(
+                        memoryPairs.map((p, i) =>
+                          i === idx ? { ...p, card1Text: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    className={`${styles.input} ${styles.inputCompact}`}
+                  />
+                  <GameVisualPicker
+                    label={`tarjeta 1 pareja ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: pair.card1Icon,
+                      imageAssetId: pair.card1ImageAssetId,
+                      imageUrl: pair.card1ImageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onMemoryPairsChange(
+                        memoryPairs.map((p, i) =>
+                          i === idx
+                            ? {
+                                ...p,
+                                card1Icon: nextVisual.icon,
+                                card1ImageAssetId: nextVisual.imageAssetId,
+                                card1ImageUrl: nextVisual.imageUrl,
+                              }
+                            : p,
+                        ),
+                      )
+                    }
+                  />
+                </div>
                 <span className={styles.pairConnector} aria-hidden="true">
                   ↔
                 </span>
-                <input
-                  id={`memory-card-2-${idx}`}
-                  aria-label={`Tarjeta 2 pareja ${idx + 1}`}
-                  type="text"
-                  placeholder="Tarjeta 2 (ej. Perro)"
-                  value={pair.card2Text}
-                  onChange={(e) =>
-                    onMemoryPairsChange(
-                      memoryPairs.map((p, i) =>
-                        i === idx ? { ...p, card2Text: e.target.value } : p,
-                      ),
-                    )
-                  }
-                  className={`${styles.input} ${styles.inputCompact}`}
-                />
+                <div className={styles.pairItemCell}>
+                  <input
+                    id={`memory-card-2-${idx}`}
+                    aria-label={`Tarjeta 2 pareja ${idx + 1}`}
+                    type="text"
+                    placeholder="Tarjeta 2 (ej. Perro)"
+                    value={pair.card2Text}
+                    onChange={(e) =>
+                      onMemoryPairsChange(
+                        memoryPairs.map((p, i) =>
+                          i === idx ? { ...p, card2Text: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    className={`${styles.input} ${styles.inputCompact}`}
+                  />
+                  <GameVisualPicker
+                    label={`tarjeta 2 pareja ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: pair.card2Icon,
+                      imageAssetId: pair.card2ImageAssetId,
+                      imageUrl: pair.card2ImageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onMemoryPairsChange(
+                        memoryPairs.map((p, i) =>
+                          i === idx
+                            ? {
+                                ...p,
+                                card2Icon: nextVisual.icon,
+                                card2ImageAssetId: nextVisual.imageAssetId,
+                                card2ImageUrl: nextVisual.imageUrl,
+                              }
+                            : p,
+                        ),
+                      )
+                    }
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={memoryPairs.length <= 2}
@@ -452,6 +706,9 @@ export function GameEditor({
               onChange={(e) => onTimedChoiceLimitChange(e.target.value)}
               className={`${styles.input} ${styles.inputCompact} ${styles.inputNumberShort} ${styles.tabular}`}
             />
+            <p className={styles.helperText}>
+              Guía orientativa: A1–A2 25–30 s por pregunta · B1–B2 15–25 s por pregunta.
+            </p>
           </div>
 
           <div className={styles.sectionBody}>
@@ -476,7 +733,7 @@ export function GameEditor({
             </div>
 
             {timedQuestions.map((q, idx) => (
-              <div key={idx} className={styles.blankCard}>
+              <div key={q.id || idx} className={styles.blankCard}>
                 <div className={styles.blankHeader}>
                   <span className={styles.itemTitle}>Pregunta {idx + 1}</span>
                   <button
@@ -493,92 +750,170 @@ export function GameEditor({
                   </button>
                 </div>
 
-                <input
-                  id={`tc-prompt-${idx}`}
-                  lang="en"
-                  aria-label={`Consigna pregunta contra reloj ${idx + 1}`}
-                  type="text"
-                  placeholder="Consigna (ej. What color is the sun?)"
-                  value={q.prompt}
-                  onChange={(e) =>
-                    onTimedQuestionsChange(
-                      timedQuestions.map((item, i) =>
-                        i === idx ? { ...item, prompt: e.target.value } : item,
-                      ),
-                    )
-                  }
-                  className={`${styles.input} ${styles.inputCompact}`}
-                />
+                <div className={styles.pairItemCell}>
+                  <input
+                    id={`tc-prompt-${idx}`}
+                    lang="en"
+                    aria-label={`Consigna pregunta contra reloj ${idx + 1}`}
+                    type="text"
+                    placeholder="Consigna (ej. What color is the sun?)"
+                    value={q.prompt}
+                    onChange={(e) =>
+                      onTimedQuestionsChange(
+                        timedQuestions.map((item, i) =>
+                          i === idx ? { ...item, prompt: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    className={`${styles.input} ${styles.inputCompact}`}
+                  />
+                  <GameVisualPicker
+                    label={`consigna pregunta ${idx + 1}`}
+                    activityId={activityId}
+                    totalImagesCount={totalImagesCount}
+                    value={{
+                      icon: q.promptIcon,
+                      imageAssetId: q.promptImageAssetId,
+                      imageUrl: q.promptImageUrl,
+                    }}
+                    onChange={(nextVisual) =>
+                      onTimedQuestionsChange(
+                        timedQuestions.map((item, i) =>
+                          i === idx
+                            ? {
+                                ...item,
+                                promptIcon: nextVisual.icon,
+                                promptImageAssetId: nextVisual.imageAssetId,
+                                promptImageUrl: nextVisual.imageUrl,
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                </div>
 
                 <div className={styles.optionsGrid}>
-                  <div className={styles.optionRow}>
-                    <input
-                      id={`tc-opt1-${idx}`}
-                      lang="en"
-                      aria-label={`Opción 1 pregunta ${idx + 1}`}
-                      type="text"
-                      placeholder="Opción 1"
-                      value={q.opt1}
-                      onChange={(e) =>
-                        onTimedQuestionsChange(
-                          timedQuestions.map((item, i) =>
-                            i === idx ? { ...item, opt1: e.target.value } : item,
-                          ),
-                        )
-                      }
-                      className={`${styles.input} ${styles.inputCompact} ${styles.optionInput}`}
-                    />
-                    <label className={styles.correctRadioLabel}>
+                  <div className={styles.pairItemCell}>
+                    <div className={styles.optionRow}>
                       <input
-                        type="radio"
-                        name={`tc-correct-${idx}`}
-                        aria-label={`Marcar opción 1 como correcta para pregunta ${idx + 1}`}
-                        checked={q.correct === 'opt1'}
-                        onChange={() =>
+                        id={`tc-opt1-${idx}`}
+                        lang="en"
+                        aria-label={`Opción 1 pregunta ${idx + 1}`}
+                        type="text"
+                        placeholder="Opción 1"
+                        value={q.opt1}
+                        onChange={(e) =>
                           onTimedQuestionsChange(
                             timedQuestions.map((item, i) =>
-                              i === idx ? { ...item, correct: 'opt1' } : item,
+                              i === idx ? { ...item, opt1: e.target.value } : item,
                             ),
                           )
                         }
+                        className={`${styles.input} ${styles.inputCompact} ${styles.optionInput}`}
                       />
-                      Correcta
-                    </label>
+                      <label className={styles.correctRadioLabel}>
+                        <input
+                          type="radio"
+                          name={`tc-correct-${idx}`}
+                          aria-label={`Marcar opción 1 como correcta para pregunta ${idx + 1}`}
+                          checked={q.correct === 'opt1'}
+                          onChange={() =>
+                            onTimedQuestionsChange(
+                              timedQuestions.map((item, i) =>
+                                i === idx ? { ...item, correct: 'opt1' } : item,
+                              ),
+                            )
+                          }
+                        />
+                        Correcta
+                      </label>
+                    </div>
+                    <GameVisualPicker
+                      label={`opción 1 pregunta ${idx + 1}`}
+                      activityId={activityId}
+                      totalImagesCount={totalImagesCount}
+                      value={{
+                        icon: q.opt1Icon,
+                        imageAssetId: q.opt1ImageAssetId,
+                        imageUrl: q.opt1ImageUrl,
+                      }}
+                      onChange={(nextVisual) =>
+                        onTimedQuestionsChange(
+                          timedQuestions.map((item, i) =>
+                            i === idx
+                              ? {
+                                  ...item,
+                                  opt1Icon: nextVisual.icon,
+                                  opt1ImageAssetId: nextVisual.imageAssetId,
+                                  opt1ImageUrl: nextVisual.imageUrl,
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
                   </div>
 
-                  <div className={styles.optionRow}>
-                    <input
-                      id={`tc-opt2-${idx}`}
-                      lang="en"
-                      aria-label={`Opción 2 pregunta ${idx + 1}`}
-                      type="text"
-                      placeholder="Opción 2"
-                      value={q.opt2}
-                      onChange={(e) =>
-                        onTimedQuestionsChange(
-                          timedQuestions.map((item, i) =>
-                            i === idx ? { ...item, opt2: e.target.value } : item,
-                          ),
-                        )
-                      }
-                      className={`${styles.input} ${styles.inputCompact} ${styles.optionInput}`}
-                    />
-                    <label className={styles.correctRadioLabel}>
+                  <div className={styles.pairItemCell}>
+                    <div className={styles.optionRow}>
                       <input
-                        type="radio"
-                        name={`tc-correct-${idx}`}
-                        aria-label={`Marcar opción 2 como correcta para pregunta ${idx + 1}`}
-                        checked={q.correct === 'opt2'}
-                        onChange={() =>
+                        id={`tc-opt2-${idx}`}
+                        lang="en"
+                        aria-label={`Opción 2 pregunta ${idx + 1}`}
+                        type="text"
+                        placeholder="Opción 2"
+                        value={q.opt2}
+                        onChange={(e) =>
                           onTimedQuestionsChange(
                             timedQuestions.map((item, i) =>
-                              i === idx ? { ...item, correct: 'opt2' } : item,
+                              i === idx ? { ...item, opt2: e.target.value } : item,
                             ),
                           )
                         }
+                        className={`${styles.input} ${styles.inputCompact} ${styles.optionInput}`}
                       />
-                      Correcta
-                    </label>
+                      <label className={styles.correctRadioLabel}>
+                        <input
+                          type="radio"
+                          name={`tc-correct-${idx}`}
+                          aria-label={`Marcar opción 2 como correcta para pregunta ${idx + 1}`}
+                          checked={q.correct === 'opt2'}
+                          onChange={() =>
+                            onTimedQuestionsChange(
+                              timedQuestions.map((item, i) =>
+                                i === idx ? { ...item, correct: 'opt2' } : item,
+                              ),
+                            )
+                          }
+                        />
+                        Correcta
+                      </label>
+                    </div>
+                    <GameVisualPicker
+                      label={`opción 2 pregunta ${idx + 1}`}
+                      activityId={activityId}
+                      totalImagesCount={totalImagesCount}
+                      value={{
+                        icon: q.opt2Icon,
+                        imageAssetId: q.opt2ImageAssetId,
+                        imageUrl: q.opt2ImageUrl,
+                      }}
+                      onChange={(nextVisual) =>
+                        onTimedQuestionsChange(
+                          timedQuestions.map((item, i) =>
+                            i === idx
+                              ? {
+                                  ...item,
+                                  opt2Icon: nextVisual.icon,
+                                  opt2ImageAssetId: nextVisual.imageAssetId,
+                                  opt2ImageUrl: nextVisual.imageUrl,
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
                   </div>
                 </div>
               </div>

@@ -31,6 +31,7 @@ export interface FillBlankExamEditorProps {
   onRemoveOption: (itemIdx: number, blankIdx: number, optIdx: number) => void;
   onOptionTextChange: (itemIdx: number, blankIdx: number, optIdx: number, text: string) => void;
   onCorrectOptionChange: (itemIdx: number, blankIdx: number, optId: string) => void;
+  onExplanationChange?: (itemIdx: number, explanation: string) => void;
 }
 
 export function FillBlankExamEditor({
@@ -54,6 +55,7 @@ export function FillBlankExamEditor({
   onRemoveOption,
   onOptionTextChange,
   onCorrectOptionChange,
+  onExplanationChange,
 }: FillBlankExamEditorProps) {
   const prefix = isExam ? 'exam' : 'fb';
 
@@ -310,6 +312,26 @@ export function FillBlankExamEditor({
               </div>
             ))}
           </div>
+
+          {onExplanationChange && (
+            <div className={styles.field}>
+              <label htmlFor={`${prefix}-explanation-${idx}`} className={styles.labelCompact}>
+                Explicación posterior al cierre (opcional)
+              </label>
+              <textarea
+                id={`${prefix}-explanation-${idx}`}
+                rows={2}
+                maxLength={1000}
+                value={item.explanation ?? ''}
+                onChange={(e) => onExplanationChange(idx, e.target.value)}
+                placeholder="Ej. Usamos «does not» en presente simple con «she/he/it»."
+                className={styles.textarea}
+              />
+              <p className={styles.helperText}>
+                Se mostrará al estudiante únicamente cuando cierre la asignación definitivamente sin reintentos pendientes.
+              </p>
+            </div>
+          )}
         </div>
       ))}
     </div>

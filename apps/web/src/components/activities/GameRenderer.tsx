@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import {
   ActivityRuntimeProps,
   GamePublicConfig,
@@ -30,7 +31,9 @@ import { OrderWordsGame } from './games/OrderWordsGame';
 import { DragDropGame } from './games/DragDropGame';
 import { MemoryGame } from './games/MemoryGame';
 import { TimedChoiceGame } from './games/TimedChoiceGame';
-import { speak, speechSegments } from '../../lib/speech';
+import { GameHud } from './games/GameHud';
+import type { GameHudState, GameMechanicRuntimeProps } from './games/game-hud-types';
+import { speechSegments } from '../../lib/speech';
 import { ListenButton } from '../listen-button';
 import kidsStyles from './games/kids-game.module.css';
 import teensStyles from './games/teens-game.module.css';
@@ -41,9 +44,22 @@ export interface SimulatedResult {
   message: string;
 }
 
+const INITIAL_HUD_STATE: GameHudState = {
+  current: 0,
+  total: 1,
+  progressLabel: '0 / 1',
+  showCombo: false,
+  mood: 'idle',
+};
+
 export function GameRenderer(props: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
   const { config, previewMode = false, onComplete } = props;
   const [simulatedResult, setSimulatedResult] = useState<SimulatedResult | null>(null);
+  const [hudState, setHudState] = useState<GameHudState>(INITIAL_HUD_STATE);
+
+  const handleHudChange = useCallback((nextHud: GameHudState) => {
+    setHudState(nextHud);
+  }, []);
 
   // In previewMode, simulate scoring in-memory without making network calls
   const handlePreviewComplete = (finalAnswers: GameAnswers) => {
@@ -118,9 +134,16 @@ export function GameRenderer(props: ActivityRuntimeProps<GamePublicConfig, GameA
     onComplete?.(finalAnswers);
   };
 
-  const runtimeProps: ActivityRuntimeProps<GamePublicConfig, GameAnswers> = {
+  const effectiveTheme: 'kids' | 'teens' = props.theme === 'teens' ? 'teens' : 'kids';
+  const isKids = effectiveTheme === 'kids';
+  const isTeens = effectiveTheme === 'teens';
+  const styles = isTeens ? teensStyles : kidsStyles;
+
+  const runtimeProps: GameMechanicRuntimeProps = {
     ...props,
+    theme: effectiveTheme,
     onComplete: previewMode ? handlePreviewComplete : onComplete,
+    onHudChange: handleHudChange,
   };
 
   const renderGame = () => {
@@ -144,76 +167,68 @@ export function GameRenderer(props: ActivityRuntimeProps<GamePublicConfig, GameA
     }
   };
 
-  const isKids = !previewMode && (props.theme ?? 'kids') === 'kids';
-  const isTeens = !previewMode && props.theme === 'teens';
-  const styles = isTeens ? teensStyles : kidsStyles;
   const promptToSpeak = config.instructions?.trim() ?? '';
-  const [isPlayingTts, setIsPlayingTts] = useState(false);
-
-  const handleSpeakPrompt = () => {
-    if (!promptToSpeak || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    setIsPlayingTts(true);
-    speak(promptToSpeak, () => setIsPlayingTts(false));
-  };
 
   return (
-    <div
-      className={isKids ? `${kidsStyles.theme} w-full` : isTeens ? `${teensStyles.theme} w-full` : 'w-full'}
-      data-theme={isKids ? 'kids' : isTeens ? 'teens' : undefined}
-    >
-      {promptToSpeak && (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user">
         <div
-          className={`${styles.instructions} mb-4 flex items-center justify-between gap-3 ${
-            isTeens ? '' : 'p-3.5 bg-amber-50/80 rounded-2xl border border-amber-200/80'
-          }`}
+          className={isKids ? `${kidsStyles.theme} w-full` : `${teensStyles.theme} w-full`}
+          data-theme={effectiveTheme}
         >
-          <p className={isTeens ? 'text-base font-semibold text-[#2B150A]' : 'text-sm font-bold text-amber-950'}>
-            {speechSegments(promptToSpeak).map(({ text, lang }, index) => (
-              <React.Fragment key={`${lang}-${index}`}>
-                {index > 0 && ' '}
-                <span lang={lang}>{text}</span>
-              </React.Fragment>
-            ))}
-          </p>
-          {isKids ? (
-            <ListenButton text={promptToSpeak} />
-          ) : !isTeens ? (
-            <button
-              type="button"
-              onClick={handleSpeakPrompt}
-              aria-label="Escuchar enunciado en inglés"
-              className="shrink-0 inline-flex min-h-12 min-w-12 items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400"
+          {promptToSpeak && (
+            <div
+              className={`${styles.instructions} mb-4 flex items-center justify-between gap-3 ${
+                isTeens ? '' : 'p-3.5 bg-amber-50/80 rounded-2xl border border-amber-200/80'
+              }`}
             >
-              <span>{isPlayingTts ? '🔊 Reproduciendo…' : '🔊 Escuchar'}</span>
-            </button>
-          ) : null}
-        </div>
-      )}
-      {previewMode && (
-        <div className="mb-4 space-y-2">
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold text-center shadow-xs">
-            Modo de prueba — este intento no se guarda
-          </div>
-          {simulatedResult && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-center justify-between shadow-xs">
-              <div>
-                <p className="text-xs font-black uppercase tracking-wider text-emerald-800">
-                  Resultado de prueba:
-                </p>
-                <p className="text-base font-extrabold">{simulatedResult.message}</p>
-              </div>
-              <div className="text-right">
-                <div className="text-amber-500 text-xl font-bold">
-                  {'★'.repeat(simulatedResult.stars) + '☆'.repeat(3 - simulatedResult.stars)}
-                </div>
-              </div>
+              <p
+                className={
+                  isTeens
+                    ? 'text-base font-semibold text-[#2B150A]'
+                    : 'text-sm font-bold text-amber-950'
+                }
+              >
+                {speechSegments(promptToSpeak).map(({ text, lang }, index) => (
+                  <React.Fragment key={`${lang}-${index}`}>
+                    {index > 0 && ' '}
+                    <span lang={lang}>{text}</span>
+                  </React.Fragment>
+                ))}
+              </p>
+              {isKids ? <ListenButton text={promptToSpeak} /> : null}
             </div>
           )}
-        </div>
-      )}
 
-      {renderGame()}
-    </div>
+          {previewMode && (
+            <div className="mb-4 space-y-2">
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold text-center shadow-xs">
+                Modo de prueba — este intento no se guarda
+              </div>
+              {simulatedResult && (
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-center justify-between shadow-xs">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-wider text-emerald-800">
+                      Resultado de prueba:
+                    </p>
+                    <p className="text-base font-extrabold">{simulatedResult.message}</p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-amber-500 text-xl font-bold">
+                      {'★'.repeat(simulatedResult.stars) + '☆'.repeat(3 - simulatedResult.stars)}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <GameHud hud={hudState} theme={effectiveTheme} />
+
+          {renderGame()}
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

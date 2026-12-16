@@ -4,6 +4,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
+  Level,
   StudentGameCard,
   StudentGamesListResponse,
   StudentGamesListResponseSchema,
@@ -60,7 +61,9 @@ export function JuegosClient() {
   const isKids = ageSegment === 'kids';
 
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | Level>('all');
   const [startingGameId, setStartingGameId] = useState<string | null>(null);
+  const studentLevel = profileQuery.data?.student?.level ?? null;
   const [actionError, setActionError] = useState<string | null>(null);
 
   const flagsQuery = useQuery({
@@ -127,6 +130,7 @@ export function JuegosClient() {
 
   // Filtered cards
   const filteredGames = games.filter((game) => {
+    if (levelFilter !== 'all' && game.level !== levelFilter) return false;
     if (filter === 'pending') return game.status !== 'completed';
     if (filter === 'completed') return game.status === 'completed';
     return true;
@@ -160,6 +164,9 @@ export function JuegosClient() {
         filteredGames={filteredGames}
         filter={filter}
         onFilterChange={setFilter}
+        levelFilter={levelFilter}
+        onLevelFilterChange={setLevelFilter}
+        studentLevel={studentLevel}
         gamesEnabled={gamesEnabled}
         catalogAvailable={gamesQuery.data !== undefined}
         queryError={queryError}
@@ -183,6 +190,9 @@ export function JuegosClient() {
       filteredGames={filteredGames}
       filter={filter}
       onFilterChange={setFilter}
+      levelFilter={levelFilter}
+      onLevelFilterChange={setLevelFilter}
+      studentLevel={studentLevel}
       gamesEnabled={gamesEnabled}
       catalogAvailable={gamesQuery.data !== undefined}
       queryError={queryError}

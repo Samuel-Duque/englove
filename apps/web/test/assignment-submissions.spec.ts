@@ -452,4 +452,65 @@ describe('S01-02: Paginación de revisiones y resumen de entregas en detalle de 
     expect(summary.hasIncompleteMetrics).toBe(true);
     expect(summary.studentRows[0]?.isFormerMember).toBe(false);
   });
+
+  it('SPEC-04 RF-10 / S11-02: usa obligatedStudentCount del servidor cuando un alumno obligado se traslada sin entregar (1/2 = 50 % y no 1/1 = 100 %)', () => {
+    const summary = buildSubmissionsSummary({
+      assignment: {
+        ...baseAssignment,
+        historicalStudentCount: null,
+        obligatedStudentCount: 2,
+      },
+      // Solo queda 1 miembro vigente tras el traslado del segundo alumno
+      members: { items: [baseMembers[0]!], total: 1, offset: 0, limit: 100 },
+      pendingReviews: { items: [], total: 0, offset: 0, limit: 100 },
+      gradedReviews: {
+        items: [
+          makeReviewItem({
+            studentId: 'stu-1',
+            studentName: 'Lucas Díaz',
+            attemptId: 'att-s1-1',
+            attemptNumber: 1,
+            status: AttemptStatus.graded,
+            score: 4.5,
+          }),
+        ],
+        total: 1,
+        offset: 0,
+        limit: 100,
+      },
+      membersError: false,
+      pendingError: false,
+      gradedError: false,
+      isSecondaryLoading: false,
+    });
+
+    expect(summary.submittedCount).toBe(1);
+    expect(summary.obligatedCount).toBe(2);
+    expect(summary.compliancePercent).toBe(50);
+    expect(summary.hasIncompleteMetrics).toBe(false);
+  });
+
+  it('SPEC-04 RF-10 / S11-02: mantiene Sin confirmar / Datos incompletos ante fallo parcial de revisiones incluso con obligatedStudentCount', () => {
+    const summary = buildSubmissionsSummary({
+      assignment: {
+        ...baseAssignment,
+        historicalStudentCount: null,
+        obligatedStudentCount: 2,
+      },
+      members: { items: [baseMembers[0]!], total: 1, offset: 0, limit: 100 },
+      pendingReviews: { items: [], total: 0, offset: 0, limit: 100 },
+      gradedReviews: undefined,
+      membersError: false,
+      pendingError: false,
+      gradedError: true,
+      isSecondaryLoading: false,
+    });
+
+    expect(summary.hasIncompleteReviews).toBe(true);
+    expect(summary.hasIncompleteMetrics).toBe(true);
+    expect(summary.submittedCount).toBeNull();
+    expect(summary.compliancePercent).toBeNull();
+    expect(summary.obligatedCount).toBe(2);
+    expect(summary.studentRows[0]?.status).toBe('unconfirmed');
+  });
 });

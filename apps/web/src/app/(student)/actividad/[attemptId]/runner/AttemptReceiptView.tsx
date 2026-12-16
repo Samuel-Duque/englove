@@ -79,6 +79,8 @@ export function OfflineReceiptView({ isKids, isGame, returnHref }: OfflineReceip
 interface CompletionReceiptProps {
   completion: CompletionView;
   activityType: ActivityType;
+  activityConfig?: unknown;
+  answers?: Record<string, unknown>;
   isKids: boolean;
   isGame: boolean;
   returnHref: string;
@@ -89,6 +91,8 @@ interface CompletionReceiptProps {
 export function CompletionReceiptView({
   completion,
   activityType,
+  activityConfig,
+  answers,
   isKids,
   isGame,
   returnHref,
@@ -154,6 +158,7 @@ export function CompletionReceiptView({
                 {[1, 2, 3].map((starIdx) => (
                   <span
                     key={starIdx}
+                    aria-hidden="true"
                     className={starIdx <= starsCount ? 'text-amber-400 drop-shadow-sm' : 'text-zinc-200'}
                   >
                     ★
@@ -182,21 +187,27 @@ export function CompletionReceiptView({
                 Retroalimentación de respuestas
               </h2>
               <div className="space-y-1.5 text-xs">
-                <CorrectionFeedback correction={completion.correction} />
+                <CorrectionFeedback
+                  correction={completion.correction}
+                  activityType={activityType}
+                  activityConfig={activityConfig}
+                  answers={answers}
+                  explanations={completion.explanations}
+                />
               </div>
             </div>
           )}
 
           {completion.newBadges && completion.newBadges.length > 0 && (
             <div className="mt-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-left">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2">
                 ¡Nueva insignia desbloqueada! 🎉
-              </p>
+              </h2>
               {completion.newBadges.map((b) => (
                 <div key={b.id} className="flex items-center gap-3">
                   <span className="text-3xl">{renderBadgeIcon(b.icon)}</span>
                   <div>
-                    <h4 className="text-sm font-extrabold text-amber-950">{b.name}</h4>
+                    <h3 className="text-sm font-extrabold text-amber-950">{b.name}</h3>
                     <p className="text-xs text-amber-800">{b.description}</p>
                   </div>
                 </div>
@@ -305,21 +316,27 @@ export function CompletionReceiptView({
           <div className={teensStyles.correction}>
             <h2>Retroalimentación de respuestas</h2>
             <div className={teensStyles.correctionList}>
-              <CorrectionFeedback correction={completion.correction} />
+              <CorrectionFeedback
+                correction={completion.correction}
+                activityType={activityType}
+                activityConfig={activityConfig}
+                answers={answers}
+                explanations={completion.explanations}
+              />
             </div>
           </div>
         )}
 
         {completion.newBadges && completion.newBadges.length > 0 && (
           <div className={teensStyles.badgesPanel}>
-            <p className={teensStyles.badgesHeading}>Nueva insignia desbloqueada</p>
+            <h2 className={teensStyles.badgesHeading}>Nueva insignia desbloqueada</h2>
             {completion.newBadges.map((b) => (
               <div key={b.id} className={teensStyles.badgeRow}>
                 <span className={teensStyles.badgeIcon} aria-hidden="true">
                   {renderBadgeIcon(b.icon)}
                 </span>
                 <div>
-                  <h4 className={teensStyles.badgeName}>{b.name}</h4>
+                  <h3 className={teensStyles.badgeName}>{b.name}</h3>
                   <p className={teensStyles.badgeDesc}>{b.description}</p>
                 </div>
               </div>

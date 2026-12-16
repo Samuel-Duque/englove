@@ -16,6 +16,7 @@ import {
 import {
   AgeSegment,
   GAME_MECHANIC_LABELS,
+  Level,
   getGameMotivationMessage,
   scoreToGameStars,
   type GameMechanic,
@@ -40,12 +41,24 @@ const filters = [
 ] as const;
 
 type GameFilter = (typeof filters)[number]["value"];
+type LevelFilter = "all" | Level;
+
+const levelFilterOptions: ReadonlyArray<{ value: LevelFilter; label: string }> = [
+  { value: "all", label: "Todos" },
+  { value: Level.A1, label: "A1" },
+  { value: Level.A2, label: "A2" },
+  { value: Level.B1, label: "B1" },
+  { value: Level.B2, label: "B2" },
+];
 
 interface KidsGamesCampProps {
   games: StudentGameCard[];
   filteredGames: StudentGameCard[];
   filter: GameFilter;
   onFilterChange: (filter: GameFilter) => void;
+  levelFilter?: LevelFilter;
+  onLevelFilterChange?: (level: LevelFilter) => void;
+  studentLevel?: Level | string | null;
   gamesEnabled: boolean;
   catalogAvailable: boolean;
   queryError: Error | null;
@@ -171,6 +184,9 @@ export function KidsGamesCamp({
   filteredGames,
   filter,
   onFilterChange,
+  levelFilter = "all",
+  onLevelFilterChange,
+  studentLevel = null,
   gamesEnabled,
   catalogAvailable,
   queryError,
@@ -309,6 +325,29 @@ export function KidsGamesCamp({
             ))}
           </div>
 
+          {onLevelFilterChange && (
+            <div
+              className={styles.filters}
+              role="group"
+              aria-label="Filtrar microjuegos por nivel"
+            >
+              {levelFilterOptions.map(({ value, label }) => {
+                const isStudentLevel = studentLevel !== null && value === studentLevel;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={levelFilter === value}
+                    onClick={() => onLevelFilterChange(value)}
+                  >
+                    {label}
+                    {isStudentLevel ? " · Tu nivel" : ""}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {filteredGames.length ? (
             <div className={styles.grid}>
               {filteredGames.map((game) => (
@@ -318,10 +357,31 @@ export function KidsGamesCamp({
           ) : (
             <div className={styles.notice} role="status">
               <FoxExplorerIllustration />
-              <p>
-                Todavía no hay juegos publicados en esta pestaña. ¡Vuelve
-                pronto!
-              </p>
+              {levelFilter !== "all" ? (
+                <>
+                  <p>
+                    No hay juegos publicados en el nivel {levelFilter} todavía.
+                  </p>
+                  {onLevelFilterChange && (
+                    <button
+                      type="button"
+                      className={styles.action}
+                      data-action="play"
+                      onClick={() => {
+                        onLevelFilterChange("all");
+                        onFilterChange("all");
+                      }}
+                    >
+                      Ver todos los juegos
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>
+                  Todavía no hay juegos publicados en esta pestaña. ¡Vuelve
+                  pronto!
+                </p>
+              )}
             </div>
           )}
         </>

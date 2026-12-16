@@ -1,4 +1,5 @@
-const spanish = /[áéíóúñ¿¡]|\b(selecciona|completa|escucha|arrastra|responde|elige|traduce|escribe|une|haz|marca|graba|pregunta)\b/i;
+const spanish =
+  /[áéíóúñ¿¡]|\b(selecciona|completa|escucha|arrastra|responde|elige|traduce|escribe|une|haz|marca|graba|pregunta|ordena|encuentra|clasifica|relaciona|lee|observa|empareja|forma|identifica|organiza|escoge|construye|coloca)\b/i;
 
 export function speechSegments(text: string): Array<{ text: string; lang: 'es-CO' | 'en-US' }> {
   const trimmed = text.trim();
@@ -15,8 +16,22 @@ export function speechSegments(text: string): Array<{ text: string; lang: 'es-CO
 }
 
 export function speak(text: string, onEnd?: () => void) {
+  if (
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window) ||
+    typeof SpeechSynthesisUtterance === 'undefined'
+  ) {
+    onEnd?.();
+    return;
+  }
+
   const segments = speechSegments(text);
   window.speechSynthesis.cancel();
+  if (segments.length === 0) {
+    onEnd?.();
+    return;
+  }
+
   segments.forEach((segment, index) => {
     const utterance = new SpeechSynthesisUtterance(segment.text);
     utterance.lang = segment.lang;

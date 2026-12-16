@@ -66,19 +66,23 @@ describe('SPEC-06: Microgames Components & Runtime Rules (ENG-080 to ENG-087)', 
       expect(() => playSound('complete', false)).not.toThrow();
     });
 
-    it('ningún microjuego reproduce sonidos diferenciales hit/miss al seleccionar respuestas', () => {
+    it('juegos de composición libre (Match, DragDrop, OrderWords) no reproducen sonidos hit/miss/combo', () => {
       const gamesDir = path.resolve(__dirname, '../src/components/activities/games');
-      for (const file of [
-        'MatchGame.tsx',
-        'DragDropGame.tsx',
-        'OrderWordsGame.tsx',
-        'MemoryGame.tsx',
-        'TimedChoiceGame.tsx',
-      ]) {
+      for (const file of ['MatchGame.tsx', 'DragDropGame.tsx', 'OrderWordsGame.tsx']) {
         const src = fs.readFileSync(path.join(gamesDir, file), 'utf8');
-        expect(src).not.toMatch(/soundManager\.play\(\s*['"](?:hit|miss)['"]/);
+        expect(src).not.toMatch(/soundManager\.play\(\s*['"](?:hit|miss|combo)['"]/);
         expect(src).not.toMatch(/soundManager\.play\([^)]*['"]hit['"][^)]*['"]miss['"]/);
         expect(src).toContain("soundManager.play('select'");
+      }
+    });
+
+    it('juegos de resolución inmediata (Memory, TimedChoice) distinguen hit/combo/miss en soundManager', () => {
+      const gamesDir = path.resolve(__dirname, '../src/components/activities/games');
+      for (const file of ['MemoryGame.tsx', 'TimedChoiceGame.tsx']) {
+        const src = fs.readFileSync(path.join(gamesDir, file), 'utf8');
+        expect(src).toContain("'hit'");
+        expect(src).toContain("'combo'");
+        expect(src).toContain("soundManager.play('miss'");
       }
     });
 

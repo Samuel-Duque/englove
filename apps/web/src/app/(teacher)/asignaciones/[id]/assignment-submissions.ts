@@ -267,10 +267,16 @@ export function buildSubmissionsSummary(input: BuildSubmissionsSummaryInput): Su
     return a.studentName.localeCompare(b.studentName, 'es-CO');
   });
 
+  const serverObligatedCount =
+    typeof assignment.obligatedStudentCount === 'number'
+      ? assignment.obligatedStudentCount
+      : null;
+
   const reviewsComplete =
     !isSecondaryLoading && !hasIncompleteReviews && Boolean(pendingReviews && gradedReviews);
   const hasIncompleteMetrics =
-    hasIncompleteReviews || (membersError && assignment.historicalStudentCount === null);
+    hasIncompleteReviews ||
+    (membersError && assignment.historicalStudentCount === null && serverObligatedCount === null);
 
   if (!reviewsComplete) {
     return {
@@ -278,7 +284,7 @@ export function buildSubmissionsSummary(input: BuildSubmissionsSummaryInput): Su
       submittedCount: null,
       pendingReviewCount: null,
       gradedCount: null,
-      obligatedCount: assignment.historicalStudentCount,
+      obligatedCount: serverObligatedCount ?? assignment.historicalStudentCount,
       compliancePercent: null,
       hasIncompleteReviews,
       hasIncompleteMetrics: hasIncompleteMetrics || !isSecondaryLoading,
@@ -294,11 +300,13 @@ export function buildSubmissionsSummary(input: BuildSubmissionsSummaryInput): Su
     : null;
 
   const obligated =
-    assignment.historicalStudentCount !== null
-      ? assignment.historicalStudentCount
-      : activeMembersCount !== null
-        ? activeMembersCount
-        : (assignment.totalAttempts ?? null);
+    serverObligatedCount !== null
+      ? serverObligatedCount
+      : assignment.historicalStudentCount !== null
+        ? assignment.historicalStudentCount
+        : activeMembersCount !== null
+          ? activeMembersCount
+          : (assignment.totalAttempts ?? null);
 
   const percent =
     obligated !== null && obligated > 0

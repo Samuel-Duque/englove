@@ -45,12 +45,14 @@ function resolveCompliance(
   }
 
   const obligated =
-    assignment.historicalStudentCount ??
-    (typeof assignment.totalAttempts === 'number'
-      ? assignment.totalAttempts
-      : typeof groupActiveCount === 'number'
-        ? groupActiveCount
-        : null);
+    typeof assignment.obligatedStudentCount === 'number'
+      ? assignment.obligatedStudentCount
+      : (assignment.historicalStudentCount ??
+        (typeof assignment.totalAttempts === 'number'
+          ? assignment.totalAttempts
+          : typeof groupActiveCount === 'number'
+            ? groupActiveCount
+            : null));
 
   if (typeof assignment.submittedAttempts === 'number') {
     const completed = assignment.submittedAttempts;

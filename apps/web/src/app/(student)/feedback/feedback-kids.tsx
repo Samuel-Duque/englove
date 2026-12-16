@@ -124,13 +124,16 @@ export function FeedbackKids({
           <FoxExplorerIllustration className={styles.fox} />
           <p>Todavía no tienes postales calificadas. Cuando tu profesora revise una entrega, aparecerá aquí.</p>
           <Link href="/inicio" className={`kids-button ${styles.cta}`} data-tone="yellow">
-            Ir a mi ruta
+            Ir a Mis Misiones
           </Link>
         </div>
       )}
 
       {items.map((item) => {
-        const { assignmentId, latestAttempt, attempts } = item;
+        const { assignmentId, latestAttempt, attempts, explanations } = item;
+        const explanationEntries = explanations
+          ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
+          : [];
         const comment = latestAttempt.comment;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
@@ -185,6 +188,20 @@ export function FeedbackKids({
                       <li key={sticker.code}>
                         <span aria-hidden={Boolean(sticker.label)}>{sticker.emoji}</span>
                         {sticker.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {explanationEntries.length > 0 && (
+                <div className={styles.explanationsBox}>
+                  <p><strong>¿Por qué? · Explicación de respuestas</strong></p>
+                  <ul className={styles.explanationsList} role="list">
+                    {explanationEntries.map(([exItemId, exText], exIdx) => (
+                      <li key={exItemId}>
+                        {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                        {exText}
                       </li>
                     ))}
                   </ul>

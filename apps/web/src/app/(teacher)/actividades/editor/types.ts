@@ -10,6 +10,7 @@ import {
   ActivityStatus,
   ActivityType,
   GameAnswerKey,
+  GameIconKey,
   GamePublicConfig,
   Level,
 } from '@upward-english/shared';
@@ -103,10 +104,68 @@ export interface ActivityEditorProps {
   onActivityUpdated?: (activity: ActivityEditor) => void;
 }
 
+export interface VisualMediaRef {
+  icon?: GameIconKey;
+  imageAssetId?: string;
+  imageUrl?: string;
+}
+
+export interface OrderWordsSentenceItem extends VisualMediaRef {
+  id: string;
+  text: string;
+  tokens?: Array<{ id: string; text: string }>;
+}
+
+export interface MatchPairItem {
+  leftId?: string;
+  leftText: string;
+  leftIcon?: GameIconKey;
+  leftImageAssetId?: string;
+  leftImageUrl?: string;
+  rightId?: string;
+  rightText: string;
+  rightIcon?: GameIconKey;
+  rightImageAssetId?: string;
+  rightImageUrl?: string;
+}
+
+export interface DragTargetItem extends VisualMediaRef {
+  id?: string;
+  name: string;
+}
+
+export interface DragObjectItem extends VisualMediaRef {
+  id?: string;
+  text: string;
+  targetIndex: number;
+}
+
+export interface MemoryPairItem {
+  card1Id?: string;
+  card1Text: string;
+  card1Icon?: GameIconKey;
+  card1ImageAssetId?: string;
+  card1ImageUrl?: string;
+  card2Id?: string;
+  card2Text: string;
+  card2Icon?: GameIconKey;
+  card2ImageAssetId?: string;
+  card2ImageUrl?: string;
+}
+
 export interface ParsedTimedQuestion {
   id: string;
   prompt: string;
-  options: Array<{ id: string; text: string }>;
+  icon?: GameIconKey;
+  imageAssetId?: string;
+  imageUrl?: string;
+  options: Array<{
+    id: string;
+    text: string;
+    icon?: GameIconKey;
+    imageAssetId?: string;
+    imageUrl?: string;
+  }>;
 }
 
 export interface FormOption {
@@ -125,6 +184,7 @@ export interface FormSentenceItem {
   prompt: string;
   blanks: FormBlank[];
   weight?: string;
+  explanation?: string;
 }
 
 export interface OqQuestionItem {
@@ -135,9 +195,21 @@ export interface OqQuestionItem {
 }
 
 export interface TimedQuestionItem {
+  id?: string;
   prompt: string;
+  promptIcon?: GameIconKey;
+  promptImageAssetId?: string;
+  promptImageUrl?: string;
+  opt1Id?: string;
   opt1: string;
+  opt1Icon?: GameIconKey;
+  opt1ImageAssetId?: string;
+  opt1ImageUrl?: string;
+  opt2Id?: string;
   opt2: string;
+  opt2Icon?: GameIconKey;
+  opt2ImageAssetId?: string;
+  opt2ImageUrl?: string;
   correct: 'opt1' | 'opt2';
 }
 
@@ -161,7 +233,13 @@ export function getStringProp(obj: unknown, key: string, fallback = ''): string 
   return fallback;
 }
 
-export function isIdTextItem(val: unknown): val is { id: string; text: string } {
+export function isIdTextItem(val: unknown): val is {
+  id: string;
+  text: string;
+  icon?: string;
+  imageAssetId?: string;
+  imageUrl?: string;
+} {
   return isRecord(val) && typeof val.id === 'string' && typeof val.text === 'string';
 }
 

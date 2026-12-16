@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Flame, ShieldCheck, ShieldHalf, Star } from 'lucide-react';
+import { Flame, Lock, ShieldCheck, ShieldHalf, Star } from 'lucide-react';
 import type { StudentProgressView } from '@upward-english/shared';
 import { ErrorState } from '../../../components/error-state';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
@@ -52,7 +52,7 @@ export function ProgresoKidsError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function ProgresoKids({ progress }: { progress: StudentProgressView }) {
-  const { streak, badges, activities } = progress;
+  const { streak, badges, lockedBadges = [], activities } = progress;
   const ShieldIcon = streak.forgivenessAvailable ? ShieldCheck : ShieldHalf;
 
   return (
@@ -89,7 +89,7 @@ export function ProgresoKids({ progress }: { progress: StudentProgressView }) {
         {badges.length === 0 ? (
           <div className={styles.empty}>
             <FoxExplorerIllustration className={styles.fox} />
-            <p>¡Tu álbum está listo! Completa tu primera parada para ganar tu primer sello.</p>
+            <p>¡Tu álbum está listo! Completa tu primera misión para ganar tu primer sello.</p>
           </div>
         ) : (
           <ul className={styles.album} role="list">
@@ -109,12 +109,63 @@ export function ProgresoKids({ progress }: { progress: StudentProgressView }) {
         )}
       </section>
 
+      <section className={styles.section} aria-labelledby="kids-locked-title">
+        <h2 id="kids-locked-title">Por desbloquear ({lockedBadges.length})</h2>
+        {lockedBadges.length === 0 ? (
+          <p className={styles.guideLead}>
+            ¡Ya coleccionaste todos los sellos disponibles por ahora!
+          </p>
+        ) : (
+          <ul className={styles.album} role="list">
+            {lockedBadges.map((rule) => (
+              <li key={rule.key} className={`${styles.badge} ${styles.lockedBadge}`}>
+                <span className={`${styles.medal} ${styles.lockedMedal}`} aria-hidden="true">
+                  {renderBadgeIcon(rule.icon)}
+                </span>
+                <div className={styles.badgeText}>
+                  <p className={styles.lockedTag}>
+                    <Lock size={14} aria-hidden="true" />
+                    <span>Por desbloquear</span>
+                  </p>
+                  <h3>{rule.name}</h3>
+                  <p>{rule.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={styles.guideCard} aria-labelledby="kids-guide-title">
+        <h2 id="kids-guide-title">Cómo funcionan tus estrellas y tu racha</h2>
+        <div className={styles.guideGrid}>
+          <div className={styles.guideItem}>
+            <h3>Semana activa (lunes a domingo)</h3>
+            <p>
+              Sumas una semana a tu racha cuando entregas una misión o juegas cualquier microjuego durante la semana (hora Colombia).
+            </p>
+          </div>
+          <div className={styles.guideItem}>
+            <h3>Escudo de perdón</h3>
+            <p>
+              Si una semana descansas, tu escudo protege tu racha para que no vuelva a cero. Se recarga después de 2 semanas activas seguidas.
+            </p>
+          </div>
+          <div className={styles.guideItem}>
+            <h3>Estrellas de práctica y notas</h3>
+            <p>
+              Tus misiones calificadas usan nota de 0,0 a 5,0. Los microjuegos dan estrellas de práctica según tu puntaje (0★: 0 %, 1★: 1–59 %, 2★: 60–89 %, 3★: ≥ 90 %) y nunca bajan tu nota.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className={styles.section} aria-labelledby="kids-history-title">
         <h2 id="kids-history-title">Historial de actividades entregadas</h2>
         {activities.length === 0 ? (
           <div className={styles.empty}>
-            <p>Aún no has entregado actividades. ¡Empieza una parada desde Inicio!</p>
-            <Link href="/inicio" className={`${styles.action} ${styles.routeAction}`}>Ir a mi ruta</Link>
+            <p>Aún no has entregado actividades. ¡Empieza una misión desde Inicio!</p>
+            <Link href="/inicio" className={`${styles.action} ${styles.routeAction}`}>Ir a Mis Misiones</Link>
           </div>
         ) : (
           <ul className={styles.history} role="list">

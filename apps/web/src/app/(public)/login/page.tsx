@@ -30,7 +30,13 @@ const demoAccounts: readonly DemoAccount[] = [
 async function LoginContent() {
   await connection();
   const appEnv = process.env.APP_ENV || process.env.NEXT_PUBLIC_APP_ENV;
-  return <LoginClient demoAccounts={appEnv === 'local' ? demoAccounts : []} />;
+  const googleOAuthEnabled = process.env.GOOGLE_OAUTH_ENABLED === 'true';
+  return (
+    <LoginClient
+      demoAccounts={appEnv === 'local' ? demoAccounts : []}
+      googleOAuthEnabled={googleOAuthEnabled}
+    />
+  );
 }
 
 export default function LoginPage() {

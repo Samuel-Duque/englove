@@ -15,6 +15,7 @@ import {
 import {
   AgeSegment,
   GAME_MECHANIC_LABELS,
+  Level,
   getGameMotivationMessage,
   scoreToGameStars,
   type GameMechanic,
@@ -38,12 +39,24 @@ const filters = [
 ] as const;
 
 export type TeensGameFilter = (typeof filters)[number]['value'];
+export type TeensLevelFilter = 'all' | Level;
+
+const levelFilterOptions: ReadonlyArray<{ value: TeensLevelFilter; label: string }> = [
+  { value: 'all', label: 'Todos' },
+  { value: Level.A1, label: 'A1' },
+  { value: Level.A2, label: 'A2' },
+  { value: Level.B1, label: 'B1' },
+  { value: Level.B2, label: 'B2' },
+];
 
 interface TeensGamesZoneProps {
   games: StudentGameCard[];
   filteredGames: StudentGameCard[];
   filter: TeensGameFilter;
   onFilterChange: (filter: TeensGameFilter) => void;
+  levelFilter?: TeensLevelFilter;
+  onLevelFilterChange?: (level: TeensLevelFilter) => void;
+  studentLevel?: Level | string | null;
   gamesEnabled: boolean;
   catalogAvailable: boolean;
   queryError: Error | null;
@@ -186,6 +199,9 @@ export function TeensGamesZone({
   filteredGames,
   filter,
   onFilterChange,
+  levelFilter = 'all',
+  onLevelFilterChange,
+  studentLevel = null,
   gamesEnabled,
   catalogAvailable,
   queryError,
@@ -333,6 +349,29 @@ export function TeensGamesZone({
             ))}
           </div>
 
+          {onLevelFilterChange && (
+            <div
+              className={styles.filters}
+              role="group"
+              aria-label="Filtrar microjuegos por nivel"
+            >
+              {levelFilterOptions.map(({ value, label }) => {
+                const isStudentLevel = studentLevel !== null && value === studentLevel;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={levelFilter === value}
+                    onClick={() => onLevelFilterChange(value)}
+                  >
+                    {label}
+                    {isStudentLevel ? ' · Tu nivel' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {filteredGames.length > 0 ? (
             <div className={styles.grid}>
               {filteredGames.map((game) => (
@@ -342,10 +381,31 @@ export function TeensGamesZone({
           ) : (
             <div className={styles.noticeCard} role="status">
               <FoxTeensIllustration className={styles.noticeIllustration} />
-              <p>
-                No hay microjuegos disponibles en esta vista por ahora. Cuando
-                tu profesora publique nuevos retos, aparecerán aquí.
-              </p>
+              {levelFilter !== 'all' ? (
+                <>
+                  <p>
+                    No hay juegos publicados en el nivel {levelFilter} todavía.
+                  </p>
+                  {onLevelFilterChange && (
+                    <button
+                      type="button"
+                      className={`${styles.action} ${styles.noticeAction}`}
+                      data-action="play"
+                      onClick={() => {
+                        onLevelFilterChange('all');
+                        onFilterChange('all');
+                      }}
+                    >
+                      Ver todos los juegos
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>
+                  No hay microjuegos disponibles en esta vista por ahora. Cuando
+                  tu profesora publique nuevos retos, aparecerán aquí.
+                </p>
+              )}
             </div>
           )}
         </>

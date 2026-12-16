@@ -689,6 +689,25 @@
   cursor: pointer;
 }
 
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.checkboxLabel input[type='checkbox'] {
+  accent-color: var(--accent-primary);
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 @supports not (accent-color: #c6470b) {
   .correctRadioLabel {
     padding: 4px 8px;
@@ -770,7 +789,7 @@
   display: grid;
   gap: 8px;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   background: var(--surface-card);
   border: 1px solid var(--border-hairline);
   border-radius: 10px;
@@ -924,7 +943,270 @@
 
 .previewControlsRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+.previewSoundBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #9a7b5c;
+  background: #ffffff;
+  color: #2b150a;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.previewSoundBtn[aria-pressed='true'] {
+  background: #fff9ec;
+  border-color: #4a2511;
+}
+
+.pairItemCell {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.visualPickerWrapper {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.visualPickerSummaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.visualPickerLabel {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #5e3e2c;
+}
+
+.visualActiveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff9ec;
+  border: 1px solid #e5c97b;
+  color: #2b150a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.visualThumbMini {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e4d5c3;
+}
+
+.visualActionButtons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.visualPickerToggleBtn,
+.visualClearBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #d5bfa3;
+  background: #fcf9f2;
+  color: #4a2511;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.visualPickerToggleBtn:hover {
+  background: #f6efe4;
+}
+
+.visualClearBtn {
+  border-color: #e6b8b0;
+  background: #fff5f3;
+  color: #991b1b;
+}
+
+.visualPickerPanel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #e4d5c3;
+  background: #fcf9f2;
+}
+
+.visualModeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.visualModeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #d5bfa3;
+  background: #ffffff;
+  color: #4a2511;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.visualModeBtn[aria-pressed='true'] {
+  background: #ffca3a;
+  border-color: #4a2511;
+  color: #2b150a;
+}
+
+.visualIconSection {
+  display: grid;
+  gap: 10px;
+}
+
+.visualIconFilters {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 640px) {
+  .visualIconFilters {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+
+.visualIconGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.visualIconTile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #e4d5c3;
+  background: #ffffff;
+  color: #2b150a;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.visualIconTile:hover {
+  border-color: #b78d62;
+  background: #fff9ec;
+}
+
+.visualIconTileActive {
+  border-color: #4a2511;
+  border-width: 2px;
+  background: #ffefc2;
+}
+
+.visualIconTileLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visualImageSection {
+  display: grid;
+  gap: 8px;
+}
+
+.visualImageRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.visualThumbBox {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid #e4d5c3;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.visualThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.visualImageControls {
+  display: grid;
+  gap: 4px;
+}
+
+.visualErrorText {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+.srOnlyInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .visualPickerToggleBtn,
+  .visualClearBtn,
+  .visualModeBtn,
+  .previewSoundBtn {
+    min-height: 48px;
+  }
 }
 
 .themeToggleGroup {

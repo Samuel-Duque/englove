@@ -173,6 +173,78 @@
   box-shadow: 0 2px 8px rgba(43, 21, 10, 0.05);
 }
 
+.lockedBadgeCard {
+  border-style: dashed;
+  border-color: var(--border-rest, #d8c2a8);
+  background: var(--surface-2, #f3eada);
+  box-shadow: none;
+}
+
+.lockedMedal {
+  background: var(--surface-1, #ffffff);
+  border-color: var(--border-rest, #d8c2a8);
+  opacity: 0.72;
+  filter: grayscale(0.75);
+}
+
+.lockedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-2, #5e3e2c);
+  margin-bottom: 4px;
+}
+
+.guideCard {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1.5px solid var(--border-rest, #d8c2a8);
+  border-radius: 16px;
+  background: var(--surface-1, #ffffff);
+}
+
+.guideCard h2 {
+  font-family: var(--font-upward-display, sans-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink-1, #2b150a);
+}
+
+.guideLead {
+  color: var(--ink-2, #5e3e2c);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.guideGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.guideItem {
+  padding: 14px;
+  border: 1px solid var(--border-rest, #d8c2a8);
+  border-radius: 12px;
+  background: var(--surface-2, #f3eada);
+}
+
+.guideItem h3 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-1, #2b150a);
+  margin-bottom: 4px;
+}
+
+.guideItem p {
+  color: var(--ink-2, #5e3e2c);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
 .medal {
   display: grid;
   place-items: center;

@@ -210,6 +210,46 @@
 .primary:is(:hover, :disabled) { background: var(--orange-hover); }
 .primary:disabled { opacity: 0.7; cursor: not-allowed; }
 
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1 1 0%;
+  height: 1.5px;
+  background: var(--border-soft);
+}
+
+.googleButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 20px;
+  border: 2px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-1);
+  box-shadow: 0 3px 0 var(--border-strong);
+  color: var(--ink-1);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.googleButton svg { flex-shrink: 0; }
+.googleButton:hover:not(:disabled) { background: var(--surface-2); }
+.googleButton:disabled { opacity: 0.7; cursor: not-allowed; }
+
 .footer, .dev {
   border-top: 1.5px solid var(--border-soft);
   padding-top: 16px;
@@ -294,6 +334,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .primary { transition: background-color 150ms, box-shadow 120ms, transform 120ms; }
   .primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-strong); }
+  .googleButton { transition: background-color 150ms, box-shadow 120ms, transform 120ms; }
+  .googleButton:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--border-strong); }
   .spinner { animation: spin 800ms linear infinite; }
 }
 

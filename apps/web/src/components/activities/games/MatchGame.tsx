@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Link2 } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import {
   MatchSettingsSchema,
@@ -395,7 +396,7 @@ function DraggableLeftItem({
           }`}
           aria-hidden="true"
         >
-          {isTeens ? (isSelected ? 'Seleccionado' : 'Seleccionar') : isSelected ? '✓ Activo' : '👉'}
+          {isTeens ? (isSelected ? 'Seleccionado' : 'Seleccionar') : isSelected ? '✓ Activo' : 'Elegir'}
         </span>
       </button>
 
@@ -533,9 +534,11 @@ function DropTargetRightItem({
               : 'Disponible'
           : isPaired
             ? `🔗 ${pairNumber}`
-            : isTargetActive
-              ? '👈 Tocar aquí'
-              : '🎯'}
+            : isTargetActive ? (
+              'Tocar aquí'
+            ) : (
+              <Link2 size={15} className="inline" aria-hidden="true" />
+            )}
       </span>
     </m.button>
   );

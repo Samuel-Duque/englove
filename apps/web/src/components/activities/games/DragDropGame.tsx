@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ArrowDownToLine } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
   DragDropObject,
@@ -449,7 +450,7 @@ function TargetCategoryContainer({
                 ? 'Colocar aquí'
                 : `${placedObjects.length} ítems`
               : isTargetActive
-                ? '👈 Tocar para colocar'
+                ? 'Tocar para colocar'
                 : `${placedObjects.length} ítems`}
           </span>
         </button>
@@ -514,9 +515,14 @@ function TargetCategoryContainer({
             ? isTargetActive
               ? 'Toca para colocar aquí'
               : 'Arrastra o selecciona'
-            : isTargetActive
-              ? '👈 Tocar para colocar aquí'
-              : '📥 Arrastra o toca aquí'}
+            : isTargetActive ? (
+              'Tocar para colocar aquí'
+            ) : (
+              <span className="inline-flex items-center justify-end gap-1">
+                <ArrowDownToLine size={13} aria-hidden="true" />
+                <span>Arrastra o toca aquí</span>
+              </span>
+            )}
         </span>
       </div>
     </m.div>

@@ -1,14 +1,14 @@
 # Plan de implementación — Correos amigables y dinámicos de registro y bienvenida
 
-> [!IMPORTANT]
-> **Estado: Abierto — en espera de los diseños definitivos de las imágenes estáticas y confirmación final de textos.**
-> Por instrucción expresa del proyecto, las piezas gráficas dentro de los correos serán **únicamente imágenes estáticas (`PNG` o `JPG`), sin GIFs animados**. No se modifica código ni se añaden archivos en `apps/` hasta recibir las imágenes finales y cerrar las decisiones abiertas.
+> [!NOTE]
+> **Estado: Implementado en `work/desarrollo` (2026-12-17).**
+> Imágenes estáticas optimizadas en `apps/web/public/email/` (`signup-received-fox.jpg` y `account-approved-fox.jpg`), exclusión en Serwist (`email/**`), layout accesible en `apps/api/src/mail/email-layout.ts`, plantillas `signup-received` y `approved` actualizadas y propagación de `studentName`, `groupName`, `webBaseUrl` e `idempotencyKey`. Pendiente únicamente la validación visual en Mailpit/clientes reales tras despliegue.
 
 ## 1. Ficha técnica y referencias
 
 | Campo | Detalle |
 | --- | --- |
-| **Estado del plan** | Abierto (esperando diseños de imágenes estáticas) |
+| **Estado del plan** | Implementado en `work/desarrollo` |
 | **Rama objetivo** | `work/desarrollo` |
 | **Plantillas en alcance** | `signup-received` («Ya casi estás adentro») y `approved` (bienvenida tras aprobación docente con mención amigable del grupo asignado) |
 | **Formato multimedia acordado** | **Solo imagen estática (`PNG` o `JPG`); sin `GIF`, `SVG`, `WebP`, `AVIF` ni `base64` inline** |

@@ -61,6 +61,66 @@ describe('RF-15: ocho plantillas cumplen contenido y privacidad', () => {
     expect(escaped).toContain('&amp;foo=');
     expect(escaped).toContain('&#039;bar&#039;');
   });
+
+  it('renders signup-received with accessibility attributes, static fox image, first name, and no GIFs', () => {
+    const rendered = renderTemplate('signup-received', {
+      studentName: 'Sofía Gómez',
+      webBaseUrl: 'https://upwardenglish.app/',
+    });
+
+    expect(rendered.subject).toBe('Recibimos tu solicitud en Upward English');
+    expect(rendered.html).toContain('<html lang="es-CO" dir="ltr">');
+    expect(rendered.html).toContain('<div lang="es-CO" dir="ltr"');
+    expect(rendered.html).toContain('<title>Recibimos tu solicitud en Upward English</title>');
+    expect(rendered.html).toContain('role="presentation"');
+    expect(rendered.html).toContain('https://upwardenglish.app/email/signup-received-fox.jpg');
+    expect(rendered.html).toContain('¡Hola, Sofía! Ya casi estás adentro');
+    expect(rendered.html).not.toContain('.gif');
+    expect(rendered.text).toContain('¡Hola, Sofía! Ya casi estás adentro');
+    expect(rendered.text).not.toContain('<html');
+  });
+
+  it('renders approved with group name, CTA link, static fox image, and accessibility attributes', () => {
+    const rendered = renderTemplate('approved', {
+      studentName: 'Mateo Díaz',
+      groupName: 'Exploradores A1',
+      loginUrl: 'https://upwardenglish.app/login',
+      webBaseUrl: 'https://upwardenglish.app',
+    });
+
+    expect(rendered.subject).toBe('Tu cuenta de Upward English fue aprobada');
+    expect(rendered.html).toContain('<html lang="es-CO" dir="ltr">');
+    expect(rendered.html).toContain('<div lang="es-CO" dir="ltr"');
+    expect(rendered.html).toContain('role="presentation"');
+    expect(rendered.html).toContain('https://upwardenglish.app/email/account-approved-fox.jpg');
+    expect(rendered.html).toContain('¡Te damos la bienvenida a Upward English, Mateo!');
+    expect(rendered.html).toContain('Exploradores A1');
+    expect(rendered.html).toContain('href="https://upwardenglish.app/login"');
+    expect(rendered.html).not.toContain('.gif');
+    expect(rendered.text).toContain('Exploradores A1');
+    expect(rendered.text).toContain('https://upwardenglish.app/login');
+  });
+
+  it('provides clean fallbacks and escapes XSS payloads in signup-received and approved', () => {
+    const fallbackSignup = renderTemplate('signup-received', {});
+    expect(fallbackSignup.html).not.toContain('undefined');
+    expect(fallbackSignup.html).not.toContain('null');
+    expect(fallbackSignup.text).not.toContain('undefined');
+
+    const fallbackApproved = renderTemplate('approved', {});
+    expect(fallbackApproved.html).not.toContain('undefined');
+    expect(fallbackApproved.html).not.toContain('null');
+    expect(fallbackApproved.text).not.toContain('undefined');
+
+    const xssApproved = renderTemplate('approved', {
+      studentName: '<script>alert(1)</script>',
+      groupName: '<img src=x onerror=alert(2)>',
+      loginUrl: 'https://upwardenglish.app/login',
+    });
+    expect(xssApproved.html).not.toContain('<script>alert(1)</script>');
+    expect(xssApproved.html).not.toContain('<img src=x');
+    expect(xssApproved.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
 });
 
 describe('RF-16: log privado, error SDK y resumen skipped', () => {

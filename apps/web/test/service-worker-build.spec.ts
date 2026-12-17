@@ -35,6 +35,12 @@ describe('SPEC-11 RF-7, SPEC-09 RF-3, RF-4, Decisión 118, 135: Serwist Service 
     expect(content).toContain('_next/static');
   });
 
+  it('does NOT precache static email illustrations under email/', () => {
+    const content = fs.readFileSync(swPath, 'utf8');
+    expect(content).not.toContain('email/signup-received-fox.jpg');
+    expect(content).not.toContain('email/account-approved-fox.jpg');
+  });
+
   it('implements NetworkOnly for API requests and media / R2 signed URLs', () => {
     const content = fs.readFileSync(swPath, 'utf8');
     expect(content).toContain('/api/');

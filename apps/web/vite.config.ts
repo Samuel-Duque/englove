@@ -81,6 +81,7 @@ export default defineConfig(({ mode }) => {
           "**/vinext-client-entry-manifest.json",
           "**/*.map",
           "landing/**",
+          "email/**",
         ],
         additionalPrecacheEntries: [
           { url: "/offline", revision: offlineRevision },

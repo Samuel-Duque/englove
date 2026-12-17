@@ -626,8 +626,10 @@ export class AuthService {
     const canSwitchInterface = age >= 11;
     const passwordHash = await hashPasswordWithArgonSemaphore(dto.password);
 
+    let createdUserId: string | undefined;
+
     try {
-      await this.prisma.$transaction(async (tx) => {
+      createdUserId = await this.prisma.$transaction(async (tx) => {
         const newUser = await tx.user.create({
           data: {
             organization_id: pilotOrg.id,
@@ -653,6 +655,8 @@ export class AuthService {
             level: null,
           },
         });
+
+        return newUser.id;
       });
     } catch (err: unknown) {
       if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2002') {
@@ -669,7 +673,11 @@ export class AuthService {
     await this.mailService.sendMail({
       template: 'signup-received',
       to: normalizedEmail,
-      variables: {},
+      variables: {
+        studentName: dto.name.trim(),
+        webBaseUrl: this.webBaseUrl,
+      },
+      idempotencyKey: createdUserId ? `signup-received/${createdUserId}` : undefined,
     });
 
     return { message: 'Recibimos tu solicitud. Revisa tu correo.' };

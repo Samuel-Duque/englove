@@ -111,23 +111,28 @@ export class MailService {
           state = 5;
           const msgId = `<${Date.now()}@upwardenglish.local>`;
           const boundary = `boundary_${Date.now()}`;
+          const sanitizedSubject = params.subject.replace(/[\r\n]+/g, ' ').trim();
+          const encodedSubject = `=?UTF-8?B?${Buffer.from(sanitizedSubject, 'utf8').toString('base64')}?=`;
+          const dotStuff = (body: string) => body.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
           const raw = [
             `From: ${params.from}`,
             `To: ${params.to}`,
-            `Subject: ${params.subject}`,
+            `Subject: ${encodedSubject}`,
             `Message-ID: ${msgId}`,
             'MIME-Version: 1.0',
             `Content-Type: multipart/alternative; boundary="${boundary}"`,
             '',
             `--${boundary}`,
             'Content-Type: text/plain; charset=utf-8',
+            'Content-Transfer-Encoding: 8bit',
             '',
-            params.text,
+            dotStuff(params.text),
             '',
             `--${boundary}`,
             'Content-Type: text/html; charset=utf-8',
+            'Content-Transfer-Encoding: 8bit',
             '',
-            params.html,
+            dotStuff(params.html),
             '',
             `--${boundary}--`,
             '.',

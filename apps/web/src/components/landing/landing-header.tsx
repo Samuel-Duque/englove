@@ -65,10 +65,10 @@ export function LandingHeader() {
             aria-hidden="true"
             data-testid="landing-header-emblem"
           >
-            <UpwardCompassEmblem size={28} />
+            <UpwardCompassEmblem size={40} />
           </span>
           <span>
-            <span className="brand-name">Upward English</span>
+            <span className="brand-name brand-wordmark">Upward English</span>
           </span>
         </Link>
 

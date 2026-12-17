@@ -174,13 +174,15 @@ html:has(.upward-landing) {
 .upward-landing .brand-emblem {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
-  background: var(--yellow);
-  border: 1.5px solid var(--border-strong);
-  box-shadow: 2px 2px 0 var(--border-strong);
+  background: transparent;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+}
+
+.upward-landing .footer-brand .brand-emblem {
+  background: #fff9ec;
+  border-radius: 13px;
 }
 
 .upward-landing .brand-name {
@@ -188,7 +190,6 @@ html:has(.upward-landing) {
   font-size: 1.22rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--ink-1);
   white-space: nowrap;
   line-height: 1.1;
 }
@@ -850,7 +851,6 @@ html:has(.upward-landing) {
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 3vw, 2.35rem);
   font-weight: 800;
-  color: #FFF9EC;
 }
 
 .upward-landing .cta-banner p {
@@ -894,7 +894,6 @@ html:has(.upward-landing) {
   font-family: var(--font-display);
   font-size: 1.18rem;
   font-weight: 800;
-  color: #FFF9EC;
 }
 
 .upward-landing .footer-brand__motto {

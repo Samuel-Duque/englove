@@ -28,7 +28,7 @@ Una experiencia táctil comprensible y motivadora para alumnos de 7–14 años, 
 ## Reglas esenciales
 
 - **Segmento:** 7–10 solo Kids; desde 11 puede elegir Kids o Teens si la API habilita `can_switch_interface` (`canSwitchInterface` en el cliente). Cumplir años no cambia el tema automáticamente. No derives permisos de la edad o del almacenamiento local.
-- **Sistema visual:** conserva `data-theme="kids"` / `"teens"`, componentes compartidos y un sistema de tokens con dos juegos de valores (CONTEXT §8). Inspecciona los estilos reales antes de extenderlos; no introduzcas otra paleta o fuente por seguir una skill genérica.
+- **Sistema visual:** conserva `data-theme="kids"` / `"teens"`, componentes compartidos y un sistema de tokens con dos juegos de valores (CONTEXT §8). Inspecciona los estilos reales antes de extenderlos; no introduzcas otra paleta o fuente por seguir una skill genérica. *(Nota: por decisión 157 / `SPEC-15` en `Borrador`, el panel docente adaptará su estética visual al lenguaje Kids una vez que `SPEC-15` y sus bocetos sean aprobados por el líder, preservando el 100 % de la arquitectura de pantallas docentes y el aislamiento Kids/Teens en `ActivityPreviewModal`.)*
 - **Comprensión:** Kids más visual y cálido; Teens directo y motivador sin infantilizar. UI en español de Colombia, neutral y breve; contenido pedagógico en el idioma de la actividad. Una consigna debe indicar qué hacer; un error, cómo continuar.
 - **Tacto y teclado:** controles del alumno de **48 × 48 px CSS**, salvo enlaces dentro de párrafos (SPEC-09 RF-21). Nada depende solo de hover, color o arrastre. Conserva foco visible y alternativas de toque/clic y teclado.
 - **Movimiento y audio:** CSS/Tailwind en el portal general; en microjuegos se usa **Motion (Framer Motion)** mediante `motion/react` con `<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">` respetando `prefers-reduced-motion`, WCAG 2.2 AA y el límite `< 3 MB` gzip en Cloudflare Workers Free (decisión 155 / `SPEC-14`; sin cargar `domMax` ni usar la prop `layout`). Reutiliza `confetti.ts`, `sound.ts` (Web Audio API nativo polifónico; defecto `true` en Kids y `false` en Teens) y `speech.ts`. Respeta `prefers-reduced-motion`, el control de sonido y la ausencia de APIs. No añadas `Howler.js` ni paquetes de gestos externos.
@@ -45,6 +45,7 @@ Una experiencia táctil comprensible y motivadora para alumnos de 7–14 años, 
 | Mecánica, multimedia y celebraciones      | SPEC-06 y SPEC-14; decisiones 105, 107 y 155             |
 | Estrellas, nota y visibilidad del ranking | SPEC-05, SPEC-06 y SPEC-08; decisiones 130 y 137         |
 | Accesibilidad, voz, offline y tablets     | SPEC-09 RF-19–24 y §8; arquitectura §10.3                |
+| Adaptación visual Kids del panel docente  | SPEC-15 (`Borrador`, pendiente de aprobación); decisión 157 |
 
 Resuelve los nombres completos en `specs/README.md`; consulta solo los RF afectados. Si fuentes o código discrepan, señala la discrepancia y aplica la jerarquía, sin corregir funcionalidades fuera del encargo.
 

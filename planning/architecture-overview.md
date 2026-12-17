@@ -12,7 +12,7 @@
 >
 > **Actualización de dominio y despliegue (2026-12-13):** Por decisión operativa vigente en `.agents/CONTEXT.md §14`: (1) el dominio web del proyecto es **`https://upwardenglish.app`** y **`app-staging.upwardenglish.app` queda descartada**; (2) toda la infraestructura de producción opera en el **plan gratuito** de todas las plataformas (**Cloudflare Workers Free**, **Render Free**, **Neon Free**, **Cloudflare R2 Free**, **Resend Free** y **Sentry/GlitchTip Free**) **hasta aviso de la profesora** (las referencias previas a `Workers Paid`, `Render Starter` y `Neon Launch` permanecen como guía de escalado posterior al aviso).
 >
-> **Actualización post-lanzamiento (2026-12-16, Ronda 23):** [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) figura `Verificada` (rúbrica speaking, explicaciones tras cierre, catálogo de insignias bloqueadas y filtro CEFR visual en `/juegos`); [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) figura `Implementada` (`UserOAuthAccount`/`OAuthProvider`, PKCE + JWKS); y [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) figura `Implementada` (`ActivityMediaAsset`, imágenes R2 <= 2 MiB, `motion/react` + `<LazyMotion>`, Web Audio polifónico). Detalle en §6.2, §6.3, §12, §13 y §14.10.
+> **Actualización post-lanzamiento (2026-12-17, Rondas 23–25):** [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) figura `Verificada` (rúbrica speaking, explicaciones tras cierre, catálogo de insignias bloqueadas y filtro CEFR visual en `/juegos`); [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) figura `Implementada` (`UserOAuthAccount`/`OAuthProvider`, PKCE + JWKS); [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) figura `Implementada` (`ActivityMediaAsset`, imágenes R2 <= 2 MiB, `motion/react` + `<LazyMotion>`, Web Audio polifónico); y [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) figura en `Borrador` (decisión 157: adaptación visual Kids para el panel docente preservando toda su arquitectura de pantallas; bocetos en [`bocetos-spec-15-panel-docente.md`](./bocetos-spec-15-panel-docente.md)). Detalle en §3.1, §3.3, §6.2, §6.3, §10.3, §12, §13, §14.10 y §14.11.
 >
 > Última actualización previa: 2026-11-08. Etapa 12 «Calidad y remediación» completada y verificada bajo [`SPEC-11`](../specs/SPEC-11-calidad-y-correcciones.md) con las decisiones 127 a 137 de CONTEXT §14 formalizadas como Decididas; catálogo de errores (§13) completado hasta SPEC-11, spawn nativo para ffmpeg sin paquetes huérfanos, y especificaciones `SPEC-01` a `SPEC-11` en `Verificada`. Las tareas de remediación ENG-143, ENG-150 a ENG-162 y DOC-09 se encuentran verificadas con 566 pruebas automatizadas en verde (65 shared, 353 api, 148 web) y guardrails limpios.
 >
@@ -105,7 +105,7 @@ Herramientas: pnpm workspaces + Turborepo. Justificación: caché de builds y ej
 upward-english/
 ├── .agents/CONTEXT.md          # fuente de verdad de producto y decisiones
 ├── planning/                   # este documento, proceso SDD, etapas, taskboard
-├── specs/                      # especificaciones por capacidad (SPEC-01 … SPEC-11), ver sdd-process.md
+├── specs/                      # especificaciones por capacidad (SPEC-01 … SPEC-15), ver sdd-process.md
 ├── apps/
 │   ├── web/                    # Next.js: panel profesora + portal alumno + PWA
 │   └── api/                    # NestJS: API REST, scoring, media, jobs programados
@@ -139,7 +139,7 @@ apps/web/src/app/
 │   ├── recuperar-contrasena/   # solicitar enlace de recuperación
 │   └── restablecer/[token]/    # nueva contraseña con enlace de un solo uso
 ├── (teacher)/
-│   ├── layout.tsx              # tema neutro, navegación lateral
+│   ├── layout.tsx              # lenguaje visual Kids (decisión 157, SPEC-15 en Borrador), navegación lateral preservada
 │   ├── inicio/                 # dashboard: tarjetas de recordatorio (solicitudes pendientes, sin calificar > N días)
 │   ├── actividades/            # gestor de contenidos
 │   ├── asignaciones/
@@ -181,13 +181,13 @@ Principios que mantienen la simpleza dentro del rango: la barra de navegación d
 - Sin gestor de estado global adicional. El estado de una actividad en curso vive en el hook `useAttempt` y en la cola offline (§10).
 - Formularios del panel con react-hook-form y resolvers de Zod, reutilizando los esquemas de `packages/shared`. El formulario de cada tipo de actividad se deriva de su esquema: un cambio en el esquema, un cambio en el formulario.
 
-### 3.3 Sistema de diseño y temas — Decidido (CONTEXT §8 y decisión 20)
+### 3.3 Sistema de diseño y temas — Decidido (CONTEXT §8 y decisiones 20 y 157)
 
 - Un solo conjunto de tokens con dos valores: `[data-theme="kids"]` y `[data-theme="teens"]` como CSS variables (`--color-*`, `--font-*`, `--space-*`, `--radius-*`, `--motion-*`, `--sound-*`). Tailwind los consume vía `theme.extend`.
 - Los componentes del alumno se construyen una sola vez y leen el conjunto activo. Solo hay variantes estructurales donde la diferencia lo exige: layout de la zona de juegos y densidad de la home.
-- El panel de la profesora usa shadcn/ui con un tema neutro y no participa del sistema Kids/Teens.
-- Transiciones y animaciones generales en CSS/Tailwind; en microjuegos se autoriza **Motion (Framer Motion)** mediante el paquete `motion` (`motion/react` con `<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">`) bajo presupuesto `< 3 MB` gzip en Cloudflare Workers Free (decisiones 105 y 155; sin cargar el bundle completo `domMax`).
-- Web Audio API nativa con síntesis polifónica para efectos de sonido (activados por defecto en Kids, silenciados por defecto en Teens; decisiones 107 y 155, sin Howler.js) y `canvas-confetti` en celebraciones.
+- **Panel de la profesora (actualizado por decisión 157, `SPEC-15` en `Borrador`):** sustituye el tema neutro previo para adoptar el lenguaje visual del sistema de diseño Kids sobre `TeacherShell` y las 15 pantallas interactivas docentes (paleta cálida táctil, tarjetas/botones con bordes y sombras sólidas en contenedores exteriores, separadores discontinuos, `Bricolage Grotesque` en display + `Plus Jakarta Sans` en tablas/formularios densos, insignias vibrantes y micro-interacciones), conservando intactos los primitivos shadcn/ui (Radix UI), la arquitectura de rutas/pantallas, los flujos, los contratos `data-testid` y el aislamiento Kids/Teens de `ActivityPreviewModal`. Las sub-decisiones (alcance de `motion/react`, mascota/sonido/confeti opcional, tono de textos y aprobación de bocetos) se cierran en `SPEC-15 §11` antes de escribir código de producción.
+- Transiciones y animaciones generales en CSS/Tailwind; en microjuegos se autoriza **Motion (Framer Motion)** mediante el paquete `motion` (`motion/react` con `<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">`) bajo presupuesto `< 3 MB` gzip en Cloudflare Workers Free (decisiones 105 y 155; sin cargar el bundle completo `domMax`; eventual extensión a `(teacher)` pendiente de confirmación en `SPEC-15 §11`).
+- Web Audio API nativa con síntesis polifónica para efectos de sonido en microjuegos (activados por defecto en Kids, silenciados por defecto en Teens; decisiones 107 y 155, sin Howler.js) y `canvas-confetti` en celebraciones.
 
 ### 3.4 Renderizador de actividades
 
@@ -997,12 +997,12 @@ Serwist como service worker: precache estricto de assets estáticos versionados 
 
 **Gestión de actualizaciones (Decidido, decisión 34 §4).** El SW se registra con `skipWaiting` desactivado por defecto. Cuando hay un SW nuevo en estado `waiting`, o la API devuelve `X-App-Min-Version` mayor que la versión en ejecución, la app muestra la notificación in-app de §3.7 con el botón "Reiniciar y actualizar", que envía `SKIP_WAITING` al SW y recarga cuando toma el control (`controllerchange`). Nunca se fuerza la recarga sin acción del usuario ni a mitad de un intento en curso. La versión de la app (`NEXT_PUBLIC_APP_VERSION`) se inyecta en build y se etiqueta en Sentry (§12).
 
-### 10.3 Accesibilidad — Decidido (requisitos en CONTEXT §5.2; medidas por decisión 20)
+### 10.3 Accesibilidad — Decidido (requisitos en CONTEXT §5.2; medidas por decisiones 20, 133 y 157)
 
-- Texto a voz en consignas Kids con Web Speech API (`speechSynthesis`): voz `en-US` para contenido en inglés y `es-CO` para instrucciones.
-- Contraste mínimo AA verificado en ambos temas con axe en CI.
-- Objetivos táctiles de al menos 48 × 48 px en `(student)`.
-- Foco visible y navegación por teclado en el panel de la profesora.
+- Texto a voz en consignas Kids con Web Speech API (`speechSynthesis`): voz `en-US` para contenido en inglés y `es-CO` para instrucciones (exclusivo del portal del estudiante y vista previa Kids).
+- Contraste mínimo WCAG 2.2 AA (`>= 4,5:1` texto, `>= 3:1` controles y foco) verificado con `axe` (`wcag22aa`) en CI en ambos temas del alumno y en la adaptación visual Kids de las 15 pantallas del panel docente (decisión 157).
+- Objetivos táctiles de al menos `48 × 48 px` en `(student)`, y controles docentes `>= 24 × 24 px` en escritorio (`>= 44 px` en tablet/puntero grueso y navegación principal `>= 48 px`), con `prefers-reduced-motion` respetado en toda transición o micro-interacción.
+- Foco visible (`>= 2 px`, contraste `>= 3:1`) y navegación completa por teclado en el panel de la profesora y en el portal del alumno.
 
 ---
 
@@ -1248,6 +1248,10 @@ Detalles de implementación que este documento añade al formalizar Next.js 16 y
 - **Mejoras pedagógicas (`152`–`153`, `SPEC-12`):** rúbrica opcional en `SpeakingDetail`, explicaciones por ítem en `fill_blank`/`exam` reveladas solo tras cierre definitivo, `lockedBadges` ocultando `anniversary_5`, filtro visual `A1–B2` en `/juegos` y mejoras de `CorrectionFeedback` / `speech.ts`.
 - **Inicio de sesión con Google (`154`, `SPEC-13`):** OAuth 2.0 + PKCE (`S256`) server-to-server en NestJS (`UserOAuthAccount`, enum `OAuthProvider`, verificación RS256 JWKS) exclusivamente para cuentas ya habilitadas, sin abrir CSP ni autocrear cuentas (§6.2, §6.3, §13).
 - **Microjuegos multimedia (`155`, `SPEC-14`):** `motion/react` con `<LazyMotion features={domAnimation} strict>`, Web Audio polifónico, catálogo curado `GAME_ICON_CATALOG` e imágenes docentes en R2 privado (`ActivityMediaAsset`, PNG/JPEG/WebP <= `2 MiB`, magic bytes y dimensiones `[16..4096]`, §6.2, §12, §13).
+
+### 14.11 Ronda 25 — Adaptación visual Kids para el panel docente (2026-12-17) — Decidido (macro-decisión; `SPEC-15` en `Borrador`)
+
+- **Diseño visual Kids en el panel de la profesora (`157`, `SPEC-15`, Etapa 16):** extiende el lenguaje visual del sistema de diseño Kids a `TeacherShell` y a las 15 pantallas interactivas del panel docente (paleta cálida táctil, tarjetas/botones con sombras sólidas desplazadas en contenedores exteriores, separadores discontinuos, `Bricolage Grotesque` display + `Plus Jakarta Sans` en vistas densas, insignias vibrantes e interactividad sutil), sustituyendo las cláusulas de tema neutro exclusivo en §3.1 y §3.3. Preserva intactos la arquitectura de pantallas, navegación, flujos, contratos `data-testid`, WCAG 2.2 AA (§10.3), el aislamiento Kids/Teens en `ActivityPreviewModal` y el techo de `<= 3 MB` gzip en Cloudflare Workers Free. Las sub-decisiones técnicas/UX (`motion/react` vs. CSS puro en `(teacher)`, mascota y sonido/confeti opcional, tono de textos, aplicación incondicional vs. conmutador y aprobación de los bocetos de 15 pantallas en `planning/bocetos-spec-15-panel-docente.md`) permanecen abiertas en `SPEC-15 §11` antes de aprobar `SPEC-15` y escribir código de producción.
 
 ---
 

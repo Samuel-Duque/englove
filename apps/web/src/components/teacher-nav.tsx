@@ -73,8 +73,8 @@ export function TeacherNav({ teacherName }: { teacherName?: string }) {
     }}>
       <div className={styles.sidebarHeader}>
         <Link href="/inicio" className={styles.brand} onClick={closeMenu}>
-          <span className={styles.emblem}><UpwardCompassEmblem size={28} /></span>
-          <span className={styles.brandText}><strong>Upward English</strong><small>Panel Docente</small></span>
+          <span className={styles.emblem}><UpwardCompassEmblem size={36} /></span>
+          <span className={styles.brandText}><strong className="brand-wordmark">Upward English</strong><small>Panel Docente</small></span>
         </Link>
         <button
           ref={menuButton}

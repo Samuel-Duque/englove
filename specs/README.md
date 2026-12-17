@@ -26,10 +26,11 @@
 | [SPEC-12](./SPEC-12-mejoras-pedagogicas-y-progreso.md) | Mejoras pedagógicas, retroalimentación y progreso | Verificada | 13 — Mejoras pedagógicas, retroalimentación y progreso | ENG-170 a ENG-176 |
 | [SPEC-13](./SPEC-13-inicio-de-sesion-con-google.md) | Inicio de sesión con Google | Implementada | 14 — Inicio de sesión con Google | ENG-180 a ENG-184 |
 | [SPEC-14](./SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) | Experiencia audiovisual y multimedia de microjuegos | Implementada | 15 — Experiencia audiovisual y multimedia de microjuegos | ENG-190 a ENG-195 |
+| [SPEC-15](./SPEC-15-diseno-visual-kids-panel-docente.md) | Diseño visual Kids para el panel docente | Borrador | 16 — Diseño visual Kids para el panel docente | ENG-200 a ENG-206 |
 
 ## Especificaciones planificadas (sin redactar)
 
-- Ninguna pendiente de redacción a la fecha (`SPEC-14` implementada; validación manual en dispositivo real pendiente para `Verificada`).
+- Ninguna pendiente de redacción a la fecha (`SPEC-13` y `SPEC-14` en `Implementada`, pendientes de validación manual; `SPEC-15` redactada en `Borrador` junto con [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md) a la espera de resolución de preguntas abiertas y aprobación del líder).
 
 [SPEC-11](./SPEC-11-calidad-y-correcciones.md) es una spec de remediación (CONTEXT §14, decisiones 127 a 137) **Verificada** el 2026-11-08: corrige los hallazgos de `AUDITORIA.md` y de `testing-issues/` y no añade funcionalidades, salvo la excepción única de la decisión 137 (ranking de juegos y panel «Práctica en juegos»). Incorpora las decisiones 130 a 137 (microjuegos abiertos a todos sin `Assignment`, pérdida avisada del nuevo intento al cambiar de grupo, estrellas de práctica, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, descarte de intentos de juego de prueba y ranking de juegos), define en su §4.5 los RF de `SPEC-08` que cambian por la decisión 137 y recoge en su §11 las propuestas técnicas y consideraciones de remediación. La totalidad de sus tareas `ENG` y `DOC` se encuentra implementada y verificada.
 

@@ -157,7 +157,7 @@ Duplicados (99): comprobación/inserción serializadas por par y tenant, coordin
 
 ## 7. Interfaz
 
-Panel neutro docente; RSC y hojas cliente; TanStack Query, sin caché compartida autenticada. Actividad/grupos de SPEC-03; sin variantes Kids/Teens ni páginas del alumno.
+Panel neutro docente *(sustituido en lo visual por la decisión 157 / [`SPEC-15`](./SPEC-15-diseno-visual-kids-panel-docente.md), en `Borrador`, que adapta el panel docente al lenguaje visual Kids preservando intacta la arquitectura de pantallas y flujos de asignación)*; RSC y hojas cliente; TanStack Query, sin caché compartida autenticada. Actividad/grupos de SPEC-03; sin variantes Kids/Teens seleccionables por segmento ni páginas del alumno.
 
 | Ruta | Contenido y estados |
 | --- | --- |
@@ -244,3 +244,4 @@ Ninguna pregunta bloqueante ni P-n abierto del piloto (CONTEXT §15). Q-01/Q-02 
 | 2026-11-09 | Alineación técnica con Etapa 12 y auditoría QA (WP-01) | Sustitución de 409 por 422 GAME_ASSIGNMENT_NOT_ALLOWED para actividades game en POST /assignments, retiro de filtro de game y aviso de pérdida de reintentos 409 UNCONSUMED_RETRY_WARNING (decisión 131) |
 | 2026-10-22 | Estado Aprobada → Verificada tras implementación completa de ENG-050 a ENG-053 | Verificación automatizada con 254/254 tests en monorepo (151 api, 54 shared, 49 web), suite de concurrencia advisory locks en PostgreSQL 18, guardrails en verde y builds exitosos |
 | 2026-12-16 | Enmienda `PROP-S11-02` (decisión 151): añade `obligatedStudentCount` en `AssignmentView` (§5), RF-10, §7 y prueba `S11-02` en §9 | Corregir la discrepancia de denominador en `/asignaciones/[id]` cuando un alumno obligado es trasladado de grupo sin entregar, alineándolo con `SPEC-08 RF-2` sin exponer PII |
+| 2026-12-17 | Referencia cruzada en §7 a decisión 157 y `SPEC-15` (sustitución de cláusula de tema neutro docente sin alterar RF) | Alineación documental con Ronda 25 (`CONTEXT §14`, decisión 128); conserva estado `Verificada` |

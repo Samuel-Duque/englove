@@ -142,13 +142,13 @@ export function StudentNav({
               className="student-brand flex items-center gap-2 min-h-[48px] min-w-[48px] text-xl font-bold tracking-tight focus:outline-none focus:ring-2 focus:ring-amber-500 rounded-md"
             >
               <span
-                className={`flex items-center justify-center rounded-xl font-black text-base shadow-sm ${
+                className={`flex items-center justify-center ${
                   isKids ? "kids-emblem h-9 w-9" : "teens-emblem"
                 }`}
               >
-                <UpwardCompassEmblem size={isKids ? 28 : 26} />
+                <UpwardCompassEmblem size={isKids ? 40 : 38} />
               </span>
-              <span className={isKids ? "text-amber-950 font-black" : "font-extrabold"}>
+              <span className="brand-wordmark font-extrabold">
                 Upward English
               </span>
               {!isKids && <span className="teens-badge">Teens</span>}

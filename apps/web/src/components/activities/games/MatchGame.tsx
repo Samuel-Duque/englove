@@ -392,7 +392,7 @@ function DraggableLeftItem({
                 : 'text-[#5E3E2C]'
               : isSelected
                 ? 'text-zinc-900'
-                : 'text-zinc-400'
+                : 'text-zinc-700'
           }`}
           aria-hidden="true"
         >
@@ -523,7 +523,7 @@ function DropTargetRightItem({
         </span>
       </div>
       <span
-        className={`text-xs font-bold ${isTeens ? 'text-[#5E3E2C] tabular-nums' : 'text-zinc-400'}`}
+        className={`text-xs font-bold ${isTeens ? 'text-[#5E3E2C] tabular-nums' : 'text-zinc-700'}`}
         aria-hidden="true"
       >
         {isTeens

@@ -264,7 +264,8 @@ test.describe('Portal Teens — Plan 4 (/actividad/[attemptId])', () => {
 
     await expect(page.getByRole('heading', { name: '¡Actividad completada!' })).toBeVisible();
     await expect(page.getByText('Nota: 5,0 / 5,0')).toBeVisible();
-    await expect(page.getByText('Espacio 1: Correcto')).toBeVisible();
+    await expect(page.getByText('Correcto', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Tu respuesta:\s*practice/)).toBeVisible();
 
     const axeAfterSubmit = await new AxeBuilder({ page }).include('#main-content').analyze();
     expect(axeAfterSubmit.violations).toEqual([]);

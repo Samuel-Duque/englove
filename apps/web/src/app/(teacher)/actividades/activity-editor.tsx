@@ -23,6 +23,7 @@ import {
   normalizeExamWeights,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { mapActivityImageErrorMessage } from '../../../lib/activity-image-upload';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../lib/activity-labels';
 import {
@@ -32,6 +33,7 @@ import {
   FormSentenceItem,
   GameMechanicType,
   OqQuestionItem,
+  OrderWordsSentenceItem,
   getStringProp,
   isGameMechanicType,
   statusBadgeKinds,
@@ -52,6 +54,7 @@ import {
   parseInitialMemory,
   parseInitialOqQuestions,
   parseInitialOrderWordsSentences,
+  parseInitialShowRubricToStudent,
   parseInitialTimedChoice,
   removeBlankFromFriendlyPrompt,
   toFriendlyBlankPrompt,
@@ -233,12 +236,23 @@ export function ActivityEditorComponent({
     );
   };
 
+  const handleExplanationChange = (itemIdx: number, explanation: string, isExam: boolean) => {
+    updateSentenceList(isExam, (prev) =>
+      prev.map((it, idx) => (idx === itemIdx ? { ...it, explanation } : it)),
+    );
+  };
+
   // Open Question
   const [oqInstructions, setOqInstructions] = useState(
     getStringProp(initialCfg, 'instructions', ''),
   );
   const [oqQuestions, setOqQuestions] = useState<OqQuestionItem[]>(() =>
     parseInitialOqQuestions(initialCfg),
+  );
+  const [oqShowRubricToStudent, setOqShowRubricToStudent] = useState(() =>
+    initialActivity?.type === ActivityType.open_question
+      ? parseInitialShowRubricToStudent(initialCfg)
+      : false,
   );
 
   // Speaking
@@ -253,16 +267,22 @@ export function ActivityEditorComponent({
   const [spMaxDuration, setSpMaxDuration] = useState(
     getStringProp(initialCfg, 'maxDurationSeconds', '120'),
   );
+  const [spRubric, setSpRubric] = useState(getStringProp(initialCfg, 'rubric', ''));
+  const [spShowRubricToStudent, setSpShowRubricToStudent] = useState(() =>
+    initialActivity?.type === ActivityType.speaking
+      ? parseInitialShowRubricToStudent(initialCfg)
+      : false,
+  );
 
   // Game mechanics states
-  const [gameInstructions] = useState<string>(() =>
+  const [gameInstructions, setGameInstructions] = useState<string>(() =>
     initialActivity?.type === ActivityType.game
       ? parseInitialGameInstructions(initialCfg)
       : '',
   );
-  const [orderWordsSentences, setOrderWordsSentences] = useState<
-    Array<{ id: string; text: string }>
-  >(() => parseInitialOrderWordsSentences(initialCfg));
+  const [orderWordsSentences, setOrderWordsSentences] = useState<OrderWordsSentenceItem[]>(() =>
+    parseInitialOrderWordsSentences(initialCfg),
+  );
   const [matchPairs, setMatchPairs] = useState(() => parseInitialMatchPairs(initialCfg, initialAk));
   const initialDd = parseInitialDragDrop(initialCfg, initialAk);
   const [dragTargets, setDragTargets] = useState(initialDd.targets);
@@ -286,7 +306,7 @@ export function ActivityEditorComponent({
     }
   }, [error]);
 
-  const buildPayload = (options?: { allowFallbackTitle?: boolean }) =>
+  const buildPayload = (options?: { allowFallbackTitle?: boolean; forPreview?: boolean }) =>
     buildActivityPayload(
       {
         title,
@@ -299,9 +319,12 @@ export function ActivityEditorComponent({
         examItems,
         oqInstructions,
         oqQuestions,
+        oqShowRubricToStudent,
         spPrompt,
         spExampleUrl,
         spMaxDuration,
+        spRubric,
+        spShowRubricToStudent,
         gameMechanic,
         gameInstructions,
         orderWordsSentences,
@@ -358,7 +381,14 @@ export function ActivityEditorComponent({
     onError: (err: unknown) => {
       if (err instanceof ApiError) {
         setHasAttemptsConflict(err.code === 'ACTIVITY_HAS_ATTEMPTS');
-        setError(err.message);
+        setError(
+          err.code === 'INVALID_MEDIA_REFERENCE' ||
+            err.code === 'IMAGE_FILE_TOO_LARGE' ||
+            err.code === 'INVALID_MEDIA_FORMAT' ||
+            err.code === 'MEDIA_NOT_AVAILABLE'
+            ? mapActivityImageErrorMessage(err.code, err.message)
+            : err.message,
+        );
       } else if (err instanceof Error) {
         setHasAttemptsConflict(false);
         setError(err.message);
@@ -429,7 +459,12 @@ export function ActivityEditorComponent({
         setError(
           err.code === 'EXAM_MIN_ITEMS'
             ? 'Un examen debe tener al menos 2 oraciones para ser publicado.'
-            : err.message,
+            : err.code === 'INVALID_MEDIA_REFERENCE' ||
+                err.code === 'IMAGE_FILE_TOO_LARGE' ||
+                err.code === 'INVALID_MEDIA_FORMAT' ||
+                err.code === 'MEDIA_NOT_AVAILABLE'
+              ? mapActivityImageErrorMessage(err.code, err.message)
+              : err.message,
         );
       } else if (err instanceof Error) {
         setError(err.message);
@@ -754,6 +789,9 @@ export function ActivityEditorComponent({
               onCorrectOptionChange={(itemIdx, blankIdx, optId) =>
                 handleCorrectOptionChange(itemIdx, blankIdx, optId, false)
               }
+              onExplanationChange={(itemIdx, explanation) =>
+                handleExplanationChange(itemIdx, explanation, false)
+              }
             />
           )}
 
@@ -793,6 +831,9 @@ export function ActivityEditorComponent({
               onCorrectOptionChange={(itemIdx, blankIdx, optId) =>
                 handleCorrectOptionChange(itemIdx, blankIdx, optId, true)
               }
+              onExplanationChange={(itemIdx, explanation) =>
+                handleExplanationChange(itemIdx, explanation, true)
+              }
             />
           )}
 
@@ -802,6 +843,8 @@ export function ActivityEditorComponent({
               onInstructionsChange={setOqInstructions}
               questions={oqQuestions}
               onQuestionsChange={setOqQuestions}
+              showRubricToStudent={oqShowRubricToStudent}
+              onShowRubricToStudentChange={setOqShowRubricToStudent}
             />
           )}
 
@@ -813,12 +856,20 @@ export function ActivityEditorComponent({
               onExampleUrlChange={setSpExampleUrl}
               maxDuration={spMaxDuration}
               onMaxDurationChange={setSpMaxDuration}
+              rubric={spRubric}
+              onRubricChange={setSpRubric}
+              showRubricToStudent={spShowRubricToStudent}
+              onShowRubricToStudentChange={setSpShowRubricToStudent}
             />
           )}
 
           {type === ActivityType.game && (
             <GameEditor
+              activityId={draftId ?? initialActivity?.id ?? undefined}
               isEditing={isEditing}
+              level={level}
+              instructions={gameInstructions}
+              onInstructionsChange={setGameInstructions}
               gameMechanic={gameMechanic}
               onGameMechanicChange={setGameMechanic}
               orderWordsSentences={orderWordsSentences}
@@ -930,7 +981,7 @@ export function ActivityEditorComponent({
         spPrompt={spPrompt}
         spMaxDuration={spMaxDuration}
         gameMechanic={gameMechanic}
-        buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true })}
+        buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true, forPreview: true })}
       />
     </div>
   );

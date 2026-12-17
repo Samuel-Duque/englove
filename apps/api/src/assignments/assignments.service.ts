@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { ApprovalStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ActivityStatus,
@@ -23,6 +24,93 @@ import {
 @Injectable()
 export class AssignmentsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Computes the authoritative denominator of approved students obligated by membership overlap
+   * with [opens_at, due_at] (SPEC-04 §4, RF-10, Decision 151 / PROP-S11-02), without mutating
+   * historical_student_count or exposing student PII.
+   */
+  private async computeObligatedStudentCounts(
+    client: Prisma.TransactionClient | PrismaService,
+    organizationId: string,
+    rows: ReadonlyArray<{
+      id: string;
+      group_id: string;
+      opens_at: Date;
+      due_at: Date;
+      historical_student_count: number | null;
+    }>,
+    now: Date,
+  ): Promise<Map<string, number>> {
+    const result = new Map<string, number>();
+    if (rows.length === 0) return result;
+
+    const groupIds = Array.from(new Set(rows.map((r) => r.group_id)));
+    const minOpensAt = new Date(Math.min(...rows.map((r) => r.opens_at.getTime())));
+    const maxDueAt = new Date(Math.max(...rows.map((r) => r.due_at.getTime())));
+
+    const memberships = await client.groupMembership.findMany({
+      where: {
+        organization_id: organizationId,
+        group_id: { in: groupIds },
+        joined_at: { lte: maxDueAt },
+        OR: [{ left_at: null }, { left_at: { gt: minOpensAt } }],
+        student: {
+          organization_id: organizationId,
+          approval_status: ApprovalStatus.approved,
+        },
+      },
+      select: {
+        group_id: true,
+        student_id: true,
+        joined_at: true,
+        left_at: true,
+      },
+    });
+
+    const membershipsByGroup = new Map<
+      string,
+      Array<{ student_id: string; joined_at: Date; left_at: Date | null }>
+    >();
+    for (const m of memberships) {
+      const list = membershipsByGroup.get(m.group_id);
+      if (list) {
+        list.push(m);
+      } else {
+        membershipsByGroup.set(m.group_id, [m]);
+      }
+    }
+
+    for (const row of rows) {
+      const groupMemberships = membershipsByGroup.get(row.group_id) ?? [];
+      const distinctStudentIds = new Set<string>();
+
+      for (const m of groupMemberships) {
+        const joinedBeforeDue = m.joined_at.getTime() <= row.due_at.getTime();
+        const leftAfterOpens =
+          m.left_at === null || m.left_at.getTime() > row.opens_at.getTime();
+        const nonZeroStay =
+          m.left_at === null || m.joined_at.getTime() < m.left_at.getTime();
+
+        if (joinedBeforeDue && leftAfterOpens && nonZeroStay) {
+          distinctStudentIds.add(m.student_id);
+        }
+      }
+
+      const overlapCount = distinctStudentIds.size;
+      const isClosed = row.due_at.getTime() < now.getTime();
+      const obligatedCount =
+        row.historical_student_count !== null
+          ? isClosed
+            ? row.historical_student_count
+            : Math.max(row.historical_student_count, overlapCount)
+          : overlapCount;
+
+      result.set(row.id, obligatedCount);
+    }
+
+    return result;
+  }
 
   async createAssignments(
     organizationId: string,
@@ -171,7 +259,16 @@ export class AssignmentsService {
       }
 
       const groupMap = new Map(groups.map((g) => [g.id, g]));
-      const createdItems: AssignmentView[] = [];
+      const createdRows: Array<{
+        id: string;
+        group_id: string;
+        opens_at: Date;
+        due_at: Date;
+        cancelled_at: Date | null;
+        historical_student_count: number | null;
+        created_at: Date;
+        updated_at: Date;
+      }> = [];
 
       // Create in original order of dto.groupIds (SPEC-04 §5)
       for (const groupId of dto.groupIds) {
@@ -186,9 +283,19 @@ export class AssignmentsService {
             historical_student_count: null,
           },
         });
+        createdRows.push(created);
+      }
 
-        const grp = groupMap.get(groupId)!;
-        createdItems.push({
+      const obligatedCounts = await this.computeObligatedStudentCounts(
+        tx,
+        organizationId,
+        createdRows,
+        now,
+      );
+
+      const createdItems: AssignmentView[] = createdRows.map((created) => {
+        const grp = groupMap.get(created.group_id)!;
+        return {
           id: created.id,
           activity: {
             id: activity.id,
@@ -207,6 +314,7 @@ export class AssignmentsService {
           dueAt: created.due_at.toISOString(),
           cancelledAt: null,
           historicalStudentCount: null,
+          obligatedStudentCount: obligatedCounts.get(created.id) ?? 0,
           availability: deriveAssignmentAvailability(
             now,
             created.opens_at,
@@ -215,8 +323,8 @@ export class AssignmentsService {
           ),
           createdAt: created.created_at.toISOString(),
           updatedAt: created.updated_at.toISOString(),
-        });
-      }
+        };
+      });
 
       return { items: createdItems };
     });
@@ -312,6 +420,13 @@ export class AssignmentsService {
       }),
     ]);
 
+    const obligatedCounts = await this.computeObligatedStudentCounts(
+      this.prisma,
+      organizationId,
+      rows,
+      now,
+    );
+
     const items: AssignmentView[] = rows.map((r) => ({
       id: r.id,
       activity: {
@@ -331,6 +446,7 @@ export class AssignmentsService {
       dueAt: r.due_at.toISOString(),
       cancelledAt: r.cancelled_at ? r.cancelled_at.toISOString() : null,
       historicalStudentCount: r.historical_student_count,
+      obligatedStudentCount: obligatedCounts.get(r.id) ?? 0,
       availability: deriveAssignmentAvailability(
         now,
         r.opens_at,
@@ -385,6 +501,13 @@ export class AssignmentsService {
     }
 
     const now = new Date();
+    const obligatedCounts = await this.computeObligatedStudentCounts(
+      this.prisma,
+      organizationId,
+      [row],
+      now,
+    );
+
     return {
       id: row.id,
       activity: {
@@ -404,6 +527,7 @@ export class AssignmentsService {
       dueAt: row.due_at.toISOString(),
       cancelledAt: row.cancelled_at ? row.cancelled_at.toISOString() : null,
       historicalStudentCount: row.historical_student_count,
+      obligatedStudentCount: obligatedCounts.get(row.id) ?? 0,
       availability: deriveAssignmentAvailability(
         now,
         row.opens_at,
@@ -483,6 +607,13 @@ export class AssignmentsService {
       }
     }
 
+    const obligatedCounts = await this.computeObligatedStudentCounts(
+      this.prisma,
+      organizationId,
+      [row],
+      new Date(),
+    );
+
     return {
       id: row.id,
       activity: {
@@ -502,6 +633,7 @@ export class AssignmentsService {
       dueAt: row.due_at.toISOString(),
       cancelledAt: cancelledAt ? cancelledAt.toISOString() : null,
       historicalStudentCount: row.historical_student_count,
+      obligatedStudentCount: obligatedCounts.get(row.id) ?? 0,
       availability: AssignmentAvailability.cancelled,
       createdAt: row.created_at.toISOString(),
       updatedAt: updatedAt.toISOString(),

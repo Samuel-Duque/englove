@@ -213,6 +213,12 @@ export async function executeStudentDeleteCascade(options: {
       where: { organization_id: organizationId, user_id: student.user_id },
     });
 
+    if ('userOAuthAccount' in tx && tx.userOAuthAccount) {
+      await tx.userOAuthAccount.deleteMany({
+        where: { organization_id: organizationId, user_id: student.user_id },
+      });
+    }
+
     await tx.student.delete({
       where: { id: studentId, organization_id: organizationId },
     });

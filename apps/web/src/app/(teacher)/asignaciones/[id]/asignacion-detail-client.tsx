@@ -493,9 +493,11 @@ export function AsignacionDetailClient({ id }: { id: string }) {
               <dd>
                 {assignment.historicalStudentCount !== null
                   ? `${assignment.historicalStudentCount} alumnos (cierre)`
-                  : obligatedCount !== null
-                    ? `${obligatedCount} alumnos vigentes`
-                    : 'Pendiente de cierre'}
+                  : typeof assignment.obligatedStudentCount === 'number'
+                    ? `${assignment.obligatedStudentCount} ${assignment.obligatedStudentCount === 1 ? 'alumno obligado' : 'alumnos obligados'}`
+                    : obligatedCount !== null
+                      ? `${obligatedCount} alumnos vigentes`
+                      : 'Pendiente de cierre'}
               </dd>
             </div>
           </dl>

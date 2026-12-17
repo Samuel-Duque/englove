@@ -11,6 +11,7 @@ import teensStyles from '../actividad-teens.module.css';
 interface OpenQuestionItem {
   id: string;
   prompt?: string;
+  rubric?: string;
   maxLength?: number;
 }
 
@@ -108,6 +109,30 @@ export function OpenQuestionRunnerSection({
               )}
             </div>
 
+            {item.rubric?.trim() && (
+              <div
+                data-rubric=""
+                className={
+                  isKids
+                    ? 'p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-950 text-sm space-y-1'
+                    : teensStyles.instructionsBox
+                }
+              >
+                <span
+                  className={
+                    isKids
+                      ? 'text-xs font-bold uppercase tracking-wider text-amber-800 block'
+                      : teensStyles.instructionsLabel
+                  }
+                >
+                  Criterios de evaluación
+                </span>
+                <p className={isKids ? 'text-sm leading-relaxed' : teensStyles.instructionsText}>
+                  {item.rubric}
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <textarea
                 id={`open-question-answer-${item.id}`}
@@ -151,6 +176,7 @@ export function OpenQuestionRunnerSection({
 
 interface SpeakingRunnerProps {
   prompt: string;
+  rubric?: string;
   exampleUrl?: string;
   isKids: boolean;
   isFinished: boolean;
@@ -172,6 +198,7 @@ interface SpeakingRunnerProps {
 
 export function SpeakingRunnerSection({
   prompt,
+  rubric,
   exampleUrl,
   isKids,
   isFinished,
@@ -228,6 +255,30 @@ export function SpeakingRunnerSection({
         </div>
         {isKids && <ListenButton text={prompt} />}
       </div>
+
+      {rubric?.trim() && (
+        <div
+          data-rubric=""
+          className={
+            isKids
+              ? 'p-4 rounded-2xl bg-amber-100/60 border border-amber-300 text-amber-950 text-sm space-y-1'
+              : teensStyles.instructionsBox
+          }
+        >
+          <span
+            className={
+              isKids
+                ? 'text-xs font-bold uppercase tracking-wider text-amber-800 block'
+                : teensStyles.instructionsLabel
+            }
+          >
+            Criterios de evaluación
+          </span>
+          <p className={isKids ? 'text-sm leading-relaxed' : teensStyles.instructionsText}>
+            {rubric}
+          </p>
+        </div>
+      )}
 
       {exampleAudio && (
         <div

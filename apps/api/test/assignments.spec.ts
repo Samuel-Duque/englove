@@ -54,6 +54,9 @@ describe('SPEC-04: Asignación — AssignmentsService (ENG-050)', () => {
         update: vi.fn(),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
+      groupMembership: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
     };
 
     service = new AssignmentsService(mockPrisma as unknown as PrismaService);
@@ -903,6 +906,122 @@ describe('SPEC-04: Asignación — AssignmentsService (ENG-050)', () => {
       const res = await ctrlWithAttempts.startAttempt(studentUser as any, assignmentId1);
       expect(mockAttemptsService.startAttempt).toHaveBeenCalledWith(orgId, 'student-uuid-1', assignmentId1);
       expect((res as any).attempt.id).toBe('attempt-1');
+    });
+  });
+
+  describe('SPEC-04 RF-10 / S11-02: Denominador autoritativo de obligados por solape (PROP-S11-02)', () => {
+    it('S11-02: incluye al alumno trasladado durante [opensAt, dueAt] sin entregar, excluye estancias de duración cero y deduplica regresos', async () => {
+      const opensAt = new Date('2026-11-10T13:00:00.000Z');
+      const dueAt = new Date('2026-11-30T23:00:00.000Z');
+      mockPrisma.assignment.findFirst.mockResolvedValue({
+        id: assignmentId1,
+        organization_id: orgId,
+        activity_id: activityId,
+        group_id: groupId1,
+        opens_at: opensAt,
+        due_at: dueAt,
+        cancelled_at: null,
+        historical_student_count: null,
+        created_at: new Date('2026-11-01T00:00:00.000Z'),
+        updated_at: new Date('2026-11-01T00:00:00.000Z'),
+        activity: validActivity,
+        group: validGroups[0],
+      });
+
+      mockPrisma.groupMembership.findMany.mockResolvedValue([
+        // Alumno 1: vigente durante toda la ventana
+        {
+          group_id: groupId1,
+          student_id: 'stu-active',
+          joined_at: new Date('2026-10-01T00:00:00.000Z'),
+          left_at: null,
+        },
+        // Alumno 2: trasladado durante la ventana sin entregar (debe contar)
+        {
+          group_id: groupId1,
+          student_id: 'stu-transferred',
+          joined_at: new Date('2026-10-01T00:00:00.000Z'),
+          left_at: new Date('2026-11-15T12:00:00.000Z'),
+        },
+        // Alumno 2 regresa más tarde al mismo grupo (no debe duplicar)
+        {
+          group_id: groupId1,
+          student_id: 'stu-transferred',
+          joined_at: new Date('2026-11-20T12:00:00.000Z'),
+          left_at: null,
+        },
+        // Alumno 3: estancia de duración cero (debe excluirse)
+        {
+          group_id: groupId1,
+          student_id: 'stu-zero-stay',
+          joined_at: new Date('2026-11-12T10:00:00.000Z'),
+          left_at: new Date('2026-11-12T10:00:00.000Z'),
+        },
+        // Alumno 4: salió exactamente en opens_at (intervalo [joined, left) no solapa)
+        {
+          group_id: groupId1,
+          student_id: 'stu-left-at-open',
+          joined_at: new Date('2026-10-01T00:00:00.000Z'),
+          left_at: opensAt,
+        },
+      ]);
+
+      const view = await service.getAssignment(orgId, assignmentId1);
+
+      expect(view.obligatedStudentCount).toBe(2);
+      expect(view.historicalStudentCount).toBeNull();
+      expect(mockPrisma.groupMembership.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: orgId,
+            group_id: { in: [groupId1] },
+            student: expect.objectContaining({
+              organization_id: orgId,
+              approval_status: 'approved',
+            }),
+          }),
+        }),
+      );
+      // Sin PII de alumnos en AssignmentView
+      expect(Object.keys(view)).not.toContain('students');
+      expect(Object.keys(view)).not.toContain('members');
+    });
+
+    it('S11-02: respeta historicalStudentCount congelado en asignación cerrada tras baja de alumno', async () => {
+      mockPrisma.assignment.findFirst.mockResolvedValue({
+        id: assignmentId1,
+        organization_id: orgId,
+        activity_id: activityId,
+        group_id: groupId1,
+        opens_at: new Date('2025-01-01T00:00:00.000Z'),
+        due_at: new Date('2025-01-10T00:00:00.000Z'),
+        cancelled_at: null,
+        historical_student_count: 4,
+        created_at: new Date('2025-01-01T00:00:00.000Z'),
+        updated_at: new Date('2025-01-01T00:00:00.000Z'),
+        activity: validActivity,
+        group: validGroups[0],
+      });
+      // Quedan solo 2 membresías vivas tras el borrado de 2 alumnos
+      mockPrisma.groupMembership.findMany.mockResolvedValue([
+        {
+          group_id: groupId1,
+          student_id: 'stu-1',
+          joined_at: new Date('2024-12-01T00:00:00.000Z'),
+          left_at: null,
+        },
+        {
+          group_id: groupId1,
+          student_id: 'stu-2',
+          joined_at: new Date('2024-12-01T00:00:00.000Z'),
+          left_at: null,
+        },
+      ]);
+
+      const view = await service.getAssignment(orgId, assignmentId1);
+
+      expect(view.historicalStudentCount).toBe(4);
+      expect(view.obligatedStudentCount).toBe(4);
     });
   });
 });

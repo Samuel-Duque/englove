@@ -898,6 +898,141 @@ describe('ENG-030 / SPEC-03: Activity schemas, scoring, weights and durations', 
       ).toThrow(/Oración desconocida/);
     });
   });
+
+  describe('SPEC-12 RF-3, RF-4 & RF-7: rúbricas, explicaciones y consignas', () => {
+    it('SPEC-12 RF-3: Speaking y OpenQuestion validan rubric y showRubricToStudent (default false, sin HTML) y toPublicConfig filtra según bandera', () => {
+      const spHidden = validateActivityPayload(
+        ActivityType.speaking,
+        { prompt: 'Describe your school day.', rubric: 'Pronunciation and clarity.', minDurationSeconds: 2, maxDurationSeconds: 60 },
+        null,
+      );
+      expect(spHidden.validConfig).toMatchObject({
+        prompt: 'Describe your school day.',
+        rubric: 'Pronunciation and clarity.',
+        showRubricToStudent: false,
+      });
+      const publicHidden = toPublicConfig(ActivityType.speaking, spHidden.validConfig);
+      expect(publicHidden).toEqual({
+        prompt: 'Describe your school day.',
+        minDurationSeconds: 2,
+        maxDurationSeconds: 60,
+      });
+
+      const spVisible = validateActivityPayload(
+        ActivityType.speaking,
+        {
+          prompt: 'Describe your hobby.',
+          rubric: 'Speak for at least 20 seconds.',
+          showRubricToStudent: true,
+          minDurationSeconds: 2,
+          maxDurationSeconds: 45,
+        },
+        null,
+      );
+      const publicVisible = toPublicConfig(ActivityType.speaking, spVisible.validConfig);
+      expect(publicVisible).toEqual({
+        prompt: 'Describe your hobby.',
+        rubric: 'Speak for at least 20 seconds.',
+        minDurationSeconds: 2,
+        maxDurationSeconds: 45,
+      });
+
+      expect(() =>
+        validateActivityPayload(
+          ActivityType.speaking,
+          { prompt: 'Speak', rubric: '<b>HTML</b>' },
+          null,
+        ),
+      ).toThrow(/HTML/i);
+
+      const oqItemId = '12121212-1212-4121-8121-121212121212';
+      const oqHidden = validateActivityPayload(
+        ActivityType.open_question,
+        {
+          items: [{ id: oqItemId, prompt: 'What is your favorite food?', rubric: 'Use 3 adjectives.', maxLength: 500 }],
+        },
+        null,
+      );
+      const oqPublicHidden = toPublicConfig(ActivityType.open_question, oqHidden.validConfig);
+      expect(oqPublicHidden).not.toHaveProperty('showRubricToStudent');
+      expect(oqPublicHidden.items).toEqual([
+        { id: oqItemId, prompt: 'What is your favorite food?', maxLength: 500 },
+      ]);
+
+      const oqPublicVisible = toPublicConfig(ActivityType.open_question, {
+        ...oqHidden.validConfig,
+        showRubricToStudent: true,
+      });
+      expect(oqPublicVisible).not.toHaveProperty('showRubricToStudent');
+      expect(oqPublicVisible.items).toEqual([
+        {
+          id: oqItemId,
+          prompt: 'What is your favorite food?',
+          rubric: 'Use 3 adjectives.',
+          maxLength: 500,
+        },
+      ]);
+    });
+
+    it('SPEC-12 RF-4: fill_blank y exam aceptan explanation sin HTML y toPublicConfig la omite siempre', () => {
+      const fbItem = {
+        id: uuid1,
+        prompt: `She {{${uuid2}}} to school.`,
+        explanation: 'Con «she» en presente simple el verbo lleva -es.',
+        blanks: [
+          {
+            id: uuid2,
+            options: [
+              { id: uuid3, text: 'goes' },
+              { id: uuid4, text: 'go' },
+            ],
+          },
+        ],
+      };
+      const validated = validateActivityPayload(
+        ActivityType.fill_blank,
+        { items: [fbItem] },
+        { items: { [uuid1]: { [uuid2]: uuid3 } } },
+      );
+      expect(validated.validConfig).toMatchObject({
+        items: [expect.objectContaining({ explanation: 'Con «she» en presente simple el verbo lleva -es.' })],
+      });
+      const publicFb = toPublicConfig(ActivityType.fill_blank, validated.validConfig);
+      expect(JSON.stringify(publicFb)).not.toContain('explanation');
+      expect(JSON.stringify(publicFb)).not.toContain('lleva -es');
+
+      expect(() =>
+        validateActivityPayload(
+          ActivityType.fill_blank,
+          { items: [{ ...fbItem, explanation: '<script>alert(1)</script>' }] },
+          { items: { [uuid1]: { [uuid2]: uuid3 } } },
+        ),
+      ).toThrow(/HTML/i);
+    });
+
+    it('SPEC-12 RF-7: GameConfigSchema rechaza HTML en instructions', () => {
+      expect(() =>
+        validateActivityPayload(
+          ActivityType.game,
+          {
+            mechanic: GameMechanic.match,
+            instructions: '<p>Une las palabras</p>',
+            settings: {
+              left: [
+                { id: uuid1, text: 'Dog' },
+                { id: uuid2, text: 'Cat' },
+              ],
+              right: [
+                { id: uuid3, text: 'Perro' },
+                { id: uuid4, text: 'Gato' },
+              ],
+            },
+          },
+          { solution: { pairs: { [uuid1]: uuid3, [uuid2]: uuid4 } } },
+        ),
+      ).toThrow(/HTML/i);
+    });
+  });
 });
 
 

@@ -232,7 +232,7 @@ test.describe('SPEC-07: Revisión Docente y Feedback de Alumno (ENG-094 / ENG-14
 
     // En estado graded, la calificación es inmutable y no muestra input editable
     const immutableBox = page.getByTestId('teacher-review-immutable-score');
-    await expect(immutableBox).toContainText('🔒 Calificación inmutable:');
+    await expect(immutableBox).toContainText('Calificación inmutable:');
     await expect(immutableBox).toContainText('4,5 / 5,0');
     await expect(scoreInput).not.toBeVisible();
   });

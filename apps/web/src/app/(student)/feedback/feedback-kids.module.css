@@ -235,6 +235,22 @@
   overflow-y: auto;
 }
 
+.explanationsBox {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-featured);
+}
+
+.explanationsList {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
 @media (max-width: 600px) {
   .postmark,
   .retry {

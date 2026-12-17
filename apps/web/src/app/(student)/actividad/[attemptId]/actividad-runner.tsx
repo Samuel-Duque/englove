@@ -68,6 +68,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const [completion, setCompletion] = useState<CompletionView | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const userToggledSoundRef = useRef(false);
   const [isOfflineSaved, setIsOfflineSaved] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'local' | 'error'>('idle');
@@ -211,7 +212,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     initializedAttemptRef.current = attemptId;
     const { data, profile, savedRec, hasPendingAnswers } = attemptData;
     const ageSegment = profile?.student?.ageSegment ?? getSharedSession()?.student?.ageSegment ?? 'kids';
-    setSoundEnabled(ageSegment === 'kids');
+    if (!userToggledSoundRef.current) {
+      setSoundEnabled(ageSegment === 'kids');
+    }
     setAnswers((prev) => (Object.keys(prev).length === 0 ? data.answers || {} : prev));
     if (data.mediaId) setMediaId(data.mediaId);
     if (hasPendingAnswers) setSaveStatus('local');
@@ -227,6 +230,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         prev ?? {
           attempt: data.attempt,
           correction: data.correction ?? null,
+          explanations: data.explanations,
           newBadges: [],
         },
       );
@@ -550,6 +554,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
                 ...prev.data,
                 attempt: compData.attempt,
                 correction: compData.correction,
+                explanations: compData.explanations,
                 answers,
               },
               savedRec: null,
@@ -708,6 +713,11 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const effectiveTheme = useStudentTheme(
     attemptData?.profile?.student?.ageSegment ?? shellProfile?.student?.ageSegment,
   );
+  useEffect(() => {
+    if (!userToggledSoundRef.current) {
+      setSoundEnabled(effectiveTheme === 'kids');
+    }
+  }, [effectiveTheme]);
   const isLoadingWithKidsShell = effectiveTheme === 'kids';
 
   if (isLoading || (runtime?.activity.type === ActivityType.game && isFetching)) {
@@ -783,6 +793,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       <CompletionReceiptView
         completion={completion}
         activityType={activity.type}
+        activityConfig={activity.config}
+        answers={Object.keys(answers).length > 0 ? answers : runtime.answers}
         isKids={isKids}
         isGame={isGame}
         returnHref={returnHref}
@@ -846,7 +858,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {isKids ? (
           <div className={styles.notebookBar}>
             <Link href={returnHref} className={styles.back}>
-              <ArrowLeft size={20} aria-hidden="true" /> {isGame ? 'Volver a juegos' : 'Volver a mi ruta'}
+              <ArrowLeft size={20} aria-hidden="true" /> {isGame ? 'Volver a juegos' : 'Volver a Mis Misiones'}
             </Link>
             <span className={styles.notebookLabel}>
               <BookOpen size={18} aria-hidden="true" /> Cuaderno de campo
@@ -911,7 +923,10 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             {activity.type === ActivityType.game && (
               <button
                 type="button"
-                onClick={() => setSoundEnabled((prev) => !prev)}
+                onClick={() => {
+                  userToggledSoundRef.current = true;
+                  setSoundEnabled((prev) => !prev);
+                }}
                 className={
                   isKids
                     ? `${gameStyles.externalControl} inline-flex items-center justify-center min-h-[48px] min-w-[48px] gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 transition-colors focus-visible:outline-2 focus-visible:outline-blue-600 focus-visible:outline-offset-2`
@@ -1010,6 +1025,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {activity.type === ActivityType.speaking && speakingConfig && (
           <SpeakingRunnerSection
             prompt={speakingConfig.prompt}
+            rubric={speakingConfig.rubric}
             exampleUrl={speakingConfig.exampleUrl}
             isKids={isKids}
             isFinished={isFinished}

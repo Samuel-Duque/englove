@@ -208,7 +208,12 @@ export function extractReviewDetailItems(act: {
   type: ActivityType;
   fill_blank_detail: { config: unknown; answer_key: unknown } | null;
   open_question_detail: { config: unknown } | null;
-  speaking_detail: { prompt: string; max_duration_seconds: number } | null;
+  speaking_detail: {
+    prompt: string;
+    max_duration_seconds: number;
+    rubric?: string | null;
+    show_rubric_to_student?: boolean;
+  } | null;
   exam_detail: { config: unknown; answer_key: unknown } | null;
 }): ReviewItemDetailView[] {
   const items: ReviewItemDetailView[] = [];
@@ -229,48 +234,54 @@ export function extractReviewDetailItems(act: {
   } else if (act.type === ActivityType.open_question && act.open_question_detail) {
     const cfg = isRecord(act.open_question_detail.config) ? act.open_question_detail.config : {};
     const rawItems = 'items' in cfg && Array.isArray(cfg.items) ? cfg.items : [];
-    if (rawItems.length > 0) {
-      for (const it of rawItems) {
-        if (isRecord(it) && typeof it.id === 'string') {
-          const prompt = typeof it.prompt === 'string' ? it.prompt : undefined;
-          const rubric =
-            typeof it.rubric === 'string'
-              ? it.rubric
-              : typeof it.rubricText === 'string'
-                ? it.rubricText
-                : null;
-          items.push({
-            id: it.id,
-            prompt,
-            rubricText: rubric,
-            correctAnswer: null,
-          });
+      const showRubricToStudent = Boolean(cfg.showRubricToStudent);
+      if (rawItems.length > 0) {
+        for (const it of rawItems) {
+          if (isRecord(it) && typeof it.id === 'string') {
+            const prompt = typeof it.prompt === 'string' ? it.prompt : undefined;
+            const rubric =
+              typeof it.rubric === 'string'
+                ? it.rubric
+                : typeof it.rubricText === 'string'
+                  ? it.rubricText
+                  : null;
+            items.push({
+              id: it.id,
+              prompt,
+              rubricText: rubric,
+              showRubricToStudent,
+              correctAnswer: null,
+            });
+          }
         }
+      } else {
+        const prompt = typeof cfg.prompt === 'string' ? cfg.prompt : undefined;
+        const rubricText =
+          typeof cfg.rubric === 'string'
+            ? cfg.rubric
+            : typeof cfg.rubricText === 'string'
+              ? cfg.rubricText
+              : typeof cfg.rubric_text === 'string'
+                ? cfg.rubric_text
+                : null;
+        const sampleAnswer = typeof cfg.sample_answer === 'string' ? cfg.sample_answer : null;
+        items.push({
+          id: act.id,
+          prompt,
+          rubricText,
+          showRubricToStudent,
+          correctAnswer: sampleAnswer,
+        });
       }
-    } else {
-      const prompt = typeof cfg.prompt === 'string' ? cfg.prompt : undefined;
-      const rubricText =
-        typeof cfg.rubric === 'string'
-          ? cfg.rubric
-          : typeof cfg.rubricText === 'string'
-            ? cfg.rubricText
-            : typeof cfg.rubric_text === 'string'
-              ? cfg.rubric_text
-              : null;
-      const sampleAnswer = typeof cfg.sample_answer === 'string' ? cfg.sample_answer : null;
+    } else if (act.type === ActivityType.speaking && act.speaking_detail) {
+      const rubricText = act.speaking_detail.rubric?.trim() || null;
       items.push({
         id: act.id,
-        prompt,
+        prompt: act.speaking_detail.prompt,
         rubricText,
-        correctAnswer: sampleAnswer,
+        showRubricToStudent: Boolean(act.speaking_detail.show_rubric_to_student),
+        maxDurationSeconds: act.speaking_detail.max_duration_seconds,
       });
-    }
-  } else if (act.type === ActivityType.speaking && act.speaking_detail) {
-    items.push({
-      id: act.id,
-      prompt: act.speaking_detail.prompt,
-      maxDurationSeconds: act.speaking_detail.max_duration_seconds,
-    });
   } else if (act.type === ActivityType.exam && act.exam_detail) {
     const exConfig = ExamConfigSchema.safeParse(act.exam_detail.config);
     const exKey = ExamAnswerKeySchema.safeParse(act.exam_detail.answer_key);

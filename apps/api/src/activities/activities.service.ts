@@ -1,17 +1,23 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   ConflictException,
   BadRequestException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActivityMediaService, PreparedClonedGameMedia } from '../media/activity-media.service';
 import {
+  ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
   ActivityStatus,
   ActivityType,
   ActivitySummary,
   ActivityEditor,
   ActivityListResponse,
+  MediaAssetStatus,
   resolveActivityDurations,
   validateActivityPayload,
   ActivityValidationError,
@@ -19,6 +25,8 @@ import {
   GameConfigSchema,
   GameMechanic,
   Level,
+  extractGameImageAssetIds,
+  stripGameImageUrls,
 } from '@upward-english/shared';
 
 function isRecord(val: unknown): val is Record<string, unknown> {
@@ -70,6 +78,8 @@ interface ActivityWithDetails {
     example_url: string | null;
     min_duration_seconds: number;
     max_duration_seconds: number;
+    rubric?: string | null;
+    show_rubric_to_student?: boolean;
   } | null;
   game_detail?: { mechanic: unknown; config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
   exam_detail?: { config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
@@ -77,7 +87,84 @@ interface ActivityWithDetails {
 
 @Injectable()
 export class ActivitiesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly activityMediaService?: ActivityMediaService,
+  ) {}
+
+  private async syncGameMediaAssets(
+    tx: Prisma.TransactionClient | PrismaService,
+    organizationId: string,
+    activityId: string,
+    gameConfig: unknown,
+    isUpdate: boolean,
+  ): Promise<void> {
+    const imageAssetIds = extractGameImageAssetIds(gameConfig);
+    if (imageAssetIds.length > ACTIVITY_IMAGE_MAX_PER_ACTIVITY) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'INVALID_MEDIA_REFERENCE',
+        message: `Un microjuego puede incluir máximo ${ACTIVITY_IMAGE_MAX_PER_ACTIVITY} imágenes`,
+      });
+    }
+
+    if (!tx.activityMediaAsset) {
+      return;
+    }
+
+    if (imageAssetIds.length > 0) {
+      const assets = await tx.activityMediaAsset.findMany({
+        where: {
+          organization_id: organizationId,
+          id: { in: imageAssetIds },
+          status: MediaAssetStatus.ready,
+        },
+        select: { id: true, activity_id: true },
+      });
+
+      const validAssetMap = new Map(assets.map((a) => [a.id, a.activity_id]));
+      for (const assetId of imageAssetIds) {
+        if (!validAssetMap.has(assetId)) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: 'INVALID_MEDIA_REFERENCE',
+            message:
+              'Una de las imágenes del juego no pudo verificarse. Vuelve a subirla antes de guardar.',
+          });
+        }
+        const linkedActivityId = validAssetMap.get(assetId);
+        if (linkedActivityId !== null && linkedActivityId !== activityId) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: 'INVALID_MEDIA_REFERENCE',
+            message:
+              'Una de las imágenes del juego no pudo verificarse. Vuelve a subirla antes de guardar.',
+          });
+        }
+      }
+
+      await tx.activityMediaAsset.updateMany({
+        where: {
+          organization_id: organizationId,
+          id: { in: imageAssetIds },
+          status: MediaAssetStatus.ready,
+        },
+        data: { activity_id: activityId },
+      });
+    }
+
+    if (isUpdate) {
+      await tx.activityMediaAsset.updateMany({
+        where: {
+          organization_id: organizationId,
+          activity_id: activityId,
+          status: MediaAssetStatus.ready,
+          ...(imageAssetIds.length > 0 ? { id: { notIn: imageAssetIds } } : {}),
+        },
+        data: { status: MediaAssetStatus.pending_delete },
+      });
+    }
+  }
 
   private toActivitySummary(activity: {
     id: string;
@@ -117,15 +204,19 @@ export class ActivitiesService {
         return {
           config: activity.open_question_detail?.config ?? {},
         };
-      case ActivityType.speaking:
+      case ActivityType.speaking: {
+        const rubric = activity.speaking_detail?.rubric?.trim() || undefined;
         return {
           config: {
             prompt: activity.speaking_detail?.prompt ?? '',
             exampleUrl: activity.speaking_detail?.example_url ?? undefined,
             minDurationSeconds: activity.speaking_detail?.min_duration_seconds ?? 2,
             maxDurationSeconds: activity.speaking_detail?.max_duration_seconds ?? 120,
+            ...(rubric ? { rubric } : {}),
+            showRubricToStudent: Boolean(activity.speaking_detail?.show_rubric_to_student),
           },
         };
+      }
       case ActivityType.game:
         return {
           config: activity.game_detail?.config ?? {},
@@ -270,7 +361,14 @@ export class ActivitiesService {
       });
     }
 
-    return this.toActivityEditor(activity, false);
+    const editor = this.toActivityEditor(activity, false);
+    if (activity.type === ActivityType.game && this.activityMediaService) {
+      editor.config = await this.activityMediaService.hydrateGameConfig(
+        organizationId,
+        editor.config,
+      );
+    }
+    return editor;
   }
 
   async createActivity(
@@ -352,6 +450,10 @@ export class ActivitiesService {
           const exampleUrl = parsedSpk.success ? parsedSpk.data.exampleUrl : undefined;
           const minDuration = parsedSpk.success ? parsedSpk.data.minDurationSeconds : 2;
           const maxDuration = parsedSpk.success ? parsedSpk.data.maxDurationSeconds : 120;
+          const rubric = parsedSpk.success ? parsedSpk.data.rubric?.trim() || null : null;
+          const showRubricToStudent = parsedSpk.success
+            ? Boolean(parsedSpk.data.showRubricToStudent)
+            : false;
           await tx.speakingDetail.create({
             data: {
               organization_id: organizationId,
@@ -360,6 +462,8 @@ export class ActivitiesService {
               example_url: exampleUrl ?? null,
               min_duration_seconds: minDuration,
               max_duration_seconds: maxDuration,
+              rubric,
+              show_rubric_to_student: showRubricToStudent,
             },
           });
           break;
@@ -368,12 +472,14 @@ export class ActivitiesService {
         case ActivityType.game: {
           const parsedGame = GameConfigSchema.safeParse(validConfig);
           const mechanic = parsedGame.success ? parsedGame.data.mechanic : GameMechanic.match;
+          const strippedConfig = stripGameImageUrls(validConfig);
+          await this.syncGameMediaAssets(tx, organizationId, act.id, strippedConfig, false);
           await tx.gameDetail.create({
             data: {
               organization_id: organizationId,
               activity_id: act.id,
               mechanic,
-              config: toPrismaJson(validConfig),
+              config: toPrismaJson(strippedConfig),
               answer_key: toPrismaJson(validAnswerKey),
             },
           });
@@ -615,6 +721,10 @@ export class ActivitiesService {
             const exampleUrl = parsedSpk.success ? parsedSpk.data.exampleUrl : undefined;
             const minDuration = parsedSpk.success ? parsedSpk.data.minDurationSeconds : 2;
             const maxDuration = parsedSpk.success ? parsedSpk.data.maxDurationSeconds : 120;
+            const rubric = parsedSpk.success ? parsedSpk.data.rubric?.trim() || null : null;
+            const showRubricToStudent = parsedSpk.success
+              ? Boolean(parsedSpk.data.showRubricToStudent)
+              : false;
             await tx.speakingDetail.update({
               where: { activity_id: activity.id, organization_id: organizationId },
               data: {
@@ -622,20 +732,31 @@ export class ActivitiesService {
                 example_url: exampleUrl ?? null,
                 min_duration_seconds: minDuration,
                 max_duration_seconds: maxDuration,
+                rubric,
+                show_rubric_to_student: showRubricToStudent,
               },
             });
             break;
           }
 
-          case ActivityType.game:
+          case ActivityType.game: {
+            const strippedConfig = stripGameImageUrls(validConfig);
+            await this.syncGameMediaAssets(
+              tx,
+              organizationId,
+              activity.id,
+              strippedConfig,
+              true,
+            );
             await tx.gameDetail.update({
               where: { activity_id: activity.id, organization_id: organizationId },
               data: {
-                config: toPrismaJson(validConfig),
+                config: toPrismaJson(strippedConfig),
                 answer_key: toPrismaJson(validAnswerKey),
               },
             });
             break;
+          }
 
           case ActivityType.exam:
             await tx.examDetail.update({
@@ -688,7 +809,7 @@ export class ActivitiesService {
     }
 
     if (activity.status === ActivityStatus.published) {
-      return this.toActivityEditor(activity, false);
+      return this.getActivity(organizationId, activity.id);
     }
 
     const { config, answerKey } = this.extractConfigAndKey(activity);
@@ -733,94 +854,142 @@ export class ActivitiesService {
 
     const rawTitle = `Copia de ${source.title}`;
     const newTitle = rawTitle.slice(0, 100);
+    const targetActivityId = randomUUID();
 
-    const duplicated = await this.prisma.$transaction(async (tx) => {
-      const act = await tx.activity.create({
-        data: {
-          organization_id: organizationId,
-          title: newTitle,
-          type: source.type,
-          level: source.level,
-          status: ActivityStatus.draft,
-          version: source.version + 1,
-          parent_id: source.id,
-          created_by: userId,
-          expected_duration_seconds: source.expected_duration_seconds,
-          min_plausible_seconds: source.min_plausible_seconds,
-        },
+    let preparedClone: PreparedClonedGameMedia | null = null;
+    if (
+      source.type === ActivityType.game &&
+      source.game_detail &&
+      this.activityMediaService &&
+      typeof this.activityMediaService.prepareClonedGameMediaAssets === 'function'
+    ) {
+      const baseConfig = stripGameImageUrls(source.game_detail.config);
+      preparedClone = await this.activityMediaService.prepareClonedGameMediaAssets(
+        organizationId,
+        userId,
+        targetActivityId,
+        baseConfig,
+      );
+    }
+
+    let duplicated;
+    try {
+      duplicated = await this.prisma.$transaction(async (tx) => {
+        const act = await tx.activity.create({
+          data: {
+            id: targetActivityId,
+            organization_id: organizationId,
+            title: newTitle,
+            type: source.type,
+            level: source.level,
+            status: ActivityStatus.draft,
+            version: source.version + 1,
+            parent_id: source.id,
+            created_by: userId,
+            expected_duration_seconds: source.expected_duration_seconds,
+            min_plausible_seconds: source.min_plausible_seconds,
+          },
+        });
+
+        switch (source.type) {
+          case ActivityType.fill_blank:
+            if (source.fill_blank_detail) {
+              await tx.fillBlankDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  config: toPrismaJson(source.fill_blank_detail.config),
+                  answer_key: toPrismaJson(source.fill_blank_detail.answer_key),
+                },
+              });
+            }
+            break;
+
+          case ActivityType.open_question:
+            if (source.open_question_detail) {
+              await tx.openQuestionDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  config: toPrismaJson(source.open_question_detail.config),
+                },
+              });
+            }
+            break;
+
+          case ActivityType.speaking:
+            if (source.speaking_detail) {
+              await tx.speakingDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  prompt: source.speaking_detail.prompt,
+                  example_url: source.speaking_detail.example_url,
+                  min_duration_seconds: source.speaking_detail.min_duration_seconds,
+                  max_duration_seconds: source.speaking_detail.max_duration_seconds,
+                  rubric: source.speaking_detail.rubric ?? null,
+                  show_rubric_to_student: Boolean(source.speaking_detail.show_rubric_to_student),
+                },
+              });
+            }
+            break;
+
+          case ActivityType.game:
+            if (source.game_detail) {
+              let finalConfig: unknown;
+              if (preparedClone) {
+                if (preparedClone.assetsToCreate.length > 0) {
+                  await tx.activityMediaAsset.createMany({
+                    data: preparedClone.assetsToCreate,
+                  });
+                }
+                finalConfig = preparedClone.remappedConfig;
+              } else {
+                const baseConfig = stripGameImageUrls(source.game_detail.config);
+                finalConfig = this.activityMediaService
+                  ? await this.activityMediaService.cloneGameMediaAssets(
+                      organizationId,
+                      userId,
+                      act.id,
+                      baseConfig,
+                      tx,
+                    )
+                  : baseConfig;
+              }
+              await tx.gameDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  mechanic: source.game_detail.mechanic,
+                  config: toPrismaJson(finalConfig),
+                  answer_key: toPrismaJson(source.game_detail.answer_key),
+                },
+              });
+            }
+            break;
+
+          case ActivityType.exam:
+            if (source.exam_detail) {
+              await tx.examDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  config: toPrismaJson(source.exam_detail.config),
+                  answer_key: toPrismaJson(source.exam_detail.answer_key),
+                },
+              });
+            }
+            break;
+        }
+
+        return act;
       });
-
-      switch (source.type) {
-        case ActivityType.fill_blank:
-          if (source.fill_blank_detail) {
-            await tx.fillBlankDetail.create({
-              data: {
-                organization_id: organizationId,
-                activity_id: act.id,
-                config: toPrismaJson(source.fill_blank_detail.config),
-                answer_key: toPrismaJson(source.fill_blank_detail.answer_key),
-              },
-            });
-          }
-          break;
-
-        case ActivityType.open_question:
-          if (source.open_question_detail) {
-            await tx.openQuestionDetail.create({
-              data: {
-                organization_id: organizationId,
-                activity_id: act.id,
-                config: toPrismaJson(source.open_question_detail.config),
-              },
-            });
-          }
-          break;
-
-        case ActivityType.speaking:
-          if (source.speaking_detail) {
-            await tx.speakingDetail.create({
-              data: {
-                organization_id: organizationId,
-                activity_id: act.id,
-                prompt: source.speaking_detail.prompt,
-                example_url: source.speaking_detail.example_url,
-                min_duration_seconds: source.speaking_detail.min_duration_seconds,
-                max_duration_seconds: source.speaking_detail.max_duration_seconds,
-              },
-            });
-          }
-          break;
-
-        case ActivityType.game:
-          if (source.game_detail) {
-            await tx.gameDetail.create({
-              data: {
-                organization_id: organizationId,
-                activity_id: act.id,
-                mechanic: source.game_detail.mechanic,
-                config: toPrismaJson(source.game_detail.config),
-                answer_key: toPrismaJson(source.game_detail.answer_key),
-              },
-            });
-          }
-          break;
-
-        case ActivityType.exam:
-          if (source.exam_detail) {
-            await tx.examDetail.create({
-              data: {
-                organization_id: organizationId,
-                activity_id: act.id,
-                config: toPrismaJson(source.exam_detail.config),
-                answer_key: toPrismaJson(source.exam_detail.answer_key),
-              },
-            });
-          }
-          break;
+    } catch (err: unknown) {
+      if (preparedClone && preparedClone.copiedKeys.length > 0 && this.activityMediaService) {
+        await this.activityMediaService.cleanupKeys(preparedClone.copiedKeys);
       }
-
-      return act;
-    });
+      throw err;
+    }
 
     return this.getActivity(organizationId, duplicated.id);
   }
@@ -949,6 +1118,17 @@ export class ActivitiesService {
           code: 'ACTIVITY_DELETE_NOT_ALLOWED',
           message:
             'No se puede eliminar la actividad. Solo se pueden borrar borradores sin asignaciones, intentos ni versiones derivadas.',
+        });
+      }
+
+      if (tx.activityMediaAsset) {
+        await tx.activityMediaAsset.updateMany({
+          where: {
+            organization_id: organizationId,
+            activity_id: activity.id,
+            status: { in: [MediaAssetStatus.ready, MediaAssetStatus.pending_upload] },
+          },
+          data: { status: MediaAssetStatus.pending_delete },
         });
       }
 

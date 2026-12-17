@@ -15,7 +15,31 @@ export const AUTH_ERROR_MAP: Record<string, string> = {
   PAYLOAD_TOO_LARGE: 'El archivo o la solicitud excede el tamaño permitido',
   NOT_FOUND: 'No se encontró la información solicitada',
   INTERNAL_ERROR: 'Ocurrió un error inesperado. Intenta de nuevo más tarde',
+  OAUTH_PROVIDER_DISABLED:
+    'El inicio de sesión con Google no está disponible en este momento. Entra con tu correo y contraseña.',
+  OAUTH_CANCELLED:
+    'Cancelaste el inicio de sesión con Google. Puedes intentarlo de nuevo o entrar con tu correo y contraseña.',
+  OAUTH_FAILED:
+    'No pudimos completar el inicio de sesión con Google. Inténtalo de nuevo o entra con tu correo y contraseña.',
+  OAUTH_EMAIL_UNVERIFIED:
+    'Tu cuenta de Google no tiene el correo verificado. Entra con tu correo y contraseña.',
+  OAUTH_ACCOUNT_NOT_FOUND:
+    'No encontramos una cuenta habilitada con ese correo de Google. Si eres estudiante nuevo, regístrate primero con correo y contraseña.',
+  OAUTH_ACCOUNT_CONFLICT:
+    'Esta cuenta ya está vinculada a otro acceso de Google. Entra con tu correo y contraseña o habla con tu profesora.',
 };
+
+export const OAUTH_ERROR_ALLOWLIST: ReadonlySet<string> = new Set([
+  'OAUTH_PROVIDER_DISABLED',
+  'OAUTH_CANCELLED',
+  'OAUTH_FAILED',
+  'OAUTH_EMAIL_UNVERIFIED',
+  'OAUTH_ACCOUNT_NOT_FOUND',
+  'OAUTH_ACCOUNT_CONFLICT',
+  'ACCOUNT_PENDING_APPROVAL',
+  'AUTH_ACCOUNT_LOCKED',
+  'RATE_LIMITED',
+]);
 
 export function getAuthErrorMessage(
   codeOrData?: string | { code?: string } | null,
@@ -26,4 +50,14 @@ export function getAuthErrorMessage(
     return defaultMessage;
   }
   return AUTH_ERROR_MAP[code] || defaultMessage;
+}
+
+export function getOAuthErrorMessage(code: string | null | undefined): string | null {
+  if (!code || code.trim() === '') {
+    return null;
+  }
+  if (OAUTH_ERROR_ALLOWLIST.has(code)) {
+    return AUTH_ERROR_MAP[code] ?? AUTH_ERROR_MAP.OAUTH_FAILED ?? null;
+  }
+  return AUTH_ERROR_MAP.OAUTH_FAILED ?? null;
 }

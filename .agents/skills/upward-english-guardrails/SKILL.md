@@ -20,7 +20,7 @@ Lista de verificación automatizada (`scripts/check-guardrails.mjs`) e interacti
 | Fuente | Qué aporta a la verificación |
 |---|---|
 | [references/reglas.md](references/reglas.md) | Catálogo completo `G-A01` a `G-C13`: regla, fuente, modo de verificación (`Automática`, `Heurística`, `Manual`) y excepciones legítimas |
-| `.agents/CONTEXT.md` §16, §14 y §2.4 | Convenciones obligatorias para agentes, registro de decisiones (1–92+) y tabla de elementos fuera del alcance del piloto |
+| `.agents/CONTEXT.md` §16, §14 y §2.4 | Convenciones obligatorias para agentes, registro de decisiones (1–155) y tabla de elementos fuera del alcance del piloto |
 | `planning/architecture-overview.md` | Estructura del monorepo (§2), Next.js 16 y `vinext` (§3.8), módulos, guards, scoring y jobs (§4), paquete compartido y `answer_key` (§5), modelo de datos y matriz de tenant (§6), seguridad, cookies y cascada (§8), entornos y despliegue (§11), convenciones y códigos de error (§13) |
 | `specs/SPEC-NN-*.md` de la etapa | Contrato aprobado que el cambio implementa |
 

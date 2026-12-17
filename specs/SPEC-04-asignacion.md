@@ -5,8 +5,8 @@
 | Estado | Verificada |
 | Etapa | 4 — Asignación |
 | Tareas | ENG-050, ENG-051, ENG-052, ENG-053 |
-| Referencias | CONTEXT §5.1, §7.1–§7.2, §10, §11.2, §14–§16 · architecture §3.1–§3.2, §3.6, §4.1–§4.3, §6.2–§6.5, §7.5, §7.7, §8, §9.4, §13 · pbp §3 y Etapa 4 · decisiones 25, 37, 44, 48, 60–61, 73–75, 79–80, 89–90, 95–96, 98–99 |
-| Aprobada por / fecha | Líder del proyecto / 2026-10-22 (Aprobada y Verificada) |
+| Referencias | CONTEXT §5.1, §7.1–§7.2, §10, §11.2, §14–§16 · architecture §3.1–§3.2, §3.6, §4.1–§4.3, §6.2–§6.5, §7.5, §7.7, §8, §9.4, §13 · pbp §3 y Etapa 4 · decisiones 25, 37, 44, 48, 60–61, 73–75, 79–80, 89–90, 95–96, 98–99, 151 |
+| Aprobada por / fecha | Líder del proyecto / 2026-10-22 (Aprobada y Verificada; enmienda `PROP-S11-02` aprobada 2026-12-16) |
 
 ## 1. Contexto y objetivo
 
@@ -66,9 +66,10 @@ Entrega gestión docente, no ejecución del alumno; el cierre limita el inicio. 
 
 - **Dado** un grupo con asignaciones, ya sin miembros vigentes y luego archivado **Cuando** la profesora filtra por ese grupo **Entonces** sigue viendo sus asignaciones y su estado de archivo. No se trasladan asignaciones ni se borran intentos al cambiar alumnos de grupo; las ventanas se conservan.
 
-**RF-10 — Denominador reservado al borrado de alumnos.** ENG-050; decisiones 48 y 73.
+**RF-10 — Denominador reservado al borrado de alumnos y conteo de obligados por solape.** ENG-050; decisiones 48, 73 y 151.
 
 - **Dado** una asignación nueva **Cuando** se crea, pasa el cierre, se consulta o se archiva su actividad/grupo **Entonces** `historicalStudentCount` sigue siendo `null`; no se congela con los miembros actuales ni al cerrar. Un valor ya fijado por el borrado de SPEC-05 nunca se reemplaza desde estas operaciones.
+- **Dado** una asignación consultada por la profesora (`GET /api/v1/assignments`, `GET /api/v1/assignments/:id` o `POST /api/v1/assignments/:id/cancel`) cuando un estudiante `approved` tuvo membresía solapada con `[opensAt, dueAt]` y luego fue trasladado a otro grupo sin entregar **Cuando** el servidor construye `AssignmentView` **Entonces** devuelve `obligatedStudentCount` igual al número de estudiantes `approved` distintos solapados según §4 (o priorizando `historicalStudentCount` cuando esté congelado tras baja de alumno), sin modificar `historicalStudentCount` ni exponer PII de alumnos, de modo que `/asignaciones/[id]` coincida con Estadísticas (`SPEC-08 RF-2`).
 
 **RF-11 — Cancelación explícita e idempotente.** ENG-050/051/052; decisiones 95 y 98.
 
@@ -131,7 +132,7 @@ Rutas exclusivas de **`teacher`**: JWT/sesión → roles → contexto de tenant;
 
 **Entrada de creación:** `{ activityId, groupIds, opensAt, dueAt }`. IDs UUID; `groupIds` array no vacío de UUID distintos, sin coerción de string a array; su tamaño queda acotado por el límite HTTP de 1 MB, sin inventar un máximo de grupos del producto. Fechas strings ISO-8601 con `Z` u offset explícito, normalizadas a UTC; fechas civiles imposibles no se normalizan silenciosamente. Reglas en RF-4. Campos obligatorios no admiten `null`.
 
-**Respuesta:** `AssignmentView = { id, activity: { id, title, type, level, version, status }, group: { id, name, archivedAt }, opensAt, dueAt, cancelledAt: string | null, historicalStudentCount, availability, createdAt, updatedAt }`. El conteo y `archivedAt` son nullable; fechas ISO UTC; metadatos del recurso referenciado, sin `config`, claves ni datos de alumnos. Disponibilidad según §4, incluido `cancelled` (98).
+**Respuesta:** `AssignmentView = { id, activity: { id, title, type, level, version, status }, group: { id, name, archivedAt }, opensAt, dueAt, cancelledAt: string | null, historicalStudentCount, obligatedStudentCount?: number, availability, createdAt, updatedAt }`. El conteo histórico y `archivedAt` son nullable; `obligatedStudentCount` (decisión 151) entrega el denominador entero `≥ 0` de estudiantes `approved` obligados por solape de `GroupMembership` con `[opensAt, dueAt]` (o el valor congelado en `historicalStudentCount` cuando aplique tras baja de alumno); fechas ISO UTC; metadatos del recurso referenciado, sin `config`, claves ni datos personales de alumnos. Disponibilidad según §4, incluido `cancelled` (98).
 
 | Método y ruta | Entrada | Éxito / errores propios |
 | --- | --- | --- |
@@ -162,7 +163,7 @@ Panel neutro docente; RSC y hojas cliente; TanStack Query, sin caché compartida
 | --- | --- |
 | `/asignaciones` | Lista con filtro de grupo (incluye archivados para consultar historia) y disponibilidad; actividad/versión, grupo, apertura/cierre y estado. Vacío: «Aún no tienes asignaciones»; filtrado vacío: «No hay asignaciones con estos filtros». Acción «Nueva asignación». |
 | `/asignaciones/nueva` | Selector de actividad publicada con filtros nivel/tipo, selección multigrupo, apertura/cierre y resumen. Sin actividades: «Publica una actividad para poder asignarla», enlace al catálogo. Sin grupos activos: «Crea un grupo activo para poder asignar», enlace a grupos. |
-| `/asignaciones/:id` | Resumen, fechas y estado de actividad/grupo; cancelación con confirmación (98). No muestra respuestas, notas, roster ni progreso. |
+| `/asignaciones/:id` | Resumen, fechas, base de cumplimiento (`obligatedStudentCount` / `historicalStudentCount`, decisión 151) y estado de actividad/grupo; cancelación con confirmación (98); entregas y estados manteniendo «Sin confirmar» ante fallos parciales. |
 
 Desde inicio: lista en un clic; formulario/detalle en dos (objetivos docentes, no techos del portal, architecture §3.1). Guardar vuelve a lista y anuncia «Asignación creada» o «Asignaciones creadas en N grupos»; invalidar las consultas afectadas. La ficha de grupo enlaza a `/asignaciones?groupId=…`.
 
@@ -199,7 +200,7 @@ Plan de verificación, **no evidencia ejecutada de implementación**. Cada prueb
 | RF-7 | UI | RF-7: zona del navegador distinta, conversión UTC/Bogotá y cierre +24 h de los ejemplos sin depender del reloj cliente |
 | RF-8 | Integración | RF-8: archivo/restauración no cambian asignaciones/intentos; lista conserva la actividad archivada |
 | RF-9 | Integración/UI | RF-9: traslado y posterior archivo permiten consultar historia sin mover asignaciones ni intentos |
-| RF-10 | Integración | RF-10: creación/cierre/consulta/archivo conservan null; valor previamente congelado no se altera |
+| RF-10 | Integración/UI | RF-10: creación/cierre/consulta/archivo conservan null en `historicalStudentCount`; valor previamente congelado no se altera; `S11-02`: traslado durante `[opensAt, dueAt]` sin entrega mantiene `obligatedStudentCount` por solape en API y en `/asignaciones/[id]` sin exponer PII y preservando «Sin confirmar» ante fallos parciales |
 | RF-11 | Integración/UI | RF-11: cancelación individual próxima/abierta/cerrada, repetida y concurrente conserva primera fecha, ventanas e historial |
 | RF-12 | Integración | RF-12: fixtures de intentos/plazos, notas, progreso, revisiones, assets/retención y conteo sin mutaciones; cero llamadas R2/mail |
 | RF-13 | Integración | RF-13: todas las rutas con 401/403/404, dos tenants, IDs mezclados y totales aislados |
@@ -242,3 +243,4 @@ Ninguna pregunta bloqueante ni P-n abierto del piloto (CONTEXT §15). Q-01/Q-02 
 | 2026-10-22 | Estado En revisión → Aprobada tras auditoría integral | Aprobación formal por el líder del proyecto; contratos de API, modelo de datos, UI y plan de pruebas validados para iniciar implementación de la Etapa 4 (ENG-050 a ENG-053) |
 | 2026-11-09 | Alineación técnica con Etapa 12 y auditoría QA (WP-01) | Sustitución de 409 por 422 GAME_ASSIGNMENT_NOT_ALLOWED para actividades game en POST /assignments, retiro de filtro de game y aviso de pérdida de reintentos 409 UNCONSUMED_RETRY_WARNING (decisión 131) |
 | 2026-10-22 | Estado Aprobada → Verificada tras implementación completa de ENG-050 a ENG-053 | Verificación automatizada con 254/254 tests en monorepo (151 api, 54 shared, 49 web), suite de concurrencia advisory locks en PostgreSQL 18, guardrails en verde y builds exitosos |
+| 2026-12-16 | Enmienda `PROP-S11-02` (decisión 151): añade `obligatedStudentCount` en `AssignmentView` (§5), RF-10, §7 y prueba `S11-02` en §9 | Corregir la discrepancia de denominador en `/asignaciones/[id]` cuando un alumno obligado es trasladado de grupo sin entregar, alineándolo con `SPEC-08 RF-2` sin exponer PII |

@@ -31,9 +31,9 @@ Fuentes: SPEC-06 RF de cada mecánica; SPEC-09 RF-19–21; arquitectura §10.3.
 
 ## Movimiento, celebraciones, sonido y voz
 
-Fuentes: CONTEXT §6/§8, decisiones 105/107; SPEC-06 RF-9; SPEC-09 RF-22.
+Fuentes: CONTEXT §6/§8, decisiones 105, 107 y 155; SPEC-06 RF-9; SPEC-09 RF-22; SPEC-14 RF-6 a RF-9.
 
-- CSS/Tailwind para transiciones ligeras, preferentemente `transform`/`opacity`; no añadas Framer Motion ni un bundle de animación mediante `next/dynamic` por copiar propuestas antiguas. No impongas un veto genérico al código dinámico de otros módulos.
+- CSS/Tailwind para transiciones ligeras en el portal general (`transform`/`opacity`); en microjuegos se usa **Motion (Framer Motion)** mediante el paquete `motion` (`motion/react` con `<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">`, decisión 155 / `SPEC-14`) bajo carga diferida y presupuesto `< 3 MB` gzip en Cloudflare Workers Free, evitando cargar el bundle completo `domMax`. No impongas un veto genérico al código dinámico de otros módulos.
 - Reutiliza `apps/web/src/lib/confetti.ts`: `fireCelebrationConfetti({ theme })` ya contempla ambas paletas y movimiento reducido. Evita efectos repetitivos; la confirmación textual permanece cuando el efecto no se ejecuta.
 - Respeta `prefers-reduced-motion` también en CSS; no basta proteger el confeti. Evita bucles decorativos, destellos y desplazamientos que dificulten leer o responder.
 - Reutiliza `apps/web/src/lib/sound.ts` (Web Audio API), su preferencia y los controles existentes. La interacción funciona silenciada, sin autoplay permitido o sin `AudioContext`; no añadas Howler.js ni audio remoto para efectos.

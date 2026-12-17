@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Link2 } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
 import {
-  ActivityRuntimeProps,
-  GamePublicConfig,
-  GameAnswers,
   MatchSettingsSchema,
   MatchSolutionSchema,
   deterministicShuffle,
 } from '@upward-english/shared';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { soundManager } from '../../../lib/sound';
+import { GameItemVisual } from './GameItemVisual';
+import type { GameMechanicRuntimeProps } from './game-hud-types';
 import kidsStyles from './kids-game.module.css';
 import teensStyles from './teens-game.module.css';
 
@@ -21,7 +22,8 @@ export function MatchGame({
   soundEnabled = true,
   onEvent,
   onComplete,
-}: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
+  onHudChange,
+}: GameMechanicRuntimeProps) {
   const parsedSettings = MatchSettingsSchema.safeParse(config.settings);
   const settings = parsedSettings.success ? parsedSettings.data : null;
   const parsedSol = MatchSolutionSchema.safeParse(config.answerKey?.solution);
@@ -31,20 +33,20 @@ export function MatchGame({
   const rightOriginal = settings?.right || [];
 
   // Deterministic shuffle of right column (RF-2, §4 Rule 5)
-  // Seed with left items' IDs + solution signature
   const seed = useMemo(() => {
-    return leftItems.map((l) => l.id).join('-') + (solution ? Object.values(solution.pairs || {}).join('-') : 'seed');
+    return (
+      leftItems.map((l) => l.id).join('-') +
+      (solution ? Object.values(solution.pairs || {}).join('-') : 'seed')
+    );
   }, [leftItems, solution]);
 
   const shuffledRight = useMemo(() => {
     let shuffled = deterministicShuffle(rightOriginal, seed);
-    // Guarantee non-parallel permutation to left items if possible (SPEC-06 RF-2)
     if (solution?.pairs && shuffled.length >= 2 && leftItems.length === shuffled.length) {
       const isParallel = leftItems.every(
         (left, idx) => solution.pairs[left.id] === shuffled[idx]?.id,
       );
       if (isParallel) {
-        // Reverse so it is never identical/parallel to left items
         shuffled = [...shuffled].reverse();
       }
     }
@@ -60,6 +62,24 @@ export function MatchGame({
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<string>('');
 
+  const pairedCount = Object.keys(pairs).length;
+
+  useEffect(() => {
+    const allLinked = leftItems.length > 0 && pairedCount >= leftItems.length;
+    onHudChange?.({
+      current: pairedCount,
+      total: Math.max(1, leftItems.length),
+      progressLabel: `${pairedCount} de ${leftItems.length} parejas`,
+      showCombo: false,
+      mood: allLinked ? 'happy' : selectedLeftId ? 'thinking' : 'idle',
+      microMessage: allLinked
+        ? '¡Listo para finalizar!'
+        : selectedLeftId
+          ? 'Ahora elige su pareja'
+          : 'Une cada palabra con su pareja',
+    });
+  }, [pairedCount, leftItems.length, selectedLeftId, onHudChange]);
+
   // Inverted map for quick lookup: rightId -> leftId
   const rightToLeftMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -69,11 +89,10 @@ export function MatchGame({
     return map;
   }, [pairs]);
 
-  // Handle pairing action
+  // Handle pairing action (never reveals correctness before completion)
   const handleLink = (leftId: string, rightId: string) => {
     const next = { ...pairs };
 
-    // Free previous assignment of rightId if used by another leftId
     for (const [lKey, rVal] of Object.entries(next)) {
       if (rVal === rightId && lKey !== leftId) {
         delete next[lKey];
@@ -129,14 +148,18 @@ export function MatchGame({
       </div>
 
       {config.instructions && (
-        <div className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}>
+        <div
+          className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}
+        >
           <p className="text-sm sm:text-base font-semibold text-zinc-800 leading-relaxed">
             {config.instructions}
           </p>
         </div>
       )}
 
-      <div className={`${styles.matchColumns} grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-start`}>
+      <div
+        className={`${styles.matchColumns} grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-start`}
+      >
         {/* Left Column */}
         <div className="space-y-3" role="group" aria-label="Palabras">
           <p
@@ -159,6 +182,8 @@ export function MatchGame({
                   key={item.id}
                   id={item.id}
                   text={item.text}
+                  icon={item.icon}
+                  imageUrl={item.imageUrl}
                   isSelected={isSelected}
                   isPaired={Boolean(pairedRightId)}
                   pairedText={pairedRightItem?.text}
@@ -198,6 +223,8 @@ export function MatchGame({
                   key={item.id}
                   id={item.id}
                   text={item.text}
+                  icon={item.icon}
+                  imageUrl={item.imageUrl}
                   isPaired={Boolean(pairedLeftId)}
                   pairNumber={leftItems.findIndex(({ id }) => id === pairedLeftId) + 1}
                   isKids={isKids}
@@ -217,9 +244,11 @@ export function MatchGame({
       </div>
 
       {/* Action Footer */}
-      <div className={`${styles.footer} mt-8 pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}>
+      <div
+        className={`${styles.footer} mt-8 pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}
+      >
         <p className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-500'}`}>
-          {Object.keys(pairs).length} de {leftItems.length} parejas formadas
+          {pairedCount} de {leftItems.length} parejas formadas
         </p>
 
         <button
@@ -244,6 +273,8 @@ export function MatchGame({
 function DraggableLeftItem({
   id,
   text,
+  icon,
+  imageUrl,
   isSelected,
   isPaired,
   pairNumber,
@@ -255,6 +286,8 @@ function DraggableLeftItem({
 }: {
   id: string;
   text: string;
+  icon?: string;
+  imageUrl?: string;
   isSelected: boolean;
   isPaired: boolean;
   pairNumber: number;
@@ -266,6 +299,7 @@ function DraggableLeftItem({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -278,11 +312,21 @@ function DraggableLeftItem({
   }, [id]);
 
   return (
-    <div
+    <m.div
       ref={elRef}
       data-testid={`game-match-left-${id}`}
       data-state={isSelected ? 'selected' : isPaired ? 'linked' : undefined}
-      className={`${styles.piece} min-h-12 p-2 sm:p-2.5 rounded-2xl border-2 flex items-center justify-between transition-all touch-manipulation select-none ${
+      animate={
+        prefersReducedMotion
+          ? undefined
+          : { scale: isSelected ? 1.02 : 1 }
+      }
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 380, damping: 24 }
+      }
+      className={`${styles.piece} min-h-12 p-2 sm:p-2.5 rounded-2xl border-2 flex items-center justify-between transition-colors touch-manipulation select-none ${
         isTeens
           ? ''
           : isSelected
@@ -304,7 +348,8 @@ function DraggableLeftItem({
           isTeens ? '' : 'focus:outline-none focus:ring-2 focus:ring-amber-500'
         }`}
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <GameItemVisual icon={icon} imageUrl={imageUrl} size="sm" />
           <span
             lang="en"
             className={`text-sm font-bold ${
@@ -347,11 +392,11 @@ function DraggableLeftItem({
                 : 'text-[#5E3E2C]'
               : isSelected
                 ? 'text-zinc-900'
-                : 'text-zinc-400'
+                : 'text-zinc-700'
           }`}
           aria-hidden="true"
         >
-          {isTeens ? (isSelected ? 'Seleccionado' : 'Seleccionar') : isSelected ? '✓ Activo' : '👉'}
+          {isTeens ? (isSelected ? 'Seleccionado' : 'Seleccionar') : isSelected ? '✓ Activo' : 'Elegir'}
         </span>
       </button>
 
@@ -370,7 +415,7 @@ function DraggableLeftItem({
           ✕
         </button>
       )}
-    </div>
+    </m.div>
   );
 }
 
@@ -378,6 +423,8 @@ function DraggableLeftItem({
 function DropTargetRightItem({
   id,
   text,
+  icon,
+  imageUrl,
   isPaired,
   pairNumber,
   isKids,
@@ -388,6 +435,8 @@ function DropTargetRightItem({
 }: {
   id: string;
   text: string;
+  icon?: string;
+  imageUrl?: string;
   isPaired: boolean;
   pairNumber: number;
   isKids: boolean;
@@ -398,7 +447,10 @@ function DropTargetRightItem({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLButtonElement>(null);
+  const onDropLinkRef = useRef(onDropLink);
+  onDropLinkRef.current = onDropLink;
   const [isOver, setIsOver] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -413,26 +465,33 @@ function DropTargetRightItem({
         const droppedLeftId =
           typeof source.data?.leftId === 'string' ? source.data.leftId : undefined;
         if (droppedLeftId) {
-          onDropLink(droppedLeftId);
+          onDropLinkRef.current(droppedLeftId);
         }
       },
     });
-  }, [id, onDropLink]);
+  }, [id]);
 
   return (
-    <button
+    <m.button
       ref={elRef}
       type="button"
       data-testid={`game-match-right-${id}`}
       data-state={isPaired ? 'linked' : undefined}
       data-target={isOver || isTargetActive}
-      className={`${styles.piece} ${styles.matchControl} w-full min-h-12 p-3 sm:p-4 rounded-2xl border-2 flex items-center justify-between text-left transition-all touch-manipulation cursor-pointer select-none ${
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+      animate={prefersReducedMotion ? undefined : { scale: isOver ? 1.02 : 1 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 360, damping: 24 }
+      }
+      className={`${styles.piece} ${styles.matchControl} w-full min-h-12 p-3 sm:p-4 rounded-2xl border-2 flex items-center justify-between text-left transition-colors touch-manipulation cursor-pointer select-none ${
         isTeens
           ? ''
           : isOver
-            ? 'border-indigo-500 ring-4 ring-indigo-300 bg-indigo-50 shadow-lg scale-102'
+            ? 'border-indigo-500 ring-4 ring-indigo-300 bg-indigo-50 shadow-lg'
             : isTargetActive
-              ? 'border-dashed border-amber-400 bg-amber-50/60 animate-pulse'
+              ? 'border-dashed border-amber-400 bg-amber-50/60'
               : isPaired
                 ? isKids
                   ? 'border-emerald-300 bg-emerald-50/60'
@@ -443,25 +502,28 @@ function DropTargetRightItem({
       }`}
       onClick={onClickLink}
     >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <GameItemVisual icon={icon} imageUrl={imageUrl} size="sm" />
+        <span
+          className={`text-sm font-bold ${
+            isTeens
+              ? isPaired
+                ? 'text-[#166534]'
+                : 'text-[#2B150A]'
+              : isPaired
+                ? isKids
+                  ? 'text-emerald-950'
+                  : 'text-emerald-100'
+                : isKids
+                  ? 'text-zinc-900'
+                  : 'text-zinc-100'
+          }`}
+        >
+          {text}
+        </span>
+      </div>
       <span
-        className={`text-sm font-bold ${
-          isTeens
-            ? isPaired
-              ? 'text-[#166534]'
-              : 'text-[#2B150A]'
-            : isPaired
-              ? isKids
-                ? 'text-emerald-950'
-                : 'text-emerald-100'
-              : isKids
-                ? 'text-zinc-900'
-                : 'text-zinc-100'
-        }`}
-      >
-        {text}
-      </span>
-      <span
-        className={`text-xs font-bold ${isTeens ? 'text-[#5E3E2C] tabular-nums' : 'text-zinc-400'}`}
+        className={`text-xs font-bold ${isTeens ? 'text-[#5E3E2C] tabular-nums' : 'text-zinc-700'}`}
         aria-hidden="true"
       >
         {isTeens
@@ -472,11 +534,13 @@ function DropTargetRightItem({
               : 'Disponible'
           : isPaired
             ? `🔗 ${pairNumber}`
-            : isTargetActive
-              ? '👈 Tocar aquí'
-              : '🎯'}
+            : isTargetActive ? (
+              'Tocar aquí'
+            ) : (
+              <Link2 size={15} className="inline" aria-hidden="true" />
+            )}
       </span>
-    </button>
+    </m.button>
   );
 }
 

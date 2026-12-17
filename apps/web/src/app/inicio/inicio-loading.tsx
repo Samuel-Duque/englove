@@ -5,7 +5,7 @@ export function InicioLoading() {
   return (
     <main id="main-content" tabIndex={-1} className="kids-loading outline-none">
       <div className={styles.loadingPage} role="status">
-        <p>Preparando tu ruta de hoy…</p>
+        <p>Preparando tus misiones de hoy…</p>
         <div className={styles.heroGrid} aria-hidden="true"><span /><span /></div>
         <div className={styles.cardGrid} aria-hidden="true"><span /><span /></div>
       </div>

@@ -36,4 +36,4 @@ La revisión manual consideró todas las opciones y las relaciones del tablero. 
 
 **D6:** los cinco juegos son práctica libre sin efecto en el promedio académico; las otras 16 actividades usan la escala oficial y no prometen recompensas automáticas por terminar. Ningún material ofrece rankings públicos.
 
-**Pendiente de aceptación:** DEC-PED-01–06, mínimo y distribución de ENG-135, adecuación al grupo, tiempos y tamaño con alumnos, grabación de modelos, selección curricular, carga y prueba en el panel. Todos los JSON conservan `reviewStatus: pending_teacher_review`.
+**Estado (actualizado 2026-12-16):** `ENG-135` (carga inicial de contenido) fue cerrada el 2026-12-14 y las decisiones pedagógicas `DEC-PED-01–06` quedaron resueltas e implementadas en `SPEC-12` el 2026-12-16. Este banco de 21 actividades se conserva como muestra editable de referencia en el repositorio (los JSON conservan su marca original `reviewStatus: pending_teacher_review`).

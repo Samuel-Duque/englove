@@ -11,6 +11,8 @@ interface OpenQuestionEditorProps {
   onInstructionsChange: (value: string) => void;
   questions: OqQuestionItem[];
   onQuestionsChange: React.Dispatch<React.SetStateAction<OqQuestionItem[]>>;
+  showRubricToStudent?: boolean;
+  onShowRubricToStudentChange?: (checked: boolean) => void;
 }
 
 export function OpenQuestionEditor({
@@ -18,6 +20,8 @@ export function OpenQuestionEditor({
   onInstructionsChange,
   questions,
   onQuestionsChange,
+  showRubricToStudent = false,
+  onShowRubricToStudentChange,
 }: OpenQuestionEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -35,6 +39,23 @@ export function OpenQuestionEditor({
           className={styles.input}
         />
       </div>
+
+      {onShowRubricToStudentChange && (
+        <div className={styles.field}>
+          <label htmlFor="oq-show-rubric" className={styles.checkboxLabel}>
+            <input
+              id="oq-show-rubric"
+              type="checkbox"
+              checked={showRubricToStudent}
+              onChange={(e) => onShowRubricToStudentChange(e.target.checked)}
+            />
+            <span>Mostrar criterios al estudiante</span>
+          </label>
+          <p className={styles.helperText}>
+            Si se activa, el alumno verá la rúbrica de cada pregunta antes de responder.
+          </p>
+        </div>
+      )}
 
       <div className={styles.sectionToolbar}>
         <span className={`${styles.sectionHeading} ${styles.tabular}`}>
@@ -155,6 +176,10 @@ interface SpeakingEditorProps {
   onExampleUrlChange: (value: string) => void;
   maxDuration: string;
   onMaxDurationChange: (value: string) => void;
+  rubric?: string;
+  onRubricChange?: (value: string) => void;
+  showRubricToStudent?: boolean;
+  onShowRubricToStudentChange?: (checked: boolean) => void;
 }
 
 export function SpeakingEditor({
@@ -164,6 +189,10 @@ export function SpeakingEditor({
   onExampleUrlChange,
   maxDuration,
   onMaxDurationChange,
+  rubric = '',
+  onRubricChange,
+  showRubricToStudent = false,
+  onShowRubricToStudentChange,
 }: SpeakingEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -172,7 +201,7 @@ export function SpeakingEditor({
           <Info size={18} strokeWidth={1.75} aria-hidden="true" />
           <p className={styles.bannerText}>
             Límites de grabación Speaking: mínimo fijo de 2 s, duración sugerida 120 s y
-            tope máximo de 300 s.
+            tope máximo de 300 s. Guía orientativa por edad: Kids 15–45 s · Teens 30–90 s.
           </p>
         </div>
       </div>
@@ -241,8 +270,48 @@ export function SpeakingEditor({
             onChange={(e) => onMaxDurationChange(e.target.value)}
             className={`${styles.input} ${styles.tabular}`}
           />
+          <p className={styles.helperText}>
+            Sugerencia: 15–45 s para Kids (A1–A2) y 30–90 s para Teens (B1–B2), ampliable según la tarea.
+          </p>
         </div>
       </div>
+
+      {onRubricChange && (
+        <div className={styles.field}>
+          <label htmlFor="sp-rubric" className={styles.label}>
+            Criterios de evaluación (rúbrica, opcional)
+          </label>
+          <textarea
+            id="sp-rubric"
+            rows={3}
+            maxLength={2000}
+            value={rubric}
+            onChange={(e) => onRubricChange(e.target.value)}
+            placeholder="Ej. Pronunciación clara, vocabulario de la unidad y uso del tiempo verbal."
+            className={styles.textarea}
+          />
+          <p className={styles.helperText}>
+            La profesora siempre verá esta rúbrica en /revision.
+          </p>
+        </div>
+      )}
+
+      {onShowRubricToStudentChange && (
+        <div className={styles.field}>
+          <label htmlFor="sp-show-rubric" className={styles.checkboxLabel}>
+            <input
+              id="sp-show-rubric"
+              type="checkbox"
+              checked={showRubricToStudent}
+              onChange={(e) => onShowRubricToStudentChange(e.target.checked)}
+            />
+            <span>Mostrar criterios al estudiante</span>
+          </label>
+          <p className={styles.helperText}>
+            Si se activa y redactaste criterios, el estudiante los verá antes de grabar.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

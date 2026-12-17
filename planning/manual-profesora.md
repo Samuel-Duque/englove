@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Versión local del 11 de diciembre de 2026 · Pendiente de revisión por la profesora.**
+**DOC-06 · Actualizado al 16 de diciembre de 2026 (`SPEC-12` y `SPEC-14`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -17,9 +17,9 @@ Necesitas entrar con tu cuenta de profesora. Para asignar la actividad también 
 7. Para llevarla a clase, pulsa **Asignar a un grupo** en la actividad publicada. Comprueba que tu actividad esté seleccionada, elige el grupo y revisa apertura y cierre en hora de Colombia. Pulsa **Programar asignación**.
 8. En **Asignaciones**, localiza la nueva fila y abre su detalle. Verifica actividad, grupo y fechas. El alumno podrá empezarla cuando llegue la apertura.
 
-**Al terminar:** tienes una actividad publicada y, si completaste el último paso, una asignación programada. Publicar y asignar son acciones distintas. La meta de la [prueba de lectura](./revision-manual-profesora.md) es que crees tu primera actividad en menos de diez minutos sin ayuda; todavía no se ha cronometrado con la profesora.
+**Al terminar:** tienes una actividad publicada y, si completaste el último paso, una asignación programada. Publicar y asignar son acciones distintas. Con un poco de práctica podrás crear tu primera actividad completa en menos de diez minutos.
 
-**Detalle importante de esta versión:** el campo **Instrucciones (opcional)** de Completar espacios y el de Examen no se muestran actualmente al alumno. Haz que la oración se entienda por sí misma y explica en clase lo necesario. No dependas de ese campo para indicar una condición de evaluación. El equipo tiene registrada la corrección pendiente.
+**Nota pedagógica (`SPEC-12`):** El campo **Instrucciones (opcional)** de Completar espacios y Examen sí se muestra al estudiante al resolver la actividad (y Kids dispone del botón **Escuchar**). Por regla pedagógica (`DEC-PED-01`), redacta las instrucciones en español para niveles **A1–A2** y en inglés a partir de **B1–B2**. Adicionalmente, puedes añadir una **Explicación posterior al cierre (opcional)** en cada oración: el alumno la verá en **¿Por qué?** únicamente cuando venza definitivamente la asignación sin reintentos pendientes.
 
 ## 2. Entrar, orientarte y salir
 
@@ -95,9 +95,9 @@ En **Actividades** puedes buscar y filtrar el catálogo por nivel, tipo y estado
 
 | Tipo en pantalla | Qué debes preparar | Cómo se evalúa |
 | --- | --- | --- |
-| **Completar espacios** | Oraciones, huecos, opciones y una respuesta correcta por hueco. Usa **Añadir oración**, **Añadir hueco** y **Correcta**. | Automáticamente, en escala de 0,0 a 5,0. |
-| **Pregunta abierta** | **Consigna / Pregunta**, **Rúbrica (opcional)** y **Límite de caracteres**. Usa **Agregar otra pregunta** si necesitas más. | Tú lees y calificas la entrega. La rúbrica es una guía interna; escribe en la consigna las expectativas que el alumno sí debe conocer. |
-| **Expresión oral (Speaking)** | **Consigna de grabación**, audio de ejemplo opcional mediante una dirección HTTPS y duración máxima. | Tú escuchas y calificas. El alumno graba, preescucha y entrega. |
+| **Completar espacios** | Oraciones, huecos, opciones, una respuesta correcta por hueco y **Explicación posterior al cierre (opcional)**. Usa **Añadir oración**, **Añadir hueco** y **Correcta**. | Automáticamente, en escala de 0,0 a 5,0. La explicación se muestra al alumno solo tras el cierre definitivo. |
+| **Pregunta abierta** | **Consigna / Pregunta**, **Rúbrica (opcional)**, checkbox **Mostrar criterios al estudiante** y **Límite de caracteres**. Usa **Agregar otra pregunta** si necesitas más. | Tú lees y calificas la entrega. La rúbrica es guía interna en **Revisión**, salvo que marques **Mostrar criterios al estudiante**. |
+| **Expresión oral (Speaking)** | **Consigna de grabación**, **Criterios de evaluación (rúbrica, opcional)**, checkbox **Mostrar criterios al estudiante**, audio de ejemplo opcional (HTTPS) y duración máxima. | Tú escuchas y calificas. El alumno graba, preescucha y entrega. |
 | **Microjuego** | Una de las cinco mecánicas descritas abajo y su contenido. | Práctica autónoma con estrellas; no suma nota académica ni requiere asignación. |
 | **Examen** | Al menos dos oraciones con huecos, opciones, respuestas correctas y pesos. | Automáticamente según el peso de cada oración. |
 
@@ -123,9 +123,18 @@ En **Nueva actividad → Microjuego**, selecciona la mecánica, completa los cam
 | **Memoria** | Completa las dos tarjetas de cada pareja. En la prueba deben poder reconocerse sin depender de pistas que no se muestran. |
 | **Opción contra reloj** | Escribe cada consigna y sus dos opciones, marca la correcta y ajusta el tiempo límite del formulario. Comprueba que se pueda leer antes de agotarlo. |
 
-Al publicar un microjuego, pasa al catálogo de práctica disponible para los alumnos si el módulo está habilitado. No se programa desde **Asignaciones** ni necesita que concedas un nuevo intento: se puede repetir. El nivel sirve para organizar contenido; los juegos no quedan restringidos al nivel del alumno.
+Al publicar un microjuego, pasa al catálogo de práctica disponible para los alumnos si el módulo está habilitado. No se programa desde **Asignaciones** ni necesita que concedas un nuevo intento: se puede repetir. En `/juegos`, el alumno dispone de un filtro visual opcional por nivel (**Todos**, **A1**, **A2**, **B1**, **B2** con la marca **Tu nivel**), manteniendo acceso libre a todos los juegos publicados.
 
-El editor actual no tiene un campo para editar la consigna personalizada del juego (las consignas ya incluidas en un juego existente se conservan al guardar o duplicar). Explica la dinámica en clase y comprueba la vista previa; no busques ese campo en otra pantalla.
+En **Consigna para el estudiante (opcional)** puedes escribir la instrucción específica del juego: el editor sugiere redactarla en español claro para **A1–A2** y en inglés a partir de **B1–B2**, e incluye guías orientativas no bloqueantes de tiempo y cantidad de parejas en **Memoria** y **Opción contra reloj**.
+
+#### Apoyo visual (opcional) y previsualización con sonido
+
+Cada tarjeta, elemento, categoría, oración o pregunta de las cinco mecánicas puede acompañarse de **Apoyo visual (opcional)** sin perder su texto obligatorio:
+
+- **Solo texto**: opción por defecto, mantiene la tarjeta sin gráficos adicionales.
+- **Icono**: elige entre el catálogo curado de 56 iconos educativos con buscador (**Buscar icono…**) y filtro por categoría.
+- **Imagen**: sube un archivo **PNG**, **JPEG** o **WebP** de hasta **2 MB** (máximo **50 imágenes** por microjuego). La aplicación ajusta automáticamente el tamaño hasta 800 × 800 px y retira metadatos EXIF antes de subirlo.
+- **Previsualización Docente**: al pulsar **Probar vista previa** puedes alternar entre los temas **Kids** (sonido activo por defecto) y **Teens** (silencio por defecto), y activar o silenciar los efectos con **Sonido activo / Silencio** sin guardar intentos ni alterar métricas.
 
 ### Guardar, publicar, duplicar y archivar
 
@@ -134,7 +143,7 @@ El editor actual no tiene un campo para editar la consigna personalizada del jue
 - **Archivar** retira la actividad del uso nuevo. No sustituye **Cancelar asignación**: una asignación abierta puede conservar intentos que ya estaban en curso. Revisa por separado las asignaciones.
 - Si aparece un error, corrige los campos indicados y vuelve a intentar. No interpretes una previsualización correcta como confirmación de que se guardó o publicó: comprueba el aviso y el estado.
 
-Tienes una [muestra editable A1–B2](./banco-actividades-a1-b2/README.md), con soluciones y criterios docentes. Es material pendiente de tu revisión; no está cargado en el panel ni hay un botón de importación descrito en esta guía. Adapta los ejemplos antes de publicarlos.
+Tienes también una [muestra editable A1–B2](./banco-actividades-a1-b2/README.md) de referencia (21 actividades con soluciones y criterios docentes); no se carga automáticamente ni hay un botón de importación descrito en esta guía. Adapta los ejemplos antes de publicarlos.
 
 ## 6. Asignaciones y plazos
 
@@ -155,7 +164,7 @@ Para retirar una tarea, abre su detalle y elige **Cancelar asignación**; confir
 3. Lee la consigna y la respuesta. En Speaking usa el reproductor. Si aparece un aviso de compatibilidad, prueba el audio original o su descarga antes de calificar.
 4. Para conservarlo, pulsa **Descargar audio** y revisa las descargas del navegador. Hazlo antes de la fecha de vencimiento que muestra el panel. La retención inicial es de 30 días desde la calificación; usa la fecha visible como referencia. Si el audio figura eliminado, ya no se puede reproducir ni descargar desde la plataforma, aunque la nota y el feedback sigan disponibles.
 5. Escribe **Calificación (0,0 – 5,0)** y **Comentario de retroalimentación**. El comentario es obligatorio en la revisión manual; en actividades autocalificadas es opcional. Puedes usar un decimal, por ejemplo `4,5`.
-6. Si lo deseas, selecciona hasta tres stickers. Una pauta útil es mencionar un logro, un punto por mejorar y una pista: «Usaste bien el vocabulario. Revisa el verbo con “she”. Busca la forma de tercera persona». Esta pauta está pendiente de tu validación pedagógica.
+6. Si lo deseas, selecciona uno o dos stickers coherentes (máximo 3). La pantalla recuerda la pauta pedagógica de **3 partes** aprobada: destacar un logro concreto, señalar una corrección puntual y proponer el siguiente paso (sin regalar la respuesta si habilitas un reintento). Si la actividad tiene rúbrica, la verás en la ficha junto al indicador **Visible para el estudiante** cuando la hayas compartido.
 7. Pulsa **Guardar revisión y retroalimentación** y comprueba la entrega en **Calificados**.
 
 **Revisa bien la nota antes de guardar.** Después de la primera calificación queda bloqueada; puedes actualizar comentario y stickers, pero no cambiar la nota. El alumno recibe un aviso por correo en la primera revisión y consulta nota y comentario dentro de **Feedback**; el correo no incluye esos contenidos.
@@ -213,4 +222,4 @@ En **Contenido extra**, pulsa **+ Nuevo enlace**, completa título, enlace HTTPS
 | No reproduce el audio | Comprueba conexión, volumen, aviso de compatibilidad y vencimiento. Prueba la descarga. Informa al equipo si persiste; no califiques sin poder escucharlo. |
 | Aparece un error de carga | Usa reintentar. Si continúa, anota pantalla, acción, hora y mensaje; evita compartir contraseñas, enlaces de recuperación o capturas con datos personales. |
 
-Para preparar la clase, revisa [el banco de actividades](./banco-actividades-a1-b2/README.md). Para revisar este manual, completa [la prueba de lectura y aceptación](./revision-manual-profesora.md). El equipo mantiene la [evidencia local y los pendientes operativos](./pendientes-para-el-lider.md#sesion-10-doc-06).
+Para preparar nuevas actividades de clase, puedes consultar [el banco editable de referencia](./banco-actividades-a1-b2/README.md). El equipo mantiene las [evidencias y pendientes operativos](./pendientes-para-el-lider.md#sesion-10-doc-06).

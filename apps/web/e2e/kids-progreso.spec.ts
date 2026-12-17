@@ -36,6 +36,7 @@ test('Plan 5 Kids: carga, reintento, álbum responsive, historial y estados vac�
       id: `badge-${index}`, key: `rule-${index}`, name, description: 'Sello de exploración', icon: 'star',
       awardedAt: '2026-11-12T02:00:00.000Z',
     })),
+    lockedBadges: [],
     activities: [
       { attemptId: 'attempt-graded', attemptNumber: 2, activityTitle: 'My daily routine', score: 4.5, stars: 3 },
       { attemptId: 'attempt-review', activityTitle: 'My school', score: null, stars: 0 },
@@ -109,7 +110,7 @@ test('Plan 5 Kids: carga, reintento, álbum responsive, historial y estados vac�
   await page.reload();
   await expect(main.getByText('Escudo activo', { exact: true })).toBeVisible();
   await expect(main.getByText(/Tu álbum está listo/)).toBeVisible();
-  const back = main.getByRole('link', { name: 'Ir a mi ruta' });
+  const back = main.getByRole('link', { name: 'Ir a Mis Misiones' });
   await expectTouchTarget(back);
   await expectAccessible(page);
   await back.press('Enter');

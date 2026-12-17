@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
-  ActivityRuntimeProps,
-  GamePublicConfig,
-  GameAnswers,
   MemorySettingsSchema,
   MemorySolutionSchema,
   deterministicShuffle,
 } from '@upward-english/shared';
 import { soundManager } from '../../../lib/sound';
+import { GameItemVisual } from './GameItemVisual';
+import type { FoxMood, GameMechanicRuntimeProps } from './game-hud-types';
 import kidsStyles from './kids-game.module.css';
 import teensStyles from './teens-game.module.css';
 
@@ -20,7 +20,9 @@ export function MemoryGame({
   soundEnabled = true,
   onEvent,
   onComplete,
-}: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
+  onHudChange,
+}: GameMechanicRuntimeProps) {
+  const prefersReducedMotion = useReducedMotion();
   const parsedSettings = MemorySettingsSchema.safeParse(config.settings);
   const settings = parsedSettings.success ? parsedSettings.data : null;
   const parsedSol = MemorySolutionSchema.safeParse(config.answerKey?.solution);
@@ -30,7 +32,9 @@ export function MemoryGame({
 
   // Deterministic shuffle of cards (RF-5, §4 Rule 5)
   const shuffledCards = useMemo(() => {
-    const seed = originalCards.map((c) => c.id).join('-') + (solution?.pairs?.map((p) => p.join('-')).join('-') || 'seed');
+    const seed =
+      originalCards.map((c) => c.id).join('-') +
+      (solution?.pairs?.map((p) => p.join('-')).join('-') || 'seed');
     return deterministicShuffle(originalCards, seed);
   }, [originalCards, solution]);
 
@@ -51,7 +55,7 @@ export function MemoryGame({
     return initialState?.selections ? [...initialState.selections] : [];
   });
 
-  // Reconstruct resolved pairs from selections on mount (RF-5 Acceptance Criterion 3)
+  // Reconstruct resolved pairs from selections on mount
   const resolvedCardIds = useMemo(() => {
     const resolved = new Set<string>();
     for (const tuple of selections) {
@@ -81,6 +85,9 @@ export function MemoryGame({
   const [activeFlippedIds, setActiveFlippedIds] = useState<string[]>([]);
   const [isLocked, setIsLocked] = useState(false);
   const [liveStatus, setLiveStatus] = useState<string>('');
+  const [combo, setCombo] = useState(0);
+  const [hudMood, setHudMood] = useState<FoxMood>('idle');
+  const [hudMessage, setHudMessage] = useState<string | undefined>(undefined);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -88,6 +95,20 @@ export function MemoryGame({
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    onHudChange?.({
+      current: foundPairsCount,
+      total: Math.max(1, totalPairsCount),
+      progressLabel: `${foundPairsCount} de ${totalPairsCount} parejas`,
+      combo,
+      showCombo: true,
+      mood: isMemorizing ? 'thinking' : hudMood,
+      microMessage: isMemorizing
+        ? '¡Memoriza las posiciones!'
+        : hudMessage ?? 'Encuentra todas las parejas',
+    });
+  }, [foundPairsCount, totalPairsCount, combo, isMemorizing, hudMood, hudMessage, onHudChange]);
 
   // Initial memorization preview countdown before cards flip face down
   useEffect(() => {
@@ -98,23 +119,24 @@ export function MemoryGame({
     );
 
     const timer = setInterval(() => {
-      setPreviewSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setIsMemorizing(false);
-          setLiveStatus('¡Tiempo de memorización terminado! Ahora encuentra las parejas.');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setPreviewSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(timer);
   }, [isMemorizing, previewTotalSeconds]);
 
+  useEffect(() => {
+    if (isMemorizing && previewSecondsLeft <= 0) {
+      setIsMemorizing(false);
+      setLiveStatus('¡Tiempo de memorización terminado! Ahora encuentra las parejas.');
+    }
+  }, [isMemorizing, previewSecondsLeft]);
+
   const handleStartNow = () => {
     setIsMemorizing(false);
     setPreviewSecondsLeft(0);
+    setHudMood('idle');
+    setHudMessage('¡Empieza a emparejar!');
     setLiveStatus('¡Comienza! Encuentra las parejas.');
   };
 
@@ -126,8 +148,10 @@ export function MemoryGame({
     const clickedCard = shuffledCards.find((c) => c.id === cardId);
 
     if (activeFlippedIds.length === 0) {
-      soundManager.play('select', soundEnabled);
+      soundManager.play('flip', soundEnabled);
       setActiveFlippedIds([cardId]);
+      setHudMood('thinking');
+      setHudMessage('Busca su pareja…');
       setLiveStatus(`Primera carta volteada: ${clickedCard?.text ?? ''}`);
       return;
     }
@@ -144,21 +168,35 @@ export function MemoryGame({
       onEvent?.({ itemId: 'selections', answer: nextSelections });
 
       const isMatch = expectedPairKeys.has(pairKey(firstCardId, cardId));
-      soundManager.play('select', soundEnabled);
 
       if (isMatch) {
+        const nextCombo = combo + 1;
+        setCombo(nextCombo);
+        soundManager.play(nextCombo >= 2 ? 'combo' : 'hit', soundEnabled, {
+          comboStep: nextCombo,
+        });
         setIsLocked(false);
         setActiveFlippedIds([]);
         setLiveStatus(`¡Coincidencia correcta! Pareja de ${clickedCard?.text ?? ''} encontrada.`);
 
-        // Check if all pairs are now found
         if (foundPairsCount + 1 >= totalPairsCount) {
+          setHudMood('celebrating');
+          setHudMessage('¡Todas las parejas encontradas!');
           soundManager.play('complete', soundEnabled);
           setLiveStatus('¡Felicitaciones! Has encontrado todas las parejas.');
+        } else {
+          setHudMood(nextCombo >= 2 ? 'celebrating' : 'happy');
+          setHudMessage(nextCombo >= 2 ? `¡Racha ×${nextCombo}!` : '¡Pareja encontrada!');
         }
       } else {
-        setLiveStatus(`No coinciden: ${firstCard?.text ?? ''} y ${clickedCard?.text ?? ''}. Volteando cartas.`);
-        // Flip back after 900 ms (RF-5 Acceptance Criterion 2)
+        setCombo(0);
+        soundManager.play('miss', soundEnabled);
+        setHudMood('encouraging');
+        setHudMessage('¡Casi! Intenta otra vez');
+        setLiveStatus(
+          `No coinciden: ${firstCard?.text ?? ''} y ${clickedCard?.text ?? ''}. Volteando cartas.`,
+        );
+        // Flip back after 900 ms (SPEC-06 RF-5, SPEC-14 RF-6)
         timeoutRef.current = setTimeout(() => {
           setActiveFlippedIds([]);
           setIsLocked(false);
@@ -193,7 +231,9 @@ export function MemoryGame({
       </div>
 
       {config.instructions && (
-        <div className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}>
+        <div
+          className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}
+        >
           <p className="text-sm sm:text-base font-semibold text-zinc-800 leading-relaxed">
             {config.instructions}
           </p>
@@ -252,11 +292,22 @@ export function MemoryGame({
           const isInactive = isMemorizing || isFaceUp || isLocked;
 
           return (
-            <button
+            <m.button
               key={card.id}
               type="button"
               data-testid={`game-memory-card-${card.id}`}
               aria-disabled={isInactive}
+              whileTap={isInactive || prefersReducedMotion ? undefined : { scale: 0.96 }}
+              animate={
+                prefersReducedMotion
+                  ? undefined
+                  : { scale: isResolved ? 1.02 : 1 }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.1 }
+                  : { type: 'spring', stiffness: 360, damping: 24 }
+              }
               onClick={() => {
                 if (!isInactive) {
                   handleCardClick(card.id);
@@ -273,62 +324,114 @@ export function MemoryGame({
                         : 'open'
                       : 'covered'
               }
-              className={`${styles.piece} ${styles.card} min-h-24 sm:min-h-28 rounded-2xl p-3 border-2 font-black text-sm sm:text-base flex items-center justify-center text-center shadow-xs transition-all touch-manipulation select-none ${
+              className={`${styles.piece} ${styles.card} min-h-24 sm:min-h-28 rounded-2xl p-3 border-2 font-black text-sm sm:text-base flex items-center justify-center text-center shadow-xs transition-colors touch-manipulation select-none ${
                 isTeens ? 'font-bold' : 'focus:outline-none focus:ring-2 focus:ring-amber-500'
-              } ${
-                isInactive ? 'cursor-default' : 'cursor-pointer'
-              } ${
+              } ${isInactive ? 'cursor-default' : 'cursor-pointer'} ${
                 isTeens
                   ? ''
                   : isFaceUp
                     ? isMemorizing
                       ? 'border-amber-400 bg-white text-amber-950 ring-2 ring-amber-200'
                       : isResolved
-                        ? 'border-emerald-400 bg-emerald-100/90 text-emerald-950 scale-102 ring-2 ring-emerald-300'
-                        : 'border-amber-400 bg-amber-100 text-amber-950 scale-105 ring-4 ring-amber-300'
+                        ? 'border-emerald-400 bg-emerald-100/90 text-emerald-950 ring-2 ring-emerald-300'
+                        : 'border-amber-400 bg-amber-100 text-amber-950 ring-4 ring-amber-300'
                     : isKids
-                      ? 'border-amber-400 bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 hover:from-amber-400 hover:to-amber-500 active:scale-95'
-                      : 'border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-750 active:scale-95'
+                      ? 'border-amber-400 bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950'
+                      : 'border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-750'
               }`}
               aria-label={isFaceUp ? card.text : 'Tarjeta oculta'}
             >
-              {isFaceUp ? (
-                <div className="flex flex-col items-center gap-1">
-                  <span lang="en">{card.text}</span>
-                  {!isMemorizing && isResolved && <span className="text-xs" aria-hidden="true">✓</span>}
-                  {!isMemorizing && isLocked && !isResolved && <span className="text-xs" aria-hidden="true">✕</span>}
-                </div>
-              ) : isTeens ? (
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="0 0 28 28"
-                  fill="none"
-                  aria-hidden="true"
-                  className="text-[#5E3E2C]"
-                >
-                  <circle cx="14" cy="14" r="10.5" stroke="currentColor" strokeWidth="1.75" />
-                  <path
-                    d="M14 7.5L16.7 14L14 20.5L11.3 14L14 7.5Z"
-                    stroke="#C6470B"
-                    strokeWidth="1.6"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              ) : (
-                <span className="text-2xl" aria-hidden="true">
-                  {isKids ? '🧭' : '❓'}
-                </span>
-              )}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                {isFaceUp ? (
+                  <m.div
+                    key="face-up"
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { rotateY: 90, opacity: 0.35 }
+                    }
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { rotateY: -90, opacity: 0.35 }
+                    }
+                    transition={{ duration: prefersReducedMotion ? 0.12 : 0.18, ease: 'easeOut' }}
+                    className="flex flex-col items-center gap-1.5"
+                  >
+                    <GameItemVisual icon={card.icon} imageUrl={card.imageUrl} size="md" />
+                    <span lang="en">{card.text}</span>
+                    {!isMemorizing && isResolved && (
+                      <span className="text-xs" aria-hidden="true">
+                        ✓
+                      </span>
+                    )}
+                    {!isMemorizing && isLocked && !isResolved && (
+                      <span className="text-xs" aria-hidden="true">
+                        ✕
+                      </span>
+                    )}
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="face-down"
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { rotateY: -90, opacity: 0.35 }
+                    }
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { rotateY: 90, opacity: 0.35 }
+                    }
+                    transition={{ duration: prefersReducedMotion ? 0.12 : 0.18, ease: 'easeOut' }}
+                    className="flex items-center justify-center"
+                  >
+                    {isTeens ? (
+                      <svg
+                        width="28"
+                        height="28"
+                        viewBox="0 0 28 28"
+                        fill="none"
+                        aria-hidden="true"
+                        className="text-[#5E3E2C]"
+                      >
+                        <circle
+                          cx="14"
+                          cy="14"
+                          r="10.5"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                        />
+                        <path
+                          d="M14 7.5L16.7 14L14 20.5L11.3 14L14 7.5Z"
+                          stroke="#C6470B"
+                          strokeWidth="1.6"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : (
+                      <span className="text-2xl" aria-hidden="true">
+                        {isKids ? '🧭' : '❓'}
+                      </span>
+                    )}
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </m.button>
           );
         })}
       </div>
 
       {/* Footer */}
-      <div className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}>
+      <div
+        className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}
+      >
         <p className={`${styles.meta} text-xs font-semibold ${isTeens ? '' : 'text-zinc-500'}`}>
-          Parejas encontradas: {foundPairsCount} de {totalPairsCount} · Turnos jugados: {selections.length}
+          Parejas encontradas: {foundPairsCount} de {totalPairsCount} · Turnos jugados:{' '}
+          {selections.length}
         </p>
 
         <button

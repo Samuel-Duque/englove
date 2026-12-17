@@ -210,6 +210,23 @@
   background: var(--surface-2);
 }
 
+.explanationsBox {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border-rest);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.explanationsList {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
+
 @media (max-width: 600px) {
   .card {
     padding: 16px;

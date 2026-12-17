@@ -137,6 +137,70 @@
   box-shadow: 3px 3px 0 var(--progress-border);
 }
 
+.lockedBadge {
+  border-style: dashed;
+  border-color: var(--border-dashed, #c78e54);
+  background: var(--app-bg, #fff9ec);
+  box-shadow: none;
+}
+
+.lockedMedal {
+  opacity: 0.65;
+  filter: grayscale(0.75);
+}
+
+.lockedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--progress-muted);
+  margin-bottom: 2px;
+}
+
+.guideCard {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 2px solid var(--progress-border);
+  border-radius: 22px;
+  background: var(--surface-1, #fff);
+}
+
+.guideCard h2 {
+  font: 700 1.25rem/1.2 var(--font-upward-display), sans-serif;
+}
+
+.guideLead {
+  color: var(--progress-muted);
+  font-weight: 700;
+}
+
+.guideGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.guideItem {
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-soft, #e8c79b);
+  border-radius: 16px;
+  background: var(--app-bg, #fff9ec);
+}
+
+.guideItem h3 {
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.guideItem p {
+  color: var(--progress-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
 .medal {
   width: 52px;
   height: 52px;

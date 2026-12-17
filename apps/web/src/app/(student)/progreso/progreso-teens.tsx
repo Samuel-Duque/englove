@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Flame, ShieldCheck, ShieldHalf, Star } from 'lucide-react';
+import { Flame, Lock, ShieldCheck, ShieldHalf, Star } from 'lucide-react';
 import type { StudentProgressView } from '@upward-english/shared';
 import { ErrorState } from '../../../components/error-state';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
@@ -52,7 +52,7 @@ export function ProgresoTeensError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function ProgresoTeens({ progress }: { progress: StudentProgressView }) {
-  const { streak, badges, activities } = progress;
+  const { streak, badges, lockedBadges = [], activities } = progress;
   const ShieldIcon = streak.forgivenessAvailable ? ShieldCheck : ShieldHalf;
 
   return (
@@ -126,6 +126,57 @@ export function ProgresoTeens({ progress }: { progress: StudentProgressView }) {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className={styles.section} aria-labelledby="teens-locked-badges-title">
+        <h2 id="teens-locked-badges-title">Por desbloquear ({lockedBadges.length})</h2>
+        {lockedBadges.length === 0 ? (
+          <p className={styles.guideLead}>
+            Has desbloqueado todas las insignias visibles de tu catálogo actual.
+          </p>
+        ) : (
+          <ul className={styles.badgesGrid} role="list">
+            {lockedBadges.map((rule) => (
+              <li key={rule.key} className={`${styles.badgeCard} ${styles.lockedBadgeCard}`}>
+                <span className={`${styles.medal} ${styles.lockedMedal}`} aria-hidden="true">
+                  {renderBadgeIcon(rule.icon)}
+                </span>
+                <div className={styles.badgeBody}>
+                  <p className={styles.lockedTag}>
+                    <Lock size={14} aria-hidden="true" />
+                    <span>Por desbloquear</span>
+                  </p>
+                  <h3>{rule.name}</h3>
+                  <p className={styles.badgeDesc}>{rule.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={styles.guideCard} aria-labelledby="teens-guide-title">
+        <h2 id="teens-guide-title">Cómo funcionan tus estrellas y tu racha</h2>
+        <div className={styles.guideGrid}>
+          <div className={styles.guideItem}>
+            <h3>Semana activa (lunes–domingo)</h3>
+            <p>
+              Cuenta cualquier actividad asignada entregada o cualquier microjuego completado dentro de la semana (hora Colombia).
+            </p>
+          </div>
+          <div className={styles.guideItem}>
+            <h3>Escudo de perdón</h3>
+            <p>
+              Protege tu racha ante una semana sin actividad (máximo 1 disponible). Se recupera completando 2 semanas activas consecutivas.
+            </p>
+          </div>
+          <div className={styles.guideItem}>
+            <h3>Escala oficial vs. práctica</h3>
+            <p>
+              Las tareas y exámenes califican sobre 0,0–5,0. Los microjuegos otorgan estrellas de práctica (0★: 0 %, 1★: 1–59 %, 2★: 60–89 %, 3★: ≥ 90 %) sin afectar tu promedio.
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="teens-history-title">

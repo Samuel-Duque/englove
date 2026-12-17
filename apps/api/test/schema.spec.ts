@@ -14,12 +14,13 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 25 models with 24 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 27 models with 26 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(25);
+    expect(modelNames.length).toBe(27);
     expect(modelNames).toContain('Organization');
+    expect(modelNames).toContain('ActivityMediaAsset');
 
     for (const match of modelMatches) {
       const name = match[1];
@@ -138,5 +139,45 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(prismaServiceContent).toContain('connectionTimeoutMillis: 10_000');
     expect(prismaServiceContent).toContain('idleTimeoutMillis: 30_000');
     expect(prismaServiceContent).toContain('localhost:5433');
+  });
+
+  it('SPEC-13 RF-7: valida modelo UserOAuthAccount, enum OAuthProvider, índices, onDelete y User.password_hash obligatorio', () => {
+    expect(schemaContent).toMatch(/enum\s+OAuthProvider\s*\{[\s\S]*?\bgoogle\b[\s\S]*?\}/);
+    const oauthMatch = schemaContent.match(/model\s+UserOAuthAccount\s*\{([^}]*)\}/);
+    expect(oauthMatch).not.toBeNull();
+    const oauthBody = oauthMatch?.[1] ?? '';
+    expect(oauthBody).toMatch(/\borganization_id\s+String\b/);
+    expect(oauthBody).toMatch(/\buser_id\s+String\b/);
+    expect(oauthBody).toMatch(/onDelete:\s*Restrict/);
+    expect(oauthBody).toMatch(/onDelete:\s*Cascade/);
+    expect(oauthBody).toMatch(/@@unique\(\[provider,\s*provider_account_id\]\)/);
+    expect(oauthBody).toMatch(/@@unique\(\[user_id,\s*provider\]\)/);
+    expect(oauthBody).toMatch(/@@index\(\[organization_id,\s*user_id\]\)/);
+
+    const userMatch = schemaContent.match(/model\s+User\s*\{([^}]*)\}/);
+    expect(userMatch?.[1]).toMatch(/password_hash\s+String(?!\?)/);
+  });
+
+  it('SPEC-14 RF-2: valida modelo ActivityMediaAsset, migración aditiva y preservación de MediaAsset', () => {
+    const activityMediaMigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261216180000_spec14_activity_media_assets/migration.sql',
+    );
+    const activityMediaMigration = fs.readFileSync(activityMediaMigrationPath, 'utf8');
+
+    expect(activityMediaMigration).toContain('CREATE TABLE "activity_media_assets"');
+    expect(activityMediaMigration).not.toContain('ALTER TABLE "media_assets"');
+
+    const amaMatch = schemaContent.match(/model\s+ActivityMediaAsset\s*\{([^}]*)\}/);
+    expect(amaMatch).not.toBeNull();
+    const amaBody = amaMatch?.[1] ?? '';
+    expect(amaBody).toMatch(/\borganization_id\s+String\b/);
+    expect(amaBody).toMatch(/\buploaded_by\s+String\b/);
+    expect(amaBody).toMatch(/\bactivity_id\s+String\?/);
+    expect(amaBody).toMatch(/\bkey\s+String\s+@unique/);
+    expect(amaBody).toMatch(/status\s+MediaAssetStatus\s+@default\(pending_upload\)/);
+    expect(amaBody).toMatch(/onDelete:\s*Restrict/);
+    expect(amaBody).toMatch(/onDelete:\s*SetNull/);
+    expect(amaBody).toMatch(/@@map\("activity_media_assets"\)/);
   });
 });

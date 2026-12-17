@@ -108,7 +108,7 @@ function MissionCard({ card, position, startingCardId, onStart }: {
   return (
     <article className={styles.card} data-featured={card.canContinue}>
       <div className={styles.strip} data-activity={card.activity.type}>
-        <span>Parada {String(position).padStart(2, '0')} · {typeLabels[card.activity.type]}</span>
+        <span>Misión {String(position).padStart(2, '0')} · {typeLabels[card.activity.type]}</span>
         <span>Nivel {card.activity.level}</span>
       </div>
       <div className={styles.cardBody}>
@@ -303,21 +303,21 @@ export function KidsInicio({
       </div>
 
       <section aria-labelledby="route-title">
-        <h2 id="route-title" className={styles.sectionTitle}>Tu ruta de expedición</h2>
+        <h2 id="route-title" className={styles.sectionTitle}>Mis Misiones</h2>
         {isLoading ? (
           <div role="status" className={styles.routeLoading}>
-            Preparando tu ruta de hoy…
+            Preparando tus misiones de hoy…
             <div className={styles.cardGrid} aria-hidden="true"><span /><span /></div>
           </div>
         ) : hasError ? (
           <ErrorState
             variant="kids"
-            message="No pudimos cargar tus paradas. Revisa tu conexión e inténtalo de nuevo."
+            message="No pudimos cargar tus misiones. Revisa tu conexión e inténtalo de nuevo."
             onRetry={onRetry}
           />
         ) : (
           <>
-            <div className={styles.filters} role="group" aria-label="Filtrar paradas">
+            <div className={styles.filters} role="group" aria-label="Filtrar misiones">
               {filterIds.map((id) => (
                 <button
                   key={id}
@@ -340,7 +340,7 @@ export function KidsInicio({
             ) : (
               <div className={styles.empty}>
                 <FoxExplorerIllustration className={styles.emptyFox} />
-                <h3>{activeFilter === 'completed' ? 'Todavía no tienes paradas entregadas.' : 'No tienes paradas pendientes esta semana.'}</h3>
+                <h3>{activeFilter === 'completed' ? 'Todavía no tienes misiones entregadas.' : 'No tienes misiones pendientes esta semana.'}</h3>
                 {gamesEnabled && <GamesLink />}
               </div>
             )}

@@ -65,7 +65,7 @@ describe('TEN-01: defensa tenant explícita en mutaciones', () => {
 
   it('SEC-01: auth.service.ts incluye organization_id explícito en cada mutación Prisma (incluidos todos los user.update)', () => {
     const filePaths = getServiceSourceFiles('auth');
-    const prismaDelegates = new Set(['user', 'authSession', 'passwordResetToken', 'emailChangeRequest']);
+    const prismaDelegates = new Set(['user', 'authSession', 'passwordResetToken', 'emailChangeRequest', 'userOAuthAccount']);
     const missing: string[] = [];
     let userUpdateCount = 0;
     let totalPrismaMutations = 0;

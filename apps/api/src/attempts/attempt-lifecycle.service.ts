@@ -3,12 +3,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { ActivityMediaService } from '../media/activity-media.service';
 import {
   ActivityStatus,
   ActivityType,
@@ -21,7 +23,9 @@ import {
   computeAttemptDeadlines,
   generateAttemptToken,
   getErrorCode,
+  hasUnconsumedRetryOrInProgressForAssignment,
   mapAttemptView,
+  resolveClosedExplanations,
 } from './attempts-helpers';
 
 @Injectable()
@@ -33,6 +37,7 @@ export class AttemptLifecycleService {
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
     private readonly featureFlagsService: FeatureFlagsService,
+    @Optional() private readonly activityMediaService?: ActivityMediaService,
   ) {
     this.jwtSecret =
       typeof this.configService.getOrThrow === 'function'
@@ -301,9 +306,25 @@ export class AttemptLifecycleService {
       completeUntil,
     );
 
+    const activityForView =
+      lockedActivity.type === ActivityType.game &&
+      lockedActivity.game_detail &&
+      this.activityMediaService
+        ? {
+            ...lockedActivity,
+            game_detail: {
+              ...lockedActivity.game_detail,
+              config: await this.activityMediaService.hydrateGameConfig(
+                organizationId,
+                lockedActivity.game_detail.config,
+              ),
+            },
+          }
+        : lockedActivity;
+
     return buildRuntimeView(
       attempt,
-      { ...assignment, activity: lockedActivity },
+      { ...assignment, activity: activityForView },
       effectiveDueAt,
       completeUntil,
       token,
@@ -484,6 +505,12 @@ export class AttemptLifecycleService {
       completeUntil,
     );
 
+    const rawGameConfig =
+      gameDetailWithKey?.config ?? lockedActivity.game_detail?.config ?? {};
+    const hydratedGameConfig = this.activityMediaService
+      ? await this.activityMediaService.hydrateGameConfig(organizationId, rawGameConfig)
+      : rawGameConfig;
+
     return {
       attempt: mapAttemptView(attempt, effectiveDueAt, completeUntil),
       activity: {
@@ -493,7 +520,7 @@ export class AttemptLifecycleService {
         level: lockedActivity.level,
         config: toPublicConfig(
           lockedActivity.type,
-          gameDetailWithKey?.config ?? lockedActivity.game_detail?.config ?? {},
+          hydratedGameConfig,
           gameDetailWithKey?.answer_key,
         ),
       },
@@ -590,13 +617,53 @@ export class AttemptLifecycleService {
       gameAnswerKey = gameDetailWithKey?.answer_key;
     }
 
+    let explanations: Record<string, string> | undefined;
+    if (
+      attempt.status === AttemptStatus.graded &&
+      attempt.assignment_id &&
+      attempt.assignment &&
+      (activity.type === ActivityType.fill_blank || activity.type === ActivityType.exam)
+    ) {
+      const hasPending = await hasUnconsumedRetryOrInProgressForAssignment(
+        this.prisma,
+        organizationId,
+        studentId,
+        attempt.assignment_id,
+        { id: attempt.id, retry_granted_at: attempt.retry_granted_at },
+      );
+      explanations = resolveClosedExplanations({
+        activity,
+        attemptStatus: attempt.status,
+        assignment: attempt.assignment,
+        completeUntil,
+        hasUnconsumedRetryOrInProgress: hasPending,
+      });
+    }
+
+    const activityForView =
+      activity.type === ActivityType.game && activity.game_detail && this.activityMediaService
+        ? {
+            ...activity,
+            game_detail: {
+              ...activity.game_detail,
+              config: await this.activityMediaService.hydrateGameConfig(
+                organizationId,
+                activity.game_detail.config,
+              ),
+            },
+          }
+        : activity;
+
     return buildRuntimeView(
       attempt,
-      attempt.assignment ?? { activity },
+      attempt.assignment
+        ? { ...attempt.assignment, activity: activityForView }
+        : { activity: activityForView },
       effectiveDueAt,
       completeUntil,
       token,
       gameAnswerKey,
+      explanations,
     );
   }
 }

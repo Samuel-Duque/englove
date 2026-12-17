@@ -82,12 +82,15 @@ export function FeedbackTeens({
         </div>
       )}
 
-      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt }) => {
+      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt, explanations }) => {
         const titleId = `feedback-title-${assignmentId}`;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
         const gradedDate = formatDate(latestAttempt.gradedAt, dateFormat);
         const deadline = formatDate(effectiveDueAt, deadlineFormat);
+        const explanationEntries = explanations
+          ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
+          : [];
 
         return (
           <article key={assignmentId} className={styles.card} aria-labelledby={titleId}>
@@ -120,6 +123,20 @@ export function FeedbackTeens({
                     <li key={sticker.code}>
                       <span aria-hidden={Boolean(sticker.label)}>{sticker.emoji}</span>
                       {sticker.label && <span>{sticker.label}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {explanationEntries.length > 0 && (
+              <div className={styles.explanationsBox}>
+                <h3>¿Por qué? · Explicación de respuestas</h3>
+                <ul className={styles.explanationsList} role="list">
+                  {explanationEntries.map(([exItemId, exText], exIdx) => (
+                    <li key={exItemId}>
+                      {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                      {exText}
                     </li>
                   ))}
                 </ul>

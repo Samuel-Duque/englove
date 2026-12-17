@@ -19,7 +19,7 @@
 ## B. Jerarquía y decisiones
 
 - [ ] Ningún RF, regla, endpoint o campo contradice CONTEXT, architecture ni una spec Aprobada de la que dependa.
-- [ ] Cada decisión citada está vigente: revisa la columna Estado de CONTEXT §14 (decisiones 1 a 145, incluidas las decisiones 127 a 137 de Etapa 12 y QA-01 a QA-08) y sigue las Sustituidas, Retiradas o Modificadas hasta la última.
+- [ ] Cada decisión citada está vigente: revisa la columna Estado de CONTEXT §14 (decisiones 1 a 155, incluidas Etapa 12 y Ronda 23) y sigue las Sustituidas, Retiradas o Modificadas hasta la última.
 - [ ] Recorre las decisiones de §14 que tocan esta capacidad (búscalas por las entidades, endpoints y términos de la spec) y comprueba que cada una se refleja en un RF o una regla, o que no aplica.
 - [ ] Lo **Propuesto** está marcado como tal y tiene su pregunta en la sección 11.
 - [ ] La spec enlaza en lugar de copiar párrafos de CONTEXT o architecture.

@@ -423,6 +423,15 @@ export class AuthRecoveryService {
         data: { revoked_at: new Date() },
       });
 
+      if ('userOAuthAccount' in tx && tx.userOAuthAccount) {
+        await tx.userOAuthAccount.deleteMany({
+          where: {
+            organization_id: currentUser.organizationId,
+            user_id: currentUser.id,
+          },
+        });
+      }
+
       return { status: 'success' as const, previousEmail };
     });
 

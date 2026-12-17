@@ -5,7 +5,7 @@ export interface ParsedSentryDsn {
 }
 
 const SENSITIVE_KEY_RE =
-  /password|secret|token|cookie|authorization|otp|email|answers|payload|birth|guardian|phone/i;
+  /password|secret|token|cookie|authorization|otp|email|answers|payload|birth|guardian|phone|code_verifier|oauth_state|nonce|provider_account_id|uploadUrl|imageUrl|upload_url|image_url/i;
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;

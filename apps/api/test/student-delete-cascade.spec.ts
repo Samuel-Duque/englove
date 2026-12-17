@@ -35,6 +35,7 @@ describe('SPEC-05: Baja atómica de estudiante (Decisión 103, Q-04, ENG-070)', 
     authSession: { deleteMany: MockFn };
     passwordResetToken: { deleteMany: MockFn };
     emailChangeRequest: { deleteMany: MockFn };
+    userOAuthAccount: { deleteMany: MockFn };
   };
   let mockMailService: { sendMail: MockFn };
   let mockMediaService: { deleteFile: MockFn };
@@ -163,6 +164,9 @@ describe('SPEC-05: Baja atómica de estudiante (Decisión 103, Q-04, ENG-070)', 
       emailChangeRequest: {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
+      userOAuthAccount: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
     };
 
     const mockConfigService = {
@@ -221,6 +225,9 @@ describe('SPEC-05: Baja atómica de estudiante (Decisión 103, Q-04, ENG-070)', 
     expect(mockPrisma.attempt.deleteMany).toHaveBeenCalled();
     expect(mockPrisma.groupMembership.deleteMany).toHaveBeenCalled();
     expect(mockPrisma.mediaAsset.deleteMany).toHaveBeenCalled();
+    expect(mockPrisma.userOAuthAccount.deleteMany).toHaveBeenCalledWith({
+      where: { organization_id: orgId, user_id: studentUserId },
+    });
     expect(mockPrisma.student.delete).toHaveBeenCalledWith({ where: { id: studentId, organization_id: orgId } });
     expect(mockPrisma.user.delete).toHaveBeenCalledWith({ where: { id: studentUserId, organization_id: orgId } });
   });

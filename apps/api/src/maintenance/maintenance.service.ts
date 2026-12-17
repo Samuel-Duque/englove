@@ -233,9 +233,13 @@ export class MaintenanceService {
           }
         }
 
-        // 5. Purge expired pending_delete and abandoned pending_upload media assets
-        if (this.prisma.mediaAsset) {
-          const pendingUploadCutoff = await this.resolvePendingUploadCutoff(org.id, now);
+        // 5 & 5b. Purge expired pending_delete and abandoned media assets
+        const pendingUploadCutoff =
+          this.prisma.mediaAsset || this.prisma.activityMediaAsset
+            ? await this.resolvePendingUploadCutoff(org.id, now)
+            : null;
+
+        if (this.prisma.mediaAsset && pendingUploadCutoff) {
           const mediaToPurge = await this.prisma.mediaAsset.findMany({
             where: {
               organization_id: org.id,
@@ -257,6 +261,40 @@ export class MaintenanceService {
               where: { id: media.id, organization_id: org.id },
               data: { status: MediaAssetStatus.deleted, deleted_at: new Date() },
             });
+          }
+        }
+
+        // 5b. Purge expired pending_delete, abandoned pending_upload, and unattached ready teacher game images (SPEC-14 RF-4)
+        if (this.prisma.activityMediaAsset && pendingUploadCutoff) {
+          const gameMediaToPurge = await this.prisma.activityMediaAsset.findMany({
+            where: {
+              organization_id: org.id,
+              OR: [
+                { status: MediaAssetStatus.pending_delete },
+                { status: MediaAssetStatus.pending_upload, created_at: { lt: pendingUploadCutoff } },
+                {
+                  status: MediaAssetStatus.ready,
+                  activity_id: null,
+                  created_at: { lt: pendingUploadCutoff },
+                },
+              ],
+            },
+          });
+
+          for (const asset of gameMediaToPurge) {
+            try {
+              if (this.mediaService) {
+                await this.mediaService.deleteFile(asset.key);
+              }
+              await this.prisma.activityMediaAsset.update({
+                where: { id: asset.id, organization_id: org.id },
+                data: { status: MediaAssetStatus.deleted, deleted_at: new Date() },
+              });
+            } catch (err: unknown) {
+              this.logger.error(
+                `[MaintenanceService:identity_maintenance] Fallo al borrar imagen docente assetId=${asset.id}: ${getErrorMessage(err)}`,
+              );
+            }
           }
         }
 

@@ -69,6 +69,7 @@ export const RuntimeViewSchema = z.object({
   answers: z.record(z.string(), z.unknown()).optional().default({}),
   mediaId: z.string().nullable().optional(),
   correction: z.record(z.string(), z.unknown()).nullable().optional(),
+  explanations: z.record(z.string(), z.string()).optional(),
   attemptToken: z.string().nullable().optional(),
 });
 
@@ -89,6 +90,7 @@ export type BadgeAwardView = z.infer<typeof BadgeAwardViewSchema>;
 export interface CompletionView {
   attempt: AttemptView;
   correction: Record<string, unknown> | null;
+  explanations?: Record<string, string>;
   newBadges: BadgeAwardView[];
 }
 
@@ -140,6 +142,17 @@ const StudentProgressActivityItemSchema = z.object({
 export const StudentProgressViewSchema = z.object({
   activities: z.array(StudentProgressActivityItemSchema).default([]),
   badges: z.array(BadgeAwardViewSchema).default([]),
+  lockedBadges: z
+    .array(
+      z.object({
+        key: z.string(),
+        name: z.string(),
+        description: z.string(),
+        icon: z.string(),
+      }),
+    )
+    .optional()
+    .default([]),
   streak: z
     .object({
       weeks: z.number().int().optional().default(0),

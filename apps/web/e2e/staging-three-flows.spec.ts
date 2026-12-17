@@ -331,7 +331,7 @@ test.describe.serial('ENG-130: Tres flujos E2E contra staging', () => {
       .click();
     expect((await reviewPromise).status()).toBe(200);
 
-    await expect(teacherPage.getByText('🔒 Calificación inmutable:')).toBeVisible({
+    await expect(teacherPage.getByText('Calificación inmutable:')).toBeVisible({
       timeout: 30_000,
     });
 

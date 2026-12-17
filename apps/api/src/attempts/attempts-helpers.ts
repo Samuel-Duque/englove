@@ -119,6 +119,8 @@ export interface ActivityEntityLike {
     example_url?: string | null;
     min_duration_seconds: number;
     max_duration_seconds: number;
+    rubric?: string | null;
+    show_rubric_to_student?: boolean;
   } | null;
   game_detail?: {
     mechanic: string;
@@ -140,9 +142,12 @@ export interface AttemptEntityLike {
   graded_at: Date | null;
   score: Prisma.Decimal | number | null;
   flags: string[];
+  retry_granted_at?: Date | null;
   payload?: unknown;
   assignment?: {
+    id?: string;
     due_at: Date;
+    cancelled_at?: Date | null;
     activity: ActivityEntityLike;
   } | null;
   activity?: ActivityEntityLike | null;
@@ -407,6 +412,138 @@ export function mapAttemptView(
   };
 }
 
+export function extractItemExplanations(
+  activity: Pick<ActivityEntityLike, 'type' | 'fill_blank_detail' | 'exam_detail'>,
+): Record<string, string> | undefined {
+  let rawItems: unknown[] = [];
+  if (activity.type === ActivityType.fill_blank && activity.fill_blank_detail?.config) {
+    const parsed = FillBlankConfigSchema.safeParse(activity.fill_blank_detail.config);
+    if (parsed.success) {
+      rawItems = parsed.data.items;
+    } else if (
+      isRecord(activity.fill_blank_detail.config) &&
+      Array.isArray(activity.fill_blank_detail.config.items)
+    ) {
+      rawItems = activity.fill_blank_detail.config.items;
+    }
+  } else if (activity.type === ActivityType.exam && activity.exam_detail?.config) {
+    const parsed = ExamConfigSchema.safeParse(activity.exam_detail.config);
+    if (parsed.success) {
+      rawItems = parsed.data.items;
+    } else if (
+      isRecord(activity.exam_detail.config) &&
+      Array.isArray(activity.exam_detail.config.items)
+    ) {
+      rawItems = activity.exam_detail.config.items;
+    }
+  }
+
+  const explanations: Record<string, string> = {};
+  for (const it of rawItems) {
+    if (
+      isRecord(it) &&
+      typeof it.id === 'string' &&
+      typeof it.explanation === 'string' &&
+      it.explanation.trim().length > 0
+    ) {
+      explanations[it.id] = it.explanation.trim();
+    }
+  }
+
+  return Object.keys(explanations).length > 0 ? explanations : undefined;
+}
+
+export function resolveClosedExplanations(params: {
+  activity: ActivityEntityLike;
+  attemptStatus: AttemptStatus;
+  assignment: { due_at: Date; cancelled_at?: Date | null } | null | undefined;
+  completeUntil: Date;
+  hasUnconsumedRetryOrInProgress: boolean;
+  now?: Date;
+}): Record<string, string> | undefined {
+  const {
+    activity,
+    attemptStatus,
+    assignment,
+    completeUntil,
+    hasUnconsumedRetryOrInProgress,
+    now = new Date(),
+  } = params;
+
+  if (attemptStatus !== AttemptStatus.graded) return undefined;
+  if (
+    activity.type !== ActivityType.fill_blank &&
+    activity.type !== ActivityType.exam
+  ) {
+    return undefined;
+  }
+  if (!assignment || hasUnconsumedRetryOrInProgress) return undefined;
+
+  const closedDeadline =
+    assignment.cancelled_at !== null && assignment.cancelled_at !== undefined
+      ? Math.max(completeUntil.getTime(), assignment.due_at.getTime() + 24 * 60 * 60 * 1000)
+      : completeUntil.getTime();
+
+  if (now.getTime() <= closedDeadline) return undefined;
+
+  return extractItemExplanations(activity);
+}
+
+export function evaluateUnconsumedRetryOrInProgress(
+  attempts: Array<{
+    id: string;
+    status: AttemptStatus;
+    retry_granted_at: Date | null;
+    previous_attempt_id?: string | null;
+  }>,
+  currentAttempt?: { id: string; retry_granted_at?: Date | null },
+): boolean {
+  if (!Array.isArray(attempts) || attempts.length === 0) {
+    return Boolean(currentAttempt?.retry_granted_at);
+  }
+
+  const consumedPreviousIds = new Set(
+    attempts
+      .map((a) => a.previous_attempt_id)
+      .filter((id): id is string => typeof id === 'string'),
+  );
+
+  const hasInProgress = attempts.some((a) => a.status === AttemptStatus.in_progress);
+  const hasUnconsumedRetry = attempts.some(
+    (a) => a.retry_granted_at !== null && !consumedPreviousIds.has(a.id),
+  );
+
+  return hasInProgress || hasUnconsumedRetry;
+}
+
+export async function hasUnconsumedRetryOrInProgressForAssignment(
+  prismaClient: PrismaService | Prisma.TransactionClient,
+  organizationId: string,
+  studentId: string,
+  assignmentId: string,
+  currentAttempt?: { id: string; retry_granted_at?: Date | null },
+): Promise<boolean> {
+  if (typeof prismaClient.attempt?.findMany !== 'function') {
+    return Boolean(currentAttempt?.retry_granted_at);
+  }
+
+  const attempts = await prismaClient.attempt.findMany({
+    where: {
+      organization_id: organizationId,
+      student_id: studentId,
+      assignment_id: assignmentId,
+    },
+    select: {
+      id: true,
+      status: true,
+      retry_granted_at: true,
+      previous_attempt_id: true,
+    },
+  });
+
+  return evaluateUnconsumedRetryOrInProgress(attempts, currentAttempt);
+}
+
 export function buildRuntimeView(
   attempt: AttemptEntityLike,
   assignment: { activity: ActivityEntityLike },
@@ -414,6 +551,7 @@ export function buildRuntimeView(
   completeUntil: Date,
   token: string | null,
   gameAnswerKey?: unknown,
+  explanations?: Record<string, string>,
 ): RuntimeView {
   const activity = assignment.activity;
   let rawConfig: unknown = {};
@@ -425,11 +563,14 @@ export function buildRuntimeView(
     rawConfig = activity.open_question_detail?.config || {};
   } else if (activity.type === ActivityType.speaking) {
     const exampleUrl = activity.speaking_detail?.example_url?.trim() || undefined;
+    const rubric = activity.speaking_detail?.rubric?.trim() || undefined;
     rawConfig = {
       prompt: activity.speaking_detail?.prompt || '',
       ...(exampleUrl ? { exampleUrl } : {}),
       minDurationSeconds: activity.speaking_detail?.min_duration_seconds || 2,
       maxDurationSeconds: activity.speaking_detail?.max_duration_seconds || 120,
+      ...(rubric ? { rubric } : {}),
+      showRubricToStudent: Boolean(activity.speaking_detail?.show_rubric_to_student),
     };
   } else if (activity.type === ActivityType.exam) {
     rawConfig = activity.exam_detail?.config || {};
@@ -453,6 +594,7 @@ export function buildRuntimeView(
     answers: currentPayload.answers,
     mediaId: null,
     correction: null,
+    ...(explanations ? { explanations } : {}),
     attemptToken: token,
   };
 }
@@ -550,9 +692,41 @@ export async function buildExistingCompletionView(
     }
   }
 
+  let explanations: Record<string, string> | undefined;
+  if (
+    activity &&
+    attempt.status === AttemptStatus.graded &&
+    attempt.assignment_id &&
+    attempt.assignment &&
+    (activity.type === ActivityType.fill_blank || activity.type === ActivityType.exam)
+  ) {
+    const studentId =
+      'student_id' in attempt && typeof attempt.student_id === 'string'
+        ? attempt.student_id
+        : undefined;
+    const hasPending = studentId
+      ? await hasUnconsumedRetryOrInProgressForAssignment(
+          prismaClient,
+          organizationId,
+          studentId,
+          attempt.assignment_id,
+          { id: attempt.id, retry_granted_at: attempt.retry_granted_at },
+        )
+      : Boolean(attempt.retry_granted_at);
+
+    explanations = resolveClosedExplanations({
+      activity,
+      attemptStatus: attempt.status,
+      assignment: attempt.assignment,
+      completeUntil,
+      hasUnconsumedRetryOrInProgress: hasPending,
+    });
+  }
+
   return {
     attempt: mapAttemptView(attempt, effectiveDueAt, completeUntil),
     correction,
+    ...(explanations ? { explanations } : {}),
     newBadges: [],
   };
 }

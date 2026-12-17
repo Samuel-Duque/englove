@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ArrowDownToLine } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
-  ActivityRuntimeProps,
-  GamePublicConfig,
-  GameAnswers,
+  DragDropObject,
   DragDropSettingsSchema,
   deterministicShuffle,
 } from '@upward-english/shared';
 import { draggable, dropTargetForElements } from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import { soundManager } from '../../../lib/sound';
+import { GameItemVisual } from './GameItemVisual';
+import type { GameMechanicRuntimeProps } from './game-hud-types';
 import kidsStyles from './kids-game.module.css';
 import teensStyles from './teens-game.module.css';
 
@@ -20,7 +22,8 @@ export function DragDropGame({
   soundEnabled = true,
   onEvent,
   onComplete,
-}: ActivityRuntimeProps<GamePublicConfig, GameAnswers>) {
+  onHudChange,
+}: GameMechanicRuntimeProps) {
   const parsedSettings = DragDropSettingsSchema.safeParse(config.settings);
   const settings = parsedSettings.success ? parsedSettings.data : null;
 
@@ -29,7 +32,8 @@ export function DragDropGame({
 
   // Deterministic shuffle of objects (RF-4, §4 Rule 5)
   const initialObjects = useMemo(() => {
-    const seed = originalObjects.map((o) => o.id).join('-') + (targets.map((t) => t.id).join('-'));
+    const seed =
+      originalObjects.map((o) => o.id).join('-') + targets.map((t) => t.id).join('-');
     return deterministicShuffle(originalObjects, seed);
   }, [originalObjects, targets]);
 
@@ -40,8 +44,26 @@ export function DragDropGame({
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
   const [liveStatus, setLiveStatus] = useState<string>('');
 
+  const placedCount = Object.keys(placements).length;
+
+  useEffect(() => {
+    const allPlaced = originalObjects.length > 0 && placedCount >= originalObjects.length;
+    onHudChange?.({
+      current: placedCount,
+      total: Math.max(1, originalObjects.length),
+      progressLabel: `${placedCount} de ${originalObjects.length} clasificados`,
+      showCombo: false,
+      mood: allPlaced ? 'happy' : selectedObjectId ? 'thinking' : 'idle',
+      microMessage: allPlaced
+        ? '¡Todo clasificado! Pulsa finalizar'
+        : selectedObjectId
+          ? 'Toca una categoría para colocarlo'
+          : 'Clasifica cada elemento en su grupo',
+    });
+  }, [placedCount, originalObjects.length, selectedObjectId, onHudChange]);
+
   const objectMap = useMemo(() => {
-    const map = new Map<string, { id: string; text: string }>();
+    const map = new Map<string, DragDropObject>();
     for (const obj of originalObjects) {
       map.set(obj.id, obj);
     }
@@ -50,7 +72,7 @@ export function DragDropGame({
 
   // Objects placed in each target
   const objectsInTarget = useMemo(() => {
-    const map = new Map<string, Array<{ id: string; text: string }>>();
+    const map = new Map<string, DragDropObject[]>();
     for (const t of targets) {
       map.set(t.id, []);
     }
@@ -118,7 +140,9 @@ export function DragDropGame({
       </div>
 
       {config.instructions && (
-        <div className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}>
+        <div
+          className={`${styles.legacyInstructions} mb-6 p-4 rounded-2xl bg-white/80 border border-amber-200/60 shadow-xs`}
+        >
           <p className="text-sm sm:text-base font-semibold text-zinc-800 leading-relaxed">
             {config.instructions}
           </p>
@@ -145,6 +169,8 @@ export function DragDropGame({
                   : undefined) ||
                 'Categoría'
               }
+              icon={target.icon}
+              imageUrl={target.imageUrl}
               placedObjects={placedInThis}
               isKids={isKids}
               isTeens={isTeens}
@@ -176,7 +202,7 @@ export function DragDropGame({
           {selectedObjectId && (
             <span
               className={`${styles.meta} text-xs font-bold ${
-                isTeens ? 'text-[#872E06]' : 'text-amber-700 motion-safe:animate-pulse'
+                isTeens ? 'text-[#872E06]' : 'text-amber-700'
               }`}
             >
               Seleccionado: {objectMap.get(selectedObjectId)?.text} — Elige una categoría arriba
@@ -194,7 +220,9 @@ export function DragDropGame({
           }`}
         >
           {trayObjects.length === 0 ? (
-            <p className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-400'} italic`}>
+            <p
+              className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-400'} italic`}
+            >
               Todos los objetos están colocados en las categorías.
             </p>
           ) : (
@@ -203,6 +231,8 @@ export function DragDropGame({
                 key={obj.id}
                 id={obj.id}
                 text={obj.text}
+                icon={obj.icon}
+                imageUrl={obj.imageUrl}
                 isSelected={selectedObjectId === obj.id}
                 isKids={isKids}
                 isTeens={isTeens}
@@ -220,9 +250,11 @@ export function DragDropGame({
       </div>
 
       {/* Footer */}
-      <div className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}>
+      <div
+        className={`${styles.footer} pt-4 ${isTeens ? '' : 'border-t border-amber-200/60'} flex items-center justify-between`}
+      >
         <p className={`${styles.meta} text-xs font-medium ${isTeens ? '' : 'text-zinc-500'}`}>
-          {Object.keys(placements).length} de {originalObjects.length} clasificados
+          {placedCount} de {originalObjects.length} clasificados
         </p>
 
         <button
@@ -246,6 +278,8 @@ export function DragDropGame({
 function DraggableObjectToken({
   id,
   text,
+  icon,
+  imageUrl,
   isSelected,
   isKids,
   isTeens,
@@ -253,6 +287,8 @@ function DraggableObjectToken({
 }: {
   id: string;
   text: string;
+  icon?: string;
+  imageUrl?: string;
   isSelected: boolean;
   isKids: boolean;
   isTeens: boolean;
@@ -260,6 +296,7 @@ function DraggableObjectToken({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLButtonElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -272,7 +309,7 @@ function DraggableObjectToken({
   }, [id]);
 
   return (
-    <button
+    <m.button
       ref={elRef}
       type="button"
       data-testid={`game-drag-object-${id}`}
@@ -282,25 +319,37 @@ function DraggableObjectToken({
         if (e.key === 'Escape' && isSelected) onSelect();
       }}
       data-state={isSelected ? 'selected' : undefined}
-      className={`${styles.piece} min-h-12 min-w-12 px-4 py-2.5 rounded-2xl font-black text-sm border-2 shadow-xs transition-all touch-manipulation cursor-pointer flex items-center gap-1.5 ${
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.95 }}
+      animate={prefersReducedMotion ? undefined : { scale: isSelected ? 1.04 : 1 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 400, damping: 24 }
+      }
+      className={`${styles.piece} min-h-12 min-w-12 px-4 py-2.5 rounded-2xl font-black text-sm border-2 shadow-xs transition-colors touch-manipulation cursor-pointer flex items-center gap-2 ${
         isTeens
           ? 'font-bold'
           : isSelected
-            ? 'border-amber-500 ring-4 ring-amber-300 bg-amber-300 text-amber-950 scale-105'
+            ? 'border-amber-500 ring-4 ring-amber-300 bg-amber-300 text-amber-950'
             : isKids
               ? 'border-amber-300 bg-white text-amber-950 hover:bg-amber-100 hover:border-amber-400'
               : 'border-zinc-700 bg-zinc-800 text-zinc-100 hover:bg-zinc-700'
       }`}
     >
-      <span aria-hidden="true">{isTeens ? (isSelected ? '✓' : '·') : isSelected ? '✓' : '📦'}</span>
+      <GameItemVisual icon={icon} imageUrl={imageUrl} size="sm" />
+      <span aria-hidden="true">
+        {icon || imageUrl ? '' : isTeens ? (isSelected ? '✓' : '·') : isSelected ? '✓' : '📦'}
+      </span>
       <span lang="en">{text}</span>
-    </button>
+    </m.button>
   );
 }
 
 function TargetCategoryContainer({
   id,
   name,
+  icon,
+  imageUrl,
   placedObjects,
   isKids,
   isTeens,
@@ -313,7 +362,9 @@ function TargetCategoryContainer({
 }: {
   id: string;
   name: string;
-  placedObjects: Array<{ id: string; text: string }>;
+  icon?: string;
+  imageUrl?: string;
+  placedObjects: DragDropObject[];
   isKids: boolean;
   isTeens: boolean;
   isTargetActive: boolean;
@@ -325,7 +376,10 @@ function TargetCategoryContainer({
 }) {
   const styles = isTeens ? teensStyles : kidsStyles;
   const elRef = useRef<HTMLDivElement>(null);
+  const onDropObjectRef = useRef(onDropObject);
+  onDropObjectRef.current = onDropObject;
   const [isOver, setIsOver] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = elRef.current;
@@ -339,23 +393,29 @@ function TargetCategoryContainer({
         setIsOver(false);
         const objId =
           typeof source.data?.objectId === 'string' ? source.data.objectId : undefined;
-        if (objId) onDropObject(objId);
+        if (objId) onDropObjectRef.current(objId);
       },
     });
-  }, [id, onDropObject]);
+  }, [id]);
 
   return (
-    <div
+    <m.div
       ref={elRef}
       data-testid={`game-drag-target-${id}`}
       data-target={isOver || isTargetActive}
-      className={`${styles.zone} min-h-36 p-4 rounded-3xl border-2 flex flex-col justify-between transition-all select-none ${
+      animate={prefersReducedMotion ? undefined : { scale: isOver ? 1.02 : 1 }}
+      transition={
+        prefersReducedMotion
+          ? { duration: 0.1 }
+          : { type: 'spring', stiffness: 360, damping: 24 }
+      }
+      className={`${styles.zone} min-h-36 p-4 rounded-3xl border-2 flex flex-col justify-between transition-colors select-none ${
         isTeens
           ? ''
           : isOver
             ? 'border-indigo-500 ring-4 ring-indigo-300 bg-indigo-50 shadow-lg'
             : isTargetActive
-              ? 'border-dashed border-amber-400 bg-amber-100/50 animate-pulse'
+              ? 'border-dashed border-amber-400 bg-amber-100/50'
               : isKids
                 ? 'border-amber-300/80 bg-white shadow-xs'
                 : 'border-zinc-700 bg-zinc-800'
@@ -373,66 +433,79 @@ function TargetCategoryContainer({
                 : 'border-zinc-700 hover:bg-zinc-750 focus:outline-none focus:ring-2 focus:ring-amber-500'
           }`}
         >
-          <span
-            lang="en"
-            className={`text-sm font-black ${
-              isTeens ? 'text-[#2B150A]' : isKids ? 'text-zinc-900' : 'text-zinc-100'
-            }`}
-          >
-            {name}
-          </span>
-          {' '}
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <GameItemVisual icon={icon} imageUrl={imageUrl} size="sm" />
+            <span
+              lang="en"
+              className={`text-sm font-black ${
+                isTeens ? 'text-[#2B150A]' : isKids ? 'text-zinc-900' : 'text-zinc-100'
+              }`}
+            >
+              {name}
+            </span>
+          </span>{' '}
           <span className={`${styles.meta} text-xs font-bold ${isTeens ? '' : 'text-zinc-400'}`}>
             {isTeens
               ? isTargetActive
                 ? 'Colocar aquí'
                 : `${placedObjects.length} ítems`
               : isTargetActive
-                ? '👈 Tocar para colocar'
+                ? 'Tocar para colocar'
                 : `${placedObjects.length} ítems`}
           </span>
         </button>
 
         <div className="flex flex-wrap gap-1.5 pt-3">
-          {placedObjects.map((obj) => (
-            <div
-              key={obj.id}
-              data-state={selectedObjectId === obj.id ? 'selected' : 'linked'}
-              className={`${styles.piece} inline-flex items-center gap-1 rounded-xl ${isTeens ? 'px-2 py-1' : 'px-2.5 py-1'} text-xs font-extrabold shadow-2xs border ${
-                isTeens
-                  ? ''
-                  : selectedObjectId === obj.id
-                    ? 'border-amber-500 ring-2 ring-amber-400 bg-amber-200'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-950'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onSelectObject(obj.id)}
-                aria-pressed={selectedObjectId === obj.id}
-                className="min-h-12 min-w-12 rounded-lg px-2 font-bold cursor-pointer"
-              >
-                <span lang="en">{obj.text}</span>
-                {selectedObjectId === obj.id && <span aria-hidden="true"> ✓</span>}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemoveObject(obj.id);
-                }}
-                className={
-                  isTeens
-                    ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-0.5 cursor-pointer`
-                    : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs font-black text-rose-600 hover:text-rose-800 ml-1 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-500'
+          <AnimatePresence initial={false}>
+            {placedObjects.map((obj) => (
+              <m.div
+                key={obj.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0.1 }
+                    : { type: 'spring', stiffness: 400, damping: 24 }
                 }
-                title="Devolver a la bandeja"
-                aria-label={`Devolver ${obj.text} a la bandeja`}
+                data-state={selectedObjectId === obj.id ? 'selected' : 'linked'}
+                className={`${styles.piece} inline-flex items-center gap-1 rounded-xl ${isTeens ? 'px-2 py-1' : 'px-2.5 py-1'} text-xs font-extrabold shadow-2xs border ${
+                  isTeens
+                    ? ''
+                    : selectedObjectId === obj.id
+                      ? 'border-amber-500 ring-2 ring-amber-400 bg-amber-200'
+                      : 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                }`}
               >
-                ✕
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => onSelectObject(obj.id)}
+                  aria-pressed={selectedObjectId === obj.id}
+                  className="min-h-12 min-w-12 inline-flex items-center gap-1.5 rounded-lg px-2 font-bold cursor-pointer"
+                >
+                  <GameItemVisual icon={obj.icon} imageUrl={obj.imageUrl} size="sm" />
+                  <span lang="en">{obj.text}</span>
+                  {selectedObjectId === obj.id && <span aria-hidden="true"> ✓</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveObject(obj.id);
+                  }}
+                  className={
+                    isTeens
+                      ? `${styles.iconBtn} text-xs font-bold text-[#831712] hover:bg-[#FDECE9] ml-0.5 cursor-pointer`
+                      : 'min-h-12 min-w-12 inline-flex items-center justify-center text-xs font-black text-rose-600 hover:text-rose-800 ml-1 rounded-md focus:outline-none focus:ring-2 focus:ring-rose-500'
+                  }
+                  title="Devolver a la bandeja"
+                  aria-label={`Devolver ${obj.text} a la bandeja`}
+                >
+                  ✕
+                </button>
+              </m.div>
+            ))}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -442,12 +515,17 @@ function TargetCategoryContainer({
             ? isTargetActive
               ? 'Toca para colocar aquí'
               : 'Arrastra o selecciona'
-            : isTargetActive
-              ? '👈 Tocar para colocar aquí'
-              : '📥 Arrastra o toca aquí'}
+            : isTargetActive ? (
+              'Tocar para colocar aquí'
+            ) : (
+              <span className="inline-flex items-center justify-end gap-1">
+                <ArrowDownToLine size={13} aria-hidden="true" />
+                <span>Arrastra o toca aquí</span>
+              </span>
+            )}
         </span>
       </div>
-    </div>
+    </m.div>
   );
 }
 

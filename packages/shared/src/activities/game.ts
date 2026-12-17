@@ -1,11 +1,43 @@
 import { z } from 'zod';
 import { GameMechanic } from '../enums';
+import { GameIconKey, GameIconKeySchema } from './game-icons';
+
+const gameImageUrlSchema = z
+  .string()
+  .trim()
+  .url('imageUrl debe ser una URL válida')
+  .refine((u) => /^https?:\/\//i.test(u), {
+    message: 'imageUrl debe ser una URL HTTP o HTTPS válida',
+  });
+
+const visualMediaFields = {
+  icon: GameIconKeySchema.optional(),
+  imageAssetId: z.string().uuid('imageAssetId debe ser un UUID v4 válido').optional(),
+  imageUrl: gameImageUrlSchema.optional(),
+};
+
+function hasMutuallyExclusiveVisual(val: {
+  icon?: GameIconKey;
+  imageAssetId?: string;
+}): boolean {
+  return !(val.icon !== undefined && val.imageAssetId !== undefined);
+}
+
+const MUTUAL_EXCLUSION_ERROR = {
+  message: 'Un elemento no puede declarar simultáneamente icon e imageAssetId',
+  path: ['icon'],
+};
 
 // 1. Match
-const MatchItemSchema = z.object({
-  id: z.string().uuid(),
-  text: z.string().trim().min(1).max(200),
-});
+const MatchItemSchema = z
+  .object({
+    id: z.string().uuid(),
+    text: z.string().trim().min(1).max(200),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type MatchItem = z.infer<typeof MatchItemSchema>;
 
 export const MatchSettingsSchema = z
   .object({
@@ -29,10 +61,15 @@ const OrderWordsTokenSchema = z.object({
 
 export type OrderWordsToken = z.infer<typeof OrderWordsTokenSchema>;
 
-const OrderWordsSentenceSchema = z.object({
-  id: z.string().uuid(),
-  tokens: z.array(OrderWordsTokenSchema).min(2).max(100),
-});
+const OrderWordsSentenceSchema = z
+  .object({
+    id: z.string().uuid(),
+    tokens: z.array(OrderWordsTokenSchema).min(2).max(100),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type OrderWordsSentence = z.infer<typeof OrderWordsSentenceSchema>;
 
 export const OrderWordsSettingsSchema = z
   .object({
@@ -65,15 +102,25 @@ export const OrderWordsSolutionSchema = z
   );
 
 // 3. Drag and Drop
-const DragDropObjectSchema = z.object({
-  id: z.string().uuid(),
-  text: z.string().trim().min(1).max(200),
-});
+const DragDropObjectSchema = z
+  .object({
+    id: z.string().uuid(),
+    text: z.string().trim().min(1).max(200),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
 
-const DragDropTargetSchema = z.object({
-  id: z.string().uuid(),
-  text: z.string().trim().min(1).max(200),
-});
+export type DragDropObject = z.infer<typeof DragDropObjectSchema>;
+
+const DragDropTargetSchema = z
+  .object({
+    id: z.string().uuid(),
+    text: z.string().trim().min(1).max(200),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type DragDropTarget = z.infer<typeof DragDropTargetSchema>;
 
 export const DragDropSettingsSchema = z.object({
   objects: z.array(DragDropObjectSchema).min(2).max(100),
@@ -85,10 +132,15 @@ export const DragDropSolutionSchema = z.object({
 });
 
 // 4. Memory Cards
-const MemoryCardSchema = z.object({
-  id: z.string().uuid(),
-  text: z.string().trim().min(1).max(200),
-});
+const MemoryCardSchema = z
+  .object({
+    id: z.string().uuid(),
+    text: z.string().trim().min(1).max(200),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type MemoryCard = z.infer<typeof MemoryCardSchema>;
 
 export const MemorySettingsSchema = z
   .object({
@@ -104,31 +156,41 @@ export const MemorySolutionSchema = z.object({
 });
 
 // 5. Timed Choice
-const TimedChoiceQuestionSchema = z.object({
-  id: z.string().uuid(),
-  prompt: z
-    .string()
-    .trim()
-    .min(1)
-    .max(5000)
-    .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' }),
-  options: z
-    .array(
-      z.object({
-        id: z.string().uuid(),
-        text: z.string().trim().min(1).max(200),
-      }),
-    )
-    .min(2)
-    .max(20)
-    .refine(
-      (opts) => {
-        const texts = opts.map((o) => o.text.trim().toLowerCase());
-        return new Set(texts).size === texts.length;
-      },
-      { message: 'Las opciones deben tener textos distintos tras recortar', path: ['options'] },
-    ),
-});
+const TimedChoiceOptionSchema = z
+  .object({
+    id: z.string().uuid(),
+    text: z.string().trim().min(1).max(200),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type TimedChoiceOption = z.infer<typeof TimedChoiceOptionSchema>;
+
+const TimedChoiceQuestionSchema = z
+  .object({
+    id: z.string().uuid(),
+    prompt: z
+      .string()
+      .trim()
+      .min(1)
+      .max(5000)
+      .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' }),
+    options: z
+      .array(TimedChoiceOptionSchema)
+      .min(2)
+      .max(20)
+      .refine(
+        (opts) => {
+          const texts = opts.map((o) => o.text.trim().toLowerCase());
+          return new Set(texts).size === texts.length;
+        },
+        { message: 'Las opciones deben tener textos distintos tras recortar', path: ['options'] },
+      ),
+    ...visualMediaFields,
+  })
+  .refine(hasMutuallyExclusiveVisual, MUTUAL_EXCLUSION_ERROR);
+
+export type TimedChoiceQuestion = z.infer<typeof TimedChoiceQuestionSchema>;
 
 export const TimedChoiceSettingsSchema = z.object({
   timeLimitSeconds: z.number().int().min(5).max(120).default(20),
@@ -139,31 +201,38 @@ export const TimedChoiceSolutionSchema = z.object({
   choices: z.record(z.string().uuid(), z.string().uuid()),
 });
 
+const gameInstructionsSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
+  .optional();
+
 // Union Configuration for Games
 export const GameConfigSchema = z.discriminatedUnion('mechanic', [
   z.object({
     mechanic: z.literal(GameMechanic.match),
-    instructions: z.string().trim().max(2000).optional(),
+    instructions: gameInstructionsSchema,
     settings: MatchSettingsSchema,
   }),
   z.object({
     mechanic: z.literal(GameMechanic.order_words),
-    instructions: z.string().trim().max(2000).optional(),
+    instructions: gameInstructionsSchema,
     settings: OrderWordsSettingsSchema,
   }),
   z.object({
     mechanic: z.literal(GameMechanic.drag_drop),
-    instructions: z.string().trim().max(2000).optional(),
+    instructions: gameInstructionsSchema,
     settings: DragDropSettingsSchema,
   }),
   z.object({
     mechanic: z.literal(GameMechanic.memory),
-    instructions: z.string().trim().max(2000).optional(),
+    instructions: gameInstructionsSchema,
     settings: MemorySettingsSchema,
   }),
   z.object({
     mechanic: z.literal(GameMechanic.timed_choice),
-    instructions: z.string().trim().max(2000).optional(),
+    instructions: gameInstructionsSchema,
     settings: TimedChoiceSettingsSchema,
   }),
 ]);
@@ -218,6 +287,9 @@ export interface NormalizedOrderWordsSentence {
   tokens: OrderWordsToken[];
   expectedTokenIds: string[];
   isLegacy: boolean;
+  icon?: GameIconKey;
+  imageAssetId?: string;
+  imageUrl?: string;
 }
 
 /**
@@ -235,6 +307,9 @@ export function getOrderWordsSentences(
       tokens: s.tokens,
       expectedTokenIds: solution?.sentences?.[s.id] ?? [],
       isLegacy: false,
+      ...(s.icon ? { icon: s.icon } : {}),
+      ...(s.imageAssetId ? { imageAssetId: s.imageAssetId } : {}),
+      ...(s.imageUrl ? { imageUrl: s.imageUrl } : {}),
     }));
   }
 
@@ -250,6 +325,141 @@ export function getOrderWordsSentences(
   }
 
   return [];
+}
+
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+function transformRecordArray(
+  arr: unknown,
+  transformItem: (item: Record<string, unknown>) => Record<string, unknown>,
+): unknown {
+  if (!Array.isArray(arr)) return arr;
+  return arr.map((item) => (isPlainRecord(item) ? transformItem({ ...item }) : item));
+}
+
+function mapGameConfigItems(
+  config: unknown,
+  transformItem: (item: Record<string, unknown>) => Record<string, unknown>,
+): unknown {
+  if (!isPlainRecord(config) || !isPlainRecord(config.settings)) {
+    return config;
+  }
+
+  const nextSettings: Record<string, unknown> = { ...config.settings };
+  const mechanic = config.mechanic;
+
+  if (mechanic === GameMechanic.match) {
+    if ('left' in nextSettings) {
+      nextSettings.left = transformRecordArray(nextSettings.left, transformItem);
+    }
+    if ('right' in nextSettings) {
+      nextSettings.right = transformRecordArray(nextSettings.right, transformItem);
+    }
+  } else if (mechanic === GameMechanic.order_words) {
+    if ('sentences' in nextSettings) {
+      nextSettings.sentences = transformRecordArray(nextSettings.sentences, transformItem);
+    }
+  } else if (mechanic === GameMechanic.drag_drop) {
+    if ('objects' in nextSettings) {
+      nextSettings.objects = transformRecordArray(nextSettings.objects, transformItem);
+    }
+    if ('targets' in nextSettings) {
+      nextSettings.targets = transformRecordArray(nextSettings.targets, transformItem);
+    }
+  } else if (mechanic === GameMechanic.memory) {
+    if ('cards' in nextSettings) {
+      nextSettings.cards = transformRecordArray(nextSettings.cards, transformItem);
+    }
+  } else if (mechanic === GameMechanic.timed_choice) {
+    if ('questions' in nextSettings && Array.isArray(nextSettings.questions)) {
+      nextSettings.questions = nextSettings.questions.map((rawQ) => {
+        if (!isPlainRecord(rawQ)) return rawQ;
+        const nextQ = transformItem({ ...rawQ });
+        if ('options' in nextQ) {
+          nextQ.options = transformRecordArray(nextQ.options, transformItem);
+        }
+        return nextQ;
+      });
+    }
+  }
+
+  return {
+    ...config,
+    settings: nextSettings,
+  };
+}
+
+/**
+ * Extracts unique `imageAssetId` values from all eligible items in a game configuration.
+ */
+export function extractGameImageAssetIds(config: unknown): string[] {
+  const ids = new Set<string>();
+  mapGameConfigItems(config, (item) => {
+    if (typeof item.imageAssetId === 'string' && item.imageAssetId.trim().length > 0) {
+      ids.add(item.imageAssetId.trim());
+    }
+    return item;
+  });
+  return Array.from(ids);
+}
+
+/**
+ * Strips transient `imageUrl` fields before persisting GameDetail.config (SPEC-14 RF-4).
+ */
+export function stripGameImageUrls(config: unknown): unknown {
+  return mapGameConfigItems(config, (item) => {
+    if ('imageUrl' in item) {
+      const rest = { ...item };
+      delete rest.imageUrl;
+      return rest;
+    }
+    return item;
+  });
+}
+
+/**
+ * Injects signed `imageUrl` alongside matching `imageAssetId` in read responses (SPEC-14 RF-4).
+ */
+export function hydrateGameImageUrls(
+  config: unknown,
+  urlByAssetId: ReadonlyMap<string, string>,
+): unknown {
+  return mapGameConfigItems(config, (item) => {
+    const assetId = typeof item.imageAssetId === 'string' ? item.imageAssetId : undefined;
+    const rest = { ...item };
+    delete rest.imageUrl;
+    if (assetId) {
+      const url = urlByAssetId.get(assetId);
+      if (url) {
+        rest.imageUrl = url;
+      }
+    }
+    return rest;
+  });
+}
+
+/**
+ * Remaps cloned `imageAssetId` values and removes transient `imageUrl` (SPEC-14 RF-4).
+ */
+export function remapGameImageAssetIds(
+  config: unknown,
+  idMap: ReadonlyMap<string, string>,
+): unknown {
+  return mapGameConfigItems(config, (item) => {
+    const rest = { ...item };
+    delete rest.imageUrl;
+    if (typeof rest.imageAssetId === 'string') {
+      const mapped = idMap.get(rest.imageAssetId);
+      if (mapped) {
+        rest.imageAssetId = mapped;
+      } else {
+        delete rest.imageAssetId;
+      }
+    }
+    return rest;
+  });
 }
 
 export const GAME_MECHANIC_LABELS: Record<GameMechanic, string> = {

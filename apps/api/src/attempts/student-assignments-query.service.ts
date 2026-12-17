@@ -384,11 +384,31 @@ export class StudentAssignmentsQueryService {
       awardedAt: b.awarded_at.toISOString(),
     }));
 
+    const awardedKeys = new Set(badges.map((b) => b.key));
+    const hiddenLockedKeys = new Set(['anniversary_5']);
+    const activeRules =
+      typeof this.prisma.badgeRule?.findMany === 'function'
+        ? await this.prisma.badgeRule.findMany({
+            where: { organization_id: organizationId, active: true },
+            orderBy: { created_at: 'asc' },
+          })
+        : [];
+
+    const lockedBadges = activeRules
+      .filter((r) => !awardedKeys.has(r.key) && !hiddenLockedKeys.has(r.key))
+      .map((r) => ({
+        key: r.key,
+        name: r.name,
+        description: r.description,
+        icon: r.icon,
+      }));
+
     const streak = await this.gamificationService.calculateStreak(organizationId, studentId);
 
     return {
       activities,
       badges,
+      lockedBadges,
       streak,
     };
   }

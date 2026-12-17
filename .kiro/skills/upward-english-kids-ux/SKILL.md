@@ -31,7 +31,8 @@ Una experiencia táctil comprensible y motivadora para alumnos de 7–14 años, 
 - **Sistema visual:** conserva `data-theme="kids"` / `"teens"`, componentes compartidos y un sistema de tokens con dos juegos de valores (CONTEXT §8). Inspecciona los estilos reales antes de extenderlos; no introduzcas otra paleta o fuente por seguir una skill genérica.
 - **Comprensión:** Kids más visual y cálido; Teens directo y motivador sin infantilizar. UI en español de Colombia, neutral y breve; contenido pedagógico en el idioma de la actividad. Una consigna debe indicar qué hacer; un error, cómo continuar.
 - **Tacto y teclado:** controles del alumno de **48 × 48 px CSS**, salvo enlaces dentro de párrafos (SPEC-09 RF-21). Nada depende solo de hover, color o arrastre. Conserva foco visible y alternativas de toque/clic y teclado.
-- **Movimiento y audio:** CSS/Tailwind; reutiliza `confetti.ts`, `sound.ts` y `speech.ts`. Respeta `prefers-reduced-motion`, el control de sonido y la ausencia de APIs. No añadas Framer Motion, Howler.js ni paquetes de gestos.
+- **Movimiento y audio:** CSS/Tailwind en el portal general; en microjuegos se usa **Motion (Framer Motion)** mediante `motion/react` con `<LazyMotion features={domAnimation} strict>` y `<MotionConfig reducedMotion="user">` respetando `prefers-reduced-motion`, WCAG 2.2 AA y el límite `< 3 MB` gzip en Cloudflare Workers Free (decisión 155 / `SPEC-14`; sin cargar `domMax` ni usar la prop `layout`). Reutiliza `confetti.ts`, `sound.ts` (Web Audio API nativo polifónico; defecto `true` en Kids y `false` en Teens) y `speech.ts`. Respeta `prefers-reduced-motion`, el control de sonido y la ausencia de APIs. No añadas `Howler.js` ni paquetes de gestos externos.
+- **HUD y apoyos visuales (SPEC-14):** `GameHud` muestra progreso (`data-hud-theme`, sin duplicar `data-theme`) y `Racha ×N` desde `×2` únicamente en resolución inmediata (`memory`, `timed_choice`); en `match`, `order_words` y `drag_drop` jamás revela corrección ni racha antes de entregar. `GameFoxMascot` se renderiza solo en `kids` (`aria-hidden="true"`), mientras `teens` usa estética arcade sobria. `GameItemVisual` renderiza iconos curados (`aria-hidden="true"`) o imágenes privadas de R2 en contenedor fijo anti-CLS con `object-contain`, `alt=""`, `loading="lazy"` y degradación `onError`.
 - **Feedback honesto:** respuesta visual inmediata no equivale a respuesta guardada o nota definitiva. No reveles `answer_key`, calcules notas en el cliente ni muestres rankings a alumnos; conserva estrellas de práctica y feedback según las specs.
 - **Continuidad y privacidad:** contempla carga, vacío, error, sin red y sincronización pendiente sin fingir éxito. Reutiliza sesión/cola/higiene existentes; no añadas PII a logs, analítica al portal ni persistencia que sobreviva indebidamente al logout compartido.
 
@@ -41,7 +42,7 @@ Una experiencia táctil comprensible y motivadora para alumnos de 7–14 años, 
 | ----------------------------------------- | -------------------------------------------------------- |
 | Perfil/tema                               | SPEC-02 y SPEC-05; CONTEXT §3 y §8                       |
 | Navegación, consignas e intentos          | SPEC-05; `planning/architecture-overview.md` §3.1 y §3.6 |
-| Mecánica y celebraciones                  | SPEC-06; decisiones 105 y 107                            |
+| Mecánica, multimedia y celebraciones      | SPEC-06 y SPEC-14; decisiones 105, 107 y 155             |
 | Estrellas, nota y visibilidad del ranking | SPEC-05, SPEC-06 y SPEC-08; decisiones 130 y 137         |
 | Accesibilidad, voz, offline y tablets     | SPEC-09 RF-19–24 y §8; arquitectura §10.3                |
 

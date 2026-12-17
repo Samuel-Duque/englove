@@ -1,11 +1,23 @@
-import { ActivityType, Level } from '@upward-english/shared';
 import {
+  ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
+  ActivityType,
+  Level,
+  extractGameImageAssetIds,
+  isGameIconKey,
+} from '@upward-english/shared';
+import {
+  DragObjectItem,
+  DragTargetItem,
   FormBlank,
   FormOption,
   FormSentenceItem,
   GameMechanicType,
+  MatchPairItem,
+  MemoryPairItem,
   OqQuestionItem,
+  OrderWordsSentenceItem,
   TimedQuestionItem,
+  VisualMediaRef,
   asRecord,
   getStringProp,
   isIdTextItem,
@@ -14,6 +26,70 @@ import {
   isTextItem,
   isTimedQuestion,
 } from './types';
+
+function extractVisualFields(raw: unknown): VisualMediaRef {
+  const rec = asRecord(raw);
+  if (!rec) return {};
+  const imageAssetId =
+    typeof rec['imageAssetId'] === 'string' && rec['imageAssetId'].trim()
+      ? rec['imageAssetId'].trim()
+      : undefined;
+  const imageUrl =
+    typeof rec['imageUrl'] === 'string' && rec['imageUrl'].trim()
+      ? rec['imageUrl'].trim()
+      : undefined;
+  if (imageAssetId) {
+    return {
+      imageAssetId,
+      ...(imageUrl ? { imageUrl } : {}),
+    };
+  }
+  const icon =
+    typeof rec['icon'] === 'string' && isGameIconKey(rec['icon']) ? rec['icon'] : undefined;
+  return icon ? { icon } : {};
+}
+
+function buildVisualPayloadFields(
+  ref: VisualMediaRef,
+  includePreviewUrl?: boolean,
+): Record<string, string> {
+  if (ref.imageAssetId) {
+    return {
+      imageAssetId: ref.imageAssetId,
+      ...(includePreviewUrl && ref.imageUrl ? { imageUrl: ref.imageUrl } : {}),
+    };
+  }
+  if (ref.icon) {
+    return { icon: ref.icon };
+  }
+  return {};
+}
+
+function resolveOrderWordsTokens(
+  words: string[],
+  existingTokens?: Array<{ id: string; text: string }>,
+): Array<{ id: string; text: string }> {
+  if (!existingTokens || existingTokens.length === 0) {
+    return words.map((w) => ({ id: generateUuid(), text: w }));
+  }
+  if (
+    existingTokens.length === words.length &&
+    existingTokens.every((t, i) => t.text === words[i])
+  ) {
+    return existingTokens.map((t) => ({ id: t.id, text: t.text }));
+  }
+  const pool = new Map<string, string[]>();
+  for (const token of existingTokens) {
+    const queue = pool.get(token.text) ?? [];
+    queue.push(token.id);
+    pool.set(token.text, queue);
+  }
+  return words.map((word) => {
+    const queue = pool.get(word);
+    const reusedId = queue?.shift();
+    return { id: reusedId ?? generateUuid(), text: word };
+  });
+}
 
 export function generateUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -196,6 +272,8 @@ function parseBlankSentenceItems(
     const prompt = typeof item['prompt'] === 'string' ? item['prompt'] : '';
     const weight =
       kind === 'exam' ? (typeof item['weight'] === 'number' ? String(item['weight']) : '50') : undefined;
+    const explanation =
+      typeof item['explanation'] === 'string' ? item['explanation'] : '';
 
     const blanks: FormBlank[] = [];
     const itemSol = akItems[itemId] ? asRecord(akItems[itemId]) : null;
@@ -260,6 +338,7 @@ function parseBlankSentenceItems(
       prompt: toFriendlyBlankPrompt(prompt, blanks),
       blanks,
       ...(weight !== undefined ? { weight } : {}),
+      ...(explanation ? { explanation } : {}),
     });
   }
 
@@ -433,6 +512,7 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
       id: string;
       options: Array<{ id: string; text: string }>;
     }>;
+    explanation?: string;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -444,15 +524,18 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
     id: string;
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
+    explanation?: string;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
   for (const [idx, item] of fbItems.entries()) {
     const built = validateAndBuildSentenceBlanks(item, idx);
+    const trimmedExplanation = item.explanation?.trim() || '';
     itemsPayload.push({
       id: built.itemId,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
+      ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -469,6 +552,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
       id: string;
       options: Array<{ id: string; text: string }>;
     }>;
+    explanation?: string;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -481,17 +565,20 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
     weight: number;
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
+    explanation?: string;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
   for (const [idx, item] of examItems.entries()) {
     const built = validateAndBuildSentenceBlanks(item, idx);
     const parsedWeight = parseFloat(item.weight || '0');
+    const trimmedExplanation = item.explanation?.trim() || '';
     itemsPayload.push({
       id: built.itemId,
       weight: parsedWeight,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
+      ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -502,7 +589,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
 export function parseInitialMatchPairs(
   cfg: unknown,
   ak: unknown,
-): Array<{ leftText: string; rightText: string }> {
+): MatchPairItem[] {
   const rec = asRecord(cfg);
   if (rec && rec['mechanic'] === 'match') {
     const settings = asRecord(rec['settings']);
@@ -518,11 +605,24 @@ export function parseInitialMatchPairs(
           if (typeof v === 'string') pairs[k] = v;
         }
       }
-      const rightMap = new Map(right.map((r) => [r.id, r.text]));
-      const parsed = left.map((l) => {
+      const rightMap = new Map(right.map((r) => [r.id, r]));
+      const parsed: MatchPairItem[] = left.map((l) => {
+        const leftVisual = extractVisualFields(l);
         const rightId = pairs[l.id];
-        const rightText = rightId ? rightMap.get(rightId) ?? '' : '';
-        return { leftText: l.text, rightText };
+        const rightItem = rightId ? rightMap.get(rightId) : undefined;
+        const rightVisual = rightItem ? extractVisualFields(rightItem) : {};
+        return {
+          leftId: l.id,
+          leftText: l.text,
+          leftIcon: leftVisual.icon,
+          leftImageAssetId: leftVisual.imageAssetId,
+          leftImageUrl: leftVisual.imageUrl,
+          ...(rightItem ? { rightId: rightItem.id } : {}),
+          rightText: rightItem?.text ?? '',
+          rightIcon: rightVisual.icon,
+          rightImageAssetId: rightVisual.imageAssetId,
+          rightImageUrl: rightVisual.imageUrl,
+        };
       });
       if (parsed.length >= 2) return parsed;
     }
@@ -533,30 +633,55 @@ export function parseInitialMatchPairs(
   ];
 }
 
-export function parseInitialOrderWordsSentences(
-  cfg: unknown,
-): Array<{ id: string; text: string }> {
+export function parseInitialOrderWordsSentences(cfg: unknown): OrderWordsSentenceItem[] {
   const rec = asRecord(cfg);
   if (rec && rec['mechanic'] === 'order_words') {
     const settings = asRecord(rec['settings']);
     if (settings && Array.isArray(settings['sentences']) && settings['sentences'].length > 0) {
-      const parsed: Array<{ id: string; text: string }> = [];
+      const parsed: OrderWordsSentenceItem[] = [];
       for (const rawSentence of settings['sentences']) {
         const s = asRecord(rawSentence);
         if (!s) continue;
         const sId = typeof s['id'] === 'string' && s['id'] ? s['id'] : generateUuid();
         const rawTokens = Array.isArray(s['tokens']) ? s['tokens'] : [];
-        const words = rawTokens.filter(isTextItem).map((t) => t.text);
-        if (words.length > 0) {
-          parsed.push({ id: sId, text: words.join(' ') });
+        const validTokens = rawTokens
+          .filter(isTextItem)
+          .map((t, idx) => {
+            const tRec = asRecord(t);
+            const tId =
+              tRec && typeof tRec['id'] === 'string' && tRec['id'] ? tRec['id'] : `${sId}-${idx}`;
+            return { id: tId, text: t.text };
+          });
+        if (validTokens.length > 0) {
+          const visual = extractVisualFields(s);
+          parsed.push({
+            id: sId,
+            text: validTokens.map((t) => t.text).join(' '),
+            tokens: validTokens,
+            ...visual,
+          });
         }
       }
       if (parsed.length > 0) return parsed;
     }
     if (settings && Array.isArray(settings['tokens'])) {
-      const words = settings['tokens'].filter(isTextItem).map((t) => t.text);
-      if (words.length > 0) {
-        return [{ id: generateUuid(), text: words.join(' ') }];
+      const validTokens = settings['tokens']
+        .filter(isTextItem)
+        .map((t, idx) => {
+          const tRec = asRecord(t);
+          const tId =
+            tRec && typeof tRec['id'] === 'string' && tRec['id'] ? tRec['id'] : `legacy-${idx}`;
+          return { id: tId, text: t.text };
+        });
+      if (validTokens.length > 0) {
+        return [
+          {
+            id: generateUuid(),
+            text: validTokens.map((t) => t.text).join(' '),
+            tokens: validTokens,
+            ...extractVisualFields(settings),
+          },
+        ];
       }
     }
   }
@@ -567,8 +692,8 @@ export function parseInitialDragDrop(
   cfg: unknown,
   ak: unknown,
 ): {
-  targets: Array<{ name: string }>;
-  objects: Array<{ text: string; targetIndex: number }>;
+  targets: DragTargetItem[];
+  objects: DragObjectItem[];
 } {
   const rec = asRecord(cfg);
   if (rec && rec['mechanic'] === 'drag_drop') {
@@ -586,11 +711,20 @@ export function parseInitialDragDrop(
         }
       }
       const targetIndexMap = new Map(targets.map((t, i) => [t.id, i]));
-      const parsedTargets = targets.map((t) => ({ name: t.text }));
-      const parsedObjects = objects.map((o) => {
+      const parsedTargets: DragTargetItem[] = targets.map((t) => ({
+        id: t.id,
+        name: t.text,
+        ...extractVisualFields(t),
+      }));
+      const parsedObjects: DragObjectItem[] = objects.map((o) => {
         const targetId = placements[o.id];
         const targetIndex = targetId ? targetIndexMap.get(targetId) ?? 0 : 0;
-        return { text: o.text, targetIndex };
+        return {
+          id: o.id,
+          text: o.text,
+          targetIndex,
+          ...extractVisualFields(o),
+        };
       });
       if (parsedTargets.length >= 2 && parsedObjects.length >= 2) {
         return { targets: parsedTargets, objects: parsedObjects };
@@ -609,21 +743,35 @@ export function parseInitialDragDrop(
 export function parseInitialMemory(
   cfg: unknown,
   ak: unknown,
-): Array<{ card1Text: string; card2Text: string }> {
+): MemoryPairItem[] {
   const rec = asRecord(cfg);
   if (rec && rec['mechanic'] === 'memory') {
     const settings = asRecord(rec['settings']);
     if (settings && Array.isArray(settings['cards'])) {
       const cards = settings['cards'].filter(isIdTextItem);
-      const cardMap = new Map(cards.map((c) => [c.id, c.text]));
+      const cardMap = new Map(cards.map((c) => [c.id, c]));
       const akRec = asRecord(ak);
       const sol = akRec ? asRecord(akRec['solution']) : null;
       if (sol && Array.isArray(sol['pairs'])) {
         const pairs = sol['pairs'].filter(isStringPair);
-        const parsed = pairs.map(([c1, c2]) => ({
-          card1Text: (c1 && cardMap.get(c1)) || '',
-          card2Text: (c2 && cardMap.get(c2)) || '',
-        }));
+        const parsed: MemoryPairItem[] = pairs.map(([c1, c2]) => {
+          const item1 = c1 ? cardMap.get(c1) : undefined;
+          const item2 = c2 ? cardMap.get(c2) : undefined;
+          const v1 = item1 ? extractVisualFields(item1) : {};
+          const v2 = item2 ? extractVisualFields(item2) : {};
+          return {
+            ...(item1 ? { card1Id: item1.id } : {}),
+            card1Text: item1?.text || '',
+            card1Icon: v1.icon,
+            card1ImageAssetId: v1.imageAssetId,
+            card1ImageUrl: v1.imageUrl,
+            ...(item2 ? { card2Id: item2.id } : {}),
+            card2Text: item2?.text || '',
+            card2Icon: v2.icon,
+            card2ImageAssetId: v2.imageAssetId,
+            card2ImageUrl: v2.imageUrl,
+          };
+        });
         if (parsed.length >= 2) return parsed;
       }
     }
@@ -655,12 +803,34 @@ export function parseInitialTimedChoice(
           if (typeof v === 'string') choices[k] = v;
         }
       }
-      const parsed = questions.map((q) => {
-        const opt1 = q.options[0]?.text || 'Opción 1';
-        const opt2 = q.options[1]?.text || 'Opción 2';
+      const parsed: TimedQuestionItem[] = questions.map((q) => {
+        const opt1Item = q.options[0];
+        const opt2Item = q.options[1];
+        const opt1 = opt1Item?.text || 'Opción 1';
+        const opt2 = opt2Item?.text || 'Opción 2';
+        const qVisual = extractVisualFields(q);
+        const o1Visual = opt1Item ? extractVisualFields(opt1Item) : {};
+        const o2Visual = opt2Item ? extractVisualFields(opt2Item) : {};
         const correctOptId = choices[q.id];
-        const correct: 'opt1' | 'opt2' = correctOptId === q.options[1]?.id ? 'opt2' : 'opt1';
-        return { prompt: q.prompt, opt1, opt2, correct };
+        const correct: 'opt1' | 'opt2' = correctOptId === opt2Item?.id ? 'opt2' : 'opt1';
+        return {
+          id: q.id,
+          prompt: q.prompt,
+          promptIcon: qVisual.icon,
+          promptImageAssetId: qVisual.imageAssetId,
+          promptImageUrl: qVisual.imageUrl,
+          opt1Id: opt1Item?.id,
+          opt1,
+          opt1Icon: o1Visual.icon,
+          opt1ImageAssetId: o1Visual.imageAssetId,
+          opt1ImageUrl: o1Visual.imageUrl,
+          opt2Id: opt2Item?.id,
+          opt2,
+          opt2Icon: o2Visual.icon,
+          opt2ImageAssetId: o2Visual.imageAssetId,
+          opt2ImageUrl: o2Visual.imageUrl,
+          correct,
+        };
       });
       const limit =
         typeof settings['timeLimitSeconds'] === 'number'
@@ -708,6 +878,10 @@ export function parseInitialGameInstructions(cfg: unknown): string {
   return getStringProp(cfg, 'instructions', '').trim();
 }
 
+export function parseInitialShowRubricToStudent(cfg: unknown): boolean {
+  return isRecord(cfg) && cfg['showRubricToStudent'] === true;
+}
+
 export interface BuildPayloadInput {
   title: string;
   type: ActivityType;
@@ -719,31 +893,46 @@ export interface BuildPayloadInput {
   examItems: FormSentenceItem[];
   oqInstructions: string;
   oqQuestions: OqQuestionItem[];
+  oqShowRubricToStudent?: boolean;
   spPrompt: string;
   spExampleUrl: string;
   spMaxDuration: string;
+  spRubric?: string;
+  spShowRubricToStudent?: boolean;
   gameMechanic: GameMechanicType;
   gameInstructions?: string;
-  orderWordsSentences: Array<{ id: string; text: string }>;
-  matchPairs: Array<{ leftText: string; rightText: string }>;
-  dragTargets: Array<{ name: string }>;
-  dragObjects: Array<{ text: string; targetIndex: number }>;
-  memoryPairs: Array<{ card1Text: string; card2Text: string }>;
+  orderWordsSentences: OrderWordsSentenceItem[];
+  matchPairs: MatchPairItem[];
+  dragTargets: DragTargetItem[];
+  dragObjects: DragObjectItem[];
+  memoryPairs: MemoryPairItem[];
   timedChoiceLimit: string;
   timedQuestions: TimedQuestionItem[];
 }
 
-function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKey: unknown } {
+function buildGamePayload(
+  input: BuildPayloadInput,
+  forPreview: boolean = false,
+): { config: unknown; answerKey: unknown } {
   const { gameMechanic } = input;
   const trimmedInstructions = input.gameInstructions?.trim();
   const instructionsConfig = trimmedInstructions
     ? { instructions: trimmedInstructions }
     : {};
+
+  let result: { config: unknown; answerKey: unknown };
+
   if (gameMechanic === 'order_words') {
     if (input.orderWordsSentences.length < 1) {
       throw new Error('Debes incluir al menos 1 oración para ordenar');
     }
-    const sentencesPayload: Array<{ id: string; tokens: Array<{ id: string; text: string }> }> = [];
+    const sentencesPayload: Array<{
+      id: string;
+      tokens: Array<{ id: string; text: string }>;
+      icon?: string;
+      imageAssetId?: string;
+      imageUrl?: string;
+    }> = [];
     const solutionSentences: Record<string, string[]> = {};
     for (const [idx, s] of input.orderWordsSentences.entries()) {
       const words = s.text.trim().split(/\s+/).filter(Boolean);
@@ -751,11 +940,15 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
         throw new Error(`La oración ${idx + 1} debe tener al menos 2 palabras`);
       }
       const sentenceId = s.id || generateUuid();
-      const tokens = words.map((w) => ({ id: generateUuid(), text: w }));
-      sentencesPayload.push({ id: sentenceId, tokens });
+      const tokens = resolveOrderWordsTokens(words, s.tokens);
+      sentencesPayload.push({
+        id: sentenceId,
+        tokens,
+        ...buildVisualPayloadFields(s, forPreview),
+      });
       solutionSentences[sentenceId] = tokens.map((t) => t.id);
     }
-    return {
+    result = {
       config: {
         mechanic: 'order_words',
         ...instructionsConfig,
@@ -763,9 +956,7 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       },
       answerKey: { solution: { sentences: solutionSentences } },
     };
-  }
-
-  if (gameMechanic === 'match') {
+  } else if (gameMechanic === 'match') {
     if (input.matchPairs.length < 2) {
       throw new Error('El juego de emparejar requiere al menos 2 parejas');
     }
@@ -774,20 +965,32 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
         throw new Error(`La pareja ${i + 1} no puede tener campos vacíos`);
       }
     }
-    const left = input.matchPairs.map((p) => ({ id: generateUuid(), text: p.leftText.trim() }));
-    const right = input.matchPairs.map((p) => ({ id: generateUuid(), text: p.rightText.trim() }));
+    const left = input.matchPairs.map((p) => ({
+      id: p.leftId || generateUuid(),
+      text: p.leftText.trim(),
+      ...buildVisualPayloadFields(
+        { icon: p.leftIcon, imageAssetId: p.leftImageAssetId, imageUrl: p.leftImageUrl },
+        forPreview,
+      ),
+    }));
+    const right = input.matchPairs.map((p) => ({
+      id: p.rightId || generateUuid(),
+      text: p.rightText.trim(),
+      ...buildVisualPayloadFields(
+        { icon: p.rightIcon, imageAssetId: p.rightImageAssetId, imageUrl: p.rightImageUrl },
+        forPreview,
+      ),
+    }));
     const pairs: Record<string, string> = {};
     left.forEach((l, i) => {
       const r = right[i];
       if (r) pairs[l.id] = r.id;
     });
-    return {
+    result = {
       config: { mechanic: 'match', ...instructionsConfig, settings: { left, right } },
       answerKey: { solution: { pairs } },
     };
-  }
-
-  if (gameMechanic === 'drag_drop') {
+  } else if (gameMechanic === 'drag_drop') {
     if (input.dragTargets.length < 2) {
       throw new Error('Arrastrar y soltar requiere al menos 2 categorías / destinos');
     }
@@ -804,8 +1007,16 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
         throw new Error(`El objeto ${i + 1} no puede tener texto vacío`);
       }
     }
-    const targets = input.dragTargets.map((t) => ({ id: generateUuid(), text: t.name.trim() }));
-    const objects = input.dragObjects.map((o) => ({ id: generateUuid(), text: o.text.trim() }));
+    const targets = input.dragTargets.map((t) => ({
+      id: t.id || generateUuid(),
+      text: t.name.trim(),
+      ...buildVisualPayloadFields(t, forPreview),
+    }));
+    const objects = input.dragObjects.map((o) => ({
+      id: o.id || generateUuid(),
+      text: o.text.trim(),
+      ...buildVisualPayloadFields(o, forPreview),
+    }));
     const placements: Record<string, string> = {};
     objects.forEach((obj, i) => {
       const dragObj = input.dragObjects[i];
@@ -814,13 +1025,11 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
       const target = targets[tIdx];
       if (target) placements[obj.id] = target.id;
     });
-    return {
+    result = {
       config: { mechanic: 'drag_drop', ...instructionsConfig, settings: { targets, objects } },
       answerKey: { solution: { placements } },
     };
-  }
-
-  if (gameMechanic === 'memory') {
+  } else if (gameMechanic === 'memory') {
     if (input.memoryPairs.length < 2) {
       throw new Error('El juego de memoria requiere al menos 2 parejas (4 tarjetas)');
     }
@@ -829,73 +1038,130 @@ function buildGamePayload(input: BuildPayloadInput): { config: unknown; answerKe
         throw new Error(`La pareja ${i + 1} de memoria no puede tener tarjetas vacías`);
       }
     }
-    const cards: Array<{ id: string; text: string }> = [];
+    const cards: Array<{
+      id: string;
+      text: string;
+      icon?: string;
+      imageAssetId?: string;
+      imageUrl?: string;
+    }> = [];
     const pairs: Array<[string, string]> = [];
     input.memoryPairs.forEach((p) => {
-      const c1Id = generateUuid();
-      const c2Id = generateUuid();
-      cards.push({ id: c1Id, text: p.card1Text.trim() });
-      cards.push({ id: c2Id, text: p.card2Text.trim() });
+      const c1Id = p.card1Id || generateUuid();
+      const c2Id = p.card2Id || generateUuid();
+      cards.push({
+        id: c1Id,
+        text: p.card1Text.trim(),
+        ...buildVisualPayloadFields(
+          { icon: p.card1Icon, imageAssetId: p.card1ImageAssetId, imageUrl: p.card1ImageUrl },
+          forPreview,
+        ),
+      });
+      cards.push({
+        id: c2Id,
+        text: p.card2Text.trim(),
+        ...buildVisualPayloadFields(
+          { icon: p.card2Icon, imageAssetId: p.card2ImageAssetId, imageUrl: p.card2ImageUrl },
+          forPreview,
+        ),
+      });
       pairs.push([c1Id, c2Id]);
     });
-    return {
+    result = {
       config: { mechanic: 'memory', ...instructionsConfig, settings: { cards } },
       answerKey: { solution: { pairs } },
     };
+  } else {
+    const timeLimit = parseInt(input.timedChoiceLimit, 10);
+    if (isNaN(timeLimit) || timeLimit < 5 || timeLimit > 120) {
+      throw new Error('El límite de tiempo para timed choice debe estar entre 5 y 120 segundos');
+    }
+    if (input.timedQuestions.length < 1) {
+      throw new Error('El microjuego contra reloj debe tener al menos 1 pregunta');
+    }
+    for (const [i, q] of input.timedQuestions.entries()) {
+      if (!q.prompt.trim()) {
+        throw new Error(`La pregunta ${i + 1} no puede tener consigna vacía`);
+      }
+      if (!q.opt1.trim() || !q.opt2.trim()) {
+        throw new Error(`Las opciones de la pregunta ${i + 1} no pueden estar vacías`);
+      }
+      if (q.opt1.trim().toLowerCase() === q.opt2.trim().toLowerCase()) {
+        throw new Error(`Las opciones de la pregunta ${i + 1} deben ser diferentes entre sí`);
+      }
+    }
+    const questionsWithKeys = input.timedQuestions.map((q) => {
+      const qId = q.id || generateUuid();
+      const opt1Id = q.opt1Id || generateUuid();
+      const opt2Id = q.opt2Id || generateUuid();
+      const promptVisual = buildVisualPayloadFields(
+        {
+          icon: q.promptIcon,
+          imageAssetId: q.promptImageAssetId,
+          imageUrl: q.promptImageUrl,
+        },
+        forPreview,
+      );
+      return {
+        id: qId,
+        prompt: q.prompt.trim(),
+        promptVisual,
+        options: [
+          {
+            id: opt1Id,
+            text: q.opt1.trim(),
+            ...buildVisualPayloadFields(
+              { icon: q.opt1Icon, imageAssetId: q.opt1ImageAssetId, imageUrl: q.opt1ImageUrl },
+              forPreview,
+            ),
+          },
+          {
+            id: opt2Id,
+            text: q.opt2.trim(),
+            ...buildVisualPayloadFields(
+              { icon: q.opt2Icon, imageAssetId: q.opt2ImageAssetId, imageUrl: q.opt2ImageUrl },
+              forPreview,
+            ),
+          },
+        ],
+        correctOptId: q.correct === 'opt1' ? opt1Id : opt2Id,
+      };
+    });
+    const choices: Record<string, string> = {};
+    questionsWithKeys.forEach((q) => {
+      choices[q.id] = q.correctOptId;
+    });
+    result = {
+      config: {
+        mechanic: 'timed_choice',
+        ...instructionsConfig,
+        settings: {
+          timeLimitSeconds: timeLimit,
+          questions: questionsWithKeys.map((q) => ({
+            id: q.id,
+            prompt: q.prompt,
+            ...q.promptVisual,
+            options: q.options,
+          })),
+        },
+      },
+      answerKey: { solution: { choices } },
+    };
   }
 
-  const timeLimit = parseInt(input.timedChoiceLimit, 10);
-  if (isNaN(timeLimit) || timeLimit < 5 || timeLimit > 120) {
-    throw new Error('El límite de tiempo para timed choice debe estar entre 5 y 120 segundos');
+  const uniqueAssetIds = extractGameImageAssetIds(result.config);
+  if (uniqueAssetIds.length > ACTIVITY_IMAGE_MAX_PER_ACTIVITY) {
+    throw new Error(
+      `Un microjuego puede incluir como máximo ${ACTIVITY_IMAGE_MAX_PER_ACTIVITY} imágenes.`,
+    );
   }
-  if (input.timedQuestions.length < 1) {
-    throw new Error('El microjuego contra reloj debe tener al menos 1 pregunta');
-  }
-  for (const [i, q] of input.timedQuestions.entries()) {
-    if (!q.prompt.trim()) {
-      throw new Error(`La pregunta ${i + 1} no puede tener consigna vacía`);
-    }
-    if (!q.opt1.trim() || !q.opt2.trim()) {
-      throw new Error(`Las opciones de la pregunta ${i + 1} no pueden estar vacías`);
-    }
-    if (q.opt1.trim().toLowerCase() === q.opt2.trim().toLowerCase()) {
-      throw new Error(`Las opciones de la pregunta ${i + 1} deben ser diferentes entre sí`);
-    }
-  }
-  const questionsWithKeys = input.timedQuestions.map((q) => {
-    const qId = generateUuid();
-    const opt1Id = generateUuid();
-    const opt2Id = generateUuid();
-    return {
-      id: qId,
-      prompt: q.prompt.trim(),
-      options: [
-        { id: opt1Id, text: q.opt1.trim() },
-        { id: opt2Id, text: q.opt2.trim() },
-      ],
-      correctOptId: q.correct === 'opt1' ? opt1Id : opt2Id,
-    };
-  });
-  const choices: Record<string, string> = {};
-  questionsWithKeys.forEach((q) => {
-    choices[q.id] = q.correctOptId;
-  });
-  return {
-    config: {
-      mechanic: 'timed_choice',
-      ...instructionsConfig,
-      settings: {
-        timeLimitSeconds: timeLimit,
-        questions: questionsWithKeys.map((q) => ({ id: q.id, prompt: q.prompt, options: q.options })),
-      },
-    },
-    answerKey: { solution: { choices } },
-  };
+
+  return result;
 }
 
 export function buildActivityPayload(
   input: BuildPayloadInput,
-  options?: { allowFallbackTitle?: boolean },
+  options?: { allowFallbackTitle?: boolean; forPreview?: boolean },
 ) {
   const trimmedTitle =
     input.title.trim() || (options?.allowFallbackTitle ? 'Vista previa de microjuego' : '');
@@ -944,6 +1210,7 @@ export function buildActivityPayload(
     }
     config = {
       instructions: input.oqInstructions.trim() || undefined,
+      showRubricToStudent: Boolean(input.oqShowRubricToStudent),
       items: input.oqQuestions.map((q) => ({
         id: q.id || generateUuid(),
         prompt: q.prompt.trim(),
@@ -968,9 +1235,12 @@ export function buildActivityPayload(
     if (Number.isNaN(maxDur) || maxDur < 2 || maxDur > 300) {
       throw new Error('La duración máxima de grabación debe estar entre 2 y 300 segundos');
     }
+    const trimmedRubric = input.spRubric?.trim() || '';
     config = {
       prompt: trimmedPrompt,
       exampleUrl: trimmedUrl || undefined,
+      rubric: trimmedRubric || undefined,
+      showRubricToStudent: Boolean(input.spShowRubricToStudent),
       minDurationSeconds: 2,
       maxDurationSeconds: maxDur,
     };
@@ -987,7 +1257,7 @@ export function buildActivityPayload(
     };
     answerKey = { items: answerKeyItems };
   } else if (input.type === ActivityType.game) {
-    const gameResult = buildGamePayload(input);
+    const gameResult = buildGamePayload(input, Boolean(options?.forPreview));
     config = gameResult.config;
     answerKey = gameResult.answerKey;
   }

@@ -309,6 +309,11 @@ export function RevisionInspectorPanel({
                       {it.rubricText && (
                         <div className={styles.rubricBox}>
                           <strong>Rúbrica / Criterio:</strong> {it.rubricText}
+                          {it.showRubricToStudent && (
+                            <span className={styles.visibleStudentBadge}>
+                              Visible para el estudiante
+                            </span>
+                          )}
                         </div>
                       )}
 
@@ -348,9 +353,13 @@ export function RevisionInspectorPanel({
             )}
 
             <div className={styles.fieldGroup}>
-              <label htmlFor="score-input" className={styles.fieldLabel}>
-                Calificación (0,0 – 5,0)
-              </label>
+              {detail.attempt.status === 'pending_review' ? (
+                <label htmlFor="score-input" className={styles.fieldLabel}>
+                  Calificación (0,0 – 5,0)
+                </label>
+              ) : (
+                <span className={styles.fieldLabel}>Calificación (0,0 – 5,0)</span>
+              )}
 
               {detail.attempt.status === 'pending_review' ? (
                 <>
@@ -399,7 +408,7 @@ export function RevisionInspectorPanel({
                 >
                   <span className={styles.immutableScoreBadge}>
                     <Lock size={15} strokeWidth={1.75} aria-hidden="true" />
-                    <span>🔒 Calificación inmutable:</span>
+                    <span>Calificación inmutable:</span>
                     <span>
                       {detail.attempt.score !== null
                         ? formatScore(detail.attempt.score)
@@ -440,6 +449,10 @@ export function RevisionInspectorPanel({
                 className={`${styles.control} ${styles.textarea}`}
               />
 
+              <p className={styles.scoreHint}>
+                Sugerencia pedagógica (3 partes): destaca un logro concreto, señala una corrección puntual y propone el siguiente paso. Usa con moderación 1–2 stickers coherentes.
+              </p>
+
               <div className={styles.counterRow}>
                 {commentFieldError ? (
                   <p id={commentErrorId} className={styles.fieldError}>
@@ -456,10 +469,10 @@ export function RevisionInspectorPanel({
             </div>
 
             <fieldset className={styles.stickerFieldset}>
+              <legend className={styles.stickerLegend}>
+                Stickers de celebración y ánimo (hasta 3)
+              </legend>
               <div className={styles.stickerLegendRow}>
-                <legend className={styles.stickerLegend}>
-                  Stickers de celebración y ánimo (hasta 3)
-                </legend>
                 <span className={styles.stickerCounter}>
                   Seleccionados: {selectedStickers.length} / 3
                 </span>

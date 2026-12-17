@@ -468,8 +468,8 @@ export async function seedDev() {
         instructions: 'Match each English word to its Spanish translation',
         settings: {
           left: [
-            { id: '11111111-1111-4111-8111-111111111101', text: 'Apple' },
-            { id: '11111111-1111-4111-8111-111111111102', text: 'Dog' },
+            { id: '11111111-1111-4111-8111-111111111101', text: 'Apple', icon: 'apple' },
+            { id: '11111111-1111-4111-8111-111111111102', text: 'Dog', icon: 'dog' },
           ],
           right: [
             { id: '22222222-2222-4222-8222-222222222201', text: 'Manzana' },
@@ -522,12 +522,12 @@ export async function seedDev() {
         instructions: 'Drag each item into its correct category',
         settings: {
           targets: [
-            { id: '22222222-2222-4222-8222-222222222301', text: 'Fruits' },
-            { id: '22222222-2222-4222-8222-222222222302', text: 'Animals' },
+            { id: '22222222-2222-4222-8222-222222222301', text: 'Fruits', icon: 'banana' },
+            { id: '22222222-2222-4222-8222-222222222302', text: 'Animals', icon: 'lion' },
           ],
           objects: [
-            { id: '11111111-1111-4111-8111-111111111301', text: 'Apple' },
-            { id: '11111111-1111-4111-8111-111111111302', text: 'Dog' },
+            { id: '11111111-1111-4111-8111-111111111301', text: 'Apple', icon: 'apple' },
+            { id: '11111111-1111-4111-8111-111111111302', text: 'Dog', icon: 'dog' },
           ],
         },
       },
@@ -549,10 +549,10 @@ export async function seedDev() {
         instructions: 'Find all matching pairs of cards',
         settings: {
           cards: [
-            { id: '11111111-1111-4111-8111-111111111401', text: 'Cat' },
-            { id: '11111111-1111-4111-8111-111111111402', text: 'Gato' },
-            { id: '11111111-1111-4111-8111-111111111403', text: 'Sun' },
-            { id: '11111111-1111-4111-8111-111111111404', text: 'Sol' },
+            { id: '11111111-1111-4111-8111-111111111401', text: 'Cat', icon: 'cat' },
+            { id: '11111111-1111-4111-8111-111111111402', text: 'Gato', icon: 'cat' },
+            { id: '11111111-1111-4111-8111-111111111403', text: 'Sun', icon: 'sun' },
+            { id: '11111111-1111-4111-8111-111111111404', text: 'Sol', icon: 'sun' },
           ],
         },
       },

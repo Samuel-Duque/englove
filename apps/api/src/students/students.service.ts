@@ -395,6 +395,12 @@ export class StudentsService {
           where: { user_id: student.user_id, organization_id: organizationId, revoked_at: null },
           data: { revoked_at: new Date() },
         });
+
+        if ('userOAuthAccount' in tx && tx.userOAuthAccount) {
+          await tx.userOAuthAccount.deleteMany({
+            where: { user_id: student.user_id, organization_id: organizationId },
+          });
+        }
       });
     } catch (err: unknown) {
       if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2002') {

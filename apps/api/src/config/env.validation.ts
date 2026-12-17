@@ -44,6 +44,9 @@ const baseEnvSchema = z.object({
     .default('')
     .refine((val) => val.trim() === '' || /^https?:\/\/.+/.test(val.trim()), 'SENTRY_DSN must be a valid URL'),
   TRUST_PROXY: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  GOOGLE_CALLBACK_URL: z.string().optional().default(''),
 });
 
 export type ValidatedEnv = z.infer<typeof baseEnvSchema>;
@@ -88,5 +91,46 @@ export function validateEnvironment(config: Record<string, unknown>): ValidatedE
     }
   }
 
-  return env;
+  const googleClientId = env.GOOGLE_CLIENT_ID.trim();
+  const googleClientSecret = env.GOOGLE_CLIENT_SECRET.trim();
+  const googleCallbackUrl = env.GOOGLE_CALLBACK_URL.trim();
+  const googleConfiguredCount = [googleClientId, googleClientSecret, googleCallbackUrl].filter(
+    (v) => v.length > 0,
+  ).length;
+
+  if (googleConfiguredCount > 0 && googleConfiguredCount < 3) {
+    const missingGoogleVars: string[] = [];
+    if (!googleClientId) missingGoogleVars.push('GOOGLE_CLIENT_ID');
+    if (!googleClientSecret) missingGoogleVars.push('GOOGLE_CLIENT_SECRET');
+    if (!googleCallbackUrl) missingGoogleVars.push('GOOGLE_CALLBACK_URL');
+    throw new Error(
+      `Configuración de entorno inválida para Google OAuth. Variables afectadas: ${missingGoogleVars.join(', ')}`,
+    );
+  }
+
+  if (googleCallbackUrl.length > 0) {
+    let validCallback = false;
+    try {
+      const parsed = new URL(googleCallbackUrl);
+      const allowedProtocol =
+        env.APP_ENV === AppEnv.local
+          ? parsed.protocol === 'http:' || parsed.protocol === 'https:'
+          : parsed.protocol === 'https:';
+      validCallback = allowedProtocol && parsed.hostname.trim().length > 0;
+    } catch {
+      // Invalid URL format handled below without exposing value
+    }
+    if (!validCallback) {
+      throw new Error(
+        'Configuración de entorno inválida para Google OAuth. Variables afectadas: GOOGLE_CALLBACK_URL',
+      );
+    }
+  }
+
+  return {
+    ...env,
+    GOOGLE_CLIENT_ID: googleClientId,
+    GOOGLE_CLIENT_SECRET: googleClientSecret,
+    GOOGLE_CALLBACK_URL: googleCallbackUrl,
+  };
 }

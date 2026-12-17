@@ -37,7 +37,9 @@ export function buildContentSecurityPolicy(appEnv: string): string {
   const localMediaSources = isLocal ? " http://localhost:9000 http://127.0.0.1:9000" : "";
   const localWsSources = isLocal ? ["ws:"] : [];
   const localScriptEval = isLocal ? " 'unsafe-eval'" : "";
-  const imgSources = isLocal ? `'self' data: blob:${localMediaSources}` : "'self' data: blob:";
+  const imgSources = isLocal
+    ? `'self' data: blob: ${r2WildcardHost}${localMediaSources}`
+    : `'self' data: blob: ${r2WildcardHost}`;
   const mediaSources = isLocal
     ? `'self' blob: ${r2WildcardHost}${localMediaSources}`
     : `'self' blob: ${r2WildcardHost}`;

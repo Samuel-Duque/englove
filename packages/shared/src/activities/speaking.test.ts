@@ -32,6 +32,7 @@ describe("S01-01: consigna y exampleUrl de speaking (SPEC-03 RF-5)", () => {
         exampleUrl: undefined,
         minDurationSeconds: 2,
         maxDurationSeconds: 180,
+        showRubricToStudent: false,
       });
     }
 
@@ -127,5 +128,14 @@ describe("S01-01: consigna y exampleUrl de speaking (SPEC-03 RF-5)", () => {
       minDurationSeconds: 2,
       maxDurationSeconds: 180,
     });
+  });
+
+  it("SPEC-12 RF-3: SpeakingConfigSchema valida rubric y showRubricToStudent", () => {
+    const parsed = SpeakingConfigSchema.parse({
+      prompt: "Describe your home.",
+      rubric: "Speak for 30 seconds with clear verbs.",
+    });
+    expect(parsed.rubric).toBe("Speak for 30 seconds with clear verbs.");
+    expect(parsed.showRubricToStudent).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 export * from './fill-blank';
 export * from './open-question';
 export * from './speaking';
+export * from './game-icons';
 export * from './game';
 export * from './exam';
 export * from './scoring';

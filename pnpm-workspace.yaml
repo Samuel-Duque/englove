@@ -18,6 +18,8 @@ overrides:
   # y GHSA-g7r4-m6w7-qqqr en esbuild transitivo de tsup.
   'effect@<=3.22.0': '3.22.5'
   'esbuild@>=0.27.3 <0.28.1': '>=0.28.1'
+  # GHSA-rfgr-cjwv-66j6 (2026-12-16): ReDoS en semver < 7.8.6 vía jsonwebtoken / sharp / typescript-eslint.
+  'semver@>=7.0.0 <7.8.6': '>=7.8.6'
 
 allowBuilds:
   '@prisma/engines': true

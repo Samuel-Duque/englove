@@ -812,6 +812,10 @@
 }
 
 .rubricBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
   padding: 0.65rem 0.85rem;
   border-radius: 8px;
   background: var(--surface-callout);
@@ -819,6 +823,18 @@
   color: var(--ink-primary);
   font-size: 0.8125rem;
   line-height: 1.45;
+}
+
+.visibleStudentBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--status-ok-bg);
+  border: 1px solid var(--status-ok-border);
+  color: var(--status-ok-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .modelAnswerBox {

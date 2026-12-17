@@ -1382,6 +1382,7 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
             },
             passwordResetToken: { updateMany: vi.fn().mockResolvedValue({}) },
             authSession: { updateMany: vi.fn().mockResolvedValue({}) },
+            userOAuthAccount: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
           };
           return cb(tx);
         }),

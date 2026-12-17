@@ -8,6 +8,7 @@ const configDir = path.dirname(fileURLToPath(import.meta.url));
 function loadLocalEnvDefaults(files: readonly string[]): void {
   const allowedKeys = new Set([
     'COOKIE_PREFIX',
+    'GOOGLE_OAUTH_ENABLED',
     'NEXT_PUBLIC_COOKIE_PREFIX',
     'NEXT_PUBLIC_API_URL',
     'PLAYWRIGHT_TEST_BASE_URL',

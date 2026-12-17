@@ -73,7 +73,7 @@ test('Revisión docente con API y datos locales: navegación, filtros, detalle r
         .getByRole('button', { name: new RegExp(firstGraded.activity.title, 'i') })
         .first()
         .click();
-      await expect(main.getByText('🔒 Calificación inmutable:')).toBeVisible();
+      await expect(main.getByText('Calificación inmutable:')).toBeVisible();
     }
   } else {
     await expect(main.getByRole('heading', { name: 'No hay entregas calificadas' })).toBeVisible();

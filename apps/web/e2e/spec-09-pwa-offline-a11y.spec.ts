@@ -16,11 +16,14 @@ test.describe('SPEC-09: PWA, offline y accesibilidad (ENG-110, ENG-111, ENG-112,
     const manifestRes = await request.get('/manifest.webmanifest');
     expect(manifestRes.status()).toBe(200);
     const manifest = await manifestRes.json();
+    expect(manifest.id).toBe('/');
     expect(manifest.name).toBe('Upward English');
     expect(manifest.short_name).toBe('Upward English');
     expect(manifest.start_url).toBe('/inicio');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
+    expect(manifest.background_color).toBe('#FDF6EA');
+    expect(manifest.theme_color).toBe('#FDF6EA');
     expect(manifest.icons).toBeDefined();
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
 
@@ -31,9 +34,18 @@ test.describe('SPEC-09: PWA, offline y accesibilidad (ENG-110, ENG-111, ENG-112,
 
     const icon512 = await request.get('/icons/icon-512.png');
     expect(icon512.status()).toBe(200);
+    expect(icon512.headers()['content-type']).toContain('image/png');
 
     const iconMaskable = await request.get('/icons/icon-512-maskable.png');
     expect(iconMaskable.status()).toBe(200);
+    expect(iconMaskable.headers()['content-type']).toContain('image/png');
+
+    const appleIcon = await request.get('/icons/apple-touch-icon.png');
+    expect(appleIcon.status()).toBe(200);
+    expect(appleIcon.headers()['content-type']).toContain('image/png');
+
+    const favicon = await request.get('/favicon.ico');
+    expect(favicon.status()).toBe(200);
 
     // 3. Service Worker script público (servido por route.ts en dev o Serwist en producción)
     const swRes = await request.get('/sw.js');

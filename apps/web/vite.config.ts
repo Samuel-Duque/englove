@@ -82,6 +82,7 @@ export default defineConfig(({ mode }) => {
           "**/*.map",
           "landing/**",
           "email/**",
+          "brand/**",
         ],
         additionalPrecacheEntries: [
           { url: "/offline", revision: offlineRevision },

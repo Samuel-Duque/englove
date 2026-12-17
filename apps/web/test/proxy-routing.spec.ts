@@ -316,8 +316,11 @@ describe("RF-17: proxy routing and redirect logic", () => {
     const urls = [
       "http://localhost:3000/manifest.webmanifest",
       "http://localhost:3000/sw.js",
+      "http://localhost:3000/favicon.ico",
       "http://localhost:3000/icons/icon-192.png",
       "http://localhost:3000/icons/icon-512.png",
+      "http://localhost:3000/icons/icon-512-maskable.png",
+      "http://localhost:3000/icons/apple-touch-icon.png",
       "http://localhost:3000/offline",
     ];
     for (const url of urls) {

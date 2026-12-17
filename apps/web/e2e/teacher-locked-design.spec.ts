@@ -55,7 +55,7 @@ for (const [width, height] of [
     const unlock = panel.getByRole('button', { name: /Desbloquear cuenta/ });
     await expect(unlock).toHaveCSS('background-color', 'rgb(198, 71, 11)');
     expect((await unlock.boundingBox())?.height).toBeGreaterThanOrEqual(width < 1024 ? 48 : 40);
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(
       (await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

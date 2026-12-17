@@ -1,0 +1,3 @@
+{
+  "install": "sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true; if [ \"$(node -v 2>/dev/null | sed 's/^v//' | cut -d. -f1)\" -lt 24 ] 2>/dev/null; then curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs; fi; grep -qxF 'export PATH=\"/usr/bin:$PATH\"' ~/.bashrc || echo 'export PATH=\"/usr/bin:$PATH\"' >> ~/.bashrc; export PATH=\"/usr/bin:$PATH\"; pnpm install --frozen-lockfile"
+}

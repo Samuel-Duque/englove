@@ -6,3 +6,7 @@
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
   Service-Worker-Allowed: /
+
+# Ensure PWA manifest updates propagate cleanly across browsers and mobile launchers
+/manifest.webmanifest
+  Cache-Control: public, max-age=3600, must-revalidate

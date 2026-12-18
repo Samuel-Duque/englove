@@ -57,8 +57,8 @@
   gap: 0.35rem;
   min-height: var(--group-target);
   padding: 0.5rem 0.875rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
@@ -66,14 +66,20 @@
 
 .primary {
   background: var(--accent-primary);
+  border-color: var(--border-brand);
+  border-radius: var(--radius-btn);
   color: #fff;
+  font-family: var(--font-upward-display), sans-serif;
+  box-shadow: var(--shadow-cta);
 }
 .primary:hover {
   background: var(--accent-primary-hover);
 }
 .secondary {
   background: var(--surface-card);
-  border-color: var(--border-control);
+  border-color: var(--border-brand);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 2px 0 var(--border-brand);
 }
 .secondary:hover,
 .rowActions button:hover {
@@ -102,8 +108,8 @@
   min-width: 0;
   padding: 1.125rem 1.25rem;
   background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
 }
 
 .create,
@@ -112,7 +118,19 @@
   gap: 0.625rem;
 }
 .create {
-  border-color: var(--border-strong);
+  background: var(--surface-callout);
+  border: 2px dashed var(--border-dashed);
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  background: var(--surface-callout);
+  border: 2px dashed var(--border-dashed);
+}
+.emptyFox {
+  width: 88px;
+  height: 88px;
 }
 .create label {
   font-weight: 600;
@@ -157,35 +175,38 @@
 }
 
 .toolbar {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-  padding: 0.5rem 0.625rem;
+  background: var(--surface-card);
+  border: 2px solid var(--border-brand);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0.75rem;
 }
 
 .filters button {
   padding-inline: 1rem;
+  border-radius: 999px;
   color: var(--ink-secondary);
 }
 .filters button:hover {
-  background: var(--bg-canvas);
+  background: var(--surface-subtle);
 }
 .filters button[aria-pressed="true"] {
-  background: var(--surface-card);
-  color: var(--accent-primary-ink);
-  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--border-brand);
+  box-shadow: 0 2px 0 var(--border-brand);
 }
 
 .count {
   font-variant-numeric: tabular-nums;
   color: var(--ink-secondary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .directory,
 .skeleton {
   padding: 0;
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  box-shadow: var(--shadow-card);
 }
 
 .directory {
@@ -198,7 +219,8 @@
 }
 .table thead {
   background: var(--surface-subtle);
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
+  border-bottom: 2px dashed var(--border-dashed);
 }
 .table :is(th, td) {
   height: 52px;

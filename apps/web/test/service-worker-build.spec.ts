@@ -27,12 +27,24 @@ describe('SPEC-11 RF-7, SPEC-09 RF-3, RF-4, Decisión 118, 135: Serwist Service 
     expect(content.includes('url:`sw.js`') || content.includes('url:"sw.js"')).toBe(false);
   });
 
-  it('contains Serwist precache manifest with /offline, manifest, favicon, and chunks', () => {
+  it('contains Serwist precache manifest with /offline, manifest, favicon, PWA icons, and chunks without email/brand bloat', () => {
     const content = fs.readFileSync(swPath, 'utf8');
     expect(content).toContain('/offline');
     expect(content).toContain('manifest.webmanifest');
     expect(content).toContain('favicon.ico');
+    expect(content).toContain('icons/icon-192.png');
+    expect(content).toContain('icons/icon-512.png');
+    expect(content).toContain('icons/icon-512-maskable.png');
+    expect(content).toContain('icons/apple-touch-icon.png');
     expect(content).toContain('_next/static');
+    expect(content).not.toContain('email/logo-upward.png');
+    expect(content).not.toContain('brand/upward-english-logo');
+  });
+
+  it('does NOT precache static email illustrations under email/', () => {
+    const content = fs.readFileSync(swPath, 'utf8');
+    expect(content).not.toContain('email/signup-received-fox.jpg');
+    expect(content).not.toContain('email/account-approved-fox.jpg');
   });
 
   it('implements NetworkOnly for API requests and media / R2 signed URLs', () => {
@@ -68,7 +80,7 @@ describe('SPEC-11 RF-7, SPEC-09 RF-3, RF-4, Decisión 118, 135: Serwist Service 
     expect(content).toContain('skipWaiting');
   });
 
-  it('B1-02: dist/client/_headers declara no-cache y Service-Worker-Allowed para /sw.js conservando /_next/static/*', () => {
+  it('B1-02: dist/client/_headers declara no-cache y Service-Worker-Allowed para /sw.js conservando /_next/static/* y /manifest.webmanifest', () => {
     const headersPath = path.resolve(distClientDir, '_headers');
     expect(fs.existsSync(headersPath)).toBe(true);
     const headersContent = fs.readFileSync(headersPath, 'utf8');
@@ -76,5 +88,7 @@ describe('SPEC-11 RF-7, SPEC-09 RF-3, RF-4, Decisión 118, 135: Serwist Service 
     expect(headersContent).toContain('/sw.js');
     expect(headersContent).toContain('Cache-Control: no-cache, no-store, must-revalidate');
     expect(headersContent).toContain('Service-Worker-Allowed: /');
+    expect(headersContent).toContain('/manifest.webmanifest');
+    expect(headersContent).toContain('Cache-Control: public, max-age=3600, must-revalidate');
   });
 });

@@ -1,6 +1,6 @@
 # Upward English — Guía para agentes
 
-Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–13 están implementadas y cerradas (`SPEC-01` a `SPEC-12` figuran como `Verificada` en `specs/README.md`), `SPEC-13` (Etapa 14 — Inicio de sesión con Google, decisión 154) figura como `Implementada` con `ENG-180` a `ENG-184` en `Hecho` (pendiente validación manual en producción tras activar credenciales OAuth) y `SPEC-14` (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, decisión 155) figura como `Implementada` con `ENG-190` a `ENG-195` en `Hecho` (pendiente validación manual en dispositivos reales para `Verificada`). La plataforma ya opera en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando pendiente con la clienta organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
+Plataforma web gamificada para enseñar inglés a niños de 7 a 14 años. Las etapas 1–13 están implementadas y cerradas (`SPEC-01` a `SPEC-12` figuran como `Verificada` en `specs/README.md`), `SPEC-13` (Etapa 14 — Inicio de sesión con Google, decisión 154) figura como `Implementada` con `ENG-180` a `ENG-184` en `Hecho` (pendiente validación manual en producción tras activar credenciales OAuth), `SPEC-14` (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, decisión 155) figura como `Implementada` con `ENG-190` a `ENG-195` en `Hecho` (pendiente validación manual en dispositivos reales para `Verificada`) y `SPEC-15` (Etapa 16 — Diseño visual Kids para el panel docente, decisiones 157 y 158) figura como `Implementada` con `ENG-200` a `ENG-206` en `Hecho` y sus bocetos aprobados en `planning/bocetos-spec-15-panel-docente.md` (pendiente validación manual en dispositivos reales para `Verificada`). La plataforma ya opera en `https://upwardenglish.app` con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`), quedando pendiente con la clienta organizar el texto definitivo de Términos y Condiciones (`apps/web/src/app/(public)/terminos/page.tsx`). Consultar `planning/taskboard.md` y `planning/pendientes-para-el-lider.md` para el detalle. No se escribe código de producción sin spec aprobada.
 
 ## Dónde está cada cosa
 
@@ -8,7 +8,7 @@ Lee estos documentos antes de trabajar (en este orden de autoridad si hay confli
 
 1. `.agents/CONTEXT.md` — fuente única de verdad.
    - §2.4: lo que queda **fuera del piloto**.
-   - §14: registro de decisiones (1–155).
+   - §14: registro de decisiones (1–157).
    - §15: pendientes abiertos (sin P-n abiertos para el piloto; preguntas Q-01 a Q-08 de SPEC-11 todas decididas).
    - §16: **convenciones obligatorias para agentes**.
    - §17: **glosario** del dominio.

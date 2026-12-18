@@ -87,7 +87,7 @@ export class StudentGroupTransferService {
       }
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    const txResult = await this.prisma.$transaction(async (tx) => {
       const groupDelegate = 'group' in tx && tx.group ? tx.group : this.prisma.group;
       const group = await groupDelegate.findFirst({
         where: { id: dto.groupId, organization_id: organizationId },
@@ -150,12 +150,22 @@ export class StudentGroupTransferService {
           },
         });
       }
+
+      return {
+        groupName: typeof group.name === 'string' ? group.name : undefined,
+      };
     });
 
     await this.mailService.sendMail({
       template: 'approved',
       to: student.user.email,
-      variables: { loginUrl: `${this.webBaseUrl}/login` },
+      variables: {
+        loginUrl: `${this.webBaseUrl}/login`,
+        studentName: student.user.name,
+        groupName: txResult?.groupName,
+        webBaseUrl: this.webBaseUrl,
+      },
+      idempotencyKey: `approved/${student.id}`,
     });
 
     return this.fetchStudentView(organizationId, id);

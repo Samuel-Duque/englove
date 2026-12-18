@@ -12,6 +12,7 @@ import {
 } from '@upward-english/shared';
 import type { ReactNode } from 'react';
 import { ErrorState } from '../../components/error-state';
+import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { EditorialBadge, EditorialTable } from '../../components/teacher-editorial';
 import { teacherDestinations } from '../../components/teacher-nav';
 import { TeacherShell } from '../../components/teacher-shell';
@@ -115,14 +116,17 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
   return (
     <TeacherShell teacherName={user.name} utility={utility}>
       <div className={styles.dashboard}>
-        <header>
-          <div>
+        <header className={styles.heroCard}>
+          <div className={styles.heroCopy}>
             <h1>Buen día, {user.name}</h1>
             <p className={styles.date}>{bogotaDate.format(new Date())}</p>
           </div>
-          <Link href="/actividades/nueva" className={styles.primaryButton}>
-            <Plus size={20} strokeWidth={1.75} aria-hidden="true" />Nueva actividad
-          </Link>
+          <div className={styles.heroActions}>
+            <Link href="/actividades/nueva" className={styles.primaryButton}>
+              <Plus size={20} strokeWidth={1.75} aria-hidden="true" />Nueva actividad
+            </Link>
+            <FoxExplorerIllustration className={styles.heroFox} />
+          </div>
         </header>
 
         <section className={styles.section} aria-labelledby="teacher-reminders">
@@ -163,6 +167,7 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
             </EditorialTable>
           ) : (
             <div className={`${styles.card} ${styles.empty}`}>
+              <FoxExplorerIllustration className={styles.emptyFox} />
               <EditorialBadge>Sin grupos activos</EditorialBadge>
               <DashboardLink href="/grupos">Crear el primer grupo</DashboardLink>
             </div>

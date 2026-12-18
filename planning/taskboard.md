@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 16 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. El 2026-12-16 (CONTEXT §14 Ronda 23, decisiones 151–155): (1) se enmendó `SPEC-04` y se corrigió en local el bug **`PROP-S11-02`** (`obligatedStudentCount` autoritativo por solape en `AssignmentView`), (2) se redactó, aprobó, implementó y verificó [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) (Etapa 13 — Mejoras pedagógicas, retroalimentación y progreso, `ENG-170` a `ENG-176` en `Hecho`), (3) se redactó, aprobó e implementó [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) (Etapa 14 — Inicio de sesión con Google, en estado `Implementada` con `ENG-180` a `ENG-184` en `Hecho` y verificación automatizada RF-1 a RF-10 en verde; validación manual en `https://upwardenglish.app` pendiente de activar credenciales en Render y `GOOGLE_OAUTH_ENABLED=true`), y (4) se redactó, aprobó e implementó [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, en estado `Implementada` con `ENG-190` a `ENG-195` en `Hecho` y verificación automatizada RF-1 a RF-11 en verde; validación manual en tablet/teléfono real pendiente para pasar a `Verificada`). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 17 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. El 2026-12-16 (CONTEXT §14 Ronda 23, decisiones 151–155): (1) se enmendó `SPEC-04` y se corrigió en local el bug **`PROP-S11-02`** (`obligatedStudentCount` autoritativo por solape en `AssignmentView`), (2) se redactó, aprobó, implementó y verificó [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) (Etapa 13 — Mejoras pedagógicas, retroalimentación y progreso, `ENG-170` a `ENG-176` en `Hecho`), (3) se redactó, aprobó e implementó [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) (Etapa 14 — Inicio de sesión con Google, en estado `Implementada` con `ENG-180` a `ENG-184` en `Hecho` y verificación automatizada RF-1 a RF-10 en verde; validación manual en `https://upwardenglish.app` pendiente de activar credenciales en Render y `GOOGLE_OAUTH_ENABLED=true`), y (4) se redactó, aprobó e implementó [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, en estado `Implementada` con `ENG-190` a `ENG-195` en `Hecho` y verificación automatizada RF-1 a RF-11 en verde; validación manual en tablet/teléfono real pendiente para pasar a `Verificada`). El 2026-12-17 (Ronda 25, decisiones 157 y 158) se aprobó e implementó [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) (Etapa 16 — Diseño visual Kids para el panel docente, en estado `Implementada` con `Q-01` a `Q-06` aceptadas, [`bocetos-spec-15-panel-docente.md`](./bocetos-spec-15-panel-docente.md) aprobados y `ENG-200` a `ENG-206` en `Hecho`; validación manual en dispositivos reales con la profesora pendiente para pasar a `Verificada`). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 157     |
+| Hecho     | 165     |
 | En curso  | 0       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **157** |
+| **Total** | **165** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -203,6 +203,14 @@ Ninguna tarea bloqueada. Las tres que lo estaban (ENG-103, ENG-133, ENG-134) se 
 | ENG-193 | HUD unificado (`GameHud`: barra de progreso y combo `Racha ×N` en `memory`/`timed_choice` sin filtrar claves en composición), mascota zorro SVG reactiva (`GameFoxMascot`) en Kids, estética arcade limpia en Teens y actualización audiovisual de las 5 mecánicas y `ActivityPreviewModal` (RF-8, RF-9) | 2026-12-16 |
 | ENG-194 | Controles multimedia en `GameEditor` (`Solo texto` / `Icono` / `Imagen` R2 con redimensionado cliente anti-EXIF y preservación estricta de UUIDs) y renderizado accesible de iconos e imágenes con fallback `onError` en las 5 mecánicas (RF-9, RF-10) | 2026-12-16 |
 | ENG-195 | Cierre de `SPEC-14`: pruebas unitarias/integración (PostgreSQL 18 + MinIO real), Playwright E2E + `axe` WCAG 2.2 AA (5 mecánicas Kids/Teens + `GameEditor`), `prefers-reduced-motion`, Worker `< 3 MB` gzip, `check-guardrails.mjs` 0 errores y sincronización de `manual-profesora.md`, `architecture-overview.md` y skill `upward-english-kids-ux` (RF-11) | 2026-12-16 |
+| SPEC-15 | Redactar y aprobar [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) — Diseño visual Kids para el panel docente (decisiones 157 y 158; `Q-01` a `Q-06` y [bocetos de 15 pantallas](./bocetos-spec-15-panel-docente.md) aprobados por el líder) | 2026-12-17 |
+| ENG-200 | Sistema de tokens compartidos Kids (`data-teacher-theme="kids"`) en `TeacherShell`, navegación, banners PWA/offline, `TeacherEditorial`, `ErrorState`, `AccessibleModal` y `:focus-visible` `#1d4ed8` | 2026-12-17 |
+| ENG-201 | Adaptación visual Kids de `/inicio` y `/contenido-extra` con `FoxExplorerIllustration` en hero y estados vacíos | 2026-12-17 |
+| ENG-202 | Adaptación visual Kids de `/actividades`, `/actividades/nueva`, `/actividades/[id]`, `GameVisualPicker` y aislamiento Kids/Teens (`#1f1916`) en `ActivityPreviewModal` | 2026-12-17 |
+| ENG-203 | Adaptación visual Kids de `/asignaciones`, `/asignaciones/nueva` y `/asignaciones/[id]` | 2026-12-17 |
+| ENG-204 | Adaptación visual Kids de `/revision` (cola, inspector, audio, stickers y switch de reintento) | 2026-12-17 |
+| ENG-205 | Adaptación visual Kids de `/alumnos`, `/alumnos/[id]`, `/grupos` y `/grupos/[id]` | 2026-12-17 |
+| ENG-206 | Adaptación visual Kids de `/estadisticas`, `/estadisticas/estudiantes/[id]`, `GroupScoreTrendChart`, pruebas unitarias (`spec-15-teacher-kids-design.spec.tsx`), Playwright E2E + `axe` WCAG 2.2 AA en las 15 pantallas y verificación Worker (`0.822 MB` gzip) | 2026-12-17 |
 
 ---
 
@@ -384,6 +392,21 @@ Compuerta SDD cumplida: [SPEC-14](../specs/SPEC-14-experiencia-audiovisual-y-mul
 | ENG-193 | HUD unificado (`GameHud`: barra de progreso y combo `Racha ×N` en `memory`/`timed_choice` sin filtrar claves en composición), mascota zorro SVG reactiva (`GameFoxMascot`) en Kids, estética arcade limpia en Teens y actualización audiovisual de las 5 mecánicas y `ActivityPreviewModal` (RF-8, RF-9) | P1 | SPEC-14, ENG-192 | SPEC-14 | Hecho |
 | ENG-194 | Controles multimedia en `GameEditor` (`Solo texto` / `Icono` / `Imagen` R2 con redimensionado cliente anti-EXIF y preservación estricta de UUIDs) y renderizado accesible de iconos e imágenes con fallback `onError` en las 5 mecánicas (RF-9, RF-10) | P1 | SPEC-14, ENG-190, ENG-191, ENG-193 | SPEC-14 | Hecho |
 | ENG-195 | Cierre y verificación de `SPEC-14`: pruebas unitarias/integración (PostgreSQL 18 + MinIO real), Playwright E2E + `axe` WCAG 2.2 AA (5 mecánicas Kids/Teens + `GameEditor`), `prefers-reduced-motion`, Worker `< 3 MB` gzip, `check-guardrails.mjs` 0 errores y sincronización de `manual-profesora.md`, `architecture-overview.md` y skill `upward-english-kids-ux` (RF-11) | P1 | ENG-190 a ENG-194 | SPEC-14 | Hecho |
+
+### Etapa 16 — Diseño visual Kids para el panel docente (`SPEC-15`, decisiones 157 y 158)
+
+Compuerta SDD cumplida: [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) se encuentra **Implementada** (2026-12-17, decisiones 157 y 158 que cierran `Q-01` a `Q-06` y aprueban [`planning/bocetos-spec-15-panel-docente.md`](./bocetos-spec-15-panel-docente.md); `ENG-200` a `ENG-206` en `Hecho`, pendiente validación manual en dispositivos reales con la profesora para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-15 | Redactar y aprobar `SPEC-15` — Diseño visual Kids para el panel docente (decisiones 157 y 158; `Q-01` a `Q-06` y bocetos de 15 pantallas aprobados por el líder) | P1 | Decisión 157 | SPEC-15 | Hecho |
+| ENG-200 | Sistema de tokens compartidos Kids en `TeacherShell`, navegación, banners PWA/offline, `TeacherEditorial`, `ErrorState` y `AccessibleModal` | P1 | SPEC-15 | SPEC-15 | Hecho |
+| ENG-201 | Adaptación visual Kids de `/inicio` y `/contenido-extra` | P1 | SPEC-15, ENG-200 | SPEC-15 | Hecho |
+| ENG-202 | Adaptación visual Kids de `/actividades`, `/actividades/nueva`, `/actividades/[id]`, `GameVisualPicker` y aislamiento en `ActivityPreviewModal` | P1 | SPEC-15, ENG-200 | SPEC-15 | Hecho |
+| ENG-203 | Adaptación visual Kids de `/asignaciones`, `/asignaciones/nueva` y `/asignaciones/[id]` | P1 | SPEC-15, ENG-200 | SPEC-15 | Hecho |
+| ENG-204 | Adaptación visual Kids de `/revision` (cola, inspector, audio, stickers y switch de reintento) | P1 | SPEC-15, ENG-200 | SPEC-15 | Hecho |
+| ENG-205 | Adaptación visual Kids de `/alumnos`, `/alumnos/[id]`, `/grupos` y `/grupos/[id]` | P1 | SPEC-15, ENG-200 | SPEC-15 | Hecho |
+| ENG-206 | Adaptación visual Kids de `/estadisticas`, `/estadisticas/estudiantes/[id]`, pruebas E2E/axe WCAG 2.2 AA en las 15 pantallas y verificación de bundle Worker | P1 | ENG-200 a ENG-205 | SPEC-15 | Hecho |
 
 ---
 

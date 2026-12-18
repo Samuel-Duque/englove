@@ -38,7 +38,10 @@ export const metadata: Metadata = {
     'Plataforma web educativa para que niños y jóvenes de 7 a 14 años aprendan inglés jugando, practicando con su propia voz y con acompañamiento real de su profesora.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/favicon.ico',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
     apple: [
       {
         url: '/icons/apple-touch-icon.png',
@@ -50,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FFF9EC',
+  themeColor: '#FDF6EA',
 };
 
 export default function RootLayout({

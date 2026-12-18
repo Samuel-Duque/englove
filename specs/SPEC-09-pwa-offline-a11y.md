@@ -315,7 +315,7 @@ Sin P-n asignados a esta spec (CONTEXT §15). El líder del proyecto respondió 
 | Q-02 | Visibilidad de `offline_sync` (architecture §10.1) | Resuelta: marcar en la API y mostrar en la ficha (RF-16, RF-17) | Líder del proyecto | Al aprobar | No |
 | Q-03 | Logout con trabajo sin enviar | Resuelta: intentar enviar y confirmar (RF-18); amplía SPEC-02 RF-18, que recibirá fila en su registro | Líder del proyecto | Al aprobar | No |
 | Q-04 | Interfaz de instalación | Resuelta: solo nativa; instrucciones en DOC-06 | Líder del proyecto | Al aprobar | No |
-| Q-05 | Nombre e icono del manifest | Cerrada (decisión 146): nombre definitivo «Upward English» | Líder del proyecto | 2026-11-16 | No |
+| Q-05 | Nombre e icono del manifest | Cerrada (decisiones 146 y 156): nombre definitivo «Upward English» e íconos oficiales PWA (estrella degradada sobre `#FDF6EA`) | Líder del proyecto | 2026-12-17 | No |
 | Q-06 | Umbrales de rendimiento | Resuelta: LCP, INP y CLS de referencia (§4) | Líder del proyecto | Al aprobar | No |
 | Q-07 | Alcance de axe en CI | Resuelta: alumno en Kids y Teens, públicas y panel (RF-19) | Líder del proyecto | Al aprobar | No |
 | Q-08 | Defectos de SPEC-05: el cliente lee `assetId` en lugar de `mediaId` al subir audio, y `events` combina el `payload` sin atomicidad (SPEC-05 RF-7, A70) | Resuelta: corrección aparte como defectos de SPEC-05, con fila en su registro | Líder del proyecto | Antes de ENG-111 | No |
@@ -329,3 +329,4 @@ Sin P-n asignados a esta spec (CONTEXT §15). El líder del proyecto respondió 
 | 2026-11-01 | Creación del borrador con 24 RF y respuestas del líder a Q-01 a Q-08; propuesta En revisión | Tarea SPEC-09 del taskboard |
 | 2026-11-04 | Implementación de ENG-110, ENG-111, ENG-112 y ENG-113; verificación de 24 RFs (unitarios, E2E con axe, informe en tablet real); estado pasa a Verificada | Finalización de Etapa 9 y pase de calidad |
 | 2026-11-09 | Alineación técnica con Etapa 12 y auditoría QA (WP-06) | Adopción de Serwist real (QA-01), unificación en openOfflineDb(), userId obligatorio en grabaciones y deleteDatabase en logout (P0-05), y compuerta axe con wcag22aa (Decisión 133) |
+| 2026-12-17 | Sustitución de íconos PWA provisionales por estrella oficial sobre `#FDF6EA`, `"id": "/"` y `theme_color`/`background_color` `#FDF6EA` en `manifest.webmanifest`, `Cache-Control` para `/manifest.webmanifest` y retiro del SVG legado `src/app/icon.svg` | Implementación del plan de íconos PWA y cierre visual de `Q-05` (Decisión 156) |

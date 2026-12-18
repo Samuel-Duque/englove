@@ -211,11 +211,11 @@ test("Ficha estadística docente muestra entregas sin conexión y partidas en m�
   ).toBeVisible();
   await expect(main.getByText(/En curso/)).toHaveCSS(
     "background-color",
-    "rgb(255, 240, 222)",
+    "rgb(255, 230, 204)",
   );
   await expect(main.getByText(/Perdón aplicado/)).toHaveCSS(
     "background-color",
-    "rgb(255, 241, 194)",
+    "rgb(255, 240, 179)",
   );
   const offline = main.getByRole("table", {
     name: "Entregas que no llegaron a tiempo",

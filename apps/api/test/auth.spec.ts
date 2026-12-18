@@ -1064,6 +1064,7 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
           findFirst: vi.fn().mockResolvedValue({
             id: groupId,
             organization_id: orgId,
+            name: 'Exploradores A1',
             archived_at: null,
           }),
         },
@@ -1090,6 +1091,17 @@ describe('SPEC-02: Identidad y Sesión — Pruebas de integración y unitarias (
 
       expect(approved.approvalStatus).toBe(ApprovalStatus.approved);
       expect(approved.groupId).toBe(groupId);
+      expect(mockMailService.sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          template: 'approved',
+          to: 'juan@student.edu',
+          idempotencyKey: `approved/${studentId}`,
+          variables: expect.objectContaining({
+            studentName: 'Juan',
+            groupName: 'Exploradores A1',
+          }),
+        }),
+      );
     });
 
     it('rechazo elimina Student y User sin dejar huérfanos', async () => {

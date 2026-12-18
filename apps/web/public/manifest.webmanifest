@@ -1,12 +1,13 @@
 {
+  "id": "/",
   "name": "Upward English",
   "short_name": "Upward English",
   "lang": "es-CO",
   "start_url": "/inicio",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "background_color": "#FDF6EA",
+  "theme_color": "#FDF6EA",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -15,6 +15,7 @@ import {
 import { apiFetch, ApiError } from "../../../lib/api";
 import { AccessibleModal, ConfirmDialog } from "../../../components/ui/modal";
 import { ErrorState } from "../../../components/error-state";
+import { FoxExplorerIllustration } from "../../../components/fox-explorer-illustration";
 import styles from "./contenido-extra.module.css";
 
 const RESOURCE_LIMIT = 200;
@@ -442,6 +443,7 @@ export function ContenidoExtraClient() {
         )
       ) : items.length === 0 ? (
         <section className={styles.empty}>
+          <FoxExplorerIllustration className={styles.emptyFox} />
           <h2>
             {levelFilter === "todos"
               ? "Aún no has publicado enlaces de contenido extra."

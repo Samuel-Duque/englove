@@ -97,9 +97,9 @@ for (const [width, height] of [[1440, 900], [1280, 800], [820, 1080], [390, 844]
       await expect(main.getByText(label, { exact: true }).first()).toBeVisible();
     }
 
-    // Programada usa Terracota Suave (#FFF0DE / #872E06)
+    // Programada usa acento Kids suave (#FFE6CC / #872E06)
     const scheduledBadge = main.getByText('Programada', { exact: true });
-    await expect(scheduledBadge).toHaveCSS('background-color', 'rgb(255, 240, 222)');
+    await expect(scheduledBadge).toHaveCSS('background-color', 'rgb(255, 230, 204)');
     await expect(scheduledBadge).toHaveCSS('color', 'rgb(135, 46, 6)');
 
     // Título con lang="en", etiqueta Completar espacios y grupo archivado

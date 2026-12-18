@@ -34,6 +34,18 @@ describe("RF-17: proxy routing and redirect logic", () => {
     }
   });
 
+  it("allows public /email/*.jpg assets without auth redirect", async () => {
+    for (const assetPath of [
+      "/email/signup-received-fox.jpg",
+      "/email/account-approved-fox.jpg",
+    ]) {
+      const req = new NextRequest(`http://localhost:3000${assetPath}`);
+      const res = await proxy(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+
   it("allows public routes like / without redirecting to login", async () => {
     const req = new NextRequest("http://localhost:3000/");
     const res = await proxy(req);
@@ -304,8 +316,11 @@ describe("RF-17: proxy routing and redirect logic", () => {
     const urls = [
       "http://localhost:3000/manifest.webmanifest",
       "http://localhost:3000/sw.js",
+      "http://localhost:3000/favicon.ico",
       "http://localhost:3000/icons/icon-192.png",
       "http://localhost:3000/icons/icon-512.png",
+      "http://localhost:3000/icons/icon-512-maskable.png",
+      "http://localhost:3000/icons/apple-touch-icon.png",
       "http://localhost:3000/offline",
     ];
     for (const url of urls) {

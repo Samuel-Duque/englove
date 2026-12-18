@@ -30,9 +30,9 @@ function AuthBrand() {
   return (
     <p className={styles.brand}>
       <span className={styles.emblem}>
-        <UpwardCompassEmblem size={28} />
+        <UpwardCompassEmblem size={40} />
       </span>
-      Upward English
+      <span className="brand-wordmark">Upward English</span>
     </p>
   );
 }

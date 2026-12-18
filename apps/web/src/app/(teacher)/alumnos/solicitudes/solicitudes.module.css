@@ -59,9 +59,10 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-btn, 14px);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
@@ -70,6 +71,7 @@
 .primary {
   background: var(--accent-primary, #c6470b);
   color: #fff;
+  box-shadow: 0 2px 0 var(--border-brand, #4a2511);
 }
 
 .primary:hover {
@@ -79,26 +81,26 @@
 .secondary {
   color: var(--ink-primary, #2b150a);
   background: var(--surface-card, #fff);
-  border-color: var(--border-control, #9a7b5c);
+  border-color: var(--border-brand, #4a2511);
 }
 
 .secondary:hover {
-  background: var(--surface-subtle, #f6efe4);
+  background: var(--surface-subtle, #fff2d6);
 }
 
 .reject {
-  background: var(--surface-card, #fff);
+  background: #ffe6e1;
   color: var(--accent-danger-ink, #831712);
   border-color: var(--accent-danger, #b9251d);
 }
 
 .reject:hover {
-  background: var(--accent-danger-soft, #fdece9);
+  background: var(--accent-danger-soft, #ffe2dd);
 }
 
 :is(.primary, .secondary, .reject):is(:disabled, [aria-disabled='true']) {
-  background: var(--surface-subtle, #f6efe4);
-  border-color: var(--border-hairline, #e4d5c3);
+  background: var(--surface-subtle, #fff2d6);
+  border-color: var(--border-hairline, #e8c79b);
   color: var(--ink-secondary, #5e3e2c);
   cursor: default;
 }
@@ -107,10 +109,10 @@
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   overflow-wrap: anywhere;
-  border-color: var(--border-strong, #cbb499);
-  border-radius: 14px;
+  border: 2.5px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-card, 22px);
   color: var(--ink-primary, #2b150a);
-  box-shadow: 0 6px 20px rgb(43 21 10 / 8%);
+  box-shadow: var(--shadow-modal, 5px 5px 0 #4a2511);
 }
 
 .dialog h2 {

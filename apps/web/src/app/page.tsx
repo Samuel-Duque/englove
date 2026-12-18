@@ -458,10 +458,12 @@ export default function HomePage() {
                   aria-hidden="true"
                   data-testid="landing-footer-emblem"
                 >
-                  <UpwardCompassEmblem size={26} />
+                  <UpwardCompassEmblem size={40} />
                 </span>
                 <div>
-                  <div className="footer-brand__title">Upward English</div>
+                  <div className="footer-brand__title brand-wordmark brand-wordmark--on-dark">
+                    Upward English
+                  </div>
                   <div className="footer-brand__motto">
                     Explora, habla y descubre tu inglés
                   </div>

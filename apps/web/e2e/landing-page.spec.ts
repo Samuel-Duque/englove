@@ -218,11 +218,11 @@ test.describe('Landing Page Pública de Upward English', () => {
       expect(altText?.trim().length ?? 0).toBeGreaterThan(20);
     }
 
-    // Emblema SVG de Brújula Ascendente Upward presente en cabecera y footer
+    // Logotipo (estrella PNG transparente) presente en cabecera y footer
     const headerEmblem = page.getByTestId('landing-header-emblem');
     const footerEmblem = page.getByTestId('landing-footer-emblem');
-    await expect(headerEmblem.locator('svg')).toBeVisible();
-    await expect(footerEmblem.locator('svg')).toBeVisible();
+    await expect(headerEmblem.locator("img[src='/brand/upward-star.png']")).toBeVisible();
+    await expect(footerEmblem.locator("img[src='/brand/upward-star.png']")).toBeVisible();
     await expectTouchTargetMinSize(headerEmblem, {
       minWidth: 42,
       minHeight: 42,

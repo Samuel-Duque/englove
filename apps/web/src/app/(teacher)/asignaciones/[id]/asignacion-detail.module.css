@@ -91,9 +91,9 @@
   display: grid;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--accent-danger, #b9251d);
-  border-radius: 12px;
-  background: var(--accent-danger-soft, #fdece9);
+  border: 2px solid var(--accent-danger, #b9251d);
+  border-radius: var(--radius-card, 22px);
+  background: #ffe6e1;
   color: var(--accent-danger-ink, #831712);
 }
 
@@ -129,12 +129,15 @@
   gap: 0.5rem;
   min-height: var(--detail-target);
   padding: 0.625rem 1rem;
-  border-radius: 10px;
+  border-radius: var(--radius-btn, 14px);
+  border: 2px solid var(--border-brand, #4a2511);
   background: var(--accent-primary, #c6470b);
   color: #ffffff;
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
+  box-shadow: var(--shadow-cta, 0 3px 0 #4a2511);
 }
 
 .primaryLink:hover {
@@ -148,18 +151,20 @@
   gap: 0.5rem;
   min-height: var(--detail-target);
   padding: 0.625rem 1rem;
-  border: 1px solid var(--border-control, #9a7b5c);
-  border-radius: 10px;
+  border: 2px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-btn, 14px);
   background: var(--surface-card, #ffffff);
   color: var(--ink-primary, #2b150a);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
+  box-shadow: 0 2px 0 var(--border-brand, #4a2511);
 }
 
 .secondaryButton:hover {
-  background: var(--bg-canvas, #fcf9f2);
+  background: var(--surface-callout, #fff9e6);
   border-color: var(--border-brand, #4a2511);
 }
 
@@ -175,13 +180,15 @@
   gap: 0.5rem;
   min-height: var(--detail-target);
   padding: 0.625rem 1rem;
-  border: 1px solid var(--accent-danger, #b9251d);
-  border-radius: 10px;
+  border: 2px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-btn, 14px);
   background: var(--accent-danger, #b9251d);
   color: #ffffff;
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-brand, #4a2511);
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -202,7 +209,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--border-hairline, #e4d5c3);
+  border-bottom: 2px dashed var(--border-dashed, #c78e54);
 }
 
 .titleBlock {
@@ -284,10 +291,10 @@
   align-content: start;
   gap: 0.375rem;
   padding: 1.125rem 1.25rem;
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-card, 22px);
   background: var(--surface-card, #ffffff);
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  box-shadow: var(--shadow-card, 4px 4px 0 #4a2511);
 }
 
 .kpiLabel {
@@ -333,10 +340,11 @@
 
 .progressTrack {
   width: 100%;
-  height: 6px;
+  height: 10px;
   margin-top: 0.25rem;
   border-radius: 999px;
-  background: var(--surface-subtle, #f6efe4);
+  border: 1.5px solid var(--border-brand, #4a2511);
+  background: var(--surface-subtle, #fff2d6);
   overflow: hidden;
 }
 
@@ -348,16 +356,16 @@
 }
 
 .progressFill[data-complete='true'] {
-  background: var(--status-ok-ink, #166534);
+  background: var(--status-ok-ink, #14532d);
 }
 
 .policyCallout {
   display: grid;
   gap: 0.625rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
-  background: var(--surface-callout, #fff6e3);
+  border: 2px dashed var(--border-dashed, #c78e54);
+  border-radius: 18px;
+  background: var(--surface-callout, #fff9e6);
   color: var(--ink-primary, #2b150a);
 }
 
@@ -424,19 +432,19 @@
   flex-direction: column;
   gap: 0.875rem;
   padding: 1.25rem;
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-card, 22px);
   background: var(--surface-card, #ffffff);
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  box-shadow: var(--shadow-card, 4px 4px 0 #4a2511);
 }
 
 .cardTitle {
   margin: 0;
   padding-bottom: 0.625rem;
-  border-bottom: 1px solid var(--border-hairline, #e4d5c3);
+  border-bottom: 2px dashed var(--border-dashed, #c78e54);
   font-family: var(--font-upward-display), sans-serif;
   font-size: 1.1875rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--ink-primary, #2b150a);
 }
@@ -555,10 +563,10 @@
   max-inline-size: 100%;
   overflow-x: auto;
   container-type: inline-size;
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-card, 22px);
   background: var(--surface-card, #ffffff);
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  box-shadow: var(--shadow-card, 4px 4px 0 #4a2511);
 }
 
 .submissionsTable {
@@ -574,9 +582,9 @@
 }
 
 .submissionsTable thead {
-  background: var(--surface-subtle, #f6efe4);
-  color: var(--ink-secondary, #5e3e2c);
-  border-bottom: 1px solid var(--border-hairline, #e4d5c3);
+  background: var(--surface-subtle, #fff2d6);
+  color: var(--ink-primary, #2b150a);
+  border-bottom: 2px dashed var(--border-dashed, #c78e54);
 }
 
 .submissionsTable thead th {
@@ -719,11 +727,11 @@
 .cancelDialog {
   max-width: 520px !important;
   padding: 1.5rem !important;
-  border: 1px solid var(--border-strong, #cbb499) !important;
-  border-radius: 14px !important;
+  border: 2.5px solid var(--border-brand, #4a2511) !important;
+  border-radius: var(--radius-card, 22px) !important;
   background: var(--surface-card, #ffffff) !important;
   color: var(--ink-primary, #2b150a) !important;
-  box-shadow: 0 6px 20px rgb(43 21 10 / 8%) !important;
+  box-shadow: var(--shadow-modal, 5px 5px 0 #4a2511) !important;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -745,9 +753,9 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.875rem 1rem;
-  border: 1px solid #eabcb5;
-  border-radius: 10px;
-  background: var(--accent-danger-soft, #fdece9);
+  border: 2px solid var(--accent-danger, #b9251d);
+  border-radius: 16px;
+  background: #ffe6e1;
   color: var(--accent-danger-ink, #831712);
   font-size: 0.875rem;
 }

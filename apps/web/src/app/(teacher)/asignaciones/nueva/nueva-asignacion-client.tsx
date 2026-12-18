@@ -18,6 +18,7 @@ import {
   getExtendedDueAt,
 } from '@upward-english/shared';
 import { ErrorState } from '../../../../components/error-state';
+import { FoxExplorerIllustration } from '../../../../components/fox-explorer-illustration';
 import { apiFetch, ApiError } from '../../../../lib/api';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../../lib/activity-labels';
 import {
@@ -454,6 +455,7 @@ export function NuevaAsignacionClient() {
         </header>
         {shortcutNotice}
         <section className={styles.emptyCard} aria-labelledby="empty-activities-heading">
+          <FoxExplorerIllustration className={styles.emptyFox} />
           <h2 id="empty-activities-heading">
             Publica una actividad para poder asignarla
           </h2>
@@ -483,6 +485,7 @@ export function NuevaAsignacionClient() {
         </header>
         {shortcutNotice}
         <section className={styles.emptyCard} aria-labelledby="empty-groups-heading">
+          <FoxExplorerIllustration className={styles.emptyFox} />
           <h2 id="empty-groups-heading">
             Crea un grupo activo para poder asignar
           </h2>

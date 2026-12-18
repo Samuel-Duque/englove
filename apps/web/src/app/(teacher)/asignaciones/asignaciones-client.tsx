@@ -4,7 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, ClipboardList, Info, Plus, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Info, Plus, X } from 'lucide-react';
 import {
   AssignmentListResponse,
   AssignmentListResponseSchema,
@@ -16,6 +16,7 @@ import {
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { ErrorState } from '../../../components/error-state';
+import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './asignaciones.module.css';
@@ -293,9 +294,7 @@ export function AsignacionesClient() {
           />
         ) : assignments.length === 0 ? (
           <div className={styles.emptyCard}>
-            <span className={styles.emptyIcon} aria-hidden="true">
-              <ClipboardList size={22} strokeWidth={1.65} />
-            </span>
+            <FoxExplorerIllustration className={styles.emptyFox} />
             <h3 className={styles.emptyTitle}>
               {isFiltered
                 ? 'No hay asignaciones con estos filtros'

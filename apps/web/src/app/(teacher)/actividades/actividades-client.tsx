@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CircleAlert, CheckCircle2, Info, Plus, X } from 'lucide-react';
+import { CircleAlert, CheckCircle2, Info, Plus, X } from 'lucide-react';
 import {
   ActivitySummary,
   ActivitySummarySchema,
@@ -16,6 +16,7 @@ import {
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { ErrorState } from '../../../components/error-state';
+import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import {
   EditorialConfirmDialog,
   EditorialTable,
@@ -316,9 +317,7 @@ export function ActividadesClient() {
         />
       ) : activities.length === 0 ? (
         <div className={styles.emptyCard}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <BookOpen size={22} strokeWidth={1.65} />
-          </span>
+          <FoxExplorerIllustration className={styles.emptyFox} />
           {!hasFilters ? (
             <>
               <h2 className={styles.emptyTitle}>Aún no tienes actividades</h2>

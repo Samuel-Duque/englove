@@ -47,7 +47,7 @@ for (const [width, height] of [
     await expect(page).toHaveURL(/\/alumnos\?tab=locked$/);
     const panel = page.getByRole('tabpanel', { name: /Bloqueados/ });
     const badge = panel.getByText('Bloqueada (10 min)', { exact: true });
-    await expect(badge).toHaveCSS('background-color', 'rgb(253, 236, 233)');
+    await expect(badge).toHaveCSS('background-color', 'rgb(255, 226, 221)');
     const expiration = panel.getByText(/9:30/);
     await expect(expiration).toHaveAttribute('datetime', lockedUntil);
     await expect(expiration).toHaveCSS('font-variant-numeric', 'tabular-nums');

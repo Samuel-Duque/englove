@@ -53,7 +53,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-hairline, #e4d5c3);
+  border-bottom: 2px dashed var(--border-dashed);
 }
 
 .headerText {
@@ -66,7 +66,7 @@
   margin: 0;
   font-family: var(--font-upward-display), sans-serif;
   font-size: 1.625rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--ink-primary, #2b150a);
@@ -88,14 +88,17 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 10px 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
   background: var(--accent-primary, #c6470b);
   color: #ffffff;
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 150ms ease;
+  box-shadow: var(--shadow-cta);
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .primaryCta:hover {
@@ -112,9 +115,9 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 12px 16px;
-  border-radius: 10px;
-  background: var(--surface-callout, #fff6e3);
-  border: 1px solid var(--border-hairline, #e4d5c3);
+  border-radius: 18px;
+  background: var(--surface-callout);
+  border: 2px dashed var(--border-dashed);
   color: var(--ink-primary, #2b150a);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -136,9 +139,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--surface-subtle, #f6efe4);
-  border: 1px solid var(--border-hairline, #e4d5c3);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  border: 2px solid var(--border-brand);
+  box-shadow: var(--shadow-sm);
 }
 
 .filterField {
@@ -149,7 +153,7 @@
 
 .filterLabel {
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-secondary, #5e3e2c);
 }
 
@@ -157,12 +161,12 @@
   width: 100%;
   min-height: 48px;
   padding: 0 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control, #9a7b5c);
+  border-radius: 12px;
+  border: 1.5px solid var(--border-control, #9a7b5c);
   background: var(--surface-card, #ffffff);
   color: var(--ink-primary, #2b150a);
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .summaryWrap {
@@ -177,9 +181,10 @@
   min-height: 40px;
   padding: 0 0.875rem;
   border-radius: 999px;
-  background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  color: var(--ink-secondary, #5e3e2c);
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border-brand);
+  color: var(--ink-primary);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -224,9 +229,9 @@
   overflow-x: auto;
   container: assignments-table / inline-size;
   background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .table {
@@ -238,8 +243,9 @@
 }
 
 .table thead {
-  background: var(--surface-subtle, #f6efe4);
-  color: var(--ink-secondary, #5e3e2c);
+  background: var(--surface-subtle);
+  color: var(--ink-primary);
+  border-bottom: 2px dashed var(--border-dashed);
 }
 
 .table thead th {
@@ -260,7 +266,7 @@
 }
 
 .table tbody tr {
-  border-top: 1px solid var(--border-hairline, #e4d5c3);
+  border-top: 1px solid var(--border-soft);
 }
 
 .table tbody tr:hover {
@@ -328,9 +334,10 @@
 
 .progressTrack {
   width: 96px;
-  height: 6px;
+  height: 10px;
   border-radius: 999px;
-  background: var(--surface-subtle, #f6efe4);
+  border: 1.5px solid var(--border-brand);
+  background: var(--surface-subtle);
   overflow: hidden;
 }
 
@@ -341,7 +348,7 @@
 }
 
 .progressFill[data-complete='true'] {
-  background: var(--status-ok-ink, #166534);
+  background: var(--status-ok-ink, #14532d);
 }
 
 .complianceFraction {
@@ -397,8 +404,8 @@
 
 .skeletonCard {
   background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
   padding: 1rem;
   display: grid;
   gap: 0.75rem;
@@ -406,15 +413,14 @@
 
 .skeletonRow {
   min-height: 48px;
-  border-radius: 8px;
-  background: var(--surface-subtle, #f6efe4);
+  border-radius: 12px;
+  background: var(--surface-subtle);
 }
 
 .emptyCard {
-  background: var(--surface-card, #ffffff);
-  border: 1px solid var(--border-hairline, #e4d5c3);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  background: var(--surface-callout);
+  border: 2px dashed var(--border-dashed);
+  border-radius: var(--radius-card);
   padding: 2.5rem 1.5rem;
   display: grid;
   justify-items: center;
@@ -422,12 +428,17 @@
   gap: 0.625rem;
 }
 
+.emptyFox {
+  width: 88px;
+  height: 88px;
+}
+
 .emptyIcon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
-  background: var(--surface-subtle, #f6efe4);
-  color: var(--ink-secondary, #5e3e2c);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--ink-primary);
   display: grid;
   place-items: center;
   margin-bottom: 0.25rem;
@@ -437,7 +448,7 @@
   margin: 0;
   font-family: var(--font-upward-display), sans-serif;
   font-size: 1.1875rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-primary, #2b150a);
   text-wrap: balance;
 }
@@ -465,12 +476,14 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 1rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control, #9a7b5c);
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
   background: var(--surface-card, #ffffff);
   color: var(--ink-primary, #2b150a);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
+  box-shadow: 0 2px 0 var(--border-brand);
   transition: background-color 150ms ease;
 }
 

@@ -157,7 +157,7 @@ Duplicados (99): comprobación/inserción serializadas por par y tenant, coordin
 
 ## 7. Interfaz
 
-Panel neutro docente *(sustituido en lo visual por la decisión 157 / [`SPEC-15`](./SPEC-15-diseno-visual-kids-panel-docente.md), en `Borrador`, que adapta el panel docente al lenguaje visual Kids preservando intacta la arquitectura de pantallas y flujos de asignación)*; RSC y hojas cliente; TanStack Query, sin caché compartida autenticada. Actividad/grupos de SPEC-03; sin variantes Kids/Teens seleccionables por segmento ni páginas del alumno.
+Panel neutro docente *(sustituido en lo visual por las decisiones 157 y 158 / [`SPEC-15`](./SPEC-15-diseno-visual-kids-panel-docente.md), en `Implementada`, que adapta el panel docente al lenguaje visual Kids preservando intacta la arquitectura de pantallas y flujos de asignación)*; RSC y hojas cliente; TanStack Query, sin caché compartida autenticada. Actividad/grupos de SPEC-03; sin variantes Kids/Teens seleccionables por segmento ni páginas del alumno.
 
 | Ruta | Contenido y estados |
 | --- | --- |

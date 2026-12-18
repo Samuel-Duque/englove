@@ -82,14 +82,16 @@
   align-items: center;
   justify-content: center;
   min-height: var(--group-target);
-  border: 1px solid var(--border-control);
-  border-radius: 8px;
+  border: 2px solid var(--border-brand);
+  border-radius: var(--radius-btn);
   padding: 8px 12px;
   background: var(--surface-card);
   color: var(--ink-primary);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   text-align: center;
+  box-shadow: 0 2px 0 var(--border-brand);
 }
 
 .button:hover,
@@ -98,7 +100,8 @@
 }
 
 .dangerButton {
-  border-color: var(--accent-danger);
+  border-color: var(--border-brand);
+  background: #ffe6e1;
   color: var(--accent-danger-ink);
 }
 
@@ -107,9 +110,10 @@
 }
 
 .primaryButton {
-  border-color: var(--accent-primary);
+  border-color: var(--border-brand);
   background: var(--accent-primary);
   color: white;
+  box-shadow: var(--shadow-cta);
 }
 
 .primaryButton:hover {
@@ -126,10 +130,10 @@
 
 .card {
   min-width: 0;
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
   background: var(--surface-card);
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  box-shadow: var(--shadow-card);
 }
 
 .rename {
@@ -162,8 +166,8 @@
 .callout,
 .error,
 .success {
-  border: 1px solid var(--border-hairline);
-  border-radius: 10px;
+  border: 2px dashed var(--border-dashed);
+  border-radius: 16px;
   padding: 12px 16px;
   overflow-wrap: anywhere;
 }
@@ -174,7 +178,8 @@
 }
 
 .error {
-  background: var(--accent-danger-soft);
+  border: 2px solid var(--accent-danger);
+  background: #ffe6e1;
   color: var(--accent-danger-ink);
 }
 
@@ -206,6 +211,7 @@
 
 .tableScroll thead {
   background: var(--surface-subtle);
+  border-bottom: 2px dashed var(--border-dashed);
 }
 
 .tableScroll tr {
@@ -291,10 +297,10 @@
   max-width: 520px;
   max-height: calc(100dvh - 2rem);
   overflow: auto;
-  border-color: var(--border-strong);
-  border-radius: 14px;
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
   background: var(--surface-card);
-  box-shadow: 0 6px 20px rgb(43 21 10 / 8%);
+  box-shadow: var(--shadow-modal);
 }
 
 .dialog [role='dialog'] :is(h2, p) {

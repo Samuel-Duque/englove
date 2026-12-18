@@ -13,6 +13,7 @@ import {
   EditorialBadge,
   EditorialConfirmDialog,
 } from "../../../components/teacher-editorial";
+import { FoxExplorerIllustration } from "../../../components/fox-explorer-illustration";
 import { apiFetch, ApiError } from "../../../lib/api";
 import styles from "./grupos.module.css";
 
@@ -379,6 +380,7 @@ export function GruposClient() {
         groupsQuery.data &&
         (groups.length === 0 ? (
           <div className={styles.empty}>
+            <FoxExplorerIllustration className={styles.emptyFox} />
             <h2>
               {archivedFilter === "archived"
                 ? "No hay grupos archivados"

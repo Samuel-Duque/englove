@@ -205,7 +205,7 @@ Base/detalle, edición frente al primer intento, publicación/archivo, traslado/
 
 ## 7. Interfaz
 
-Tema neutro docente *(sustituido en lo visual por la decisión 157 / [`SPEC-15`](./SPEC-15-diseno-visual-kids-panel-docente.md), en `Borrador`, que adapta el panel docente al lenguaje visual Kids preservando la arquitectura de pantallas y flujos aquí especificados)*, RSC por defecto y hojas cliente; TanStack Query para API, react-hook-form y validación compartida (architecture §3.2). No crear dos páginas físicas `/inicio` colisionantes: conservar composición por rol de SPEC-02.
+Tema neutro docente *(sustituido en lo visual por las decisiones 157 y 158 / [`SPEC-15`](./SPEC-15-diseno-visual-kids-panel-docente.md), en `Implementada`, que adapta el panel docente al lenguaje visual Kids preservando la arquitectura de pantallas y flujos aquí especificados)*, RSC por defecto y hojas cliente; TanStack Query para API, react-hook-form y validación compartida (architecture §3.2). No crear dos páginas físicas `/inicio` colisionantes: conservar composición por rol de SPEC-02.
 
 | Ruta | Contenido / vacío |
 | --- | --- |

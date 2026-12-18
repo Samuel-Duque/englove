@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Implementada |
 | Etapa | Etapa 16 — Diseño visual Kids para el panel docente |
 | Tareas | ENG-200 a ENG-206 |
-| Referencias | CONTEXT §2.4, §3, §5.1–§5.2, §6, §8, §10, §11.2, §14 (decisiones 15, 16, 20, 34, 51, 58, 82, 107, 122, 128, 133, 141, 143, 149, 150, 155, 157), §16–§17 · architecture §3.1–§3.3, §3.6–§3.8, §10.3, §11.3, §12, §14.11 · SPEC-01, SPEC-03, SPEC-04, SPEC-07, SPEC-08, SPEC-09, SPEC-10, SPEC-11, SPEC-14 · `planning/bocetos-spec-15-panel-docente.md` |
-| Aprobada por / fecha | — |
+| Referencias | CONTEXT §2.4, §3, §5.1–§5.2, §6, §8, §10, §11.2, §14 (decisiones 15, 16, 20, 34, 51, 58, 82, 107, 122, 128, 133, 141, 143, 149, 150, 155, 157, 158), §16–§17 · architecture §3.1–§3.3, §3.6–§3.8, §10.3, §11.3, §12, §14.11 · SPEC-01, SPEC-03, SPEC-04, SPEC-07, SPEC-08, SPEC-09, SPEC-10, SPEC-11, SPEC-14 · `planning/bocetos-spec-15-panel-docente.md` |
+| Aprobada por / fecha | Líder del proyecto · 2026-12-17 |
 
 ## 1. Contexto y objetivo
 
@@ -109,12 +109,12 @@ Esta especificación materializa la **Decisión 157** (Ronda 25, 2026-12-17, [CO
    - Atributo dedicado `data-teacher-theme="kids"` (nunca `data-theme="kids"` en `TeacherShell` ni `<html>`), evitando el recorte `max-width: 480px` de `.student-modal` sobre modales docentes `max-w-3xl`, protegiendo `resolveUserSegment()` para mantener copia docente en `PwaUpdateBanner`/`TeacherOfflineStatusBanner`, e impidiendo filtraciones sobre `ActivityPreviewModal` (`[data-theme="teens"]` `#1f1916` y `[data-theme="kids"]`).
    - Herencia única de tokens desde `TeacherShell` en los 15 módulos CSS docentes, eliminando la colisión de `--border-strong` y las redeclaraciones locales en `activity-editor.module.css`, `revision.module.css` y `estudiante-stats.module.css`.
 3. **Densidad y seriedad operativa:** marcos exteriores y CTA con bordes `2–2.5 px` y sombras duras; filas internas e ítems de editor con `--border-soft`/`--border-control` y `Plus Jakarta Sans` + `tabular-nums`; modales destructivos en rojo de alto contraste sin mascota ni confeti.
-4. **Movimiento, mascota y audio *(Propuesto — Q-02 y Q-03 en §11)*:** transiciones CSS/Tailwind ligeras (`<= 250 ms`) respetando `prefers-reduced-motion`; `FoxExplorerIllustration` solo en hero de `/inicio` y estados vacíos (`aria-hidden="true"`, oculta `<= 680 px`); sonido y confeti desactivados por defecto sin interferir con el audio de `/revision`.
+4. **Movimiento, mascota y audio (Decisión 158 — Q-02 y Q-03):** transiciones CSS/Tailwind ligeras (`<= 250 ms`, sin nuevas dependencias npm ni cambios en `SPEC-14 RF-6`) respetando `prefers-reduced-motion`; `FoxExplorerIllustration` solo en hero de `/inicio` y estados vacíos (`aria-hidden="true"`, oculta `<= 680 px`, nunca en tablas ni inspector); sonido y confeti desactivados por defecto sin interferir con el audio de `/revision` y sin TTS.
 5. **Presupuesto de plan gratuito (Decisiones 149 y 150):** cero paquetes npm nuevos y Worker `<= 3 MB` gzip (objetivo `<= 1.2 MB` gzip, base `0.727 MB` gzip).
 
 ## 5. Contrato de API
 
-No aplica — cambio exclusivamente visual en `apps/web` sin altas, bajas ni modificaciones en endpoints `/api/v1` de `apps/api` ni esquemas de `packages/shared`. `PATCH /api/v1/me/interface` sigue reservado a estudiantes habilitados (`SPEC-02`/`SPEC-05`), sujeto a Q-06 en §11.
+No aplica — cambio exclusivamente visual en `apps/web` sin altas, bajas ni modificaciones en endpoints `/api/v1` de `apps/api` ni esquemas de `packages/shared`. `PATCH /api/v1/me/interface` sigue reservado a estudiantes habilitados (`SPEC-02`/`SPEC-05`), y la aplicación docente es incondicional con `data-teacher-theme="kids"` (Decisión 158, Q-06).
 
 ## 6. Modelo de datos
 
@@ -179,27 +179,29 @@ Pruebas automatizadas con prefijo `SPEC-15 RF-n:`:
 ## 10. Fuera de alcance y decisiones diferidas
 
 - **Rutas compartidas `(public)` y `/offline`:** fuera de alcance (`SPEC-02`, `SPEC-09`, `SPEC-13`).
-- **Preferencia persistida de tema docente en backend o `localStorage`:** diferida (Q-06 en §11).
+- **Preferencia persistida de tema docente en backend o `localStorage`:** excluida en el alcance vigente (`Q-06` resuelta por Decisión 158: aplicación incondicional mediante `data-teacher-theme="kids"` en `TeacherShell`).
 - **TTS en controles docentes y `domMax`/prop `layout`:** excluidos (`CONTEXT §5.2`, decisiones 149, 150, 155).
 - **Cambios de arquitectura de información, nuevas pantallas o elementos de [CONTEXT §2.4](../.agents/CONTEXT.md):** fuera de alcance (incluido consentimiento legal, decisión 36).
 
 ## 11. Preguntas abiertas
 
-### Conflictos resueltos por Decisión 157 y sub-decisiones pendientes de firma
+### Conflictos resueltos por Decisión 157 y sub-decisiones cerradas por Decisión 158
 
-La **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) aprueba la adaptación visual Kids del panel docente y sustituye las cláusulas de tema exclusivamente neutro en [CONTEXT §8](../.agents/CONTEXT.md), [architecture §3.1 y §3.3](../planning/architecture-overview.md), [SPEC-03 §7](./SPEC-03-gestor-de-contenidos.md) y [SPEC-04 §7](./SPEC-04-asignacion.md). Para pasar `SPEC-15` a `Aprobada`, el líder debe confirmar `Q-01` a `Q-06` y los 15 bocetos de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md) (sin pendientes `P-n` abiertos en [CONTEXT §15](../.agents/CONTEXT.md)):
+La **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) aprueba la adaptación visual Kids del panel docente y sustituye las cláusulas de tema exclusivamente neutro en [CONTEXT §8](../.agents/CONTEXT.md), [architecture §3.1 y §3.3](../planning/architecture-overview.md), [SPEC-03 §7](./SPEC-03-gestor-de-contenidos.md) y [SPEC-04 §7](./SPEC-04-asignacion.md). Mediante la **Decisión 158** (Ronda 25, 2026-12-17), el líder del proyecto aceptó las propuestas `Q-01` a `Q-06` y aprobó los 15 bocetos de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md), sin preguntas bloqueantes ni pendientes `P-n` abiertos:
 
-| # | Pregunta | Propuesta vigente | Responsable | Fecha límite | Bloquea |
+| # | Pregunta | Resolución vigente | Responsable | Estado | Bloquea |
 | --- | --- | --- | --- | --- | --- |
-| Q-01 | Aprobación de los 15 bocetos visuales de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md) bajo la macro-decisión ya aprobada (`Decisión 157`, que sustituye las cláusulas de tema neutro en `CONTEXT §8`, `architecture §3.1/§3.3`, `SPEC-03 §7` y `SPEC-04 §7`) | (Propuesto) Aprobar los 15 bocetos visuales preservando el 100 % de pantallas, navegación, flujos y `data-testid` | Líder del proyecto | Antes de aprobar SPEC-15 | RF-1 a RF-9 |
-| Q-02 | Alcance de animaciones en `(teacher)`: CSS/Tailwind puro (mantiene intactos Decisión 155(a), `architecture §12` y `SPEC-14 RF-6`) vs. autorizar `motion/react` (`<LazyMotion features={domAnimation} strict>`) diferido | (Propuesto) CSS/Tailwind puro por defecto (cero crecimiento JS y sin tocar `SPEC-14 RF-6`); si se habilita `LazyMotion(domAnimation)` puntual, sin `domMax` ni `layout` y Worker `<= 1.2 MB` gzip | Líder del proyecto | Antes de aprobar SPEC-15 | RF-1, RF-2, RF-10 |
-| Q-03 | Mascota (`FoxExplorerIllustration`/`GameFoxMascot`), sonido (`sound.ts`) y confeti (`confetti.ts`) en `(teacher)` (Decisiones 107 y 155) | (Propuesto) `FoxExplorerIllustration` discreta en hero `/inicio` y estados vacíos (`aria-hidden="true"`, oculta `<= 680 px`, nunca en tablas ni inspector); sonido/confeti desactivados por defecto (sin interferir con `/revision`) y sin TTS | Líder del proyecto | Antes de aprobar SPEC-15 | RF-2, RF-3, RF-6 |
-| Q-04 | Tono de textos en `ErrorState`, `PwaUpdateBanner`, `TeacherOfflineStatusBanner` y estados vacíos (`architecture §3.6/§3.7`, `SPEC-01 §7`, `SPEC-09 §7`) | (Propuesto) Estilo visual Kids manteniendo intacto el copy docente directo en español de Colombia y `resolveUserSegment()` | Líder del proyecto | Antes de aprobar SPEC-15 | RF-1, RF-3, RF-9 |
-| Q-05 | Frontera de rutas compartidas `(public)`/`/offline` y adaptación visual de `PwaUpdateBanner` dentro de `TeacherShell` (el aislamiento Kids/Teens de `ActivityPreviewModal` ya es mandato firme de la Decisión 157 y `SPEC-14 RF-9`) | (Propuesto) Mantener `(public)` y `/offline` fuera de alcance en su estilo actual y adaptar `PwaUpdateBanner` visualmente solo dentro de `TeacherShell` | Líder del proyecto | Antes de aprobar SPEC-15 | RF-1, RF-9 |
-| Q-06 | Aplicación incondicional del diseño Kids en `TeacherShell` frente a un conmutador Neutro/Kids | (Propuesto) Aplicación incondicional con `data-teacher-theme="kids"` en `TeacherShell`, sin cambios en API, Prisma ni `localStorage` | Líder del proyecto | Antes de aprobar SPEC-15 | RF-1, RF-9 |
+| Q-01 | Aprobación de los 15 bocetos visuales de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md) bajo la macro-decisión ya aprobada (`Decisión 157`) | Aprobar los 15 bocetos visuales preservando el 100 % de pantallas, navegación, flujos y `data-testid` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-02 | Alcance de animaciones en `(teacher)`: CSS/Tailwind puro vs. `motion/react` | CSS/Tailwind puro (`<= 250 ms`, desactivado con `prefers-reduced-motion`, cero crecimiento JS y sin tocar `SPEC-14 RF-6`) | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-03 | Mascota (`FoxExplorerIllustration`/`GameFoxMascot`), sonido (`sound.ts`) y confeti (`confetti.ts`) en `(teacher)` (Decisiones 107 y 155) | `FoxExplorerIllustration` discreta en hero `/inicio` y estados vacíos (`aria-hidden="true"`, oculta `<= 680 px`, nunca en tablas ni inspector); sonido/confeti desactivados por defecto (sin interferir con `/revision`) y sin TTS | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-04 | Tono de textos en `ErrorState`, `PwaUpdateBanner`, `TeacherOfflineStatusBanner` y estados vacíos (`architecture §3.6/§3.7`, `SPEC-01 §7`, `SPEC-09 §7`) | Estilo visual Kids manteniendo intacto el copy docente directo en español de Colombia y `resolveUserSegment()` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-05 | Frontera de rutas compartidas `(public)`/`/offline` y adaptación visual de `PwaUpdateBanner` dentro de `TeacherShell` | Mantener `(public)` y `/offline` fuera de alcance en su estilo actual y adaptar `PwaUpdateBanner` visualmente solo dentro de `TeacherShell` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-06 | Aplicación incondicional del diseño Kids en `TeacherShell` frente a un conmutador Neutro/Kids | Aplicación incondicional con `data-teacher-theme="kids"` en `TeacherShell`, sin cambios en API, Prisma ni `localStorage` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
 
 ## 12. Registro de cambios
 
 | Fecha | Cambio | Motivo |
 | --- | --- | --- |
 | 2026-12-17 | Creación del borrador inicial de `SPEC-15`: 10 RF trazados a `ENG-200`–`ENG-206`, reglas de densidad y aislamiento técnico, 15 pantallas interactivas y 4 redirecciones, plan de pruebas y preguntas `Q-01`–`Q-06` bajo Decisión 157 | Redacción de `SPEC-15` (Etapa 16 — Diseño visual Kids para el panel docente) para revisión y aprobación del líder junto con `planning/bocetos-spec-15-panel-docente.md` |
+| 2026-12-17 | Cierre de `Q-01`–`Q-06` y aprobación de los 15 bocetos de `planning/bocetos-spec-15-panel-docente.md` (Decisión 158); `SPEC-15` pasa a `Aprobada` | Confirmación del líder del proyecto habilitando la implementación de `ENG-200` a `ENG-206` |
+| 2026-12-17 | Implementación completa de `ENG-200` a `ENG-206`; `SPEC-15` pasa a `Implementada` (`apps/web` Vitest 402/402, `packages/shared` 82/82, Playwright E2E + `axe` WCAG 2.2 AA 118/118, Worker `0.822 MB` gzip, `lint` y `typecheck` 0 errores, `guardrails` 0 errores, `check:e2e-quality` 0 violaciones) | Entrega integral de la Etapa 16; pendiente validación manual en dispositivos reales con la profesora para `Verificada` |

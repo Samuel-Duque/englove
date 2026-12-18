@@ -1,31 +1,4 @@
 .page {
-  --bg-canvas: #fcf9f2;
-  --surface-card: #ffffff;
-  --surface-subtle: #f6efe4;
-  --surface-callout: #fff6e3;
-  --ink-primary: #2b150a;
-  --ink-secondary: #5e3e2c;
-  --ink-muted: #61361f;
-  --border-hairline: #e4d5c3;
-  --border-strong: #cbb499;
-  --border-control: #9a7b5c;
-  --accent-primary: #c6470b;
-  --accent-primary-hover: #a53906;
-  --accent-primary-soft: #fff0de;
-  --accent-primary-ink: #872e06;
-  --accent-danger: #b9251d;
-  --accent-danger-hover: #991d16;
-  --accent-danger-soft: #fdece9;
-  --accent-danger-ink: #831712;
-  --accent-warm: #ffca3a;
-  --accent-warm-soft: #fff1c2;
-  --accent-warm-ink: #543200;
-  --status-ok-ink: #166534;
-  --status-ok-bg: #e6f5ea;
-  --status-ok-border: #b7dfc2;
-  --accent-danger-border: #eabcb5;
-  --accent-warm-border: #e5c97b;
-  --focus-ring: #1d4ed8;
   --control-height: 44px;
   display: grid;
   gap: 1.25rem;
@@ -44,7 +17,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 2px dashed var(--border-dashed);
 }
 
 .headerText {
@@ -56,7 +29,7 @@
   margin: 0;
   font-family: var(--font-upward-display), sans-serif;
   font-size: 1.625rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--ink-primary);
@@ -114,12 +87,14 @@
   gap: 0.45rem;
   min-height: var(--control-height);
   padding: 0.5rem 0.95rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control);
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
   background: var(--surface-card);
   color: var(--ink-primary);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
+  box-shadow: 0 2px 0 var(--border-brand);
   cursor: pointer;
   scroll-margin-block: 72px;
 }
@@ -143,11 +118,11 @@
 .tablist {
   display: flex;
   overflow-x: auto;
-  gap: 0.25rem;
-  padding: 4px;
+  gap: 0.35rem;
+  padding: 5px;
   background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border: 2px solid var(--border-brand);
+  border-radius: var(--radius-btn);
   max-width: 100%;
 }
 
@@ -213,9 +188,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 1rem;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  background: var(--surface-card);
+  border: 2px solid var(--border-brand);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 }
 
 .filterField {
@@ -235,8 +211,8 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-control);
-  border-radius: 8px;
+  border: 1.5px solid var(--border-control);
+  border-radius: 12px;
   background: var(--surface-card);
   color: var(--ink-primary);
   font-family: inherit;
@@ -394,8 +370,8 @@
   width: 100%;
   min-height: 92px;
   padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  border: 1.5px solid var(--border-soft);
   background: var(--surface-card);
   color: var(--ink-primary);
   text-align: left;
@@ -403,17 +379,18 @@
   gap: 0.55rem;
   cursor: pointer;
   scroll-margin-block: 72px;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .queueCard:hover {
   background: var(--bg-canvas);
-  border-color: var(--border-strong);
+  border-color: var(--border-brand);
 }
 
 .queueCard[aria-current='true'] {
-  border: 1.5px solid var(--accent-primary);
-  background: var(--accent-primary-soft);
+  border: 2.5px solid var(--accent-primary);
+  background: var(--surface-callout);
+  box-shadow: 2px 2px 0 var(--border-brand);
 }
 
 .queueCardTop {
@@ -514,23 +491,28 @@
 
 .inspectorCard {
   background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   padding: clamp(1rem, 2.5vw, 1.5rem);
   min-width: 0;
 }
 
 .emptyCard {
-  background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  background: var(--surface-callout);
+  border: 2px dashed var(--border-dashed);
+  border-radius: var(--radius-card);
   padding: 2rem 1.25rem;
   text-align: center;
   display: grid;
   justify-items: center;
   gap: 0.6rem;
   color: var(--ink-secondary);
+}
+
+.emptyFox {
+  width: 88px;
+  height: 88px;
 }
 
 .emptyIcon {
@@ -654,8 +636,8 @@
 
 .audioCard {
   background: var(--surface-callout);
-  border: 1px solid var(--border-hairline);
-  border-radius: 10px;
+  border: 2px solid var(--border-brand);
+  border-radius: 16px;
   padding: 16px;
   display: grid;
   gap: 0.75rem;
@@ -696,8 +678,8 @@
   gap: 0.45rem;
   min-height: 40px;
   padding: 0.45rem 0.9rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control);
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
   background: var(--surface-card);
   color: var(--ink-primary);
   font-size: 0.8125rem;
@@ -924,8 +906,8 @@
   width: 120px;
   min-height: var(--control-height);
   padding: 0.45rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control);
+  border-radius: 12px;
+  border: 1.5px solid var(--border-control);
   background: var(--surface-card);
   color: var(--ink-primary);
   font-family: inherit;
@@ -1046,8 +1028,8 @@
 .stickerBtn {
   min-height: 48px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-control);
+  border-radius: var(--radius-btn);
+  border: 1.5px solid var(--border-control);
   background: var(--surface-card);
   color: var(--ink-primary);
   display: flex;
@@ -1058,17 +1040,18 @@
   font-weight: 600;
   cursor: pointer;
   scroll-margin-block: 72px;
-  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
 }
 
 .stickerBtn:hover {
   background: var(--surface-subtle);
-  border-color: #4a2511;
+  border-color: var(--border-brand);
 }
 
 .stickerBtn[aria-pressed='true'] {
-  border: 1.5px solid var(--accent-primary);
-  background: var(--accent-primary-soft);
+  border: 2px solid var(--accent-primary);
+  background: var(--surface-callout);
+  box-shadow: 2px 2px 0 var(--border-brand);
   color: var(--ink-primary);
   font-weight: 700;
 }
@@ -1245,12 +1228,14 @@
   min-height: 48px;
   width: 100%;
   padding: 12px 22px;
-  border: 0;
-  border-radius: 10px;
+  border: 2px solid var(--border-brand);
+  border-radius: var(--radius-btn);
   background: var(--accent-primary);
   color: #ffffff;
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.9375rem;
   font-weight: 700;
+  box-shadow: var(--shadow-cta);
   cursor: pointer;
   scroll-margin-block: 72px;
 }

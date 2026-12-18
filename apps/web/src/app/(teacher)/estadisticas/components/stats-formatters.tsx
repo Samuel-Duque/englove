@@ -163,7 +163,7 @@ export function GroupScoreTrendChart({
                   y1={y}
                   x2={svgWidth - padRight}
                   y2={y}
-                  stroke={tick === 3 ? '#9A7B5C' : '#E4D5C3'}
+                  stroke={tick === 3 ? '#C78E54' : '#E8C79B'}
                   strokeWidth={tick === 3 ? 1.5 : 1}
                   strokeDasharray={tick === 3 ? '4 4' : undefined}
                 />
@@ -172,7 +172,7 @@ export function GroupScoreTrendChart({
                   y={y + 4}
                   textAnchor="end"
                   fontSize="11"
-                  fill="#5E3E2C"
+                  fill="#61361F"
                 >
                   {tick.toFixed(1).replace('.', ',')}
                 </text>
@@ -184,7 +184,7 @@ export function GroupScoreTrendChart({
             y={thresholdY - 6}
             textAnchor="end"
             fontSize="10"
-            fill="#5E3E2C"
+            fill="#61361F"
           >
             Umbral 3,0
           </text>
@@ -215,7 +215,7 @@ export function GroupScoreTrendChart({
                 y={svgHeight - 10}
                 textAnchor="middle"
                 fontSize="10"
-                fill="#5E3E2C"
+                fill="#61361F"
               >
                 {point.name.split(' ')[0]}
               </text>

@@ -9,7 +9,7 @@ export function TeacherShell({ children, teacherName, utility }: {
   utility?: ReactNode;
 }) {
   return (
-    <div data-teacher-shell="" className={styles.shell}>
+    <div data-teacher-shell="" data-teacher-theme="kids" className={styles.shell}>
       <Suspense fallback={<div className={styles.sidebar} aria-hidden="true" />}>
         <TeacherNav teacherName={teacherName} />
       </Suspense>

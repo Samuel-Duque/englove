@@ -65,7 +65,7 @@ html:has(.student-shell-kids) { scroll-padding-top: 80px; }
 }
 
 [data-theme="kids"] :focus-visible,
-body:has(.student-shell-kids) [data-pwa-update-banner] :focus-visible {
+[data-teacher-theme="kids"] :focus-visible, body:has([data-teacher-shell]) [data-pwa-update-banner] :focus-visible, body:has(.student-shell-kids) [data-pwa-update-banner] :focus-visible {
   outline: 3px solid var(--focus-ring) !important;
   outline-offset: 3px !important;
   box-shadow: none;

@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { ClipboardCheck } from 'lucide-react';
 import type { ReviewListItemView } from '@upward-english/shared';
 import { ErrorState } from '../../../../components/error-state';
+import { FoxExplorerIllustration } from '../../../../components/fox-explorer-illustration';
 import { getActivityTypeLabel } from '../../../../lib/activity-labels';
 import styles from '../revision.module.css';
 import { formatBogotaDateTime, formatScore, isPendingOverdue } from './revision-helpers';
@@ -62,9 +62,7 @@ export function RevisionQueuePanel({
         />
       ) : currentList.length === 0 ? (
         <div className={styles.emptyCard}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <ClipboardCheck size={22} strokeWidth={1.75} />
-          </span>
+          <FoxExplorerIllustration className={styles.emptyFox} />
           <h2 className={styles.emptyTitle}>
             {activeTab === 'pending'
               ? 'No hay entregas pendientes'

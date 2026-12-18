@@ -1,6 +1,6 @@
 # Bocetos visuales — SPEC-15: Diseño visual Kids para el panel docente
 
-> **Estado:** Propuesta para revisión y aprobación del líder (vinculada a [`specs/SPEC-15-diseno-visual-kids-panel-docente.md`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) y Decisión `157` en `.agents/CONTEXT.md §14`).
+> **Estado:** Aprobado e implementado (vinculado a [`specs/SPEC-15-diseno-visual-kids-panel-docente.md`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) en estado `Implementada` y Decisiones `157`–`158` en `.agents/CONTEXT.md §14`, `ENG-200`–`ENG-206` en `Hecho`).
 > **Prototipo interactivo HTML:** `bocetos-spec-15-panel-docente.html` (presentación navegable en navegador con las 15 pantallas interactivas, conmutador Escritorio / Móvil, pestañas y modales reales).
 > **Regla rectora:** Estos bocetos **conservan al 100 % la arquitectura de UI existente** del panel docente (mismas rutas, barra lateral con 2 grupos, barra de utilidades/migas de pan, secciones, KPIs, filtros, tablas, pestañas, formularios, consola dividida, gráficos, modales y contratos `data-testid`). Únicamente adaptan el sistema visual, el dinamismo y la retroalimentación interactiva al lenguaje Kids de Upward English.
 
@@ -37,7 +37,7 @@ El panel docente adopta el kit visual Kids de `apps/web/src/app/globals.css` med
 | SIDEBAR (#FFF2D6, 224/248)| UTILITY BAR (#FFF9EC, borde inferior 2px dashed #C78E54)      |
 | borde derecho 2.5px #4A25 | [Actividades / Nueva actividad]   (o estado polling en /inicio|
 |                           +---------------------------------------------------------------+
-| [Emblema #FFCA3A 2px+2px] | [Banner Offline opcional: #FFE6CC, borde 2px #C6470B, WifiOff]|
+| [✦ Estrella PNG]           | [Banner Offline opcional: #FFE6CC, borde 2px #C6470B, WifiOff]|
 |  Upward English           +---------------------------------------------------------------+
 |  (Panel Docente)          |                                                               |
 | - - - 2px dashed - - - -  |   LIENZO #FFF9EC + TRAMA DE PUNTOS (max-width: 1200px)        |
@@ -80,7 +80,7 @@ El panel docente adopta el kit visual Kids de `apps/web/src/app/globals.css` med
 ```
 
 **Anotaciones de componentes compartidos:**
-- **`TeacherNav`**: Ítem activo (`aria-current`) en píldora táctil naranja (`#c6470b`, texto blanco, `2px solid #4a2511`, sombra `2px 2px 0 #4a2511`, radio `14px`); emblema oficial `UpwardCompassEmblem` sobre pastilla `#ffca3a` con sombra dura `2px 2px 0`.
+- **`TeacherNav`**: Ítem activo (`aria-current`) en píldora táctil naranja (`#c6470b`, texto blanco, `2px solid #4a2511`, sombra `2px 2px 0 #4a2511`, radio `14px`); logotipo oficial de estrella PNG transparente (`upward-star.png`, sin recuadro de fondo) junto al texto `Upward English` con degradado cálido (`.brand-wordmark`) y píldora `Panel Docente`.
 - **`TeacherStatusBadge` / `EditorialBadge`**: Píldoras `999px` con borde `1.5px` y rellenos Kids (`ok`: `#e6f5ea/#14532d`, `warm`: `#fff0b3/#543200`, `accent`: `#ffe6cc/#872e06`, `danger`: `#ffe2dd/#831712`, `neutral`: `#fff2d6/#61361f`) conservando el punto de estado.
 - **`EditorialTable`**: Marco exterior con `border: 2.5px solid #4a2511`, radio `22px`, sombra `4px 4px 0 #4a2511`, cabecera `#fff2d6` con divisor `2px dashed #c78e54`, filas limpias sobre `#ffffff` separadas por `1px solid #e8c79b`.
 - **`EditorialConfirmDialog` / `AccessibleModal`**: Diálogo con `border: 2.5px solid #4a2511`, radio `22px`, sombra `5px 5px 0 #4a2511`, respetando `maxWidthClass` (`max-w-md`, `max-w-[540px]`, `max-w-3xl`).

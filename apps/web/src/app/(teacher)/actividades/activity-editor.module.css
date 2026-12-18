@@ -1,29 +1,4 @@
 .container {
-  --bg-canvas: #fcf9f2;
-  --surface-card: #ffffff;
-  --surface-subtle: #f6efe4;
-  --surface-callout: #fff6e3;
-  --ink-primary: #2b150a;
-  --ink-secondary: #5e3e2c;
-  --ink-muted: #61361f;
-  --border-hairline: #e4d5c3;
-  --border-strong: #cbb499;
-  --border-control: #9a7b5c;
-  --border-brand: #4a2511;
-  --accent-primary: #c6470b;
-  --accent-primary-hover: #a53906;
-  --accent-primary-soft: #fff0de;
-  --accent-primary-ink: #872e06;
-  --accent-danger: #b9251d;
-  --accent-danger-hover: #991d16;
-  --accent-danger-soft: #fdece9;
-  --accent-danger-ink: #831712;
-  --accent-warm: #ffca3a;
-  --accent-warm-soft: #fff1c2;
-  --accent-warm-ink: #543200;
-  --status-ok-ink: #166534;
-  --status-ok-bg: #e6f5ea;
-  --focus-ring: #1d4ed8;
   --control-height: 42px;
   --action-height: 44px;
   --compact-height: 40px;
@@ -80,14 +55,15 @@
   align-items: center;
   gap: 6px;
   min-height: var(--compact-height);
-  padding: 6px 12px 6px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-hairline);
+  padding: 6px 14px 6px 10px;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
   background: var(--surface-card);
   color: var(--accent-primary-ink);
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
+  box-shadow: 0 2px 0 var(--border-brand);
 }
 
 .backLink:hover {
@@ -136,14 +112,14 @@
   display: grid;
   gap: 8px;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 2px dashed var(--border-dashed);
   min-width: 0;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-upward-display), sans-serif;
-  font-weight: 700;
+  font-weight: 800;
   font-size: clamp(1.375rem, 2.5vw, 1.625rem);
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -189,25 +165,25 @@
 
 .skeletonHeader {
   height: 64px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
+  border: 1.5px solid var(--border-soft);
 }
 
 .skeletonCard {
   height: 220px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--surface-subtle);
-  border: 1px solid var(--border-hairline);
+  border: 1.5px solid var(--border-soft);
 }
 
 .errorCard {
   display: grid;
   gap: 12px;
   padding: 24px;
-  border-radius: 12px;
-  background: var(--accent-danger-soft);
-  border: 1px solid var(--accent-danger);
+  border-radius: var(--radius-card);
+  background: #ffe6e1;
+  border: 2.5px solid var(--accent-danger);
   color: var(--accent-danger-ink);
 }
 
@@ -246,7 +222,7 @@
   display: grid;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: 16px;
   font-size: 0.875rem;
   line-height: 1.5;
   min-width: 0;
@@ -254,26 +230,26 @@
 
 .calloutBanner {
   background: var(--surface-callout);
-  border: 1px solid var(--border-hairline);
+  border: 2px dashed var(--border-dashed);
   color: var(--ink-primary);
 }
 
 .archivedBanner {
   background: var(--accent-warm-soft);
-  border: 1px solid #e5c97b;
+  border: 2px solid var(--border-brand);
   color: var(--accent-warm-ink);
 }
 
 .errorBanner {
-  background: var(--accent-danger-soft);
-  border: 1px solid var(--accent-danger);
+  background: #ffe6e1;
+  border: 2px solid var(--accent-danger);
   color: var(--accent-danger-ink);
   font-weight: 600;
 }
 
 .successBanner {
   background: var(--status-ok-bg);
-  border: 1px solid #b7dfc2;
+  border: 2px solid #9dd4ad;
   color: var(--status-ok-ink);
   font-weight: 600;
 }
@@ -313,9 +289,9 @@
 
 .card {
   background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgb(43 21 10 / 6%);
+  border: 2.5px solid var(--border-brand);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   padding: 20px;
   display: grid;
   gap: 18px;
@@ -325,9 +301,9 @@
 .cardTitle {
   margin: 0;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 2px dashed var(--border-dashed);
   font-family: var(--font-upward-display), sans-serif;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.125rem;
   line-height: 1.25;
   color: var(--ink-primary);
@@ -382,9 +358,9 @@
 .typeLegend {
   width: 100%;
   padding: 0 0 10px;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 2px dashed var(--border-dashed);
   font-family: var(--font-upward-display), sans-serif;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.125rem;
   line-height: 1.25;
   color: var(--ink-primary);
@@ -415,12 +391,12 @@
   gap: 6px;
   min-height: 88px;
   padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-btn);
+  border: 1.5px solid var(--border-soft);
   background: var(--surface-card);
   color: var(--ink-primary);
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
   min-width: 0;
 }
 
@@ -430,7 +406,7 @@
 
 .typeCard:hover,
 .mechanicCard:hover {
-  border-color: var(--border-strong);
+  border-color: var(--border-brand);
   background: var(--bg-canvas);
 }
 
@@ -438,8 +414,9 @@
 .mechanicCard[data-selected='true'],
 .typeCard:has(input:checked),
 .mechanicCard:has(input:checked) {
-  background: var(--accent-primary-soft);
-  border: 1.5px solid var(--accent-primary);
+  background: var(--surface-callout);
+  border: 2px solid var(--accent-primary);
+  box-shadow: 2px 2px 0 var(--border-brand);
   color: var(--ink-primary);
 }
 
@@ -543,8 +520,8 @@
   min-width: 0;
   min-height: var(--control-height);
   padding: 0.55rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--border-control);
+  border-radius: 12px;
+  border: 1.5px solid var(--border-control);
   background: var(--surface-card);
   color: var(--ink-primary);
   font-family: inherit;
@@ -583,9 +560,9 @@
 
 /* Bloques internos de ítem / hueco / mecánica */
 .itemCard {
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1.5px solid var(--border-soft);
+  border-radius: 16px;
   padding: 18px;
   display: grid;
   gap: 14px;
@@ -596,8 +573,8 @@
   background: var(--surface-subtle);
   margin: -18px -18px 0;
   padding: 10px 18px;
-  border-bottom: 1px solid var(--border-hairline);
-  border-radius: 12px 12px 0 0;
+  border-bottom: 1.5px dashed var(--border-dashed);
+  border-radius: 14px 14px 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -815,12 +792,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 8px;
-  font-family: inherit;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-upward-display), sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
   text-decoration: none;
 }
 
@@ -828,23 +805,25 @@
 .publishButton {
   min-height: var(--action-height);
   padding: 10px 20px;
-  border: 1px solid var(--accent-primary);
+  border: 2px solid var(--border-brand);
   background: var(--accent-primary);
   color: #ffffff;
+  box-shadow: var(--shadow-cta);
 }
 
 .primaryButton:hover:not(:disabled),
 .publishButton:hover:not(:disabled) {
   background: var(--accent-primary-hover);
-  border-color: var(--accent-primary-hover);
+  border-color: var(--border-brand);
 }
 
 .secondaryButton {
   min-height: var(--action-height);
   padding: 10px 16px;
-  border: 1px solid var(--border-control);
+  border: 2px solid var(--border-brand);
   background: var(--surface-card);
   color: var(--ink-primary);
+  box-shadow: 0 2px 0 var(--border-brand);
 }
 
 .secondaryButton:hover:not(:disabled) {
@@ -899,17 +878,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 20px;
-  border-radius: 12px;
-  border: 1px solid var(--border-hairline);
-  border-top: 1px solid var(--border-strong);
-  background: rgb(255 255 255 / 96%);
-  box-shadow: 0 -4px 16px rgb(43 21 10 / 6%);
-}
-
-@supports (backdrop-filter: blur(6px)) {
-  .stickyFooter {
-    backdrop-filter: blur(6px);
-  }
+  border-radius: var(--radius-card);
+  border: 2.5px solid var(--border-brand);
+  background: var(--surface-subtle);
+  box-shadow: 0 -4px 0 rgb(74 37 17 / 12%);
 }
 
 .footerGroup {
@@ -921,9 +893,9 @@
 
 /* Modal de vista previa Nivel 2 */
 .previewDialog {
-  border-radius: 14px !important;
-  border: 1px solid var(--border-strong, #cbb499) !important;
-  box-shadow: 0 6px 20px rgb(43 21 10 / 8%) !important;
+  border-radius: 22px !important;
+  border: 2.5px solid #4a2511 !important;
+  box-shadow: 5px 5px 0 #4a2511 !important;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
@@ -1031,32 +1003,32 @@
   gap: 5px;
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid #d5bfa3;
-  background: #fcf9f2;
-  color: #4a2511;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-brand);
+  background: var(--surface-callout);
+  color: var(--ink-primary);
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .visualPickerToggleBtn:hover {
-  background: #f6efe4;
+  background: var(--surface-subtle);
 }
 
 .visualClearBtn {
-  border-color: #e6b8b0;
-  background: #fff5f3;
-  color: #991b1b;
+  border-color: var(--accent-danger);
+  background: #ffe6e1;
+  color: var(--accent-danger-ink);
 }
 
 .visualPickerPanel {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #e4d5c3;
-  background: #fcf9f2;
+  border-radius: 16px;
+  border: 1.5px dashed var(--border-dashed);
+  background: var(--surface-callout);
 }
 
 .visualModeGroup {

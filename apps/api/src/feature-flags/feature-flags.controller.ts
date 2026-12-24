@@ -40,4 +40,17 @@ export class FeatureFlagsController {
       dto.enabled,
     );
   }
+
+  @Patch('announcements')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async updateAnnouncements(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateExtraContentDto,
+  ): Promise<{ key: 'announcements'; enabled: boolean }> {
+    return this.featureFlagsService.updateAnnouncementsFlag(
+      user.organizationId,
+      dto.enabled,
+    );
+  }
 }

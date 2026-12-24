@@ -9,12 +9,14 @@ import {
   scoreToGameStars,
   type StudentProgressView,
   type AssignmentCard,
+  type StudentAnnouncementView,
   type StudentGameCard,
 } from '@upward-english/shared';
 import { ArrowRight, Check, Compass, Flag, Gamepad2, MessageCircle, Play, RotateCcw, Shield, Star } from 'lucide-react';
 import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { ListenButton } from '../../components/listen-button';
 import { ErrorState } from '../../components/error-state';
+import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import styles from './kids-inicio.module.css';
@@ -251,6 +253,7 @@ export function KidsInicio({
   onRetryGames,
   startingGameId = null,
   onStartGame,
+  announcements = [],
 }: {
   userId: string;
   name: string;
@@ -270,6 +273,7 @@ export function KidsInicio({
   onRetryGames?: () => void;
   startingGameId?: string | null;
   onStartGame?: (game: StudentGameCard) => void;
+  announcements?: StudentAnnouncementView[];
 }) {
   const { data: features } = useQuery({
     queryKey: ['feature-flags'],
@@ -301,6 +305,8 @@ export function KidsInicio({
         </section>
         <WeeklyLog userId={userId} />
       </div>
+
+      <StudentHomeAnnouncements variant="kids" items={announcements} />
 
       <section aria-labelledby="route-title">
         <h2 id="route-title" className={styles.sectionTitle}>Mis Misiones</h2>

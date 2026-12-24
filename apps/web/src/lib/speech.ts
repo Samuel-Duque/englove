@@ -15,7 +15,7 @@ export function speechSegments(text: string): Array<{ text: string; lang: 'es-CO
   return [{ text: trimmed, lang: spanish.test(trimmed) ? 'es-CO' : 'en-US' }];
 }
 
-export function speak(text: string, onEnd?: () => void) {
+export function speak(text: string, onEnd?: () => void, forcedLang?: 'es-CO' | 'en-US') {
   if (
     typeof window === 'undefined' ||
     !('speechSynthesis' in window) ||
@@ -25,7 +25,10 @@ export function speak(text: string, onEnd?: () => void) {
     return;
   }
 
-  const segments = speechSegments(text);
+  const trimmed = text.trim();
+  const segments = forcedLang
+    ? (trimmed ? [{ text: trimmed, lang: forcedLang }] : [])
+    : speechSegments(text);
   window.speechSynthesis.cancel();
   if (segments.length === 0) {
     onEnd?.();

@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Implementada |
 | Etapa | 17 — Avisos de clase |
 | Tareas | ENG-210 a ENG-216 |
 | Referencias | CONTEXT §2.4, §3, §5.1–§5.2, §6, §8–§10, §14 (decisiones 20, 34, 58, 64, 67, 73, 76, 80–83, 88, 122, 126, 133, 141, 149, 150, 155, 157–159), §16–§17 · architecture §3.1–§3.3, §3.6, §3.8, §4.1–§4.3, §6.2–§6.3, §8.1–§8.5, §10.2–§10.3, §13, §14.12 · SPEC-01, SPEC-02, SPEC-03, SPEC-05, SPEC-09, SPEC-10, SPEC-14, SPEC-15 |
-| Aprobada por / fecha | — |
+| Aprobada por / fecha | Líder del proyecto · 2026-12-23 |
 
 ## 1. Contexto y objetivo
 
@@ -242,3 +242,5 @@ Ninguna bloqueante a la fecha de esta versión. Todas las decisiones (`Q1`–`Q1
 | Fecha | Cambio | Motivo |
 | --- | --- | --- |
 | 2026-12-23 | Creación de `SPEC-16` en estado `En revisión` (12 RF trazados a `ENG-210`–`ENG-216`, contrato API, 5 modelos Prisma, seguridad R2/PDF y plan de pruebas bajo Decisión 159) | Formalización SDD de la Etapa 17 — Avisos de clase tras entrevista de diseño con el líder del proyecto |
+| 2026-12-23 | Aprobación formal de `SPEC-16` (`Aprobada`) | Autorización explícita del líder del proyecto para iniciar la implementación de `ENG-210` a `ENG-216` |
+| 2026-12-23 | Paso a `Implementada` tras completar `ENG-210`–`ENG-216` (5 modelos Prisma + 2 enums, R2 + `%PDF-`, CRUD/anti-IDOR/cron, `/anuncios`, `/inicio`, `StudentNav`, `/avisos` Kids/Teens, manual docente, Postgres 18 + MinIO reales, Playwright E2E + `axe` `wcag22aa`, Worker `0.86 MB` gzip, guardrails 0 errores). Pendiente validación manual en dispositivos reales para `Verificada` | Cierre de implementación de la Etapa 17 — Avisos de clase |

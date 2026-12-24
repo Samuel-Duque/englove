@@ -101,6 +101,7 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
       flags: {
         games: false,
         extra_content: false,
+        announcements: true,
       },
       config: {
         passing_score: 3.0,
@@ -169,6 +170,39 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
       expect(result.flags.extra_content).toBe(true);
       expect(result.flags.games).toBe(false);
       expect(result.config.passing_score).toBe(3.0);
+    });
+  });
+
+  describe('updateAnnouncementsFlag (SPEC-16 RF-11, decisión 159)', () => {
+    it('upserts announcements flag and returns { key, enabled }', async () => {
+      const mockPrisma = {
+        organization: {
+          findUnique: vi.fn().mockResolvedValue({ id: orgId, name: 'Pilot Org' }),
+        },
+        featureFlag: {
+          upsert: vi.fn().mockResolvedValue({ key: 'announcements', enabled: false, config: {} }),
+        },
+      } as unknown as PrismaService;
+
+      const service = new FeatureFlagsService(mockPrisma);
+      const result = await service.updateAnnouncementsFlag(orgId, false);
+
+      expect(result).toEqual({ key: 'announcements', enabled: false });
+      expect(mockPrisma.featureFlag.upsert).toHaveBeenCalledWith({
+        where: {
+          organization_id_key: {
+            organization_id: orgId,
+            key: 'announcements',
+          },
+        },
+        update: { enabled: false },
+        create: {
+          organization_id: orgId,
+          key: 'announcements',
+          enabled: false,
+          config: {},
+        },
+      });
     });
   });
 });

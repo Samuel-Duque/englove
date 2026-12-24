@@ -7,6 +7,7 @@ import { MediaService } from '../media/media.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PendingSummaryService } from '../dashboard/pending-summary.service';
 import { MailService } from '../mail/mail.service';
+import { AnnouncementAttachmentsService } from '../announcements/announcement-attachments.service';
 import {
   JobRunStatus,
   AttemptStatus,
@@ -50,6 +51,7 @@ export class MaintenanceService {
     private readonly pendingSummaryService: PendingSummaryService,
     private readonly mailService: MailService,
     @Optional() private readonly observability?: ObservabilityService,
+    @Optional() private readonly announcementAttachmentsService?: AnnouncementAttachmentsService,
   ) {}
 
   @Cron('0 0 0 * * *', { timeZone: 'America/Bogota' })
@@ -861,6 +863,134 @@ export class MaintenanceService {
           } catch {
             // Ignore failure update if org/table row deleted
           }
+        }
+      });
+    }
+  }
+
+  @Cron('0 30 2 * * *', { timeZone: 'America/Bogota' })
+  async handleAnnouncementAttachmentsCleanup(): Promise<void> {
+    const periodKey = BOGOTA_DATE_FORMATTER.format(new Date());
+    await this.runAnnouncementAttachmentsCleanup(periodKey);
+  }
+
+  /**
+   * SPEC-16 RF-4 (ENG-211, decisión 159):
+   * Limpia en R2 y en BD adjuntos de avisos en estado pending_delete,
+   * pending_upload > 24 h o ready sin aviso > 24 h.
+   */
+  async runAnnouncementAttachmentsCleanup(periodKey: string, asOfDate?: Date): Promise<void> {
+    const orgs = await this.prisma.organization.findMany();
+    const now = asOfDate || new Date();
+    const cutoff24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+    for (const org of orgs) {
+      await TenantContext.run({ organizationId: org.id }, async () => {
+        const existingJob = await this.prisma.scheduledJobRun.findFirst({
+          where: {
+            organization_id: org.id,
+            job_key: 'announcement_attachments_cleanup',
+            period_key: periodKey,
+          },
+        });
+
+        if (existingJob) {
+          if (existingJob.status === JobRunStatus.done) {
+            return;
+          }
+          const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+          if (existingJob.status === JobRunStatus.running && existingJob.started_at > oneHourAgo) {
+            return;
+          }
+          await this.prisma.scheduledJobRun.update({
+            where: { id: existingJob.id, organization_id: org.id },
+            data: { status: JobRunStatus.running, started_at: now },
+          });
+        } else {
+          try {
+            await this.prisma.scheduledJobRun.create({
+              data: {
+                organization_id: org.id,
+                job_key: 'announcement_attachments_cleanup',
+                period_key: periodKey,
+                status: JobRunStatus.running,
+                started_at: now,
+              },
+            });
+          } catch (createErr: unknown) {
+            if (getErrorCode(createErr) === 'P2002') {
+              return;
+            }
+            throw createErr;
+          }
+        }
+
+        try {
+          if (this.prisma.announcementAttachment) {
+            const toPurge = await this.prisma.announcementAttachment.findMany({
+              where: {
+                organization_id: org.id,
+                OR: [
+                  { status: MediaAssetStatus.pending_delete },
+                  {
+                    status: MediaAssetStatus.pending_upload,
+                    created_at: { lt: cutoff24h },
+                  },
+                  {
+                    status: MediaAssetStatus.ready,
+                    announcement_id: null,
+                    created_at: { lt: cutoff24h },
+                  },
+                ],
+              },
+            });
+
+            for (const asset of toPurge) {
+              try {
+                if (this.announcementAttachmentsService) {
+                  await this.announcementAttachmentsService.deleteFile(asset.key);
+                } else if (this.mediaService) {
+                  await this.mediaService.deleteFile(asset.key);
+                }
+                await this.prisma.announcementAttachment.update({
+                  where: { id: asset.id, organization_id: org.id },
+                  data: {
+                    status: MediaAssetStatus.deleted,
+                    deleted_at: now,
+                  },
+                });
+              } catch (err: unknown) {
+                this.logger.error(
+                  `[MaintenanceService:announcement_attachments_cleanup] Fallo al borrar adjunto ${asset.id} de R2: ${getErrorMessage(err)}`,
+                );
+                await this.prisma.announcementAttachment.update({
+                  where: { id: asset.id, organization_id: org.id },
+                  data: { status: MediaAssetStatus.pending_delete },
+                });
+              }
+            }
+          }
+
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'announcement_attachments_cleanup',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.done, finished_at: new Date() },
+          });
+        } catch (err: unknown) {
+          this.logger.error(
+            `[MaintenanceService:announcement_attachments_cleanup] Error para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'announcement_attachments_cleanup',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.failed, finished_at: new Date() },
+          });
         }
       });
     }

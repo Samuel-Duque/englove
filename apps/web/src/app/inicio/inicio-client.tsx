@@ -6,12 +6,15 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   AssignmentCardListResponseSchema,
   RuntimeViewSchema,
+  StudentAnnouncementListResponseSchema,
   StudentGamesListResponseSchema,
   z,
   type SessionView,
   type AssignmentCard,
   type AssignmentCardListResponse,
   type RuntimeView,
+  type StudentAnnouncementListResponse,
+  type StudentAnnouncementView,
   type StudentProfileView,
   type StudentGameCard,
   type StudentGamesListResponse,
@@ -80,6 +83,17 @@ export function InicioClient() {
   });
 
   const gamesEnabled = flagsQuery.data?.flags?.games === true;
+  const announcementsEnabled = flagsQuery.data?.flags?.announcements === true;
+
+  const homeAnnouncementsQuery = useQuery({
+    queryKey: ['student', 'announcements', 'home', activeUserId],
+    queryFn: () =>
+      apiFetch<StudentAnnouncementListResponse>('/api/v1/me/announcements?limit=3', {
+        schema: StudentAnnouncementListResponseSchema,
+      }),
+    enabled: session?.user.role === 'student' && announcementsEnabled,
+    retry: false,
+  });
 
   const gamesQuery = useQuery({
     queryKey: ['student', 'games', activeUserId],
@@ -160,6 +174,9 @@ export function InicioClient() {
 
   const assignmentCards: AssignmentCard[] = cardsQuery.data?.items ?? [];
   const studentGames: StudentGameCard[] = gamesQuery.data?.items ?? [];
+  const homeAnnouncements: StudentAnnouncementView[] = announcementsEnabled
+    ? (homeAnnouncementsQuery.data?.items ?? [])
+    : [];
   const derivedProfile: StudentProfileView | null =
     session?.user.role === 'student' && session.student
       ? {
@@ -240,6 +257,7 @@ export function InicioClient() {
           onRetryGames={() => void gamesQuery.refetch()}
           startingGameId={startGameMutation.isPending ? startingGameId : null}
           onStartGame={handleStartGame}
+          announcements={homeAnnouncements}
         />
       </StudentShell>
     );
@@ -292,6 +310,7 @@ export function InicioClient() {
           onRetryGames={() => void gamesQuery.refetch()}
           startingGameId={startGameMutation.isPending ? startingGameId : null}
           onStartGame={handleStartGame}
+          announcements={homeAnnouncements}
         />
       )}
     </StudentShell>

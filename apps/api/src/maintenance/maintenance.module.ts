@@ -8,6 +8,7 @@ import { MediaModule } from '../media/media.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { MailModule } from '../mail/mail.module';
+import { AnnouncementsModule } from '../announcements/announcements.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MailModule } from '../mail/mail.module';
     FeatureFlagsModule,
     DashboardModule,
     MailModule,
+    AnnouncementsModule,
   ],
   providers: [MaintenanceService],
   exports: [MaintenanceService],

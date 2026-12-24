@@ -18,7 +18,15 @@ function subscribeVoices(onChange: () => void) {
   return () => synthesis?.removeEventListener('voiceschanged', onChange);
 }
 
-export function ListenButton({ text }: { text: string }) {
+export function ListenButton({
+  text,
+  lang,
+  label,
+}: {
+  text: string;
+  lang?: 'es-CO' | 'en-US';
+  label?: string;
+}) {
   const available = useSyncExternalStore(subscribeVoices, hasVoices, () => false);
   const [playing, setPlaying] = useState(false);
   const ownPlayback = useRef<(() => void) | null>(null);
@@ -53,7 +61,7 @@ export function ListenButton({ text }: { text: string }) {
     ownPlayback.current = stop;
     stopPlayback = stop;
     setPlaying(true);
-    speak(text, finish);
+    speak(text, finish, lang);
   };
 
   return (
@@ -61,7 +69,7 @@ export function ListenButton({ text }: { text: string }) {
       type="button"
       className="kids-button size-12 shrink-0 !p-0"
       data-tone={playing ? 'red' : 'yellow'}
-      aria-label={`${playing ? 'Detener' : 'Escuchar'}: ${text}`}
+      aria-label={`${playing ? 'Detener' : 'Escuchar'}: ${label ?? text}`}
       aria-pressed={playing}
       onClick={toggle}
     >

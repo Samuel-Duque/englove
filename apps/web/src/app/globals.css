@@ -236,19 +236,22 @@ body:has(.student-shell-kids) [data-pwa-update-banner] button:hover { background
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: 2px;
     min-height: var(--kids-nav-height);
-    padding: 5px max(6px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+    padding: 5px max(4px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
     border-top: 2px dashed var(--border-dashed);
     background: var(--app-bg);
   }
   .kids-header .kids-nav-link {
     min-height: 52px;
-    min-width: 0;
+    min-width: 48px;
     flex-direction: column;
-    gap: 0;
-    padding: 4px 2px;
-    font-size: 0.75rem;
+    gap: 1px;
+    padding: 4px 1px;
+    font-size: 0.65rem;
+    line-height: 1.05;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .kids-header .kids-nav-link span[aria-hidden] { font-size: 20px; line-height: 1; }
   .kids-header .student-header-actions { gap: 6px; }
@@ -743,22 +746,25 @@ body:has(.student-shell-teens) [data-pwa-update-banner] [data-pwa-update-action]
     inset: auto 0 0;
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
-    gap: 4px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
     min-height: var(--teens-nav-height);
-    padding: 5px max(6px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+    padding: 5px max(4px, env(safe-area-inset-right, 0px)) calc(5px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
     border-top: 1.5px solid var(--border-rest);
     background: var(--surface-1);
     box-shadow: 0 -2px 10px rgb(43 21 10 / 6%);
   }
   .teens-header .teens-nav-link {
     min-height: 52px;
-    min-width: 0;
+    min-width: 48px;
     flex-direction: column;
     gap: 2px;
-    padding: 4px 2px;
-    font-size: 0.72rem;
-    line-height: 1.1;
+    padding: 4px 1px;
+    font-size: 0.65rem;
+    line-height: 1.05;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   body:has(.student-shell-teens) [data-pwa-update-banner] {
     bottom: var(--teens-nav-height);
@@ -777,6 +783,24 @@ body:has(.student-shell-teens) [data-pwa-update-banner] [data-pwa-update-action]
 
 @media (prefers-reduced-motion: reduce) {
   .student-shell-teens, .student-shell-teens * { transition: none !important; animation: none !important; }
+}
+
+.student-nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: #b9251d;
+  color: #ffffff;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--surface-1, #fff9ec);
 }
 
 /* Marca Upward English: nombre con el degradado cálido del logotipo oficial.

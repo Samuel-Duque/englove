@@ -14,13 +14,18 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 27 models with 26 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 32 models with 31 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(27);
+    expect(modelNames.length).toBe(32);
     expect(modelNames).toContain('Organization');
     expect(modelNames).toContain('ActivityMediaAsset');
+    expect(modelNames).toContain('Announcement');
+    expect(modelNames).toContain('AnnouncementGroup');
+    expect(modelNames).toContain('AnnouncementStudent');
+    expect(modelNames).toContain('AnnouncementAttachment');
+    expect(modelNames).toContain('AnnouncementRead');
 
     for (const match of modelMatches) {
       const name = match[1];
@@ -179,5 +184,60 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(amaBody).toMatch(/onDelete:\s*Restrict/);
     expect(amaBody).toMatch(/onDelete:\s*SetNull/);
     expect(amaBody).toMatch(/@@map\("activity_media_assets"\)/);
+  });
+
+  it('SPEC-16 RF-1: valida 5 modelos de avisos, 2 enums, índices, onDelete y backfill del flag announcements', () => {
+    const spec16MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261223000000_spec16_announcements/migration.sql',
+    );
+    const spec16Migration = fs.readFileSync(spec16MigrationPath, 'utf8');
+
+    expect(schemaContent).toMatch(/enum\s+AnnouncementTargetScope\s*\{[\s\S]*?\ball\b[\s\S]*?\btargeted\b[\s\S]*?\}/);
+    expect(schemaContent).toMatch(/enum\s+AnnouncementAttachmentKind\s*\{[\s\S]*?\bimage\b[\s\S]*?\bpdf\b[\s\S]*?\}/);
+
+    for (const tableName of [
+      'announcements',
+      'announcement_groups',
+      'announcement_students',
+      'announcement_attachments',
+      'announcement_reads',
+    ]) {
+      expect(spec16Migration).toContain(`CREATE TABLE "${tableName}"`);
+    }
+    expect(spec16Migration).toContain(`'announcements'`);
+    expect(spec16Migration).toContain('ON CONFLICT ("organization_id", "key") DO NOTHING');
+
+    const annBody = schemaContent.match(/model\s+Announcement\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(annBody).toMatch(/\borganization_id\s+String\b/);
+    expect(annBody).toMatch(/@@index\(\[organization_id,\s*is_pinned,\s*pinned_at,\s*created_at\]\)/);
+    expect(annBody).toMatch(/@@index\(\[organization_id,\s*target_scope,\s*created_at\]\)/);
+    expect(annBody).toMatch(/@@index\(\[created_by\]\)/);
+    expect(annBody).toMatch(/creator\s+User.*onDelete:\s*Restrict/);
+
+    const groupBody = schemaContent.match(/model\s+AnnouncementGroup\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(groupBody).toMatch(/@@unique\(\[announcement_id,\s*group_id\]\)/);
+    expect(groupBody).toMatch(/@@index\(\[organization_id,\s*group_id\]\)/);
+    expect(groupBody).toMatch(/announcement\s+Announcement.*onDelete:\s*Cascade/);
+    expect(groupBody).toMatch(/group\s+Group.*onDelete:\s*Restrict/);
+
+    const studentBody = schemaContent.match(/model\s+AnnouncementStudent\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(studentBody).toMatch(/@@unique\(\[announcement_id,\s*student_id\]\)/);
+    expect(studentBody).toMatch(/@@index\(\[organization_id,\s*student_id\]\)/);
+    expect(studentBody).toMatch(/announcement\s+Announcement.*onDelete:\s*Cascade/);
+    expect(studentBody).toMatch(/student\s+Student.*onDelete:\s*Cascade/);
+
+    const attBody = schemaContent.match(/model\s+AnnouncementAttachment\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(attBody).toMatch(/\bkey\s+String\s+@unique/);
+    expect(attBody).toMatch(/@@index\(\[organization_id,\s*announcement_id\]\)/);
+    expect(attBody).toMatch(/@@index\(\[organization_id,\s*status,\s*created_at\]\)/);
+    expect(attBody).toMatch(/uploader\s+User.*onDelete:\s*Restrict/);
+    expect(attBody).toMatch(/announcement\s+Announcement\?.*onDelete:\s*SetNull/);
+
+    const readBody = schemaContent.match(/model\s+AnnouncementRead\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(readBody).toMatch(/@@unique\(\[announcement_id,\s*student_id\]\)/);
+    expect(readBody).toMatch(/@@index\(\[organization_id,\s*student_id,\s*read_at\]\)/);
+    expect(readBody).toMatch(/announcement\s+Announcement.*onDelete:\s*Cascade/);
+    expect(readBody).toMatch(/student\s+Student.*onDelete:\s*Cascade/);
   });
 });

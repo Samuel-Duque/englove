@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Actualizado al 16 de diciembre de 2026 (`SPEC-12` y `SPEC-14`).**
+**DOC-06 · Actualizado al 23 de diciembre de 2026 (`SPEC-12`, `SPEC-14` y `SPEC-16`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -25,7 +25,7 @@ Necesitas entrar con tu cuenta de profesora. Para asignar la actividad también 
 
 Abre la dirección que te entregue el equipo, entra por **Iniciar sesión** y usa tu correo y contraseña. Si no recuerdas la contraseña, abre la recuperación desde el acceso y sigue el enlace que llegará a tu correo. La confirmación de solicitud no demuestra que una dirección esté registrada.
 
-El menú docente tiene **Inicio**, **Actividades**, **Asignaciones**, **Revisión**, **Alumnos**, **Grupos**, **Estadísticas** y **Contenido extra**. En una pantalla estrecha, abre **Menú docente**.
+El menú docente tiene **Inicio**, **Actividades**, **Asignaciones**, **Revisión**, **Avisos**, **Alumnos**, **Grupos**, **Estadísticas** y **Contenido extra**. En una pantalla estrecha, abre **Menú docente**.
 
 **Inicio** reúne accesos rápidos, solicitudes de registro y entregas sin calificar. Un aviso de error no significa que no haya pendientes: usa la opción de reintentar y comprueba que la información vuelva a cargar.
 
@@ -223,3 +223,17 @@ En **Contenido extra**, pulsa **+ Nuevo enlace**, completa título, enlace HTTPS
 | Aparece un error de carga | Usa reintentar. Si continúa, anota pantalla, acción, hora y mensaje; evita compartir contraseñas, enlaces de recuperación o capturas con datos personales. |
 
 Para preparar nuevas actividades de clase, puedes consultar [el banco editable de referencia](./banco-actividades-a1-b2/README.md). El equipo mantiene las [evidencias y pendientes operativos](./pendientes-para-el-lider.md#sesion-10-doc-06).
+
+## 11. Avisos de clase
+
+En **Avisos** puedes publicar mensajes informativos para tus clases sin convertirlos en una tarea calificable. La comunicación es unidireccional (profesora → alumnos), solo dentro de la plataforma (sin envío de correos) y no afecta notas, estrellas ni rachas.
+
+1. Abre **Avisos** en el menú **Docencia** y pulsa **Nuevo aviso**. También puedes abrir un grupo en **Grupos** y pulsar **Publicar aviso a este grupo** para preseleccionar ese grupo automáticamente.
+2. Escribe un **Título (opcional)** (máximo 120 caracteres) y el **Mensaje** en texto plano (máximo 3000 caracteres).
+3. Elige los destinatarios: **Todos los alumnos** (solo alumnos aprobados) o **Destinatarios seleccionados**, combinando grupos y alumnos individuales (si un alumno pertenece a un grupo elegido y además lo seleccionas individualmente, el sistema lo cuenta una sola vez).
+4. Si lo necesitas, agrega hasta **5 enlaces** (`http://` o `https://`) y hasta **5 archivos adjuntos**: imágenes (`JPG`, `PNG` o `WebP` de hasta **2 MB**) y documentos **PDF** (de hasta **10 MB**).
+5. Puedes marcar **Fijar arriba** para destacar hasta **3 avisos simultáneos** por organización. Si ya tienes 3 fijados, quita el fijado de uno antes de fijar otro.
+6. Pulsa **Publicar aviso**. Desde la tarjeta de cada aviso puedes pulsar **Leído por X de Y alumnos** para consultar quiénes ya lo leyeron (**Ya lo leyeron**) y quiénes siguen pendientes (**Pendientes por leer**), **Editar** (conserva las lecturas ya registradas), **Fijar / Quitar fijado** o **Eliminar** (borra definitivamente el aviso y sus adjuntos).
+7. Con el botón de visibilidad en la cabecera (**Visible para estudiantes** / **Oculto para estudiantes**) puedes ocultar o mostrar toda la sección de avisos en el portal de los alumnos sin perder tus avisos.
+
+**En el portal del estudiante:** los alumnos ven un resumen compacto de los 2–3 avisos más recientes en **Inicio**, un contador de no leídos en **Avisos** y la lista completa en `/avisos`. Los estudiantes **Kids** disponen de botón de lectura en voz alta y **¡Entendido!**; los estudiantes **Teens** marcan lectura automáticamente al abrir el aviso. Todos pueden ampliar imágenes, **Abrir PDF** en pestaña nueva o **Descargar** los PDFs.

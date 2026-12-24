@@ -161,7 +161,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         pathname === "/grupos" ||
         pathname.startsWith("/grupos/") ||
         pathname === "/contenido-extra" ||
-        pathname.startsWith("/contenido-extra/");
+        pathname.startsWith("/contenido-extra/") ||
+        pathname === "/anuncios" ||
+        pathname.startsWith("/anuncios/");
       if (isTeacherRoute) {
         return withSecurityHeaders(NextResponse.redirect(new URL("/inicio", request.url)));
       }
@@ -178,7 +180,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         pathname === "/actividad" ||
         pathname.startsWith("/actividad/") ||
         pathname === "/extra" ||
-        pathname.startsWith("/extra/");
+        pathname.startsWith("/extra/") ||
+        pathname === "/avisos" ||
+        pathname.startsWith("/avisos/");
       if (isStudentRoute) {
         return withSecurityHeaders(NextResponse.redirect(new URL("/inicio", request.url)));
       }

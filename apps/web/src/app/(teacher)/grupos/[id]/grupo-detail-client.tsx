@@ -241,6 +241,15 @@ export function GrupoDetailClient({ id }: { id: string }) {
           <Link href={`/asignaciones?groupId=${encodeURIComponent(id)}`} className={styles.button}>
             Ver asignaciones
           </Link>
+          {!isArchived && (
+            <Link
+              href={`/anuncios?new=1&groupId=${encodeURIComponent(id)}`}
+              className={styles.button}
+              data-testid="teacher-group-new-announcement"
+            >
+              Publicar aviso a este grupo
+            </Link>
+          )}
           <Link href="/estadisticas?tab=groups" className={styles.button}>
             Ver estadísticas
           </Link>

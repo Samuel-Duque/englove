@@ -111,3 +111,17 @@ export const OAuthProvider = {
 } as const;
 export type OAuthProvider = (typeof OAuthProvider)[keyof typeof OAuthProvider];
 
+export const AnnouncementTargetScope = {
+  all: 'all',
+  targeted: 'targeted',
+} as const;
+export type AnnouncementTargetScope =
+  (typeof AnnouncementTargetScope)[keyof typeof AnnouncementTargetScope];
+
+export const AnnouncementAttachmentKind = {
+  image: 'image',
+  pdf: 'pdf',
+} as const;
+export type AnnouncementAttachmentKind =
+  (typeof AnnouncementAttachmentKind)[keyof typeof AnnouncementAttachmentKind];
+

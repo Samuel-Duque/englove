@@ -7,6 +7,7 @@ export const FeatureFlagsResponseSchema = z
       .object({
         games: z.boolean().optional(),
         extra_content: z.boolean().optional(),
+        announcements: z.boolean().optional(),
       })
       .passthrough()
       .optional(),

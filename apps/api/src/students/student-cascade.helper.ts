@@ -219,6 +219,18 @@ export async function executeStudentDeleteCascade(options: {
       });
     }
 
+    if ('announcementRead' in tx && tx.announcementRead) {
+      await tx.announcementRead.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
+      });
+    }
+
+    if ('announcementStudent' in tx && tx.announcementStudent) {
+      await tx.announcementStudent.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
+      });
+    }
+
     await tx.student.delete({
       where: { id: studentId, organization_id: organizationId },
     });

@@ -295,8 +295,14 @@ export class GroupsService {
       const assignmentCount = await tx.assignment.count({
         where: { group_id: id, organization_id: organizationId },
       });
+      const announcementGroupCount =
+        'announcementGroup' in tx && tx.announcementGroup
+          ? await tx.announcementGroup.count({
+              where: { group_id: id, organization_id: organizationId },
+            })
+          : 0;
 
-      if (membershipCount > 0 || assignmentCount > 0) {
+      if (membershipCount > 0 || assignmentCount > 0 || announcementGroupCount > 0) {
         throw new ConflictException({
           statusCode: 409,
           code: 'GROUP_HAS_HISTORY',

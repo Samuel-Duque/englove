@@ -9,11 +9,13 @@ import {
   StudentProgressViewSchema,
   scoreToGameStars,
   type AssignmentCard,
+  type StudentAnnouncementView,
   type StudentGameCard,
   type StudentProgressView,
 } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../components/fox-teens-illustration';
 import { ErrorState } from '../../components/error-state';
+import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import type { AssignmentFilter } from './kids-inicio';
@@ -339,6 +341,7 @@ export function TeensInicio({
   onRetryGames,
   startingGameId = null,
   onStartGame,
+  announcements = [],
 }: {
   userId: string;
   name: string;
@@ -358,6 +361,7 @@ export function TeensInicio({
   onRetryGames?: () => void;
   startingGameId?: string | null;
   onStartGame?: (game: StudentGameCard) => void;
+  announcements?: StudentAnnouncementView[];
 }) {
   const { data: features } = useQuery({
     queryKey: ['feature-flags'],
@@ -397,6 +401,8 @@ export function TeensInicio({
 
         <TeensWeeklyLog userId={userId} />
       </div>
+
+      <StudentHomeAnnouncements variant="teens" items={announcements} />
 
       <section aria-labelledby="teens-assignments-title">
         <h2 id="teens-assignments-title" className={styles.sectionTitle}>

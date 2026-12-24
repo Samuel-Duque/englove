@@ -84,6 +84,22 @@ export async function seedMinimal() {
     },
   });
 
+  await prisma.featureFlag.upsert({
+    where: {
+      organization_id_key: {
+        organization_id: org.id,
+        key: 'announcements',
+      },
+    },
+    update: {},
+    create: {
+      organization_id: org.id,
+      key: 'announcements',
+      enabled: true,
+      config: {},
+    },
+  });
+
   // Badge rules (canonical initial rules: RF-17, ENG-068)
   const initialBadgeRules = [
     {

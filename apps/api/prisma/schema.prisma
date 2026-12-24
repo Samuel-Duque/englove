@@ -89,6 +89,16 @@ enum OAuthProvider {
   google
 }
 
+enum AnnouncementTargetScope {
+  all
+  targeted
+}
+
+enum AnnouncementAttachmentKind {
+  image
+  pdf
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -120,8 +130,13 @@ model Organization {
   activity_media_assets ActivityMediaAsset[]
   audit_logs            AuditLog[]
   job_runs            ScheduledJobRun[]
-  external_resources  ExternalResource[]
-  feature_flags       FeatureFlag[]
+  external_resources      ExternalResource[]
+  feature_flags           FeatureFlag[]
+  announcements           Announcement[]
+  announcement_groups     AnnouncementGroup[]
+  announcement_students   AnnouncementStudent[]
+  announcement_attachments AnnouncementAttachment[]
+  announcement_reads      AnnouncementRead[]
 
   @@map("organizations")
 }
@@ -150,8 +165,10 @@ model User {
   reviews                Review[]             @relation("ReviewAuthor")
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
   audit_logs            AuditLog[]           @relation("AuditLogActor")
-  activity_media_assets ActivityMediaAsset[] @relation("ActivityMediaUploader")
-  external_resources    ExternalResource[]   @relation("ExternalResourceCreator")
+  activity_media_assets    ActivityMediaAsset[]     @relation("ActivityMediaUploader")
+  external_resources       ExternalResource[]       @relation("ExternalResourceCreator")
+  announcements            Announcement[]           @relation("AnnouncementCreator")
+  announcement_attachments AnnouncementAttachment[] @relation("AnnouncementAttachmentUploader")
 
   @@index([organization_id, role])
   @@map("users")
@@ -252,8 +269,10 @@ model Student {
   attempts        Attempt[]
   media_assets    MediaAsset[]
   progress_events ProgressEvent[]
-  badge_awards    BadgeAward[]
-  audit_logs      AuditLog[]        @relation("AuditLogTargetStudent")
+  badge_awards          BadgeAward[]
+  audit_logs            AuditLog[]            @relation("AuditLogTargetStudent")
+  announcement_students AnnouncementStudent[]
+  announcement_reads    AnnouncementRead[]
 
   @@index([organization_id, approval_status])
   @@map("students")
@@ -267,9 +286,10 @@ model Group {
   created_at      DateTime  @default(now()) @db.Timestamptz
   updated_at      DateTime  @updatedAt @db.Timestamptz
 
-  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Restrict)
-  memberships  GroupMembership[]
-  assignments  Assignment[]
+  organization        Organization        @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  memberships         GroupMembership[]
+  assignments         Assignment[]
+  announcement_groups AnnouncementGroup[]
 
   @@index([organization_id, archived_at])
   @@map("groups")
@@ -672,4 +692,110 @@ model FeatureFlag {
 
   @@unique([organization_id, key])
   @@map("feature_flags")
+}
+
+model Announcement {
+  id              String                  @id @default(uuid()) @db.Uuid
+  organization_id String                  @db.Uuid
+  created_by      String                  @db.Uuid @map("created_by")
+  title           String?
+  body            String                  @db.Text
+  target_scope    AnnouncementTargetScope @map("target_scope")
+  links           Json                    @default("[]")
+  is_pinned       Boolean                 @default(false) @map("is_pinned")
+  pinned_at       DateTime?               @db.Timestamptz @map("pinned_at")
+  edited_at       DateTime?               @db.Timestamptz @map("edited_at")
+  created_at      DateTime                @default(now()) @db.Timestamptz
+  updated_at      DateTime                @updatedAt @db.Timestamptz
+
+  organization    Organization             @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator         User                     @relation("AnnouncementCreator", fields: [created_by], references: [id], onDelete: Restrict)
+  target_groups   AnnouncementGroup[]
+  target_students AnnouncementStudent[]
+  attachments     AnnouncementAttachment[]
+  reads           AnnouncementRead[]
+
+  @@index([organization_id, is_pinned, pinned_at, created_at])
+  @@index([organization_id, target_scope, created_at])
+  @@index([created_by])
+  @@map("announcements")
+}
+
+model AnnouncementGroup {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  group_id        String   @db.Uuid @map("group_id")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  group        Group        @relation(fields: [group_id], references: [id], onDelete: Restrict)
+
+  @@unique([announcement_id, group_id])
+  @@index([organization_id, group_id])
+  @@map("announcement_groups")
+}
+
+model AnnouncementStudent {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  student_id      String   @db.Uuid @map("student_id")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([announcement_id, student_id])
+  @@index([organization_id, student_id])
+  @@map("announcement_students")
+}
+
+model AnnouncementAttachment {
+  id                String                     @id @default(uuid()) @db.Uuid
+  organization_id   String                     @db.Uuid
+  uploaded_by       String                     @db.Uuid @map("uploaded_by")
+  announcement_id   String?                    @db.Uuid @map("announcement_id")
+  kind              AnnouncementAttachmentKind
+  original_filename String                     @map("original_filename")
+  key               String                     @unique
+  mime_type         String                     @map("mime_type")
+  size_bytes        BigInt                     @map("size_bytes")
+  width             Int?
+  height            Int?
+  status            MediaAssetStatus           @default(pending_upload)
+  deleted_at        DateTime?                  @db.Timestamptz @map("deleted_at")
+  created_at        DateTime                   @default(now()) @db.Timestamptz
+  updated_at        DateTime                   @updatedAt @db.Timestamptz
+
+  organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  uploader     User          @relation("AnnouncementAttachmentUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+  announcement Announcement? @relation(fields: [announcement_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, announcement_id])
+  @@index([organization_id, status, created_at])
+  @@index([uploaded_by])
+  @@map("announcement_attachments")
+}
+
+model AnnouncementRead {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  student_id      String   @db.Uuid @map("student_id")
+  read_at         DateTime @default(now()) @db.Timestamptz @map("read_at")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([announcement_id, student_id])
+  @@index([organization_id, student_id, read_at])
+  @@map("announcement_reads")
 }

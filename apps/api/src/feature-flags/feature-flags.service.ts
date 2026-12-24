@@ -11,6 +11,7 @@ export class ConfigurationError extends Error {
 export interface OrganizationFlags {
   games: boolean;
   extra_content: boolean;
+  announcements: boolean;
 }
 
 export interface OrganizationParameters {
@@ -58,6 +59,7 @@ export class FeatureFlagsService {
 
     const gamesRow = flags.find((f) => f.key === 'games');
     const extraContentRow = flags.find((f) => f.key === 'extra_content');
+    const announcementsRow = flags.find((f) => f.key === 'announcements');
 
     if (!gamesRow || !extraContentRow) {
       throw new ConfigurationError(
@@ -93,6 +95,7 @@ export class FeatureFlagsService {
       flags: {
         games: Boolean(gamesRow.enabled),
         extra_content: Boolean(extraContentRow.enabled),
+        announcements: announcementsRow ? Boolean(announcementsRow.enabled) : true,
       },
       config: {
         passing_score: passingScore,
@@ -151,5 +154,45 @@ export class FeatureFlagsService {
     });
 
     return this.getConfiguration(organizationId);
+  }
+
+  /**
+   * Conmuta el feature flag announcements para una organización (SPEC-16 RF-11, decisión 159).
+   */
+  async updateAnnouncementsFlag(
+    organizationId: string,
+    enabled: boolean,
+  ): Promise<{ key: 'announcements'; enabled: boolean }> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    await this.prisma.featureFlag.upsert({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'announcements',
+        },
+      },
+      update: {
+        enabled,
+      },
+      create: {
+        organization_id: organizationId,
+        key: 'announcements',
+        enabled,
+        config: {},
+      },
+    });
+
+    return { key: 'announcements', enabled };
   }
 }

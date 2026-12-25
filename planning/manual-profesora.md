@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Actualizado al 23 de diciembre de 2026 (`SPEC-12`, `SPEC-14` y `SPEC-16`).**
+**DOC-06 · Actualizado al 25 de diciembre de 2026 (`SPEC-12`, `SPEC-14`, `SPEC-16` y `SPEC-17`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -80,10 +80,30 @@ El cambio queda registrado y genera avisos de correo. No sirve para fijar una co
 
 1. Abre **Grupos → Nuevo grupo**.
 2. Escribe un nombre que reconozcas, por ejemplo `A1 tarde — práctica`, y pulsa **Crear grupo**.
-3. Abre el grupo para consultar sus integrantes. Los alumnos entran mediante la aprobación de su solicitud o el traslado desde su ficha.
-4. Para modificar el nombre, usa **Renombrar** en el directorio y pulsa **Guardar**.
+3. Abre el grupo para entrar al **Aula del grupo**, organizada en cuatro pestañas:
+   - **Alumnos**: integrantes vigentes del grupo y enlace a la ficha de cada alumno. Los alumnos entran mediante la aprobación de su solicitud o el traslado desde su ficha.
+   - **Tareas**: asignaciones del grupo con su estado, fechas y cantidad de entregas, además del acceso **Asignar actividad** con el grupo preseleccionado.
+   - **Calificaciones**: sábana matricial de notas y entregas de este grupo (ver detalle abajo).
+   - **Avisos**: avisos de clase visibles para el grupo, conteo de lecturas y acceso directo **Publicar aviso a este grupo**.
+4. Para modificar el nombre, usa **Renombrar** y pulsa **Guardar**.
 
 Usa los filtros de activos y archivados para encontrar un grupo. **Archivar** conserva su historial; el panel no permite archivarlo mientras tenga alumnos activos. Trasládalos antes. Si los datos cambiaron mientras trabajabas, vuelve a cargar el listado y revisa el aviso antes de repetir la acción.
+
+### Sábana de calificaciones y Exportar CSV (`SPEC-17`)
+
+Dentro de un grupo, abre la pestaña **Calificaciones** (o entra desde **Estadísticas → Por Grupo → Abrir sábana de calificaciones**).
+
+- **Qué muestra cada celda:** combina color, ícono y texto para facilitar la lectura rápida:
+  - **Nota numérica** (por ejemplo `4,5`): actividad calificada; indica si alcanzó el umbral de aprobación del grupo. Los badges `Int. N` señalan reintentos y `Tardía` identifica entregas sincronizadas sin conexión. Hacer clic abre directamente ese intento en **Revisión**.
+  - **Pendiente**: entregada por el alumno y en espera de calificación; hacer clic abre el intento en **Revisión**.
+  - **En curso**: iniciada y aún dentro de su plazo de entrega (incluye las 24 h de tolerancia).
+  - **`—` (Sin iniciar)**: la asignación sigue abierta y el alumno aún no ha comenzado.
+  - **Sin entrega**: venció el plazo sin intento entregado.
+  - **Abandonada**: se inició pero venció sin completarse.
+  - **`N/A`**: el alumno no pertenecía al grupo durante las fechas de esa asignación (no afecta promedios ni porcentajes).
+  - **Cancelada**: visible solo si activas **Mostrar canceladas**; nunca suma al promedio ni a la tasa de entrega.
+- **Filtros:** cambia el periodo (**Últimos 30 días**, **Últimos 90 días** por defecto, **Todo el historial** o **Rango personalizado**), activa **Incluir trasladados** para consultar exmiembros que coincidieron con tareas del periodo y usa **← Anteriores** / **Siguientes →** para recorrer grupos de 20 tareas. Los microjuegos no aparecen en la sábana porque son práctica autónoma sin nota académica.
+- **Exportar CSV:** elige **Excel (Colombia ;)** si vas a abrirlo en Microsoft Excel en español (usa `;` y coma decimal `4,5` para que las notas no se conviertan en fechas) o **CSV estándar (,)** para otros sistemas. El archivo incluye tildes (`UTF-8 BOM`), promedio por alumno y fila de **Promedio del grupo**. Como contiene nombres y notas de estudiantes, descárgalo únicamente en un dispositivo personal. Si el rango supera **100 alumnos** o **200 asignaciones**, acota las fechas antes de exportar.
 
 ## 5. Crear y mantener actividades
 

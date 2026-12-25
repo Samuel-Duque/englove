@@ -7,6 +7,7 @@ export * from './dashboard';
 export * from './assignments';
 export * from './reviews';
 export * from './stats';
+export * from './gradebook';
 export * from './resources';
 export * from './feature-flags';
 export * from './media';

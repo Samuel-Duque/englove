@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, RefreshCw, X } from 'lucide-react';
 import {
@@ -32,6 +33,8 @@ import { RevisionInspectorPanel } from './components/RevisionInspectorPanel';
 
 export function RevisionClient() {
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const deepLinkAttemptId = searchParams.get('attemptId')?.trim() || null;
 
   const pendingTabId = useId();
   const gradedTabId = useId();
@@ -45,6 +48,8 @@ export function RevisionClient() {
   const scoreInputRef = useRef<HTMLInputElement>(null);
   const commentInputRef = useRef<HTMLTextAreaElement>(null);
   const hydratedAttemptRef = useRef<string | null>(null);
+  const deepLinkHandledRef = useRef<string | null>(null);
+  const activeDeepLinkRef = useRef<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<'pending' | 'graded'>('pending');
   const [mobilePane, setMobilePane] = useState<'list' | 'inspector'>('list');
@@ -129,6 +134,35 @@ export function RevisionClient() {
   const pollingHasError = Boolean(pendingQuery.isError || gradedQuery.isError);
 
   useEffect(() => {
+    if (!deepLinkAttemptId) {
+      deepLinkHandledRef.current = null;
+      activeDeepLinkRef.current = null;
+      return;
+    }
+    if (deepLinkHandledRef.current === deepLinkAttemptId) return;
+    deepLinkHandledRef.current = deepLinkAttemptId;
+    activeDeepLinkRef.current = deepLinkAttemptId;
+    hydratedAttemptRef.current = null;
+    setSelectedAttemptId(deepLinkAttemptId);
+    setMobilePane('inspector');
+  }, [deepLinkAttemptId]);
+
+  useEffect(() => {
+    if (!activeDeepLinkRef.current) return;
+    const targetId = activeDeepLinkRef.current;
+    if (pendingItems.some((item) => item.attempt.attemptId === targetId)) {
+      setActiveTab('pending');
+      activeDeepLinkRef.current = null;
+    } else if (gradedItems.some((item) => item.attempt.attemptId === targetId)) {
+      setActiveTab('graded');
+      activeDeepLinkRef.current = null;
+    }
+  }, [pendingItems, gradedItems]);
+
+  useEffect(() => {
+    if (activeDeepLinkRef.current && selectedAttemptId === activeDeepLinkRef.current) {
+      return;
+    }
     if (currentList.length === 0) {
       if (selectedAttemptId !== null) {
         setSelectedAttemptId(null);
@@ -208,6 +242,10 @@ export function RevisionClient() {
     if (hydratedAttemptRef.current === selectedAttemptId) return;
 
     hydratedAttemptRef.current = selectedAttemptId;
+    if (activeDeepLinkRef.current === selectedAttemptId) {
+      setActiveTab(data.attempt.status === 'graded' ? 'graded' : 'pending');
+      activeDeepLinkRef.current = null;
+    }
     setScoreInput(
       data.attempt.score !== null ? formatScore(data.attempt.score) : '',
     );
@@ -231,6 +269,7 @@ export function RevisionClient() {
   };
 
   const handleTabChange = (nextTab: 'pending' | 'graded') => {
+    activeDeepLinkRef.current = null;
     setActiveTab(nextTab);
     setMobilePane('list');
     setErrorMessage(null);

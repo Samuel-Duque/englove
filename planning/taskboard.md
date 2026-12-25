@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 23 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. El 2026-12-16 (CONTEXT §14 Ronda 23, decisiones 151–155): (1) se enmendó `SPEC-04` y se corrigió en local el bug **`PROP-S11-02`** (`obligatedStudentCount` autoritativo por solape en `AssignmentView`), (2) se redactó, aprobó, implementó y verificó [`SPEC-12`](../specs/SPEC-12-mejoras-pedagogicas-y-progreso.md) (Etapa 13 — Mejoras pedagógicas, retroalimentación y progreso, `ENG-170` a `ENG-176` en `Hecho`), (3) se redactó, aprobó e implementó [`SPEC-13`](../specs/SPEC-13-inicio-de-sesion-con-google.md) (Etapa 14 — Inicio de sesión con Google, en estado `Implementada` con `ENG-180` a `ENG-184` en `Hecho` y verificación automatizada RF-1 a RF-10 en verde; validación manual en `https://upwardenglish.app` pendiente de activar credenciales en Render y `GOOGLE_OAUTH_ENABLED=true`), y (4) se redactó, aprobó e implementó [`SPEC-14`](../specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (Etapa 15 — Experiencia audiovisual y multimedia de microjuegos, en estado `Implementada` con `ENG-190` a `ENG-195` en `Hecho` y verificación automatizada RF-1 a RF-11 en verde; validación manual en tablet/teléfono real pendiente para pasar a `Verificada`). El 2026-12-17 (Ronda 25, decisiones 157 y 158) se aprobó e implementó [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) (Etapa 16 — Diseño visual Kids para el panel docente, en estado `Implementada` con `Q-01` a `Q-06` aceptadas, [`bocetos-spec-15-panel-docente.md`](./bocetos-spec-15-panel-docente.md) aprobados y `ENG-200` a `ENG-206` en `Hecho`; validación manual en dispositivos reales con la profesora pendiente para pasar a `Verificada`). El 2026-12-23 (Ronda 26, decisión 159) se aprobó e implementó [`SPEC-16`](../specs/SPEC-16-avisos-de-clase.md) (Etapa 17 — Avisos de clase, en estado `Implementada` con `ENG-210` a `ENG-216` en `Hecho`; validación manual en dispositivos reales pendiente para pasar a `Verificada`). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 18 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16` y `SPEC-17` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-225`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 165     |
-| En curso  | 1       |
-| Por hacer | 7       |
+| Hecho     | 180     |
+| En curso  | 0       |
+| Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **173** |
+| **Total** | **180** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -422,6 +422,20 @@ Compuerta SDD cumplida: [`SPEC-16`](../specs/SPEC-16-avisos-de-clase.md) se encu
 | ENG-214 | Interfaz docente `/anuncios` (diseño Kids `SPEC-15`, entrada «Avisos» en *Docencia*, segregación en `proxy.ts`, formulario crear/editar con selector combinado, subida de imágenes/PDFs, enlaces, fijado, modal «Leído por X de Y», diálogo destructivo de eliminación y botón rápido en `/grupos/[id]`) | P1 | SPEC-16, ENG-211, ENG-212 | SPEC-16 | Hecho |
 | ENG-215 | Interfaz del portal del estudiante (bloque compacto de 2–3 avisos en `/inicio`, ítem `Avisos` con badge en `StudentNav` con objetivos `>= 48 px` en `360 px`, vista `/avisos` Kids con `ListenButton` TTS + «¡Entendido!» y Teens, galería de imágenes, «Abrir PDF»/«Descargar», `NetworkOnly` e higiene en logout) | P1 | SPEC-16, ENG-213 | SPEC-16 | Hecho |
 | ENG-216 | Cierre y verificación de `SPEC-16`: suites de integración API (PostgreSQL 18 + MinIO real: `%PDF-`, anti-IDOR, cambio de grupo, concurrencia de 3 fijados), Web + Playwright E2E + `axe` WCAG 2.2 AA (`360×800`/`800×1280`/`1280×800`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs` 0 errores y actualización de `manual-profesora.md` | P1 | ENG-210 a ENG-215 | SPEC-16 | Hecho |
+
+### Etapa 18 — Aula de grupo y sábana de calificaciones (`SPEC-17`, decisión 160)
+
+[`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) figura **`Implementada`** (2026-12-25, decisión 160, `ENG-220`–`ENG-225` en `Hecho`; pendiente validación manual en dispositivos reales y Excel `es-CO` para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-17 | Redactar y aprobar `SPEC-17` — Aula de grupo y sábana de calificaciones (decisión 160: `/grupos/[id]` por pestañas accesibles + sábana matricial por grupo con solape de membresías + exportación CSV `es-CO` en servidor, 0 migraciones Prisma) | P1 | Decisión 160 | SPEC-17 | Hecho |
+| ENG-220 | Esquemas Zod y tipos compartidos en `packages/shared/src/api/gradebook.ts` (estados de celda, consultas, respuesta matricial y utilidades puras `sanitizeCsvCell` anti *CSV Injection* + `formatCsvDecimal`) (RF-1) | P1 | SPEC-17 | SPEC-17 | Hecho |
+| ENG-221 | Backend `GradebookService` en `StatsModule` (`GET /api/v1/stats/groups/:id/gradebook`, 3 queries indexadas, ventana 90d por defecto, solape `GroupMembership` Decisión 151, 8 estados de celda, último intento `graded`, exclusión de `game` y canceladas en promedios, `passingScore` organizacional y paginación horizontal de 20 columnas) (RF-2, RF-3, RF-4, RF-6) | P1 | SPEC-17, ENG-220 | SPEC-17 | Hecho |
+| ENG-222 | Exportación CSV en servidor (`GET /api/v1/stats/groups/:id/gradebook/export`, `UTF-8 BOM`, `excel_es` `;` + `,` decimal y `csv_standard` `,` + `.`, neutralización anti *CSV Injection*, `Cache-Control: no-store`, tope `100 × 200` con `422 GRADEBOOK_EXPORT_LIMIT_EXCEEDED`, rate limit `20/min` y cero PII en logs) (RF-5, RF-6) | P1 | SPEC-17, ENG-220, ENG-221 | SPEC-17 | Hecho |
+| ENG-223 | Refactor accesible de `/grupos/[id]` en `tablist` WAI-ARIA bajo diseño Kids `SPEC-15` (`Alumnos` por defecto, `Tareas`, `Calificaciones` y `Avisos` enlazando `SPEC-16`), carga perezosa por pestaña y sincronización `?tab=...` en URL preservando rutas globales y `data-testid` existentes (RF-7) | P1 | SPEC-17 | SPEC-17 | Hecho |
+| ENG-224 | UI de Sábana de calificaciones en `/grupos/[id]?tab=calificaciones` (`EditorialTable` con primera columna fija, doble codificación accesible, filtros de periodo/trasladados/canceladas, paginación horizontal, descarga CSV con aviso de privacidad, deep-link `/revision?attemptId=...` y acceso directo desde `/estadisticas?tab=groups`) (RF-8, RF-9) | P1 | SPEC-17, ENG-221, ENG-222, ENG-223 | SPEC-17 | Hecho |
+| ENG-225 | Cierre y verificación de `SPEC-17`: pruebas en PostgreSQL 18 real (solape, trasladados, reintentos, canceladas, *CSV Injection*, `es-CO` y p95 `< 500 ms` con `100 × 50`), Playwright E2E + `axe` `wcag22aa` (`360×800`/`800×1280`/`1280×800`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-220 a ENG-224 | SPEC-17 | Hecho |
 
 ---
 

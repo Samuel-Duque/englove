@@ -33,10 +33,30 @@ export function EditorialBadge({ children, tone = 'neutral' }: {
   return <span className={styles.badge} data-tone={tone}>{children}</span>;
 }
 
-export function EditorialTable({ children, labelledBy }: { children: ReactNode; labelledBy: string }) {
+export function EditorialTable({
+  children,
+  labelledBy,
+  className,
+  tableClassName,
+  testId,
+}: {
+  children: ReactNode;
+  labelledBy: string;
+  className?: string;
+  tableClassName?: string;
+  testId?: string;
+}) {
   return (
-    <div className={styles.tableScroll} role="region" aria-labelledby={labelledBy} tabIndex={0}>
-      <table className={styles.table} role="table">{children}</table>
+    <div
+      className={className ? `${styles.tableScroll} ${className}` : styles.tableScroll}
+      role="region"
+      aria-labelledby={labelledBy}
+      tabIndex={0}
+      data-testid={testId}
+    >
+      <table className={tableClassName ? `${styles.table} ${tableClassName}` : styles.table} role="table">
+        {children}
+      </table>
     </div>
   );
 }

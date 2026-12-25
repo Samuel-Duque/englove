@@ -5,6 +5,8 @@ import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import {
   GamesLeaderboardResponse,
   GamesPracticeSummary,
+  GradebookExportFormat,
+  GroupGradebookResponse,
   GroupStatsResponse,
   LeaderboardResponse,
   StatsOverviewResponse,
@@ -15,11 +17,14 @@ import {
   StatsGroupQueryDto,
   StatsLeaderboardQueryDto,
   StatsStudentQueryDto,
+  StatsGradebookQueryDto,
+  StatsGradebookExportQueryDto,
 } from './dto/stats-query.dto';
 import { OverviewStatsService } from './overview-stats.service';
 import { GroupStatsService } from './group-stats.service';
 import { StudentStatsService } from './student-stats.service';
 import { LeaderboardStatsService } from './leaderboard-stats.service';
+import { GradebookService } from './gradebook.service';
 import { computeGamesPracticeSummary } from './stats-helpers';
 
 @Injectable()
@@ -28,6 +33,7 @@ export class StatsService {
   private readonly groupStats: GroupStatsService;
   private readonly studentStats: StudentStatsService;
   private readonly leaderboardStats: LeaderboardStatsService;
+  private readonly gradebookService: GradebookService;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -37,6 +43,7 @@ export class StatsService {
     @Optional() groupStats?: GroupStatsService,
     @Optional() studentStats?: StudentStatsService,
     @Optional() leaderboardStats?: LeaderboardStatsService,
+    @Optional() gradebookService?: GradebookService,
   ) {
     this.overviewStats = overviewStats ?? new OverviewStatsService(prisma);
     this.groupStats = groupStats ?? new GroupStatsService(prisma, gamificationService);
@@ -44,6 +51,8 @@ export class StatsService {
       studentStats ?? new StudentStatsService(prisma, gamificationService, featureFlagsService);
     this.leaderboardStats =
       leaderboardStats ?? new LeaderboardStatsService(prisma, gamificationService);
+    this.gradebookService =
+      gradebookService ?? new GradebookService(prisma, featureFlagsService);
   }
 
   async getOverview(
@@ -99,5 +108,21 @@ export class StatsService {
     query: StatsLeaderboardQueryDto,
   ): Promise<GamesLeaderboardResponse> {
     return this.leaderboardStats.getGamesLeaderboard(organizationId, query);
+  }
+
+  async getGroupGradebook(
+    organizationId: string,
+    groupId: string,
+    query: StatsGradebookQueryDto,
+  ): Promise<GroupGradebookResponse> {
+    return this.gradebookService.getGroupGradebook(organizationId, groupId, query);
+  }
+
+  async exportGroupGradebookCsv(
+    organizationId: string,
+    groupId: string,
+    query: StatsGradebookExportQueryDto,
+  ): Promise<{ filename: string; content: string; format: GradebookExportFormat }> {
+    return this.gradebookService.exportGroupGradebookCsv(organizationId, groupId, query);
   }
 }

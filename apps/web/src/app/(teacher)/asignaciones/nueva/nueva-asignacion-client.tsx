@@ -87,6 +87,8 @@ export function NuevaAsignacionClient() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const preselectedActivityId = searchParams.get('activityId')?.trim().toLowerCase() ?? '';
+  const preselectedGroupId = searchParams.get('groupId')?.trim() ?? '';
+  const preselectedGroupAppliedRef = useRef(false);
 
   const activitiesQuery = useQuery({
     queryKey: PUBLISHED_ACTIVITIES_ALL_QUERY_KEY,
@@ -169,6 +171,17 @@ export function NuevaAsignacionClient() {
   const [dueEdited, setDueEdited] = useState<boolean>(false);
   const [politeAnnouncement, setPoliteAnnouncement] = useState<string>('');
   const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (preselectedGroupAppliedRef.current || !preselectedGroupId || !groupsQuery.isSuccess) {
+      return;
+    }
+    preselectedGroupAppliedRef.current = true;
+    const match = (groupsQuery.data?.items ?? []).find((g) => g.id === preselectedGroupId);
+    if (match) {
+      setSelectedGroupIds((prev) => (prev.includes(match.id) ? prev : [...prev, match.id]));
+    }
+  }, [preselectedGroupId, groupsQuery.isSuccess, groupsQuery.data]);
 
   const showError = (msg: string) => {
     setFormError(msg);

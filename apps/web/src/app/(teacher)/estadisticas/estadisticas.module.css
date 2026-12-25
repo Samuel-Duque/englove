@@ -110,6 +110,28 @@
   cursor: default;
 }
 
+.gradebookLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--border-brand, #4a2511);
+  border-radius: var(--radius-btn, 14px);
+  background: var(--accent-primary, #c6470b);
+  color: #ffffff;
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--border-brand, #4a2511);
+  white-space: nowrap;
+}
+
+.gradebookLink:hover {
+  background: var(--accent-primary-hover, #a53906);
+}
+
 .filterCard {
   display: flex;
   flex-wrap: wrap;

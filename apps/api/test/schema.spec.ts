@@ -14,12 +14,13 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 32 models with 31 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 33 models with 32 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(32);
+    expect(modelNames.length).toBe(33);
     expect(modelNames).toContain('Organization');
+    expect(modelNames).toContain('Unit');
     expect(modelNames).toContain('ActivityMediaAsset');
     expect(modelNames).toContain('Announcement');
     expect(modelNames).toContain('AnnouncementGroup');
@@ -239,5 +240,36 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(readBody).toMatch(/@@index\(\[organization_id,\s*student_id,\s*read_at\]\)/);
     expect(readBody).toMatch(/announcement\s+Announcement.*onDelete:\s*Cascade/);
     expect(readBody).toMatch(/student\s+Student.*onDelete:\s*Cascade/);
+  });
+
+  it('SPEC-18 RF-2: schema.prisma declara 33 modelos (32 tenant con organization_id), Unit con onDelete Restrict, Activity.unit_id SetNull e índices de migración', () => {
+    const spec18MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261225120000_spec18_curricular_units/migration.sql',
+    );
+    const spec18Migration = fs.readFileSync(spec18MigrationPath, 'utf8');
+
+    expect(spec18Migration).toContain('CREATE TABLE "units"');
+    expect(spec18Migration).toMatch(/CHECK\s*\(\s*"position"\s*>=\s*0\s*\)/i);
+    expect(spec18Migration).toContain('ALTER TABLE "activities" ADD COLUMN "unit_id" UUID');
+    expect(spec18Migration).toContain('ON "units"("organization_id", "level", "archived_at", "position")');
+    expect(spec18Migration).toContain('ON "units"("created_by")');
+    expect(spec18Migration).toContain('ON "activities"("organization_id", "unit_id")');
+    expect(spec18Migration).toContain('ON DELETE SET NULL');
+
+    const unitBody = schemaContent.match(/model\s+Unit\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(unitBody).toMatch(/\borganization_id\s+String\b/);
+    expect(unitBody).toMatch(/\blevel\s+Level\b/);
+    expect(unitBody).toMatch(/\barchived_at\s+DateTime\?/);
+    expect(unitBody).toMatch(/organization\s+Organization.*onDelete:\s*Restrict/);
+    expect(unitBody).toMatch(/creator\s+User.*onDelete:\s*Restrict/);
+    expect(unitBody).toMatch(/@@index\(\[organization_id,\s*level,\s*archived_at,\s*position\]\)/);
+    expect(unitBody).toMatch(/@@index\(\[created_by\]\)/);
+    expect(unitBody).toMatch(/@@map\("units"\)/);
+
+    const activityBody = schemaContent.match(/model\s+Activity\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(activityBody).toMatch(/\bunit_id\s+String\?/);
+    expect(activityBody).toMatch(/unit\s+Unit\?.*onDelete:\s*SetNull/);
+    expect(activityBody).toMatch(/@@index\(\[organization_id,\s*unit_id\]\)/);
   });
 });

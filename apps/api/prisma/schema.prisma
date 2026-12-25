@@ -114,6 +114,7 @@ model Organization {
   students            Student[]
   groups              Group[]
   memberships         GroupMembership[]
+  units               Unit[]
   activities          Activity[]
   fill_blank_details  FillBlankDetail[]
   open_q_details      OpenQuestionDetail[]
@@ -161,6 +162,7 @@ model User {
   oauth_accounts         UserOAuthAccount[]
   password_reset_tokens  PasswordResetToken[]
   email_change_requests  EmailChangeRequest[]
+  units                  Unit[]               @relation("UnitCreator")
   activities             Activity[]           @relation("ActivityCreator")
   reviews                Review[]             @relation("ReviewAuthor")
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
@@ -315,9 +317,31 @@ model GroupMembership {
   @@map("group_memberships")
 }
 
+model Unit {
+  id              String    @id @default(uuid()) @db.Uuid
+  organization_id String    @db.Uuid
+  level           Level
+  title           String    @db.VarChar(100)
+  description     String?   @db.VarChar(300)
+  position        Int       @default(0)
+  archived_at     DateTime? @db.Timestamptz @map("archived_at")
+  created_by      String    @db.Uuid @map("created_by")
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator      User         @relation("UnitCreator", fields: [created_by], references: [id], onDelete: Restrict)
+  activities   Activity[]
+
+  @@index([organization_id, level, archived_at, position])
+  @@index([created_by])
+  @@map("units")
+}
+
 model Activity {
   id                        String         @id @default(uuid()) @db.Uuid
   organization_id           String         @db.Uuid
+  unit_id                   String?        @db.Uuid @map("unit_id")
   type                      ActivityType
   level                     Level
   title                     String
@@ -332,6 +356,7 @@ model Activity {
   updated_at                DateTime       @updatedAt @db.Timestamptz
 
   organization         Organization        @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  unit                 Unit?               @relation(fields: [unit_id], references: [id], onDelete: SetNull)
   creator              User                @relation("ActivityCreator", fields: [created_by], references: [id], onDelete: Restrict)
   parent               Activity?           @relation("ActivityVersion", fields: [parent_id], references: [id], onDelete: Restrict)
   children             Activity[]          @relation("ActivityVersion")
@@ -345,6 +370,7 @@ model Activity {
   activity_media_assets ActivityMediaAsset[]
 
   @@index([organization_id, level, type, status])
+  @@index([organization_id, unit_id])
   @@index([parent_id])
   @@index([created_by])
   @@map("activities")

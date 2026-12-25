@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
   ArrowLeft,
@@ -20,10 +20,13 @@ import {
   Level,
   ActivityEditor,
   ActivityEditorSchema,
+  UnitListResponseSchema,
   normalizeExamWeights,
+  type UnitListResponse,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { mapActivityImageErrorMessage } from '../../../lib/activity-image-upload';
+import { mapUnitErrorMessage } from '../../../lib/unit-errors';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../lib/activity-labels';
 import {
@@ -95,6 +98,7 @@ interface MutationPayload {
   title: string;
   type: ActivityType;
   level: Level;
+  unitId: string | null;
   config: unknown;
   answerKey: unknown;
   expectedDurationSeconds: number | null;
@@ -116,9 +120,29 @@ export function ActivityEditorComponent({
   // Core metadata
   const [title, setTitle] = useState(initialActivity?.title ?? '');
   const [level, setLevel] = useState<Level>(initialActivity?.level ?? Level.A1);
+  const [unitId, setUnitId] = useState<string | null>(initialActivity?.unit?.id ?? null);
+  const [unitClearedNotice, setUnitClearedNotice] = useState<string | null>(null);
   const [type, setType] = useState<ActivityType>(
     initialActivity?.type ?? ActivityType.fill_blank,
   );
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'active', level],
+    queryFn: ({ signal }) =>
+      apiFetch<UnitListResponse>(`/api/v1/units?level=${encodeURIComponent(level)}`, {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
+  });
+  const unitOptions = unitsQuery.data?.items ?? [];
+
+  const handleLevelChange = (nextLevel: Level) => {
+    setLevel(nextLevel);
+    if (nextLevel !== level && unitId !== null) {
+      setUnitId(null);
+      setUnitClearedNotice('Se quitó la unidad porque pertenece al nivel anterior.');
+    }
+  };
   const [currentStatus, setCurrentStatus] = useState<ActivityStatus>(
     initialActivity?.status ?? ActivityStatus.draft,
   );
@@ -306,8 +330,8 @@ export function ActivityEditorComponent({
     }
   }, [error]);
 
-  const buildPayload = (options?: { allowFallbackTitle?: boolean; forPreview?: boolean }) =>
-    buildActivityPayload(
+  const buildPayload = (options?: { allowFallbackTitle?: boolean; forPreview?: boolean }) => ({
+    ...buildActivityPayload(
       {
         title,
         type,
@@ -336,12 +360,15 @@ export function ActivityEditorComponent({
         timedQuestions,
       },
       options,
-    );
+    ),
+    unitId,
+  });
 
   const patchPayloadBody = (payload: MutationPayload) =>
     JSON.stringify({
       title: payload.title,
       level: payload.level,
+      unitId: payload.unitId,
       config: payload.config,
       answerKey: payload.answerKey,
       expectedDurationSeconds: payload.expectedDurationSeconds,
@@ -367,8 +394,11 @@ export function ActivityEditorComponent({
     onSuccess: (data) => {
       setDraftId(data.id);
       setCurrentStatus(data.status);
+      setUnitId(data.unit?.id ?? null);
+      setUnitClearedNotice(null);
       onActivityUpdated?.(data);
       queryClient.invalidateQueries({ queryKey: ['teacher', 'activities'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher', 'units'] });
       queryClient.setQueryData(['teacher', 'activity', data.id], data);
       if (initialActivity?.id) {
         setSuccess('Actividad guardada correctamente');
@@ -387,7 +417,9 @@ export function ActivityEditorComponent({
             err.code === 'INVALID_MEDIA_FORMAT' ||
             err.code === 'MEDIA_NOT_AVAILABLE'
             ? mapActivityImageErrorMessage(err.code, err.message)
-            : err.message,
+            : err.code.startsWith('UNIT_')
+              ? mapUnitErrorMessage(err.code, err.message)
+              : err.message,
         );
       } else if (err instanceof Error) {
         setHasAttemptsConflict(false);
@@ -753,7 +785,15 @@ export function ActivityEditorComponent({
           title={title}
           onTitleChange={setTitle}
           level={level}
-          onLevelChange={setLevel}
+          onLevelChange={handleLevelChange}
+          unitId={unitId}
+          onUnitChange={(nextUnitId) => {
+            setUnitId(nextUnitId);
+            setUnitClearedNotice(null);
+          }}
+          unitOptions={unitOptions}
+          initialUnit={initialActivity?.unit ?? null}
+          unitClearedNotice={unitClearedNotice}
           expectedDuration={expectedDuration}
           onExpectedDurationChange={setExpectedDuration}
           minPlausible={minPlausible}

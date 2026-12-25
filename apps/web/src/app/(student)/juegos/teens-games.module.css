@@ -472,3 +472,18 @@
     transform: none;
   }
 }
+
+.unitBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-control, #9a7b5c);
+  background: var(--surface-2, #f5ead8);
+  color: var(--ink-primary, #2b150a);
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

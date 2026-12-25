@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsIn, IsInt, IsISO8601, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ActivityType, GradebookExportFormat, GradebookSortColumns, Level } from '@upward-english/shared';
+import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 function parseOptionalBoolean({ value }: { value: unknown }): unknown {
   if (value === undefined || value === null || value === '') return undefined;
@@ -126,6 +127,10 @@ export class StatsGradebookQueryDto {
   @Min(1)
   @Max(50)
   columnLimit?: number;
+
+  @IsOptional()
+  @IsUnitFilter()
+  unitId?: string;
 }
 
 export class StatsGradebookExportQueryDto {
@@ -159,4 +164,8 @@ export class StatsGradebookExportQueryDto {
   @IsOptional()
   @IsIn(['excel_es', 'csv_standard'])
   format?: GradebookExportFormat;
+
+  @IsOptional()
+  @IsUnitFilter()
+  unitId?: string;
 }

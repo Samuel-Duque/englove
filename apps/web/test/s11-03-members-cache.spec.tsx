@@ -97,6 +97,7 @@ const ASSIGNMENT_VIEW: AssignmentView = {
     level: Level.A2,
     version: 1,
     status: ActivityStatus.published,
+    unit: null,
   },
   group: {
     id: GROUP_ID,

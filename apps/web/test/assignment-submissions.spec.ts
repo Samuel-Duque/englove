@@ -27,6 +27,7 @@ const baseAssignment: AssignmentView = {
     level: Level.A2,
     version: 1,
     status: ActivityStatus.published,
+    unit: null,
   },
   group: {
     id: 'grp-1',

@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Implementada |
 | Etapa | 19 — Unidades curriculares |
 | Tareas | ENG-230 a ENG-236 |
 | Referencias | CONTEXT §2.4, §5.1–§5.3, §6, §7.2, §8, §14 (decisiones 20, 34, 58, 66, 67, 73, 75, 80, 81, 88, 89, 95, 98, 126, 130, 133, 141, 149, 150, 151, 152, 157–161), §16–§17 · architecture §3.1–§3.3, §3.6, §3.8, §4.1–§4.3, §6.2–§6.5, §8.1–§8.5, §10.2–§10.3, §13 · SPEC-03, SPEC-04, SPEC-05, SPEC-06, SPEC-10, SPEC-12, SPEC-15, SPEC-17 |
-| Aprobada por / fecha | — |
+| Aprobada por / fecha | Líder del proyecto / 2026-12-25 |
 
 ## 1. Contexto y objetivo
 
@@ -301,3 +301,5 @@ Ninguna bloqueante a la fecha de esta versión. Las tres definiciones de diseño
 | Fecha | Cambio | Motivo |
 | --- | --- | --- |
 | 2026-12-25 | Creación de `SPEC-18` en estado `En revisión` (10 RF trazados a `ENG-230`–`ENG-236`, modelo Prisma `Unit` + `Activity.unit_id`, módulo `UnitsModule`, filtros transversales incluyendo sábana `SPEC-17`, `unitProgress[]` server-side en `<= 2` clics y filtro opcional en `/juegos` bajo Decisión 161) | Formalización SDD de la Etapa 19 — Unidades curriculares (cierre de Ola 1 del Plan Maestro SDD) |
+| 2026-12-25 | Aprobación formal por el líder del proyecto (`Estado: Aprobada`) | Autorización explícita para iniciar la implementación de `ENG-230` a `ENG-236` |
+| 2026-12-25 | Implementación completa (`Estado: Implementada`, `ENG-230`–`ENG-236` en `Hecho`): migración `20261225120000_spec18_curricular_units`, `UnitsModule`, filtros `unitId`, `unitProgress[]` server-side, gestor/filtros docentes, acordeones y filtro `/juegos` Kids/Teens, `manual-profesora.md` actualizado. Evidencia: `shared` 94/94, `web` 415/415, `api` 583 passed (2 skipped, 0 failed en PG18), `e2e/spec-18-units.spec.ts` 7/7 (`axe` `wcag22aa` 0 violaciones en `360`/`800`/`1280`), `check:e2e-quality` 0 violaciones, Worker `799 237` bytes gzip (`0.762 MB`), `check-guardrails.mjs --all` 0 errores. | Cierre técnico de la Etapa 19 — Unidades curriculares (pendiente validación manual en dispositivos reales para `Verificada`) |

@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Actualizado al 25 de diciembre de 2026 (`SPEC-12`, `SPEC-14`, `SPEC-16` y `SPEC-17`).**
+**DOC-06 · Actualizado al 25 de diciembre de 2026 (`SPEC-12`, `SPEC-14`, `SPEC-16`, `SPEC-17` y `SPEC-18`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -107,7 +107,19 @@ Dentro de un grupo, abre la pestaña **Calificaciones** (o entra desde **Estadí
 
 ## 5. Crear y mantener actividades
 
-En **Actividades** puedes buscar y filtrar el catálogo por nivel, tipo y estado. Al crear, escoge el tipo antes de completar el contenido: después de guardar no se puede cambiar. El título debe permitirte reconocer el objetivo de la tarea.
+En **Actividades** puedes buscar y filtrar el catálogo por nivel, tipo, **unidad** y estado. Al crear, escoge el tipo antes de completar el contenido: después de guardar no se puede cambiar. El título debe permitirte reconocer el objetivo de la tarea.
+
+### Unidades curriculares (`SPEC-18`)
+
+Las **unidades curriculares** te permiten agrupar actividades y microjuegos de un mismo nivel MCER (`A1`–`B2`), por ejemplo `Unit 1: Greetings & Family` o `Unit 2: Daily Routines`:
+
+1. En **Actividades**, pulsa **Unidades**.
+2. Elige el **Nivel MCER** (`A1`–`B2`). Puedes crear hasta **30 unidades activas por nivel** y **100 por organización**.
+3. Escribe el **Título de la unidad** (y una descripción opcional) y pulsa **Crear unidad**.
+4. Usa los botones **Subir** y **Bajar** para definir el orden pedagógico de las unidades del nivel.
+5. Para vincular una actividad, selecciona **Unidad (opcional)** en el editor al crearla o editarla. Si cambias el nivel de un borrador que tenía unidad, el selector se limpia automáticamente para evitar inconsistencias.
+6. **Archivar vs. Eliminar:** si una unidad ya tiene actividades vinculadas, **Eliminar** estará deshabilitado; usa **Archivar** para ocultarla en nuevos selectores sin perder actividades ni historial. Puedes restaurarla cuando quieras con **Mostrar archivadas → Restaurar**.
+7. **Filtros y vista del alumno:** puedes filtrar por unidad (o **Sin unidad**) en **Actividades**, **Asignaciones**, **Grupos → Tareas** y **Grupos → Calificaciones** (el filtro también se aplica al **Exportar CSV**). En **Inicio**, los estudiantes siguen viendo sus misiones activas arriba (a 2 clics) y, si existen unidades con tareas, un bloque de avance **Tus unidades** / **Unidades del curso** (`X de Y completadas`). En **Juegos**, la unidad sirve solo como etiqueta y filtro visual opcional: todos los microjuegos publicados siguen disponibles 24/7.
 
 **Duración esperada** es una referencia para interpretar el tiempo de trabajo. **Mínimo plausible** ayuda a detectar entregas demasiado rápidas; no es la fecha de cierre ni el límite de grabación. En Speaking el mínimo es fijo, de dos segundos.
 

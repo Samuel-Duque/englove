@@ -48,6 +48,7 @@ function makeActivity(index: number, overrides?: Partial<ActivitySummary>): Acti
     status: ActivityStatus.published,
     version: 1,
     parentId: null,
+    unit: null,
     createdAt: '2026-11-01T00:00:00.000Z',
     updatedAt: '2026-11-01T00:00:00.000Z',
     ...overrides,

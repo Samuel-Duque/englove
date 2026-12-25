@@ -12,6 +12,8 @@ import {
   AssignmentView,
   GroupListResponse,
   GroupListResponseSchema,
+  UnitListResponse,
+  UnitListResponseSchema,
   formatBogotaDateTime,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
@@ -95,6 +97,16 @@ export function AsignacionesClient() {
   const notice = searchParams.get('notice');
   const selectedGroup = searchParams.get('groupId') || 'all';
   const selectedAvailability = searchParams.get('availability') || 'all';
+  const selectedUnit = searchParams.get('unitId') || 'all';
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'all', 'with-archived'],
+    queryFn: ({ signal }) =>
+      apiFetch<UnitListResponse>('/api/v1/units?includeArchived=true', {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
+  });
 
   // Load all groups (including archived ones for historical filter, SPEC-04 RF-9)
   const groupsQuery = useQuery({
@@ -107,7 +119,7 @@ export function AsignacionesClient() {
   });
 
   const assignmentsQuery = useQuery({
-    queryKey: ['teacher', 'assignments', selectedGroup, selectedAvailability],
+    queryKey: ['teacher', 'assignments', selectedGroup, selectedAvailability, selectedUnit],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (selectedGroup !== 'all') {
@@ -115,6 +127,9 @@ export function AsignacionesClient() {
       }
       if (selectedAvailability !== 'all') {
         params.set('availability', selectedAvailability);
+      }
+      if (selectedUnit !== 'all') {
+        params.set('unitId', selectedUnit);
       }
       params.set('limit', '100');
       return apiFetch<AssignmentListResponse>(`/api/v1/assignments?${params.toString()}`, {
@@ -124,6 +139,7 @@ export function AsignacionesClient() {
     },
   });
 
+  const units = unitsQuery.data?.items ?? [];
   const groups = groupsQuery.data?.items ?? [];
   const assignments = assignmentsQuery.data?.items ?? [];
   const total = assignmentsQuery.data?.total ?? 0;
@@ -156,10 +172,19 @@ export function AsignacionesClient() {
     replaceParams(params);
   };
 
+  const handleUnitFilterChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    const params = new URLSearchParams(searchParams.toString());
+    if (val === 'all') params.delete('unitId');
+    else params.set('unitId', val);
+    replaceParams(params);
+  };
+
   const handleResetFilters = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete('groupId');
     params.delete('availability');
+    params.delete('unitId');
     replaceParams(params);
   };
 
@@ -169,7 +194,8 @@ export function AsignacionesClient() {
     replaceParams(params);
   };
 
-  const isFiltered = selectedGroup !== 'all' || selectedAvailability !== 'all';
+  const isFiltered =
+    selectedGroup !== 'all' || selectedAvailability !== 'all' || selectedUnit !== 'all';
 
   return (
     <div className={styles.page}>
@@ -248,6 +274,28 @@ export function AsignacionesClient() {
             <option value={AssignmentAvailability.open}>Abiertas</option>
             <option value={AssignmentAvailability.closed}>Cerradas</option>
             <option value={AssignmentAvailability.cancelled}>Canceladas</option>
+          </select>
+        </div>
+
+        <div className={styles.filterField}>
+          <label htmlFor="unit-filter" className={styles.filterLabel}>
+            Unidad
+          </label>
+          <select
+            id="unit-filter"
+            data-testid="teacher-assignments-unit-filter"
+            value={selectedUnit}
+            onChange={handleUnitFilterChange}
+            className={styles.select}
+          >
+            <option value="all">Todas las unidades</option>
+            <option value="none">Sin unidad</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.level} · {unit.title}
+                {unit.archivedAt ? ' (Archivada)' : ''}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -368,6 +416,12 @@ export function AsignacionesClient() {
                             {typeLabels[assignment.activity.type]} · Nivel {assignment.activity.level}{' '}
                             · v{assignment.activity.version}
                           </span>
+                          {assignment.activity.unit && (
+                            <span className={styles.unitBadge}>
+                              <span lang="en">{assignment.activity.unit.title}</span>
+                              {assignment.activity.unit.archivedAt ? ' (Archivada)' : ''}
+                            </span>
+                          )}
                         </th>
 
                         <td data-label="Grupo" className={styles.groupCell}>

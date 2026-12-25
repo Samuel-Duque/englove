@@ -1,12 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
   AssignmentAvailability,
   AssignmentListResponseSchema,
+  UnitListResponseSchema,
   type AssignmentListResponse,
+  type UnitListResponse,
 } from '@upward-english/shared';
 import { ErrorState } from '../../../../../components/error-state';
 import { EditorialTable, TeacherStatusBadge } from '../../../../../components/teacher-editorial';
@@ -50,19 +52,37 @@ export function GroupTasksTab({
   isArchived: boolean;
   isActive: boolean;
 }) {
-  const assignmentsQuery = useQuery({
-    queryKey: ['teacher', 'assignments', 'group-tab', groupId],
+  const [unitFilter, setUnitFilter] = useState<string>('all');
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'all', 'with-archived'],
     queryFn: ({ signal }) =>
-      apiFetch<AssignmentListResponse>(
-        `/api/v1/assignments?groupId=${encodeURIComponent(groupId)}&limit=100`,
-        {
-          schema: AssignmentListResponseSchema,
-          signal,
-        },
-      ),
+      apiFetch<UnitListResponse>('/api/v1/units?includeArchived=true', {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
     enabled: isActive,
   });
 
+  const assignmentsQuery = useQuery({
+    queryKey: ['teacher', 'assignments', 'group-tab', groupId, unitFilter],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({
+        groupId,
+        limit: '100',
+      });
+      if (unitFilter !== 'all') {
+        params.set('unitId', unitFilter);
+      }
+      return apiFetch<AssignmentListResponse>(`/api/v1/assignments?${params.toString()}`, {
+        schema: AssignmentListResponseSchema,
+        signal,
+      });
+    },
+    enabled: isActive,
+  });
+
+  const units = unitsQuery.data?.items ?? [];
   const assignments = assignmentsQuery.data?.items ?? [];
   const total = assignmentsQuery.data?.total ?? assignments.length;
 
@@ -79,6 +99,25 @@ export function GroupTasksTab({
           Tareas del grupo ({assignmentsQuery.isSuccess ? total : '…'})
         </h2>
         <div className={styles.actions}>
+          <label htmlFor="group-tasks-unit-filter" className="sr-only">
+            Filtrar tareas por unidad
+          </label>
+          <select
+            id="group-tasks-unit-filter"
+            data-testid="teacher-assignments-unit-filter"
+            className={styles.button}
+            value={unitFilter}
+            onChange={(e) => setUnitFilter(e.target.value)}
+          >
+            <option value="all">Todas las unidades</option>
+            <option value="none">Sin unidad</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.level} · {unit.title}
+                {unit.archivedAt ? ' (Archivada)' : ''}
+              </option>
+            ))}
+          </select>
           {!isArchived && (
             <Link
               href={`/asignaciones/nueva?groupId=${encodeURIComponent(groupId)}`}
@@ -155,12 +194,21 @@ export function GroupTasksTab({
               return (
                 <tr key={assignment.id}>
                   <th scope="row">
-                    <Link
-                      href={`/asignaciones/${assignment.id}`}
-                      className={styles.link}
-                    >
-                      {assignment.activity.title || 'Sin título'}
-                    </Link>
+                    <div>
+                      <Link
+                        href={`/asignaciones/${assignment.id}`}
+                        className={styles.link}
+                      >
+                        {assignment.activity.title || 'Sin título'}
+                      </Link>
+                      {assignment.activity.unit && (
+                        <div>
+                          <span className={styles.badge}>
+                            <span lang="en">{assignment.activity.unit.title}</span>
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </th>
                   <td>{getActivityTypeLabel(assignment.activity.type)}</td>
                   <td>{assignment.activity.level}</td>

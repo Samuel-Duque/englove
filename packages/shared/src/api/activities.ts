@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityStatus, ActivityType, Level } from '../enums';
+import { UnitRefSchema } from './units';
 
 export const ActivitySummarySchema = z.object({
   id: z.string(),
@@ -9,6 +10,7 @@ export const ActivitySummarySchema = z.object({
   status: z.nativeEnum(ActivityStatus).optional().default(ActivityStatus.published),
   version: z.number().int().optional().default(1),
   parentId: z.string().nullable().optional().default(null),
+  unit: UnitRefSchema.nullable().optional().default(null),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   createdAt: z.string().optional().default(() => new Date().toISOString()),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor

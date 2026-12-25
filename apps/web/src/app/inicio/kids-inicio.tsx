@@ -11,12 +11,14 @@ import {
   type AssignmentCard,
   type StudentAnnouncementView,
   type StudentGameCard,
+  type UnitProgressSummary,
 } from '@upward-english/shared';
 import { ArrowRight, Check, Compass, Flag, Gamepad2, MessageCircle, Play, RotateCcw, Shield, Star } from 'lucide-react';
 import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { ListenButton } from '../../components/listen-button';
 import { ErrorState } from '../../components/error-state';
 import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
+import { StudentUnitProgress } from '../../components/student-unit-progress';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import styles from './kids-inicio.module.css';
@@ -117,6 +119,11 @@ function MissionCard({ card, position, startingCardId, onStart }: {
         <div className={styles.cardHeading}>
           <div>
             <h3 lang="en">{card.activity.title}</h3>
+            {card.activity.unit && (
+              <span className={styles.unitBadge} data-testid="student-card-unit-badge">
+                <span lang="en">{card.activity.unit.title}</span>
+              </span>
+            )}
             {hasDeadline && <p>Fecha límite <time dateTime={due.toISOString()}>{dateFormat.format(due)}</time></p>}
           </div>
           <ListenButton text={card.activity.title} />
@@ -239,6 +246,7 @@ export function KidsInicio({
   name,
   level,
   cards,
+  unitProgress = [],
   activeFilter,
   setFilter,
   startingCardId,
@@ -259,6 +267,7 @@ export function KidsInicio({
   name: string;
   level?: string | null;
   cards: AssignmentCard[];
+  unitProgress?: UnitProgressSummary[];
   activeFilter: AssignmentFilter;
   setFilter: (filter: AssignmentFilter) => void;
   startingCardId: string | null;
@@ -353,6 +362,16 @@ export function KidsInicio({
           </>
         )}
       </section>
+
+      {!isLoading && !hasError && (
+        <StudentUnitProgress
+          variant="kids"
+          unitProgress={unitProgress}
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       {gamesEnabled && (
         <section className={styles.microgamesSection} aria-labelledby="kids-microgames-title">

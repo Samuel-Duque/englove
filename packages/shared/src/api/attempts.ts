@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityType, AttemptStatus, Level, Role, AgeSegment, GameMechanic } from '../enums';
+import { UnitProgressSummarySchema, UnitRefSchema } from './units';
 
 const AttemptViewSchema = z.object({
   id: z.string(),
@@ -44,6 +45,7 @@ const StudentGameCardSchema = z.object({
   lastPlayedAt: z.string().nullable().optional(),
   status: z.enum(['not_started', 'in_progress', 'completed']).default('not_started'),
   inProgressAttemptId: z.string().nullable().optional(),
+  unit: UnitRefSchema.nullable().optional().default(null),
 });
 
 export type StudentGameCard = z.infer<typeof StudentGameCardSchema>;
@@ -103,6 +105,7 @@ const AssignmentCardSchema = z.object({
     level: z.nativeEnum(Level),
     version: z.number().int().optional(),
     mechanic: z.nativeEnum(GameMechanic).optional(),
+    unit: UnitRefSchema.nullable().optional().default(null),
   }),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor en respuesta de intento
   opensAt: z.string().default(''),
@@ -125,6 +128,7 @@ export const AssignmentCardListResponseSchema = z.object({
   total: z.number().int().optional().default(0),
   offset: z.number().int().optional(),
   limit: z.number().int().optional(),
+  unitProgress: z.array(UnitProgressSummarySchema).optional().default([]),
 });
 
 export type AssignmentCardListResponse = z.infer<typeof AssignmentCardListResponseSchema>;

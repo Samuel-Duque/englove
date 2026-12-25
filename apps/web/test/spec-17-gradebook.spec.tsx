@@ -75,6 +75,7 @@ const GRADEBOOK_DATA: GroupGradebookResponse = {
       activityTitle: 'Daily Routine Check',
       activityType: ActivityType.fill_blank,
       level: Level.A1,
+      unit: null,
       opensAt: '2026-12-01T13:00:00.000Z',
       dueAt: '2026-12-10T23:00:00.000Z',
       cancelledAt: null,

@@ -20,6 +20,7 @@ import {
   scoreToGameStars,
   type GameMechanic,
   type StudentGameCard,
+  type UnitRef,
 } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
 import styles from './teens-games.module.css';
@@ -56,6 +57,9 @@ interface TeensGamesZoneProps {
   onFilterChange: (filter: TeensGameFilter) => void;
   levelFilter?: TeensLevelFilter;
   onLevelFilterChange?: (level: TeensLevelFilter) => void;
+  availableUnits?: UnitRef[];
+  unitFilter?: 'all' | string;
+  onUnitFilterChange?: (unitId: 'all' | string) => void;
   studentLevel?: Level | string | null;
   gamesEnabled: boolean;
   catalogAvailable: boolean;
@@ -122,6 +126,11 @@ function TeensGameCard({
             {game.title}
           </h2>
         </div>
+        {game.unit && (
+          <span className={styles.unitBadge} data-testid="student-card-unit-badge">
+            <span lang="en">{game.unit.title}</span>
+          </span>
+        )}
 
         <div className={styles.practiceRow}>
           <div
@@ -201,6 +210,9 @@ export function TeensGamesZone({
   onFilterChange,
   levelFilter = 'all',
   onLevelFilterChange,
+  availableUnits = [],
+  unitFilter = 'all',
+  onUnitFilterChange,
   studentLevel = null,
   gamesEnabled,
   catalogAvailable,
@@ -372,6 +384,33 @@ export function TeensGamesZone({
             </div>
           )}
 
+          {onUnitFilterChange && availableUnits.length > 0 && (
+            <div
+              className={styles.filters}
+              role="group"
+              aria-label="Filtrar microjuegos por unidad"
+              data-testid="student-games-unit-filter"
+            >
+              <button
+                type="button"
+                aria-pressed={unitFilter === 'all'}
+                onClick={() => onUnitFilterChange('all')}
+              >
+                Todas las unidades
+              </button>
+              {availableUnits.map((unit) => (
+                <button
+                  key={unit.id}
+                  type="button"
+                  aria-pressed={unitFilter === unit.id}
+                  onClick={() => onUnitFilterChange(unit.id)}
+                >
+                  <span lang="en">{unit.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {filteredGames.length > 0 ? (
             <div className={styles.grid}>
               {filteredGames.map((game) => (
@@ -381,24 +420,25 @@ export function TeensGamesZone({
           ) : (
             <div className={styles.noticeCard} role="status">
               <FoxTeensIllustration className={styles.noticeIllustration} />
-              {levelFilter !== 'all' ? (
+              {levelFilter !== 'all' || unitFilter !== 'all' ? (
                 <>
                   <p>
-                    No hay juegos publicados en el nivel {levelFilter} todavía.
+                    {unitFilter !== 'all'
+                      ? 'No hay juegos que coincidan con la unidad seleccionada.'
+                      : `No hay juegos publicados en el nivel ${levelFilter} todavía.`}
                   </p>
-                  {onLevelFilterChange && (
-                    <button
-                      type="button"
-                      className={`${styles.action} ${styles.noticeAction}`}
-                      data-action="play"
-                      onClick={() => {
-                        onLevelFilterChange('all');
-                        onFilterChange('all');
-                      }}
-                    >
-                      Ver todos los juegos
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`${styles.action} ${styles.noticeAction}`}
+                    data-action="play"
+                    onClick={() => {
+                      onLevelFilterChange?.('all');
+                      onUnitFilterChange?.('all');
+                      onFilterChange('all');
+                    }}
+                  >
+                    Ver todos los juegos
+                  </button>
                 </>
               ) : (
                 <p>

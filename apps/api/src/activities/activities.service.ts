@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityMediaService, PreparedClonedGameMedia } from '../media/activity-media.service';
+import { RawUnitRef, UNIT_REF_SELECT, toUnitRef } from '../units/unit-ref.helper';
 import {
   ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
   ActivityStatus,
@@ -60,6 +61,8 @@ import {
 interface ActivityWithDetails {
   id: string;
   organization_id: string;
+  unit_id?: string | null;
+  unit?: RawUnitRef | null;
   type: ActivityType;
   level: Level;
   title: string;
@@ -166,6 +169,70 @@ export class ActivitiesService {
     }
   }
 
+  private async validateUnitLink(
+    tx: Prisma.TransactionClient | PrismaService,
+    organizationId: string,
+    effectiveLevel: Level,
+    incomingUnitId: string | null | undefined,
+    existingUnitId: string | null | undefined,
+    existingLevel?: Level,
+  ): Promise<string | null | undefined> {
+    if (incomingUnitId === undefined) {
+      if (existingUnitId && existingLevel !== undefined && effectiveLevel !== existingLevel) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'UNIT_LEVEL_MISMATCH',
+          message:
+            'La unidad seleccionada pertenece a otro nivel MCER. Elige una unidad del mismo nivel o deja la actividad sin unidad.',
+        });
+      }
+      return undefined;
+    }
+
+    if (incomingUnitId === null) {
+      return null;
+    }
+
+    const unit = await tx.unit.findFirst({
+      where: {
+        id: incomingUnitId,
+        organization_id: organizationId,
+      },
+      select: {
+        id: true,
+        level: true,
+        archived_at: true,
+      },
+    });
+
+    if (!unit) {
+      throw new NotFoundException({
+        statusCode: 404,
+        code: 'UNIT_NOT_FOUND',
+        message: 'Unidad no encontrada',
+      });
+    }
+
+    if (unit.archived_at !== null && incomingUnitId !== existingUnitId) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'UNIT_ARCHIVED',
+        message: 'Esta unidad está archivada. Restáurala o elige una unidad activa.',
+      });
+    }
+
+    if (unit.level !== effectiveLevel) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'UNIT_LEVEL_MISMATCH',
+        message:
+          'La unidad seleccionada pertenece a otro nivel MCER. Elige una unidad del mismo nivel o deja la actividad sin unidad.',
+      });
+    }
+
+    return unit.id;
+  }
+
   private toActivitySummary(activity: {
     id: string;
     title: string;
@@ -174,6 +241,7 @@ export class ActivitiesService {
     status: ActivityStatus;
     version: number;
     parent_id: string | null;
+    unit?: RawUnitRef | null;
     created_at: Date;
     updated_at: Date;
   }): ActivitySummary {
@@ -185,6 +253,7 @@ export class ActivitiesService {
       status: activity.status,
       version: activity.version,
       parentId: activity.parent_id,
+      unit: toUnitRef(activity.unit),
       createdAt: activity.created_at.toISOString(),
       updatedAt: activity.updated_at.toISOString(),
     };
@@ -304,6 +373,12 @@ export class ActivitiesService {
       where.status = { in: [ActivityStatus.draft, ActivityStatus.published] };
     }
 
+    if (query.unitId === 'none') {
+      where.unit_id = null;
+    } else if (query.unitId) {
+      where.unit_id = query.unitId;
+    }
+
     const [total, items] = await Promise.all([
       this.prisma.activity.count({
         where: {
@@ -315,6 +390,11 @@ export class ActivitiesService {
         where: {
           organization_id: organizationId,
           ...where,
+        },
+        include: {
+          unit: {
+            select: UNIT_REF_SELECT,
+          },
         },
         orderBy: [{ updated_at: 'desc' }, { id: 'asc' }],
         skip: offset,
@@ -337,6 +417,9 @@ export class ActivitiesService {
         organization_id: organizationId,
       },
       include: {
+        unit: {
+          select: UNIT_REF_SELECT,
+        },
         fill_blank_detail: {
           select: { config: true, answer_key: true },
         },
@@ -407,9 +490,18 @@ export class ActivitiesService {
     }
 
     const createdActivity = await this.prisma.$transaction(async (tx) => {
+      const validatedUnitId = await this.validateUnitLink(
+        tx,
+        organizationId,
+        dto.level,
+        dto.unitId,
+        null,
+      );
+
       const act = await tx.activity.create({
         data: {
           organization_id: organizationId,
+          unit_id: validatedUnitId ?? null,
           title: trimmedTitle,
           type: dto.type,
           level: dto.level,
@@ -560,6 +652,7 @@ export class ActivitiesService {
     const hasAnyField =
       dto.title !== undefined ||
       dto.level !== undefined ||
+      dto.unitId !== undefined ||
       dto.config !== undefined ||
       dto.answerKey !== undefined ||
       dto.expectedDurationSeconds !== undefined ||
@@ -684,11 +777,23 @@ export class ActivitiesService {
           message: 'Esta actividad ya tiene intentos. Duplícala para hacer cambios',
         });
       }
+
+      const effectiveLevel = dto.level ?? activity.level;
+      const validatedUnitId = await this.validateUnitLink(
+        tx,
+        organizationId,
+        effectiveLevel,
+        dto.unitId,
+        activity.unit_id,
+        activity.level,
+      );
+
       await tx.activity.update({
         where: { id: activity.id, organization_id: organizationId },
         data: {
           title: trimmedTitle,
           level: dto.level,
+          ...(validatedUnitId !== undefined ? { unit_id: validatedUnitId } : {}),
           expected_duration_seconds: durations ? durations.expectedDurationSeconds : undefined,
           min_plausible_seconds: durations ? durations.minPlausibleSeconds : undefined,
         },
@@ -836,6 +941,7 @@ export class ActivitiesService {
         organization_id: organizationId,
       },
       include: {
+        unit: { select: UNIT_REF_SELECT },
         fill_blank_detail: { select: { config: true, answer_key: true } },
         open_question_detail: { select: { config: true } },
         speaking_detail: true,
@@ -855,6 +961,8 @@ export class ActivitiesService {
     const rawTitle = `Copia de ${source.title}`;
     const newTitle = rawTitle.slice(0, 100);
     const targetActivityId = randomUUID();
+    const inheritedUnitId =
+      source.unit && source.unit.archived_at === null ? source.unit.id : null;
 
     let preparedClone: PreparedClonedGameMedia | null = null;
     if (
@@ -879,6 +987,7 @@ export class ActivitiesService {
           data: {
             id: targetActivityId,
             organization_id: organizationId,
+            unit_id: inheritedUnitId,
             title: newTitle,
             type: source.type,
             level: source.level,

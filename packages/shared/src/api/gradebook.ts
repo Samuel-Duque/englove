@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityType, Level } from '../enums';
+import { UnitRefSchema } from './units';
 
 export const GRADEBOOK_DEFAULT_WINDOW_DAYS = 90;
 export const GRADEBOOK_DEFAULT_COLUMN_LIMIT = 20;
@@ -56,6 +57,7 @@ export const GradebookAssignmentColumnSchema = z.object({
   activityTitle: z.string(),
   activityType: GradebookActivityTypeSchema,
   level: z.nativeEnum(Level),
+  unit: UnitRefSchema.nullable().optional().default(null),
   // guardrails-ignore G-C03: timestamp de solo lectura devuelto por el servidor al profesor (SPEC-17)
   opensAt: z.string(),
   // guardrails-ignore G-C03: timestamp de solo lectura devuelto por el servidor al profesor (SPEC-17)

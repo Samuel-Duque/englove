@@ -26,6 +26,7 @@ import {
 } from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { UNIT_REF_SELECT, toUnitRef } from '../units/unit-ref.helper';
 import { StatsGradebookExportQueryDto, StatsGradebookQueryDto } from './dto/stats-query.dto';
 import { formatBogotaDay, round1 } from './stats-helpers';
 
@@ -207,6 +208,7 @@ export class GradebookService {
       includeCancelled: boolean;
       includeFormerMembers: boolean;
       sortColumns: 'due_desc' | 'due_asc';
+      unitId?: string;
     },
   ): Promise<BuiltGradebookMatrix> {
     const now = new Date();
@@ -254,7 +256,14 @@ export class GradebookService {
         where: {
           organization_id: organizationId,
           group_id: groupId,
-          activity: { type: { not: ActivityType.game } },
+          activity: {
+            type: { not: ActivityType.game },
+            ...(options.unitId === 'none'
+              ? { unit_id: null }
+              : options.unitId
+                ? { unit_id: options.unitId }
+                : {}),
+          },
           ...(options.includeCancelled ? {} : { cancelled_at: null }),
           ...(window.from && window.to
             ? { opens_at: { lte: window.to }, due_at: { gte: window.from } }
@@ -272,6 +281,9 @@ export class GradebookService {
               title: true,
               type: true,
               level: true,
+              unit: {
+                select: UNIT_REF_SELECT,
+              },
             },
           },
         },
@@ -292,6 +304,7 @@ export class GradebookService {
           activityTitle: asg.activity.title,
           activityType,
           level: asg.activity.level,
+          unit: toUnitRef(asg.activity.unit),
           opensAt: asg.opens_at,
           dueAt: asg.due_at,
           cancelledAt: asg.cancelled_at,
@@ -572,6 +585,7 @@ export class GradebookService {
         activityTitle: asg.activityTitle,
         activityType: asg.activityType,
         level: asg.level,
+        unit: asg.unit,
         opensAt: asg.opensAt.toISOString(),
         dueAt: asg.dueAt.toISOString(),
         cancelledAt: asg.cancelledAt ? asg.cancelledAt.toISOString() : null,
@@ -646,6 +660,7 @@ export class GradebookService {
       includeCancelled: query.includeCancelled ?? false,
       includeFormerMembers: query.includeFormerMembers ?? false,
       sortColumns: query.sortColumns ?? 'due_desc',
+      unitId: query.unitId,
     });
 
     const slicedAssignments = matrix.assignments.slice(columnOffset, columnOffset + columnLimit);
@@ -699,6 +714,7 @@ export class GradebookService {
       includeCancelled: query.includeCancelled ?? false,
       includeFormerMembers: query.includeFormerMembers ?? false,
       sortColumns: query.sortColumns ?? 'due_desc',
+      unitId: query.unitId,
     });
 
     if (

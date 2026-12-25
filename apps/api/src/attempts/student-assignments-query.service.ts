@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ScoringService } from '../scoring/scoring.service';
 import { GamificationService } from '../gamification/gamification.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import { UNIT_REF_SELECT, toUnitRef } from '../units/unit-ref.helper';
+import { hasMembershipOverlap } from '../stats/gradebook.service';
 import { AssignmentCardQueryDto } from './dto/attempts.dto';
 import {
   ActivityStatus,
@@ -14,6 +16,8 @@ import {
   StudentGameCard,
   StudentGamesListResponse,
   StudentProgressView,
+  UnitProgressSummary,
+  UnitRef,
   scoreToGameStars,
 } from '@upward-english/shared';
 import { isGameMechanic, mapAttemptView } from './attempts-helpers';
@@ -52,6 +56,9 @@ export class StudentAssignmentsQueryService {
       include: {
         game_detail: {
           select: { mechanic: true },
+        },
+        unit: {
+          select: UNIT_REF_SELECT,
         },
       },
       orderBy: [{ level: 'asc' }, { title: 'asc' }],
@@ -116,6 +123,7 @@ export class StudentAssignmentsQueryService {
         lastPlayedAt: latest?.started_at ? latest.started_at.toISOString() : null,
         status,
         inProgressAttemptId: inProgressAttempt ? inProgressAttempt.id : null,
+        unit: act.unit && act.unit.archived_at === null ? toUnitRef(act.unit) : null,
       };
     });
 
@@ -137,23 +145,28 @@ export class StudentAssignmentsQueryService {
     const student = await this.prisma.student.findFirst({
       where: { id: studentId, organization_id: organizationId },
       include: {
-        memberships: {
-          where: { left_at: null },
-        },
+        memberships: true,
       },
     });
 
     if (!student) {
-      return { items: [], total: 0, offset, limit };
+      return { items: [], total: 0, offset, limit, unitProgress: [] };
     }
 
     const now = new Date();
-    const activeGroupId = student.memberships[0]?.group_id;
+    const activeMembership = student.memberships.find(
+      (m) => m.left_at === null || m.left_at === undefined,
+    );
+    const activeGroupId = activeMembership?.group_id;
 
     if (scope === 'available') {
       if (!activeGroupId) {
-        return { items: [], total: 0, offset, limit };
+        return { items: [], total: 0, offset, limit, unitProgress: [] };
       }
+
+      const activeGroupMemberships = student.memberships
+        .filter((m) => m.group_id === activeGroupId)
+        .filter((m): m is typeof m & { joined_at: Date } => m.joined_at instanceof Date);
 
       const gamesEnabled = await this.featureFlagsService.isFeatureEnabled(organizationId, 'games');
 
@@ -163,7 +176,6 @@ export class StudentAssignmentsQueryService {
           group_id: activeGroupId,
           cancelled_at: null,
           activity: {
-            status: ActivityStatus.published,
             ...(gamesEnabled ? {} : { type: { not: ActivityType.game } }),
           },
         },
@@ -172,6 +184,12 @@ export class StudentAssignmentsQueryService {
             include: {
               game_detail: {
                 select: { mechanic: true },
+              },
+              unit: {
+                select: {
+                  ...UNIT_REF_SELECT,
+                  created_at: true,
+                },
               },
             },
           },
@@ -185,30 +203,50 @@ export class StudentAssignmentsQueryService {
       });
 
       const cards: AssignmentCard[] = [];
+      let hasAnyUnitInUniverse = false;
+      const unitBuckets = new Map<
+        string,
+        {
+          unit: UnitRef | null;
+          createdAtMs: number;
+          completedCount: number;
+          totalCount: number;
+          pendingCount: number;
+        }
+      >();
 
       for (const a of assignments) {
         const latestAttempt = a.attempts[0] || null;
         const effectiveDueAt = latestAttempt?.retry_extend_until ?? a.due_at;
         const completeUntil = new Date(effectiveDueAt.getTime() + 24 * 60 * 60 * 1000);
+        const isPublished =
+          a.activity.status !== ActivityStatus.archived &&
+          a.activity.status !== ActivityStatus.draft;
+        const isGameAllowed = a.activity.type !== ActivityType.game || gamesEnabled;
 
         let canStart = false;
         let canContinue = false;
         let retryAvailable = false;
 
-        if (!latestAttempt) {
-          canStart = now >= a.opens_at && now <= a.due_at;
-        } else if (latestAttempt.status === AttemptStatus.in_progress) {
-          canContinue = now <= completeUntil;
-        } else {
-          if (a.activity.type === ActivityType.game && gamesEnabled) {
-            canStart = now >= a.opens_at && now <= effectiveDueAt;
-          } else if (latestAttempt.retry_granted_at !== null && !latestAttempt.next_attempt) {
-            retryAvailable = true;
-            canStart = now <= effectiveDueAt;
+        if (isPublished && isGameAllowed) {
+          if (!latestAttempt) {
+            canStart = now >= a.opens_at && now <= a.due_at;
+          } else if (latestAttempt.status === AttemptStatus.in_progress) {
+            canContinue = now <= completeUntil;
+          } else {
+            if (a.activity.type === ActivityType.game && gamesEnabled) {
+              canStart = now >= a.opens_at && now <= effectiveDueAt;
+            } else if (latestAttempt.retry_granted_at !== null && !latestAttempt.next_attempt) {
+              retryAvailable = true;
+              canStart = now <= effectiveDueAt;
+            }
           }
         }
 
-        if (canStart || canContinue || retryAvailable) {
+        const isActionable = canStart || canContinue || retryAvailable;
+        const unitRef = toUnitRef(a.activity.unit);
+
+        if (isActionable) {
           cards.push({
             id: a.id,
             activity: {
@@ -218,6 +256,7 @@ export class StudentAssignmentsQueryService {
               level: a.activity.level,
               version: a.activity.version,
               mechanic: isGameMechanic(a.activity.game_detail?.mechanic) ? a.activity.game_detail.mechanic : undefined,
+              unit: unitRef,
             },
             opensAt: a.opens_at.toISOString(),
             dueAt: a.due_at.toISOString(),
@@ -231,11 +270,74 @@ export class StudentAssignmentsQueryService {
             retryAvailable,
           });
         }
+
+        // Universo unitProgress (RF-6, decisiones 73, 98, 151 y 161)
+        const isOpenOrPast = a.opens_at.getTime() <= now.getTime();
+        const isNonGame = a.activity.type !== ActivityType.game;
+        const overlapsMembership =
+          activeGroupMemberships.length === 0
+            ? true
+            : hasMembershipOverlap(activeGroupMemberships, a.opens_at, a.due_at);
+
+        if (isNonGame && isOpenOrPast && overlapsMembership) {
+          const isCompleted = a.attempts.some(
+            (att) =>
+              att.status === AttemptStatus.graded ||
+              att.status === AttemptStatus.pending_review,
+          );
+          const bucketKey = unitRef ? unitRef.id : '__NONE__';
+          if (unitRef) {
+            hasAnyUnitInUniverse = true;
+          }
+          const existingBucket = unitBuckets.get(bucketKey);
+          const rawUnitCreatedAt = a.activity.unit?.created_at;
+          const createdAtMs = rawUnitCreatedAt instanceof Date ? rawUnitCreatedAt.getTime() : 0;
+
+          if (existingBucket) {
+            existingBucket.totalCount += 1;
+            if (isCompleted) existingBucket.completedCount += 1;
+            if (isActionable) existingBucket.pendingCount += 1;
+          } else {
+            unitBuckets.set(bucketKey, {
+              unit: unitRef,
+              createdAtMs,
+              totalCount: 1,
+              completedCount: isCompleted ? 1 : 0,
+              pendingCount: isActionable ? 1 : 0,
+            });
+          }
+        }
       }
+
+      const unitProgress: UnitProgressSummary[] = hasAnyUnitInUniverse
+        ? Array.from(unitBuckets.values())
+            .sort((x, y) => {
+              const rank = (entry: typeof x): number => {
+                if (entry.unit === null) return 2;
+                return entry.unit.archivedAt === null ? 0 : 1;
+              };
+              const rankDiff = rank(x) - rank(y);
+              if (rankDiff !== 0) return rankDiff;
+              if (x.unit && y.unit) {
+                const posDiff = x.unit.position - y.unit.position;
+                if (posDiff !== 0) return posDiff;
+                const createdDiff = x.createdAtMs - y.createdAtMs;
+                if (createdDiff !== 0) return createdDiff;
+                return x.unit.id.localeCompare(y.unit.id);
+              }
+              return 0;
+            })
+            .map((entry) => ({
+              unit: entry.unit,
+              completedCount: entry.completedCount,
+              totalCount: entry.totalCount,
+              pendingCount: entry.pendingCount,
+            }))
+        : [];
 
       const total = cards.length;
       const paginated = cards.slice(offset, offset + limit);
-      return { items: paginated, total, offset, limit };
+      return { items: paginated, total, offset, limit, unitProgress };
     } else {
       const gamesEnabled = await this.featureFlagsService.isFeatureEnabled(organizationId, 'games');
 
@@ -251,6 +353,9 @@ export class StudentAssignmentsQueryService {
                 include: {
                   game_detail: {
                     select: { mechanic: true },
+                  },
+                  unit: {
+                    select: UNIT_REF_SELECT,
                   },
                 },
               },
@@ -308,6 +413,7 @@ export class StudentAssignmentsQueryService {
             level: a.activity.level,
             version: a.activity.version,
             mechanic: isGameMechanic(a.activity.game_detail?.mechanic) ? a.activity.game_detail.mechanic : undefined,
+            unit: toUnitRef(a.activity.unit),
           },
           opensAt: a.opens_at.toISOString(),
           dueAt: a.due_at.toISOString(),
@@ -323,7 +429,7 @@ export class StudentAssignmentsQueryService {
       cards.sort((x, y) => new Date(x.dueAt).getTime() - new Date(y.dueAt).getTime() || x.id.localeCompare(y.id));
       const total = cards.length;
       const paginated = cards.slice(offset, offset + limit);
-      return { items: paginated, total, offset, limit };
+      return { items: paginated, total, offset, limit, unitProgress: [] };
     }
   }
 

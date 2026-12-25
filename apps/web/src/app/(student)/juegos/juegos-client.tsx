@@ -8,6 +8,7 @@ import {
   StudentGameCard,
   StudentGamesListResponse,
   StudentGamesListResponseSchema,
+  UnitRef,
   z,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
@@ -62,6 +63,7 @@ export function JuegosClient() {
 
   const [filter, setFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [levelFilter, setLevelFilter] = useState<'all' | Level>('all');
+  const [unitFilter, setUnitFilter] = useState<'all' | string>('all');
   const [startingGameId, setStartingGameId] = useState<string | null>(null);
   const studentLevel = profileQuery.data?.student?.level ?? null;
   const [actionError, setActionError] = useState<string | null>(null);
@@ -116,6 +118,20 @@ export function JuegosClient() {
     (gamesEnabled && gamesQuery.isPending && !gamesQuery.isPaused);
   const games: StudentGameCard[] = gamesQuery.data?.items || [];
 
+  const availableUnits: UnitRef[] = Array.from(
+    new Map(
+      games
+        .filter((game): game is StudentGameCard & { unit: UnitRef } => game.unit !== null && game.unit !== undefined)
+        .map((game) => [game.unit.id, game.unit]),
+    ).values(),
+  ).sort((a, b) => {
+    const levelDiff = a.level.localeCompare(b.level);
+    if (levelDiff !== 0) return levelDiff;
+    const posDiff = a.position - b.position;
+    if (posDiff !== 0) return posDiff;
+    return a.title.localeCompare(b.title);
+  });
+
   const handleStartGame = (game: StudentGameCard) => {
     // If there is already an in-progress attempt, navigate directly to it
     if (game.status === 'in_progress' && game.inProgressAttemptId) {
@@ -131,6 +147,7 @@ export function JuegosClient() {
   // Filtered cards
   const filteredGames = games.filter((game) => {
     if (levelFilter !== 'all' && game.level !== levelFilter) return false;
+    if (unitFilter !== 'all' && game.unit?.id !== unitFilter) return false;
     if (filter === 'pending') return game.status !== 'completed';
     if (filter === 'completed') return game.status === 'completed';
     return true;
@@ -166,6 +183,9 @@ export function JuegosClient() {
         onFilterChange={setFilter}
         levelFilter={levelFilter}
         onLevelFilterChange={setLevelFilter}
+        availableUnits={availableUnits}
+        unitFilter={unitFilter}
+        onUnitFilterChange={setUnitFilter}
         studentLevel={studentLevel}
         gamesEnabled={gamesEnabled}
         catalogAvailable={gamesQuery.data !== undefined}
@@ -192,6 +212,9 @@ export function JuegosClient() {
       onFilterChange={setFilter}
       levelFilter={levelFilter}
       onLevelFilterChange={setLevelFilter}
+      availableUnits={availableUnits}
+      unitFilter={unitFilter}
+      onUnitFilterChange={setUnitFilter}
       studentLevel={studentLevel}
       gamesEnabled={gamesEnabled}
       catalogAvailable={gamesQuery.data !== undefined}

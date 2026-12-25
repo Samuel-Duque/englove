@@ -167,6 +167,7 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         status: 'completed',
         bestStars: 3,
         bestScore: 5,
+        unit: null,
       },
     ];
 
@@ -438,6 +439,7 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
               title: 'Daily routine',
               type: ActivityType.fill_blank,
               level: Level.A1,
+              unit: null,
             },
             opensAt: '2026-12-15T00:00:00.000Z',
             dueAt: '2026-12-20T00:00:00.000Z',

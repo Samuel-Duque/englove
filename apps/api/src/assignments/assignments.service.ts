@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApprovalStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { UNIT_REF_SELECT, toUnitRef } from '../units/unit-ref.helper';
 import {
   ActivityStatus,
   AssignmentAvailability,
@@ -160,6 +161,11 @@ export class AssignmentsService {
           id: dto.activityId,
           organization_id: organizationId,
         },
+        include: {
+          unit: {
+            select: UNIT_REF_SELECT,
+          },
+        },
       });
 
       if (!activity) {
@@ -304,6 +310,7 @@ export class AssignmentsService {
             level: activity.level,
             version: activity.version,
             status: activity.status,
+            unit: toUnitRef(activity.unit),
           },
           group: {
             id: grp.id,
@@ -362,6 +369,12 @@ export class AssignmentsService {
       where.group_id = query.groupId;
     }
 
+    if (query.unitId === 'none') {
+      where.activity = { unit_id: null };
+    } else if (query.unitId) {
+      where.activity = { unit_id: query.unitId };
+    }
+
     if (query.availability) {
       switch (query.availability) {
         case AssignmentAvailability.cancelled:
@@ -407,6 +420,9 @@ export class AssignmentsService {
               level: true,
               version: true,
               status: true,
+              unit: {
+                select: UNIT_REF_SELECT,
+              },
             },
           },
           group: {
@@ -436,6 +452,7 @@ export class AssignmentsService {
         level: r.activity.level,
         version: r.activity.version,
         status: r.activity.status,
+        unit: toUnitRef(r.activity.unit),
       },
       group: {
         id: r.group.id,
@@ -480,6 +497,9 @@ export class AssignmentsService {
             level: true,
             version: true,
             status: true,
+            unit: {
+              select: UNIT_REF_SELECT,
+            },
           },
         },
         group: {
@@ -517,6 +537,7 @@ export class AssignmentsService {
         level: row.activity.level,
         version: row.activity.version,
         status: row.activity.status,
+        unit: toUnitRef(row.activity.unit),
       },
       group: {
         id: row.group.id,
@@ -554,6 +575,9 @@ export class AssignmentsService {
             level: true,
             version: true,
             status: true,
+            unit: {
+              select: UNIT_REF_SELECT,
+            },
           },
         },
         group: {
@@ -623,6 +647,7 @@ export class AssignmentsService {
         level: row.activity.level,
         version: row.activity.version,
         status: row.activity.status,
+        unit: toUnitRef(row.activity.unit),
       },
       group: {
         id: row.group.id,

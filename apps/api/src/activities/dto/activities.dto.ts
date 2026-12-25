@@ -8,9 +8,12 @@ import {
   MinLength,
   MaxLength,
   IsDefined,
+  IsUUID,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ActivityStatus, ActivityType, Level } from '@upward-english/shared';
+import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 export class CreateActivityDto {
   @IsString()
@@ -23,6 +26,11 @@ export class CreateActivityDto {
 
   @IsEnum(Level)
   level!: Level;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUUID('4')
+  unitId?: string | null;
 
   @IsDefined()
   config!: unknown;
@@ -55,6 +63,11 @@ export class UpdateActivityDto {
   @IsOptional()
   @IsEnum(Level)
   level?: Level;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsUUID('4')
+  unitId?: string | null;
 
   @IsOptional()
   config?: unknown;
@@ -102,4 +115,8 @@ export class ActivityQueryDto {
   @IsOptional()
   @IsEnum(ActivityStatus)
   status?: ActivityStatus;
+
+  @IsOptional()
+  @IsUnitFilter()
+  unitId?: string;
 }

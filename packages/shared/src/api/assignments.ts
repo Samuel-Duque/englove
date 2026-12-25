@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityStatus, ActivityType, Level, AssignmentAvailability } from '../enums';
+import { UnitRefSchema } from './units';
 
 const AssignmentActivitySummarySchema = z.object({
   id: z.string(),
@@ -8,6 +9,7 @@ const AssignmentActivitySummarySchema = z.object({
   level: z.nativeEnum(Level),
   version: z.number().int().optional().default(1),
   status: z.nativeEnum(ActivityStatus).optional().default(ActivityStatus.published),
+  unit: UnitRefSchema.nullable().optional().default(null),
 });
 
 const AssignmentGroupSummarySchema = z.object({
@@ -26,6 +28,7 @@ export const AssignmentViewSchema = z.object({
     level: Level.A1,
     version: 1,
     status: ActivityStatus.published,
+    unit: null,
   }),
   group: AssignmentGroupSummarySchema.optional().default({
     id: '',

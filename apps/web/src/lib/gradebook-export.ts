@@ -13,6 +13,7 @@ export interface GradebookExportParams {
   includeCancelled?: boolean;
   includeFormerMembers?: boolean;
   sortColumns?: GradebookSortColumns;
+  unitId?: string;
   format: GradebookExportFormat;
 }
 
@@ -41,6 +42,7 @@ export function buildGradebookQueryString(params: {
   sortColumns?: GradebookSortColumns;
   columnOffset?: number;
   columnLimit?: number;
+  unitId?: string;
   format?: GradebookExportFormat;
 }): string {
   const qs = new URLSearchParams();
@@ -55,6 +57,7 @@ export function buildGradebookQueryString(params: {
   if (params.sortColumns) qs.set('sortColumns', params.sortColumns);
   if (params.columnOffset !== undefined) qs.set('columnOffset', String(params.columnOffset));
   if (params.columnLimit !== undefined) qs.set('columnLimit', String(params.columnLimit));
+  if (params.unitId && params.unitId !== 'all') qs.set('unitId', params.unitId);
   if (params.format) qs.set('format', params.format);
   return qs.toString();
 }

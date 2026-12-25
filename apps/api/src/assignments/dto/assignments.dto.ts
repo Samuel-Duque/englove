@@ -12,6 +12,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AssignmentAvailability } from '@upward-english/shared';
+import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 export function isValidIsoWithTimezone(value: unknown): boolean {
   if (typeof value !== 'string') return false;
@@ -123,6 +124,10 @@ export class AssignmentQueryDto {
   @IsOptional()
   @IsEnum(AssignmentAvailability)
   availability?: AssignmentAvailability;
+
+  @IsOptional()
+  @IsUnitFilter()
+  unitId?: string;
 
   @IsOptional()
   @Type(() => Number)

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Lock } from 'lucide-react';
-import { ActivityType, Level } from '@upward-english/shared';
+import { ActivityType, Level, type UnitRef, type UnitView } from '@upward-english/shared';
 import {
   GameMechanicType,
   activityTypeOptions,
@@ -22,6 +22,11 @@ interface ActivityMetadataSectionProps {
   onTitleChange: (nextTitle: string) => void;
   level: Level;
   onLevelChange: (nextLevel: Level) => void;
+  unitId: string | null;
+  onUnitChange: (nextUnitId: string | null) => void;
+  unitOptions: UnitView[];
+  initialUnit?: UnitRef | null;
+  unitClearedNotice?: string | null;
   expectedDuration: string;
   onExpectedDurationChange: (next: string) => void;
   minPlausible: string;
@@ -38,6 +43,11 @@ export function ActivityMetadataSection({
   onTitleChange,
   level,
   onLevelChange,
+  unitId,
+  onUnitChange,
+  unitOptions,
+  initialUnit = null,
+  unitClearedNotice = null,
   expectedDuration,
   onExpectedDurationChange,
   minPlausible,
@@ -197,6 +207,41 @@ export function ActivityMetadataSection({
 
               <div className={styles.gridTwo}>
                 <div className={styles.field}>
+                  <label htmlFor="activity-unit" className={styles.label}>
+                    Unidad (opcional)
+                  </label>
+                  <select
+                    id="activity-unit"
+                    data-testid="teacher-activity-unit-select"
+                    value={unitId ?? ''}
+                    onChange={(e) => onUnitChange(e.target.value || null)}
+                    className={styles.select}
+                  >
+                    <option value="">Sin unidad</option>
+                    {unitOptions.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.title}
+                      </option>
+                    ))}
+                    {initialUnit &&
+                      initialUnit.archivedAt !== null &&
+                      unitId === initialUnit.id &&
+                      !unitOptions.some((u) => u.id === initialUnit.id) && (
+                        <option value={initialUnit.id}>
+                          {initialUnit.title} (Archivada)
+                        </option>
+                      )}
+                  </select>
+                  {unitClearedNotice && (
+                    <p role="status" className={styles.helperText}>
+                      {unitClearedNotice}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className={styles.gridTwo}>
+                <div className={styles.field}>
                   <label htmlFor="exp-duration" className={styles.labelCompact}>
                     Duración esperada (segundos, opcional)
                   </label>
@@ -294,6 +339,39 @@ export function ActivityMetadataSection({
               </div>
 
               <div className={styles.gridTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="activity-unit" className={styles.label}>
+                    Unidad (opcional)
+                  </label>
+                  <select
+                    id="activity-unit"
+                    data-testid="teacher-activity-unit-select"
+                    value={unitId ?? ''}
+                    onChange={(e) => onUnitChange(e.target.value || null)}
+                    className={styles.select}
+                  >
+                    <option value="">Sin unidad</option>
+                    {unitOptions.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.title}
+                      </option>
+                    ))}
+                    {initialUnit &&
+                      initialUnit.archivedAt !== null &&
+                      unitId === initialUnit.id &&
+                      !unitOptions.some((u) => u.id === initialUnit.id) && (
+                        <option value={initialUnit.id}>
+                          {initialUnit.title} (Archivada)
+                        </option>
+                      )}
+                  </select>
+                  {unitClearedNotice && (
+                    <p role="status" className={styles.helperText}>
+                      {unitClearedNotice}
+                    </p>
+                  )}
+                </div>
+
                 <div className={styles.field}>
                   <label htmlFor="min-duration" className={styles.labelCompact}>
                     Mínimo plausible (segundos, opcional)

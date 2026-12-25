@@ -15,10 +15,12 @@ import {
 import {
   GRADEBOOK_DEFAULT_COLUMN_LIMIT,
   GroupGradebookResponseSchema,
+  UnitListResponseSchema,
   formatCsvDecimal,
   type GradebookCell,
   type GradebookExportFormat,
   type GroupGradebookResponse,
+  type UnitListResponse,
 } from '@upward-english/shared';
 import { ErrorState } from '../../../../../components/error-state';
 import { EditorialTable } from '../../../../../components/teacher-editorial';
@@ -263,11 +265,23 @@ export function GroupGradebookTab({
   const [customTo, setCustomTo] = useState('');
   const [includeFormerMembers, setIncludeFormerMembers] = useState(false);
   const [includeCancelled, setIncludeCancelled] = useState(false);
+  const [unitFilter, setUnitFilter] = useState<string>('all');
   const [columnOffset, setColumnOffset] = useState(0);
   const [exportFormat, setExportFormat] = useState<GradebookExportFormat>('excel_es');
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'all', 'with-archived'],
+    queryFn: ({ signal }) =>
+      apiFetch<UnitListResponse>('/api/v1/units?includeArchived=true', {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
+    enabled: isActive,
+  });
+  const units = unitsQuery.data?.items ?? [];
 
   const range = useMemo(
     () => computePresetRange(periodPreset, customFrom, customTo),
@@ -285,8 +299,9 @@ export function GroupGradebookTab({
         sortColumns: 'due_desc',
         columnOffset,
         columnLimit: GRADEBOOK_DEFAULT_COLUMN_LIMIT,
+        unitId: unitFilter,
       }),
-    [range, includeCancelled, includeFormerMembers, columnOffset],
+    [range, includeCancelled, includeFormerMembers, columnOffset, unitFilter],
   );
 
   const gradebookQuery = useQuery({
@@ -324,6 +339,7 @@ export function GroupGradebookTab({
         includeCancelled,
         includeFormerMembers,
         sortColumns: 'due_desc',
+        unitId: unitFilter,
         format: exportFormat,
       });
       setExportNotice(`Archivo descargado: ${filename}`);
@@ -374,6 +390,32 @@ export function GroupGradebookTab({
               <option value="90d">Últimos 90 días</option>
               <option value="all">Todo el historial</option>
               <option value="custom">Rango personalizado</option>
+            </select>
+          </div>
+
+          <div className={styles.controlGroup}>
+            <label htmlFor="gradebook-unit-filter" className={styles.label}>
+              Unidad
+            </label>
+            <select
+              id="gradebook-unit-filter"
+              data-testid="teacher-gradebook-unit-filter"
+              className={styles.select}
+              value={unitFilter}
+              onChange={(e) => {
+                setUnitFilter(e.target.value);
+                setColumnOffset(0);
+                setExportError(null);
+              }}
+            >
+              <option value="all">Todas las unidades</option>
+              <option value="none">Sin unidad</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.level} · {unit.title}
+                  {unit.archivedAt ? ' (Archivada)' : ''}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -605,6 +647,11 @@ export function GroupGradebookTab({
                           <span className={styles.colMeta}>
                             {getActivityTypeLabel(asg.activityType)} · {asg.level}
                           </span>
+                          {asg.unit && (
+                            <span className={styles.colMeta} lang="en">
+                              {asg.unit.title}
+                            </span>
+                          )}
                           <span className={styles.colMeta}>
                             Cierre: {formatDueDate(asg.dueAt)}
                           </span>

@@ -18,6 +18,7 @@ import {
   type StudentProfileView,
   type StudentGameCard,
   type StudentGamesListResponse,
+  type UnitProgressSummary,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../lib/api';
 import { fetchSharedSession, fetchSharedProfile, requestSharedRefresh, clearSharedSession } from '../../lib/auth-session';
@@ -173,6 +174,7 @@ export function InicioClient() {
   const isLoading = sessionQuery.isLoading;
 
   const assignmentCards: AssignmentCard[] = cardsQuery.data?.items ?? [];
+  const unitProgress: UnitProgressSummary[] = cardsQuery.data?.unitProgress ?? [];
   const studentGames: StudentGameCard[] = gamesQuery.data?.items ?? [];
   const homeAnnouncements: StudentAnnouncementView[] = announcementsEnabled
     ? (homeAnnouncementsQuery.data?.items ?? [])
@@ -243,6 +245,7 @@ export function InicioClient() {
           name={session.user.name}
           level={profile?.student?.level ?? session.student?.level}
           cards={assignmentCards}
+          unitProgress={unitProgress}
           activeFilter={activeFilter}
           setFilter={setActiveFilter}
           startingCardId={startAttemptMutation.isPending ? startingCardId : null}
@@ -296,6 +299,7 @@ export function InicioClient() {
           name={session.user.name}
           level={profile?.student?.level ?? session.student?.level}
           cards={assignmentCards}
+          unitProgress={unitProgress}
           activeFilter={activeFilter}
           setFilter={setActiveFilter}
           startingCardId={startAttemptMutation.isPending ? startingCardId : null}

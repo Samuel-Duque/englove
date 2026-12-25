@@ -1,0 +1,286 @@
+.dialog {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border: 2.5px solid var(--border-brand, #4a2511) !important;
+  border-radius: 24px !important;
+  background: var(--surface-card, #ffffff) !important;
+  color: var(--ink-primary, #2b150a) !important;
+}
+
+.wrapper {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-primary, #2b150a);
+}
+
+.select,
+.input,
+.textarea {
+  min-height: 48px;
+  width: 100%;
+  border: 2px solid var(--border-brand, #4a2511);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--surface-card, #ffffff);
+  color: var(--ink-primary, #2b150a);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.checkboxLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid var(--border-soft, #e8c79b);
+  border-radius: 12px;
+  background: var(--surface-callout, #fff9e6);
+  color: var(--ink-primary, #2b150a);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkboxLabel input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-primary, #c6470b);
+}
+
+.formCard {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 2px dashed var(--border-dashed, #c78e54);
+  background: var(--surface-callout, #fff9e6);
+}
+
+.formHeading {
+  margin: 0;
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-primary, #2b150a);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton,
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--border-brand, #4a2511);
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--accent-primary, #c6470b);
+  color: #ffffff;
+  box-shadow: 0 2px 0 var(--border-brand, #4a2511);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--accent-primary-hover, #a53906);
+}
+
+.secondaryButton,
+.iconButton {
+  background: var(--surface-card, #ffffff);
+  color: var(--ink-primary, #2b150a);
+}
+
+.secondaryButton:hover:not(:disabled),
+.iconButton:hover:not(:disabled) {
+  background: var(--surface-subtle, #fff2d6);
+}
+
+.dangerButton {
+  background: #ffe6e1;
+  color: var(--accent-danger-ink, #8b1e10);
+}
+
+.dangerButton:hover:not(:disabled) {
+  background: #ffd4cb;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled,
+.iconButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.alertError,
+.alertSuccess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.alertError {
+  background: #ffe6e1;
+  border: 2px solid var(--accent-danger, #c43622);
+  color: var(--accent-danger-ink, #8b1e10);
+}
+
+.alertSuccess {
+  background: var(--status-ok-bg, #e6f5ea);
+  border: 2px solid #9dd4ad;
+  color: var(--status-ok-ink, #166534);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--border-brand, #4a2511);
+  background: var(--surface-card, #ffffff);
+}
+
+.rowArchived {
+  background: var(--surface-subtle, #fff2d6);
+  border-style: dashed;
+}
+
+.rowHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rowTitleGroup {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.rowTitle {
+  margin: 0;
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary, #2b150a);
+  overflow-wrap: anywhere;
+}
+
+.rowDescription {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-secondary, #5e3e2c);
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.metaPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft, #e8c79b);
+  background: var(--surface-callout, #fff9e6);
+  color: var(--ink-secondary, #5e3e2c);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.archivedPill {
+  background: var(--accent-warm-soft, #fdebc8);
+  color: var(--accent-warm-ink, #6d3b06);
+  border-color: var(--border-dashed, #c78e54);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.emptyState,
+.loadingState {
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px dashed var(--border-dashed, #c78e54);
+  background: var(--surface-callout, #fff9e6);
+  color: var(--ink-secondary, #5e3e2c);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.helperText {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-secondary, #5e3e2c);
+}
+
+.wrapper :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--focus-ring, #1d4ed8);
+  outline-offset: 2px;
+}

@@ -612,3 +612,54 @@
     transition: none;
   }
 }
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.unitsButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--border-brand);
+  cursor: pointer;
+}
+
+.unitsButton:hover {
+  background: var(--surface-subtle);
+}
+
+.titleStack {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.unitBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft);
+  background: var(--surface-callout);
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

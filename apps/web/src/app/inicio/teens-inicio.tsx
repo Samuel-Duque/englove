@@ -12,10 +12,12 @@ import {
   type StudentAnnouncementView,
   type StudentGameCard,
   type StudentProgressView,
+  type UnitProgressSummary,
 } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../components/fox-teens-illustration';
 import { ErrorState } from '../../components/error-state';
 import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
+import { StudentUnitProgress } from '../../components/student-unit-progress';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import type { AssignmentFilter } from './kids-inicio';
@@ -172,6 +174,11 @@ function TeensAssignmentCard({
 
         <div className={styles.cardHeading}>
           <h3 lang="en">{card.activity.title}</h3>
+          {card.activity.unit && (
+            <span className={styles.unitBadge} data-testid="student-card-unit-badge">
+              <span lang="en">{card.activity.unit.title}</span>
+            </span>
+          )}
           {hasDeadline && (
             <p className={styles.cardDeadline}>
               Límite: <time dateTime={due.toISOString()}>{dateFormat.format(due)}</time>
@@ -327,6 +334,7 @@ export function TeensInicio({
   name,
   level,
   cards,
+  unitProgress = [],
   activeFilter,
   setFilter,
   startingCardId,
@@ -347,6 +355,7 @@ export function TeensInicio({
   name: string;
   level?: string | null;
   cards: AssignmentCard[];
+  unitProgress?: UnitProgressSummary[];
   activeFilter: AssignmentFilter;
   setFilter: (filter: AssignmentFilter) => void;
   startingCardId: string | null;
@@ -469,6 +478,16 @@ export function TeensInicio({
           </>
         )}
       </section>
+
+      {!isLoading && !hasError && (
+        <StudentUnitProgress
+          variant="teens"
+          unitProgress={unitProgress}
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       {gamesEnabled && (
         <section className={styles.microgamesSection} aria-labelledby="teens-microgames-title">

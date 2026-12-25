@@ -1,0 +1,191 @@
+.section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink-primary, #2b150a);
+}
+
+.list {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.item {
+  border-radius: 20px;
+  border: 2px solid var(--border-active, #4a2511);
+  background: var(--surface-1, #ffffff);
+  overflow: hidden;
+}
+
+.kidsItem {
+  box-shadow: 0 3px 0 var(--border-active, #4a2511);
+}
+
+.teensItem {
+  border-color: var(--border-control, #9a7b5c);
+  border-radius: 16px;
+}
+
+.trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.875rem 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:focus-visible {
+  outline: 3px solid var(--focus-ring, #1d4ed8);
+  outline-offset: -3px;
+}
+
+.triggerMain {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.unitTitle {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-primary, #2b150a);
+  overflow-wrap: anywhere;
+}
+
+.doneBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--status-ok-bg, #e6f5ea);
+  color: var(--status-ok-ink, #166534);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-callout, #fff9e6);
+  border: 1.5px solid var(--border-soft, #e8c79b);
+  color: var(--ink-primary, #2b150a);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.progressRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progressTrack {
+  flex: 1 1 8rem;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-2, #f5ead8);
+  border: 1.5px solid var(--border-control, #9a7b5c);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--orange, #d95d1e);
+  transition: width 200ms ease;
+}
+
+.progressFillDone {
+  background: var(--status-ok-ink, #166534);
+}
+
+.progressText {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-secondary, #5e3e2c);
+  font-variant-numeric: tabular-nums;
+}
+
+.chevronWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--ink-primary, #2b150a);
+}
+
+.panel {
+  border-top: 2px dashed var(--border-soft, #e8c79b);
+  padding: 0.875rem 1rem 1rem;
+  background: var(--surface-callout, #fffcf5);
+}
+
+.taskList {
+  display: grid;
+  gap: 0.625rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.taskRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.875rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-soft, #e8c79b);
+  background: var(--surface-1, #ffffff);
+}
+
+.taskInfo {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.taskTitle {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-primary, #2b150a);
+  overflow-wrap: anywhere;
+}
+
+.taskMeta {
+  font-size: 0.75rem;
+  color: var(--ink-secondary, #5e3e2c);
+}
+
+.emptyPanel {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-secondary, #5e3e2c);
+}

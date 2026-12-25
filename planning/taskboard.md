@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 18 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16` y `SPEC-17` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-225`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 18 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16` y `SPEC-17` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-225`) en `Hecho`. Se encuentra abierta la **Etapa 19 — Unidades curriculares** ([`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) en `En revisión`, decisión 161, tareas `ENG-230`–`ENG-236` en espera de aprobación formal de la spec). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -26,11 +26,11 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 | Estado    | Tareas  |
 | --------- | ------- |
 | Hecho     | 180     |
-| En curso  | 0       |
-| Por hacer | 0       |
+| En curso  | 1       |
+| Por hacer | 7       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **180** |
+| **Total** | **188** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -436,6 +436,21 @@ Compuerta SDD cumplida: [`SPEC-16`](../specs/SPEC-16-avisos-de-clase.md) se encu
 | ENG-223 | Refactor accesible de `/grupos/[id]` en `tablist` WAI-ARIA bajo diseño Kids `SPEC-15` (`Alumnos` por defecto, `Tareas`, `Calificaciones` y `Avisos` enlazando `SPEC-16`), carga perezosa por pestaña y sincronización `?tab=...` en URL preservando rutas globales y `data-testid` existentes (RF-7) | P1 | SPEC-17 | SPEC-17 | Hecho |
 | ENG-224 | UI de Sábana de calificaciones en `/grupos/[id]?tab=calificaciones` (`EditorialTable` con primera columna fija, doble codificación accesible, filtros de periodo/trasladados/canceladas, paginación horizontal, descarga CSV con aviso de privacidad, deep-link `/revision?attemptId=...` y acceso directo desde `/estadisticas?tab=groups`) (RF-8, RF-9) | P1 | SPEC-17, ENG-221, ENG-222, ENG-223 | SPEC-17 | Hecho |
 | ENG-225 | Cierre y verificación de `SPEC-17`: pruebas en PostgreSQL 18 real (solape, trasladados, reintentos, canceladas, *CSV Injection*, `es-CO` y p95 `< 500 ms` con `100 × 50`), Playwright E2E + `axe` `wcag22aa` (`360×800`/`800×1280`/`1280×800`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-220 a ENG-224 | SPEC-17 | Hecho |
+
+### Etapa 19 — Unidades curriculares (`SPEC-18`, decisión 161)
+
+Compuerta SDD activa: [`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) se encuentra **`En revisión`** (2026-12-25, decisión 161). Ninguna tarea `ENG-230` a `ENG-236` pasa a `En curso` hasta que el líder del proyecto apruebe formalmente `SPEC-18`.
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-18 | Redactar y aprobar `SPEC-18` — Unidades curriculares (decisión 161: modelo `Unit` por `(organization_id, level)`, `Activity.unit_id` nullable como fuente única, gestión/reordenamiento atómico, filtros transversales, `unitProgress[]` en `<= 2` clics y filtro opcional en `/juegos`) | P1 | Decisión 161 | SPEC-18 | En curso |
+| ENG-230 | Esquemas Zod en `packages/shared/src/api/units.ts`, extensión retrocompatible `unit` / `unitProgress` en vistas compartidas, modelo Prisma `Unit` + `Activity.unit_id` (`onDelete: SetNull`), migración aditiva Prisma Migrate y `schema.spec.ts` (`33` modelos) (RF-1, RF-2) | P1 | SPEC-18 | SPEC-18 | Por hacer |
+| ENG-231 | Módulo NestJS `UnitsModule`: CRUD docente, topes (`100` activas/org, `30`/nivel), `PUT /api/v1/units/reorder` atómico por nivel con bloqueo concurrente, `archive`, `restore` y `DELETE` solo con `0` actividades vinculadas (RF-3, RF-4, RF-7) | P1 | SPEC-18, ENG-230 | SPEC-18 | Por hacer |
+| ENG-232 | Integración en `ActivitiesModule`, `AssignmentsModule` y `GradebookService`: validación estricta `Unit.level === Activity.level` y `UNIT_ARCHIVED`, herencia en `duplicateActivity` y filtro `unitId` / `none` en `/activities`, `/assignments` y sábana `SPEC-17` (+ CSV) (RF-5, RF-7) | P1 | SPEC-18, ENG-230, ENG-231 | SPEC-18 | Por hacer |
+| ENG-233 | Progreso agregado `unitProgress[]` server-side en `StudentAssignmentsQueryService` (`GET /me/assignments?scope=available` con solape `GroupMembership` Decisión 151) y enriquecimiento `unit` en `GET /me/games` sin restringir acceso libre 24/7 (RF-6, RF-7) | P1 | SPEC-18, ENG-230, ENG-231 | SPEC-18 | Por hacer |
+| ENG-234 | UI docente (`SPEC-15`): gestor de unidades por nivel en `/actividades` con «Subir»/«Bajar» y archivo/restauración, selector opcional en `ActivityMetadataSection` y filtros/etiquetas en `/actividades`, `/asignaciones`, `/grupos/[id]?tab=tareas` y `/grupos/[id]?tab=calificaciones` (RF-8) | P1 | SPEC-18, ENG-231, ENG-232 | SPEC-18 | Por hacer |
+| ENG-235 | UI estudiante (Kids y Teens): bloque superior de misiones activas siempre expandido (`<= 2` clics), sección de avance por unidad con acordeones accesibles (`X de Y completadas`) cuando `unitProgress.length > 0`, y filtro visual opcional por unidad en `/juegos` (RF-9) | P1 | SPEC-18, ENG-233 | SPEC-18 | Por hacer |
+| ENG-236 | Cierre y verificación de `SPEC-18`: pruebas en PostgreSQL 18 real (`UNIT_LEVEL_MISMATCH`, reorder concurrente, archivo/restauración, herencia, `unitProgress[]` y p95 `< 500 ms`), Playwright E2E + `axe` `wcag22aa` verificando `<= 2` clics en Kids/Teens (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-230 a ENG-235 | SPEC-18 | Por hacer |
 
 ---
 

@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   ArrayMaxSize,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ActivityType, STICKER_CODES, StickerCode } from '@upward-english/shared';
@@ -71,6 +72,22 @@ export class SubmitReviewDto {
   @IsOptional()
   @IsString()
   retryExtendUntil?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
+  @IsUUID('4')
+  teacherAudioAssetId?: string | null;
+}
+
+export class ReviewAudioUploadUrlDto {
+  @IsString()
+  @MaxLength(120)
+  mimeType!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  sizeBytes!: number;
 }
 
 export class GrantRetryDto {

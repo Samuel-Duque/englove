@@ -109,12 +109,39 @@ export async function executeStudentDeleteCascade(options: {
     }
   }
 
-  // Step 2: Mark media pending_delete before R2 deletion
+  const attemptIds = student.attempts.map((a) => a.id);
+
+  // Step 2: Mark media and review audio assets pending_delete before R2 deletion
   if (student.media_assets.length > 0 && typeof prisma.mediaAsset?.updateMany === 'function') {
     await prisma.mediaAsset.updateMany({
       where: {
         organization_id: organizationId,
         student_id: studentId,
+        status: { not: MediaAssetStatus.deleted },
+      },
+      data: { status: MediaAssetStatus.pending_delete },
+    });
+  }
+
+  const reviewAudioAssets =
+    attemptIds.length > 0 && typeof prisma.reviewAudioAsset?.findMany === 'function'
+      ? await prisma.reviewAudioAsset.findMany({
+          where: {
+            organization_id: organizationId,
+            attempt_id: { in: attemptIds },
+          },
+          select: { id: true, key: true, converted_key: true, status: true },
+        })
+      : [];
+
+  if (
+    reviewAudioAssets.length > 0 &&
+    typeof prisma.reviewAudioAsset?.updateMany === 'function'
+  ) {
+    await prisma.reviewAudioAsset.updateMany({
+      where: {
+        organization_id: organizationId,
+        attempt_id: { in: attemptIds },
         status: { not: MediaAssetStatus.deleted },
       },
       data: { status: MediaAssetStatus.pending_delete },
@@ -148,10 +175,35 @@ export async function executeStudentDeleteCascade(options: {
         throw err;
       }
     }
+
+    let deletedReviewAudioCount = 0;
+    for (const audio of reviewAudioAssets) {
+      if (audio.status === MediaAssetStatus.deleted) {
+        deletedReviewAudioCount++;
+        continue;
+      }
+      try {
+        await mediaService.deleteFile(audio.key);
+        if (audio.converted_key) {
+          await mediaService.deleteFile(audio.converted_key);
+        }
+        if (typeof prisma.reviewAudioAsset?.update === 'function') {
+          await prisma.reviewAudioAsset.update({
+            where: { id: audio.id, organization_id: organizationId },
+            data: { status: MediaAssetStatus.deleted, deleted_at: new Date() },
+          });
+        }
+        deletedReviewAudioCount++;
+      } catch (err: unknown) {
+        logger.warn(
+          `Borrado R2 de notas de voz incompleto en baja de alumno (${deletedReviewAudioCount}/${reviewAudioAssets.length} eliminados; assetId=${audio.id})`,
+        );
+        throw err;
+      }
+    }
   }
 
   // Step 3: Relational database cascade in transaction
-  const attemptIds = student.attempts.map((a) => a.id);
 
   await prisma.$transaction(async (tx) => {
     const logs = await tx.auditLog.findMany({
@@ -176,6 +228,11 @@ export async function executeStudentDeleteCascade(options: {
     }
 
     if (attemptIds.length > 0) {
+      if ('reviewAudioAsset' in tx && tx.reviewAudioAsset) {
+        await tx.reviewAudioAsset.deleteMany({
+          where: { organization_id: organizationId, attempt_id: { in: attemptIds } },
+        });
+      }
       await tx.review.deleteMany({
         where: { organization_id: organizationId, attempt_id: { in: attemptIds } },
       });

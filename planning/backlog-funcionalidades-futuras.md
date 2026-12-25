@@ -25,7 +25,7 @@
 | **FEAT-02** | Unidades / Temas (*Topics / Modules*) para organizar el currículo | Google Classroom, Canvas | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) — `En revisión`)** |
 | **FEAT-03** | Sábana de calificaciones (*Gradebook Matrix*) por grupo + Exportar CSV | Google Classroom, Khan Academy | H1 | Muy alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual y Excel `es-CO`)** |
 | **FEAT-04** | Vista de Grupo como "Aula completa" con sub-pestañas | Google Classroom, Canvas | H1 | Alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual)** |
-| **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
+| **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) — `Borrador`)** |
 | **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
@@ -148,7 +148,7 @@
 ---
 
 ### FEAT-05 — Feedback por nota de voz de la profesora en `/revision`
-- **Estado:** `En refinamiento` *(auditada 2026-12-25)* · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) (`Borrador`, Etapa 20, `ENG-240`–`ENG-246`, pendiente cierre de `Q19-01`–`Q19-04` en Ronda 28) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Seesaw, Ellii, Canvas SpeedGrader.
 - **Dependencias:** Ninguna obligatoria (comparte la misma cola serial única de `ffmpeg` con `MediaService` y prepara la tubería de reproducción de audio en portal alumno que también aprovechará `FEAT-09`).
 - **Problema que resuelve:** En la enseñanza de inglés (sobre todo al revisar `speaking`), corregir pronunciación o entonación solo por texto limita mucho el aprendizaje. Un audio de 15–45 segundos de la profesora modelando la frase correcta y felicitando al alumno es mucho más cercano y pedagógico.

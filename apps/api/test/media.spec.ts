@@ -558,12 +558,16 @@ describe('SPEC-05: MediaService (ENG-062, RF-12 a RF-16)', () => {
         transcode_failed_at: null,
       });
 
-      (service as any).transcodeQueue = ['asset-retry-1'];
-      const pushSpy = vi.spyOn(service['transcodeQueue'], 'push');
+      const queue = service['serialQueue'];
+      queue['queue'].splice(0, queue['queue'].length, {
+        kind: 'media_asset',
+        assetId: 'asset-retry-1',
+      });
+      const pushSpy = vi.spyOn(queue['queue'], 'push');
 
-      await service['processQueue']();
+      await queue.processQueue();
 
-      expect(pushSpy).toHaveBeenCalledWith('asset-retry-1');
+      expect(pushSpy).toHaveBeenCalledWith({ kind: 'media_asset', assetId: 'asset-retry-1' });
     });
 
     it('RT-11: cuando ffprobe falla por ENOENT devuelve 503 AUDIO_PROCESSOR_UNAVAILABLE sin culpar al alumno ni marcar pending_delete', async () => {

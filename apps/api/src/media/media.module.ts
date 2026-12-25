@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { MediaService } from './media.service';
 import { ActivityMediaService } from './activity-media.service';
+import { ReviewAudioService } from './review-audio.service';
+import { SerialAudioTranscodeQueue } from './serial-audio-transcode.queue';
 import { MediaController } from './media.controller';
 import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 
@@ -23,7 +25,18 @@ import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service
     }),
   ],
   controllers: [MediaController],
-  providers: [MediaService, ActivityMediaService, RateLimiterService],
-  exports: [MediaService, ActivityMediaService],
+  providers: [
+    SerialAudioTranscodeQueue,
+    MediaService,
+    ActivityMediaService,
+    ReviewAudioService,
+    RateLimiterService,
+  ],
+  exports: [
+    SerialAudioTranscodeQueue,
+    MediaService,
+    ActivityMediaService,
+    ReviewAudioService,
+  ],
 })
 export class MediaModule {}

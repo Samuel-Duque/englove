@@ -27,6 +27,7 @@ import {
   formatDurationSeconds,
   formatScore,
 } from './revision-helpers';
+import { TeacherReviewAudioRecorder } from './TeacherReviewAudioRecorder';
 
 export interface RevisionInspectorPanelProps {
   mobilePane: 'list' | 'inspector';
@@ -37,6 +38,10 @@ export interface RevisionInspectorPanelProps {
   audioWarning: boolean;
   audioFormat: 'converted' | 'raw' | null;
   audioDurationSeconds: number | null;
+  teacherAudioUrl: string | null;
+  teacherAudioWarning: boolean;
+  pendingTeacherAudioId: string | null | undefined;
+  isTeacherAudioBusy: boolean;
   maxDurationSec: number | null;
   scoreInput: string;
   commentInput: string;
@@ -60,6 +65,8 @@ export interface RevisionInspectorPanelProps {
   onDownloadAudio: () => void;
   onScoreInputChange: (value: string) => void;
   onCommentInputChange: (value: string) => void;
+  onPendingTeacherAudioChange: (next: string | null | undefined) => void;
+  onTeacherAudioBusyChange: (isBusy: boolean) => void;
   onToggleSticker: (code: StickerCode) => void;
   onAllowRetryChange: (checked: boolean) => void;
   onRetryExtendUntilChange: (value: string) => void;
@@ -74,6 +81,10 @@ export function RevisionInspectorPanel({
   audioWarning,
   audioFormat,
   audioDurationSeconds,
+  teacherAudioUrl,
+  teacherAudioWarning,
+  pendingTeacherAudioId,
+  isTeacherAudioBusy,
   maxDurationSec,
   scoreInput,
   commentInput,
@@ -97,6 +108,8 @@ export function RevisionInspectorPanel({
   onDownloadAudio,
   onScoreInputChange,
   onCommentInputChange,
+  onPendingTeacherAudioChange,
+  onTeacherAudioBusyChange,
   onToggleSticker,
   onAllowRetryChange,
   onRetryExtendUntilChange,
@@ -162,6 +175,7 @@ export function RevisionInspectorPanel({
                   <span className={styles.scoreSummaryScale}>de 5,0</span>
                   <div
                     className={styles.starsRow}
+                    role="img"
                     aria-label={`Calificación: ${detail.attempt.stars} estrellas`}
                   >
                     {[1, 2, 3].map((star) => (
@@ -468,6 +482,18 @@ export function RevisionInspectorPanel({
               </div>
             </div>
 
+            {detail.activity.type !== ActivityType.game && (
+              <TeacherReviewAudioRecorder
+                attemptId={detail.attempt.attemptId}
+                existingAudio={detail.review?.teacherAudio ?? null}
+                existingAudioUrl={teacherAudioUrl}
+                existingAudioWarning={teacherAudioWarning}
+                pendingAudioAssetId={pendingTeacherAudioId}
+                onPendingAudioChange={onPendingTeacherAudioChange}
+                onBusyChange={onTeacherAudioBusyChange}
+              />
+            )}
+
             <fieldset className={styles.stickerFieldset}>
               <legend className={styles.stickerLegend}>
                 Stickers de celebración y ánimo (hasta 3)
@@ -584,7 +610,7 @@ export function RevisionInspectorPanel({
               </p>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isTeacherAudioBusy}
                 className={styles.submitButton}
               >
                 {isSubmitting ? 'Guardando…' : 'Guardar revisión y retroalimentación'}

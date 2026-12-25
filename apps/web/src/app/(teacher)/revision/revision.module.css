@@ -1343,3 +1343,143 @@
     transition: none;
   }
 }
+
+/* SPEC-19 RF-8: Grabador docente de nota de voz (diseño Kids SPEC-15) */
+.voiceNoteCard {
+  background: var(--surface-callout);
+  border: 2px solid var(--border-brand);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.voiceNoteHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.voiceNoteText {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.voiceNoteTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.voiceNoteHelp {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.voiceNoteTimer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #fee2e2;
+  border: 2px solid #b91c1c;
+  color: #7f1d1d;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.voiceNotePreviewBlock {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.voiceNoteActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.voiceNoteRecordBtn,
+.voiceNoteStopBtn,
+.voiceNoteSecondaryBtn,
+.voiceNoteDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-btn);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.voiceNoteRecordBtn {
+  background: #ffe08a;
+  color: #3b2314;
+  border: 2px solid var(--border-brand);
+  box-shadow: 0 3px 0 var(--border-brand);
+}
+
+.voiceNoteRecordBtn:hover {
+  background: #ffd35c;
+}
+
+.voiceNoteStopBtn {
+  background: #dc2626;
+  color: #ffffff;
+  border: 2px solid #7f1d1d;
+  box-shadow: 0 3px 0 #7f1d1d;
+}
+
+.voiceNoteSecondaryBtn {
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  border: 2px solid var(--border-brand);
+}
+
+.voiceNoteDangerBtn {
+  background: #fff1f2;
+  color: #9f1239;
+  border: 2px solid #be123c;
+}
+
+.voiceNoteUploadingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--surface-card);
+  border: 2px dashed var(--border-brand);
+  color: var(--ink-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.voiceNoteError {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #9f1239;
+}
+
+.voiceNoteLive {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  min-height: 1.1em;
+}

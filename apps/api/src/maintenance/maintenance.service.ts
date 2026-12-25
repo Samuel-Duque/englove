@@ -655,6 +655,66 @@ export class MaintenanceService {
             }
           }
 
+          // SPEC-19 RF-6 (decisión 162): purga de ReviewAudioAsset vencidos, pending_delete,
+          // pending_upload caducados y ready sin vincular > 24 h.
+          if (this.prisma.reviewAudioAsset) {
+            const orphanCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            const reviewAudiosToPurge = await this.prisma.reviewAudioAsset.findMany({
+              where: {
+                organization_id: org.id,
+                OR: [
+                  {
+                    status: MediaAssetStatus.ready,
+                    retention_until: { lt: now },
+                  },
+                  {
+                    status: MediaAssetStatus.pending_delete,
+                  },
+                  {
+                    status: MediaAssetStatus.pending_upload,
+                    created_at: { lt: pendingUploadCutoff },
+                  },
+                  {
+                    status: MediaAssetStatus.ready,
+                    review_id: null,
+                    created_at: { lt: orphanCutoff },
+                  },
+                ],
+              },
+            });
+
+            for (const audio of reviewAudiosToPurge) {
+              try {
+                if (this.mediaService) {
+                  await this.mediaService.deleteFile(audio.key);
+                  if (audio.converted_key) {
+                    await this.mediaService.deleteFile(audio.converted_key);
+                  }
+                }
+
+                await this.prisma.reviewAudioAsset.update({
+                  where: { id: audio.id, organization_id: org.id },
+                  data: {
+                    status: MediaAssetStatus.deleted,
+                    deleted_at: now,
+                  },
+                });
+              } catch (err: unknown) {
+                this.logger.error(
+                  `[MaintenanceService:audio_retention] Fallo al borrar reviewAudioAsset ${audio.id} de R2: ${getErrorMessage(err)}`,
+                );
+                try {
+                  await this.prisma.reviewAudioAsset.update({
+                    where: { id: audio.id, organization_id: org.id },
+                    data: { status: MediaAssetStatus.pending_delete },
+                  });
+                } catch {
+                  // Ignore secondary failure updating to pending_delete
+                }
+              }
+            }
+          }
+
           await this.prisma.scheduledJobRun.updateMany({
             where: {
               organization_id: org.id,

@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronDown, Star } from 'lucide-react';
 import type { StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
+import { FeedbackAudioPlayer } from '../../../components/feedback-audio-player';
 import { AccessibleModal } from '../../../components/ui/modal';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './feedback-teens.module.css';
@@ -115,6 +116,14 @@ export function FeedbackTeens({
               <p className={styles.meta}>Sin comentario personalizado para esta entrega.</p>
             )}
 
+            {latestAttempt.teacherAudio && (
+              <FeedbackAudioPlayer
+                attemptId={latestAttempt.id}
+                teacherAudio={latestAttempt.teacherAudio}
+                variant="teens"
+              />
+            )}
+
             {latestAttempt.stickers.length > 0 && (
               <div>
                 <h3>Stickers recibidos</h3>
@@ -186,6 +195,13 @@ export function FeedbackTeens({
                         </div>
                         <Grade score={attempt.score} stars={attempt.stars} />
                         {attempt.comment && <p className={styles.attemptComment}>{attempt.comment}</p>}
+                        {attempt.teacherAudio && (
+                          <FeedbackAudioPlayer
+                            attemptId={attempt.id}
+                            teacherAudio={attempt.teacherAudio}
+                            variant="teens"
+                          />
+                        )}
                       </li>
                     );
                   })}

@@ -30,6 +30,7 @@ import {
 import {
   extractReviewDetailItems,
   flattenReviewAttemptAnswers,
+  mapReviewAudioAssetView,
   mapToReviewListItem,
   parseStickers,
   validateStickersList,
@@ -115,7 +116,7 @@ export class ReviewsService {
               group: { select: { id: true, name: true } },
             },
           },
-          review: true,
+          review: { include: { audio_asset: true } },
           media_assets: true,
           previous_attempt: { select: { retry_extend_until: true } },
           next_attempt: { select: { id: true } },
@@ -183,7 +184,7 @@ export class ReviewsService {
             },
           },
         },
-        review: true,
+        review: { include: { audio_asset: true } },
         media_assets: true,
         previous_attempt: { select: { retry_extend_until: true } },
         next_attempt: { select: { id: true } },
@@ -209,7 +210,7 @@ export class ReviewsService {
         student_id: attempt.student_id,
       },
       orderBy: { attempt_number: 'asc' },
-      include: { review: true },
+      include: { review: { include: { audio_asset: true } } },
     });
 
     const attemptHistory: AttemptHistoryItemView[] = historyAttempts.map((h) => ({
@@ -222,7 +223,11 @@ export class ReviewsService {
       gradedAt: h.graded_at?.toISOString() ?? null,
       retryGrantedAt: h.retry_granted_at?.toISOString() ?? null,
       review: h.review
-        ? { comment: h.review.comment, stickers: parseStickers(h.review.stickers) }
+        ? {
+            comment: h.review.comment,
+            stickers: parseStickers(h.review.stickers),
+            teacherAudio: mapReviewAudioAssetView(h.review.audio_asset),
+          }
         : null,
     }));
 
@@ -246,7 +251,7 @@ export class ReviewsService {
             group: { select: { id: true, name: true } },
           },
         },
-        review: true,
+        review: { include: { audio_asset: true } },
         media_assets: true,
       },
     });
@@ -339,12 +344,14 @@ export class ReviewsService {
         const existingReview = tx.review?.findFirst
           ? await tx.review.findFirst({
               where: { attempt_id: attempt.id, organization_id: organizationId },
+              include: { audio_asset: true },
             })
           : attempt.review;
 
+        let savedReviewId: string;
         if (existingReview) {
           const reviewTarget = tx.review ?? this.prisma.review;
-          await reviewTarget.update({
+          const updatedReview = await reviewTarget.update({
             where: { id: existingReview.id, organization_id: organizationId },
             data: {
               reviewer_id: reviewerId,
@@ -352,8 +359,9 @@ export class ReviewsService {
               stickers,
             },
           });
+          savedReviewId = updatedReview?.id ?? existingReview.id;
         } else {
-          await tx.review.create({
+          const createdReview = await tx.review.create({
             data: {
               organization_id: organizationId,
               attempt_id: attempt.id,
@@ -362,7 +370,17 @@ export class ReviewsService {
               stickers,
             },
           });
+          savedReviewId = createdReview.id;
         }
+
+        await this.syncReviewTeacherAudioTx(
+          tx,
+          organizationId,
+          attempt.id,
+          savedReviewId,
+          dto.teacherAudioAssetId,
+          retentionUntil,
+        );
 
         await tx.mediaAsset.updateMany({
           where: {
@@ -409,6 +427,12 @@ export class ReviewsService {
         });
       }
 
+      const hasExistingReadyTeacherAudio =
+        attempt.review?.audio_asset?.status === MediaAssetStatus.ready;
+      const willHaveTeacherAudio =
+        typeof dto.teacherAudioAssetId === 'string' ||
+        (dto.teacherAudioAssetId === undefined && hasExistingReadyTeacherAudio);
+
       if (isManualActivity) {
         if (rawComment.length === 0) {
           throw new BadRequestException({
@@ -417,13 +441,26 @@ export class ReviewsService {
             message: 'El comentario de retroalimentación es obligatorio para actividades manuales',
           });
         }
-      } else if (rawComment.length === 0 && stickers.length === 0) {
+      } else if (rawComment.length === 0 && stickers.length === 0 && !willHaveTeacherAudio) {
         throw new BadRequestException({
           statusCode: 400,
           code: 'COMMENT_OR_STICKERS_REQUIRED',
-          message: 'Debes ingresar un comentario o al menos un sticker para guardar la retroalimentación',
+          message:
+            'Debes ingresar un comentario, al menos un sticker o una nota de voz para guardar la retroalimentación',
         });
       }
+
+      let retentionDays: number;
+      try {
+        const config = await this.featureFlagsService.getConfiguration(organizationId);
+        retentionDays = config.config.retention_days;
+      } catch {
+        retentionDays = 30;
+      }
+      const retentionBase = attempt.graded_at ?? now;
+      const retentionUntil = new Date(
+        retentionBase.getTime() + retentionDays * 24 * 60 * 60 * 1000,
+      );
 
       await this.prisma.$transaction(async (tx) => {
         if (typeof tx.$queryRaw === 'function') {
@@ -438,14 +475,16 @@ export class ReviewsService {
         const existingReview = tx.review?.findFirst
           ? await tx.review.findFirst({
               where: { attempt_id: attempt.id, organization_id: organizationId },
+              include: { audio_asset: true },
             })
           : attempt.review;
 
         isFirstReview = !existingReview;
 
+        let savedReviewId: string;
         if (existingReview) {
           const reviewTarget = tx.review ?? this.prisma.review;
-          await reviewTarget.update({
+          const updatedReview = await reviewTarget.update({
             where: { id: existingReview.id, organization_id: organizationId },
             data: {
               reviewer_id: reviewerId,
@@ -453,8 +492,9 @@ export class ReviewsService {
               stickers,
             },
           });
+          savedReviewId = updatedReview?.id ?? existingReview.id;
         } else {
-          await tx.review.create({
+          const createdReview = await tx.review.create({
             data: {
               organization_id: organizationId,
               attempt_id: attempt.id,
@@ -463,7 +503,17 @@ export class ReviewsService {
               stickers,
             },
           });
+          savedReviewId = createdReview.id;
         }
+
+        await this.syncReviewTeacherAudioTx(
+          tx,
+          organizationId,
+          attempt.id,
+          savedReviewId,
+          dto.teacherAudioAssetId,
+          retentionUntil,
+        );
 
         if (isFirstReview) {
           await tx.progressEvent.create({
@@ -511,6 +561,78 @@ export class ReviewsService {
     }
 
     return this.getReviewDetail(organizationId, attemptId);
+  }
+
+  private async syncReviewTeacherAudioTx(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    attemptId: string,
+    reviewId: string,
+    teacherAudioAssetId: string | null | undefined,
+    retentionUntil: Date,
+  ): Promise<void> {
+    if (teacherAudioAssetId === undefined) {
+      return;
+    }
+
+    if (teacherAudioAssetId === null) {
+      await tx.reviewAudioAsset.updateMany({
+        where: {
+          organization_id: organizationId,
+          review_id: reviewId,
+          status: { not: MediaAssetStatus.deleted },
+        },
+        data: {
+          review_id: null,
+          status: MediaAssetStatus.pending_delete,
+        },
+      });
+      return;
+    }
+
+    const targetAsset = await tx.reviewAudioAsset.findFirst({
+      where: {
+        id: teacherAudioAssetId,
+        organization_id: organizationId,
+      },
+    });
+
+    if (
+      !targetAsset ||
+      targetAsset.attempt_id !== attemptId ||
+      targetAsset.status !== MediaAssetStatus.ready ||
+      (targetAsset.review_id !== null && targetAsset.review_id !== reviewId)
+    ) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'INVALID_REVIEW_AUDIO_REFERENCE',
+        message: 'La nota de voz no es válida para esta entrega',
+      });
+    }
+
+    await tx.reviewAudioAsset.updateMany({
+      where: {
+        organization_id: organizationId,
+        review_id: reviewId,
+        id: { not: targetAsset.id },
+        status: { not: MediaAssetStatus.deleted },
+      },
+      data: {
+        review_id: null,
+        status: MediaAssetStatus.pending_delete,
+      },
+    });
+
+    await tx.reviewAudioAsset.update({
+      where: {
+        id: targetAsset.id,
+        organization_id: organizationId,
+      },
+      data: {
+        review_id: reviewId,
+        retention_until: retentionUntil,
+      },
+    });
   }
 
   async grantRetry(

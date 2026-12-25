@@ -124,6 +124,7 @@ model Organization {
   assignments         Assignment[]
   attempts            Attempt[]
   reviews             Review[]
+  review_audio_assets ReviewAudioAsset[]
   progress_events     ProgressEvent[]
   badge_rules         BadgeRule[]
   badge_awards        BadgeAward[]
@@ -165,6 +166,7 @@ model User {
   units                  Unit[]               @relation("UnitCreator")
   activities             Activity[]           @relation("ActivityCreator")
   reviews                Review[]             @relation("ReviewAuthor")
+  review_audio_assets    ReviewAudioAsset[]   @relation("ReviewAudioUploader")
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
   audit_logs            AuditLog[]           @relation("AuditLogActor")
   activity_media_assets    ActivityMediaAsset[]     @relation("ActivityMediaUploader")
@@ -508,6 +510,7 @@ model Attempt {
   retry_grantor    User?           @relation("AttemptRetryGrantor", fields: [retry_granted_by], references: [id], onDelete: Restrict)
   review           Review?
   media_assets     MediaAsset[]
+  review_audio_assets ReviewAudioAsset[]
   progress_events  ProgressEvent[]
 
   @@unique([assignment_id, student_id, attempt_number])
@@ -532,9 +535,41 @@ model Review {
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
   reviewer     User         @relation("ReviewAuthor", fields: [reviewer_id], references: [id], onDelete: Restrict)
+  audio_asset  ReviewAudioAsset?
 
   @@index([reviewer_id])
   @@map("reviews")
+}
+
+model ReviewAudioAsset {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organization_id     String           @db.Uuid
+  review_id           String?          @unique @db.Uuid @map("review_id")
+  attempt_id          String           @db.Uuid @map("attempt_id")
+  uploaded_by         String           @db.Uuid @map("uploaded_by")
+  key                 String           @unique
+  converted_key       String?          @map("converted_key")
+  mime_type           String           @map("mime_type")
+  duration_seconds    Int?             @map("duration_seconds")
+  size_bytes          BigInt           @map("size_bytes")
+  status              MediaAssetStatus @default(pending_upload)
+  transcode_attempts  Int              @default(0) @map("transcode_attempts")
+  transcode_failed_at DateTime?        @db.Timestamptz @map("transcode_failed_at")
+  retention_until     DateTime?        @db.Timestamptz @map("retention_until")
+  deleted_at          DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at          DateTime         @default(now()) @db.Timestamptz
+  updated_at          DateTime         @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  review       Review?      @relation(fields: [review_id], references: [id], onDelete: SetNull)
+  attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  uploader     User         @relation("ReviewAudioUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+
+  @@index([organization_id, attempt_id])
+  @@index([status, created_at])
+  @@index([retention_until])
+  @@index([uploaded_by])
+  @@map("review_audio_assets")
 }
 
 model ProgressEvent {

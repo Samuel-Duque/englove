@@ -392,6 +392,10 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         audioWarning={false}
         audioFormat={null}
         audioDurationSeconds={null}
+        teacherAudioUrl={null}
+        teacherAudioWarning={false}
+        pendingTeacherAudioId={undefined}
+        isTeacherAudioBusy={false}
         maxDurationSec={60}
         scoreInput=""
         commentInput=""
@@ -415,6 +419,8 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         onDownloadAudio={() => {}}
         onScoreInputChange={() => {}}
         onCommentInputChange={() => {}}
+        onPendingTeacherAudioChange={() => {}}
+        onTeacherAudioBusyChange={() => {}}
         onToggleSticker={() => {}}
         onAllowRetryChange={() => {}}
         onRetryExtendUntilChange={() => {}}

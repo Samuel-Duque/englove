@@ -125,6 +125,7 @@ export async function downloadObjectToTempFile(options: {
   key: string;
   destPath: string;
   maxBytes?: number;
+  maxBytesMessage?: string;
   writeEmptyWhenMissingBody?: boolean;
 }): Promise<string> {
   const getRes = await options.s3Client.send(
@@ -136,6 +137,7 @@ export async function downloadObjectToTempFile(options: {
 
   const sha256 = createHash('sha256');
   const maxBytes = options.maxBytes;
+  const maxBytesMessage = options.maxBytesMessage ?? 'El archivo de audio supera 10 MB';
 
   if (getRes.Body) {
     if (isReadableStream(getRes.Body)) {
@@ -148,7 +150,7 @@ export async function downloadObjectToTempFile(options: {
               new PayloadTooLargeException({
                 statusCode: 413,
                 code: 'AUDIO_FILE_TOO_LARGE',
-                message: 'El archivo de audio supera 10 MB',
+                message: maxBytesMessage,
               }),
             );
             return;
@@ -164,7 +166,7 @@ export async function downloadObjectToTempFile(options: {
         throw new PayloadTooLargeException({
           statusCode: 413,
           code: 'AUDIO_FILE_TOO_LARGE',
-          message: 'El archivo de audio supera 10 MB',
+          message: maxBytesMessage,
         });
       }
       const buf = Buffer.from(bytes);

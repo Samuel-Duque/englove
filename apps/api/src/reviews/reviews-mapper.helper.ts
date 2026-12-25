@@ -9,6 +9,7 @@ import {
   FillBlankAnswerKeySchema,
   FillBlankConfigSchema,
   MediaAssetStatus,
+  ReviewAudioAssetView,
   ReviewItemDetailView,
   ReviewListItemView,
   STICKER_CODES,
@@ -18,6 +19,32 @@ import {
   getOpenQuestionItems,
   scoreToStars,
 } from '@upward-english/shared';
+
+export interface ReviewAudioAssetLike {
+  id: string;
+  status: MediaAssetStatus;
+  duration_seconds: number | null;
+  converted_key: string | null;
+  transcode_failed_at: Date | null;
+  retention_until: Date | null;
+}
+
+export function mapReviewAudioAssetView(
+  audio: ReviewAudioAssetLike | null | undefined,
+): ReviewAudioAssetView | null {
+  if (!audio) return null;
+  if (audio.status !== MediaAssetStatus.ready && audio.status !== MediaAssetStatus.deleted) {
+    return null;
+  }
+  return {
+    id: audio.id,
+    status: audio.status,
+    durationSeconds: audio.duration_seconds ?? null,
+    isConverted: Boolean(audio.converted_key),
+    transcodeFailed: Boolean(audio.transcode_failed_at),
+    retentionUntil: audio.retention_until?.toISOString() ?? null,
+  };
+}
 
 export function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -95,6 +122,7 @@ export interface ReviewListItemInput {
     reviewer_id: string;
     created_at: Date;
     updated_at: Date;
+    audio_asset?: ReviewAudioAssetLike | null;
   } | null;
   media_assets: Array<{
     id: string;
@@ -161,6 +189,7 @@ export function mapToReviewListItem(att: ReviewListItemInput): ReviewListItemVie
           comment: att.review.comment,
           stickers: parseStickers(att.review.stickers),
           reviewerId: att.review.reviewer_id,
+          teacherAudio: mapReviewAudioAssetView(att.review.audio_asset),
           createdAt: att.review.created_at?.toISOString?.() ?? new Date().toISOString(),
           updatedAt: att.review.updated_at?.toISOString?.() ?? new Date().toISOString(),
         }
@@ -185,6 +214,7 @@ export function mapToStudentFeedbackAttempt(att: {
   review: {
     comment: string | null;
     stickers: string[];
+    audio_asset?: ReviewAudioAssetLike | null;
   } | null;
 }): StudentFeedbackAttemptView {
   const rawScore = att.score !== null ? Number(att.score) : 0;
@@ -200,6 +230,7 @@ export function mapToStudentFeedbackAttempt(att: {
     gradedAt: att.graded_at?.toISOString() ?? new Date().toISOString(),
     comment: att.review?.comment ?? null,
     stickers: stickerDefs,
+    teacherAudio: mapReviewAudioAssetView(att.review?.audio_asset),
   };
 }
 

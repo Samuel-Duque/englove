@@ -13,12 +13,15 @@ import {
   GroupView,
   MediaPlaybackUrlResponse,
   MediaPlaybackUrlResponseSchema,
+  ReviewAudioPlaybackUrlResponse,
+  ReviewAudioPlaybackUrlResponseSchema,
   ReviewListItemView,
   ReviewListResponse,
   ReviewListResponseSchema,
   StickerCode,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { mapReviewAudioErrorMessage } from '../../../lib/review-audio-upload';
 import { POLLING_INTERVAL_MS } from '../../../lib/query-client';
 import styles from './revision.module.css';
 import {
@@ -65,6 +68,10 @@ export function RevisionClient() {
   const [selectedStickers, setSelectedStickers] = useState<StickerCode[]>([]);
   const [allowRetry, setAllowRetry] = useState<boolean>(false);
   const [retryExtendUntil, setRetryExtendUntil] = useState<string>('');
+  const [pendingTeacherAudioId, setPendingTeacherAudioId] = useState<string | null | undefined>(
+    undefined,
+  );
+  const [isTeacherAudioBusy, setIsTeacherAudioBusy] = useState<boolean>(false);
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -213,12 +220,32 @@ export function RevisionClient() {
         }
       }
 
+      let teacherAudioUrl: string | null = null;
+      let teacherAudioWarning = false;
+
+      if (data.review?.teacherAudio?.status === 'ready') {
+        try {
+          const teacherAudioRes = await apiFetch<ReviewAudioPlaybackUrlResponse>(
+            `/api/v1/reviews/attempts/${selectedAttemptId}/audio-url`,
+            { schema: ReviewAudioPlaybackUrlResponseSchema, signal },
+          );
+          teacherAudioUrl = teacherAudioRes.url;
+          teacherAudioWarning = Boolean(
+            teacherAudioRes.compatibilityWarning || teacherAudioRes.format !== 'converted',
+          );
+        } catch {
+          // Tolerancia si la nota de voz aún no está disponible
+        }
+      }
+
       return {
         detail: data,
         audioUrl,
         audioWarning,
         audioFormat,
         audioDurationSeconds,
+        teacherAudioUrl,
+        teacherAudioWarning,
       };
     },
     enabled: Boolean(selectedAttemptId),
@@ -230,6 +257,8 @@ export function RevisionClient() {
   const audioFormat = detailQuery.data?.audioFormat ?? null;
   const audioDurationSeconds =
     detailQuery.data?.audioDurationSeconds ?? detail?.mediaAsset?.durationSeconds ?? null;
+  const teacherAudioUrl = detailQuery.data?.teacherAudioUrl ?? null;
+  const teacherAudioWarning = detailQuery.data?.teacherAudioWarning ?? false;
   const isLoadingDetail = detailQuery.isLoading;
 
   useEffect(() => {
@@ -253,6 +282,8 @@ export function RevisionClient() {
     setSelectedStickers(data.review?.stickers ?? []);
     setAllowRetry(false);
     setRetryExtendUntil('');
+    setPendingTeacherAudioId(undefined);
+    setIsTeacherAudioBusy(false);
     setSuccessMessage(null);
     setErrorMessage(null);
     setScoreFieldError(null);
@@ -356,6 +387,7 @@ export function RevisionClient() {
       stickers?: StickerCode[];
       allowRetry?: boolean;
       retryExtendUntil?: string | null;
+      teacherAudioAssetId?: string | null;
     }) =>
       apiFetch<AttemptReviewDetailView>(
         `/api/v1/attempts/${selectedAttemptId}/review`,
@@ -372,6 +404,9 @@ export function RevisionClient() {
         audioWarning,
         audioFormat,
         audioDurationSeconds,
+        teacherAudioUrl: pendingTeacherAudioId !== undefined ? null : teacherAudioUrl,
+        teacherAudioWarning:
+          pendingTeacherAudioId !== undefined ? false : teacherAudioWarning,
       };
       queryClient.setQueryData<DetailQueryResult | null>(
         ['teacher', 'review-detail', selectedAttemptId],
@@ -382,11 +417,14 @@ export function RevisionClient() {
       );
       setAllowRetry(false);
       setRetryExtendUntil('');
+      setPendingTeacherAudioId(undefined);
+      setIsTeacherAudioBusy(false);
       setScoreFieldError(null);
       setCommentFieldError(null);
       setErrorMessage(null);
       setSuccessMessage('¡Calificación y retroalimentación guardadas exitosamente!');
       void queryClient.invalidateQueries({ queryKey: ['reviews'] });
+      void queryClient.invalidateQueries({ queryKey: ['teacher', 'review-detail', selectedAttemptId] });
       void queryClient.invalidateQueries({ queryKey: ['stats'] });
       void queryClient.invalidateQueries({ queryKey: ['teacher', 'students'] });
       void queryClient.invalidateQueries({ queryKey: ['teacher', 'reminders'] });
@@ -402,6 +440,8 @@ export function RevisionClient() {
         setCommentFieldError(msg);
         setErrorMessage(msg);
         commentInputRef.current?.focus();
+      } else if (err instanceof ApiError && err.code === 'INVALID_REVIEW_AUDIO_REFERENCE') {
+        setErrorMessage(mapReviewAudioErrorMessage(err.code));
       } else {
         setErrorMessage(
           err instanceof ApiError ? err.message : 'Error al guardar la revisión.',
@@ -449,9 +489,19 @@ export function RevisionClient() {
       return;
     }
 
-    if (!isPendingStatus && !isManualActivity && trimmedComment.length === 0 && selectedStickers.length === 0) {
+    const hasTeacherAudioAfterSave =
+      typeof pendingTeacherAudioId === 'string' ||
+      (pendingTeacherAudioId === undefined && detail.review?.teacherAudio?.status === 'ready');
+
+    if (
+      !isPendingStatus &&
+      !isManualActivity &&
+      trimmedComment.length === 0 &&
+      selectedStickers.length === 0 &&
+      !hasTeacherAudioAfterSave
+    ) {
       const msg =
-        'Debes ingresar un comentario o elegir al menos un sticker para guardar la retroalimentación.';
+        'Debes ingresar un comentario, elegir al menos un sticker o grabar una nota de voz para guardar la retroalimentación.';
       setCommentFieldError(msg);
       setErrorMessage(msg);
       commentInputRef.current?.focus();
@@ -465,6 +515,7 @@ export function RevisionClient() {
       stickers?: StickerCode[];
       allowRetry?: boolean;
       retryExtendUntil?: string | null;
+      teacherAudioAssetId?: string | null;
     } = {
       comment: trimmedComment,
       stickers: selectedStickers,
@@ -473,6 +524,10 @@ export function RevisionClient() {
         ? parseBogotaDateTimeLocalToIso(retryExtendUntil)
         : null,
     };
+
+    if (pendingTeacherAudioId !== undefined) {
+      body.teacherAudioAssetId = pendingTeacherAudioId;
+    }
 
     if (validatedScore !== undefined) {
       body.score = validatedScore;
@@ -740,6 +795,10 @@ export function RevisionClient() {
           audioWarning={audioWarning}
           audioFormat={audioFormat}
           audioDurationSeconds={audioDurationSeconds}
+          teacherAudioUrl={teacherAudioUrl}
+          teacherAudioWarning={teacherAudioWarning}
+          pendingTeacherAudioId={pendingTeacherAudioId}
+          isTeacherAudioBusy={isTeacherAudioBusy}
           maxDurationSec={maxDurationSec}
           scoreInput={scoreInput}
           commentInput={commentInput}
@@ -769,6 +828,8 @@ export function RevisionClient() {
             setCommentInput(val);
             if (commentFieldError) setCommentFieldError(null);
           }}
+          onPendingTeacherAudioChange={setPendingTeacherAudioId}
+          onTeacherAudioBusyChange={setIsTeacherAudioBusy}
           onToggleSticker={toggleSticker}
           onAllowRetryChange={setAllowRetry}
           onRetryExtendUntilChange={setRetryExtendUntil}

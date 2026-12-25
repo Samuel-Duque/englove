@@ -14,14 +14,15 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 33 models with 32 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 34 models with 33 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(33);
+    expect(modelNames.length).toBe(34);
     expect(modelNames).toContain('Organization');
     expect(modelNames).toContain('Unit');
     expect(modelNames).toContain('ActivityMediaAsset');
+    expect(modelNames).toContain('ReviewAudioAsset');
     expect(modelNames).toContain('Announcement');
     expect(modelNames).toContain('AnnouncementGroup');
     expect(modelNames).toContain('AnnouncementStudent');
@@ -271,5 +272,44 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(activityBody).toMatch(/\bunit_id\s+String\?/);
     expect(activityBody).toMatch(/unit\s+Unit\?.*onDelete:\s*SetNull/);
     expect(activityBody).toMatch(/@@index\(\[organization_id,\s*unit_id\]\)/);
+  });
+
+  it('SPEC-19 RF-2: schema.prisma declara 34 modelos (33 tenant con organization_id), ReviewAudioAsset con onDelete esperado, CHECKs e índices sin alterar MediaAsset', () => {
+    const spec19MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261225180000_spec19_review_audio_assets/migration.sql',
+    );
+    const spec19Migration = fs.readFileSync(spec19MigrationPath, 'utf8');
+
+    expect(spec19Migration).toContain('CREATE TABLE "review_audio_assets"');
+    expect(spec19Migration).not.toContain('ALTER TABLE "media_assets"');
+    expect(spec19Migration).toMatch(/CHECK\s*\(\s*"size_bytes"\s*>\s*0\s*\)/i);
+    expect(spec19Migration).toMatch(/CHECK\s*\(\s*"transcode_attempts"\s*>=\s*0\s*\)/i);
+    expect(spec19Migration).toContain('CREATE UNIQUE INDEX "review_audio_assets_review_id_key"');
+    expect(spec19Migration).toContain('CREATE UNIQUE INDEX "review_audio_assets_key_key"');
+    expect(spec19Migration).toContain('ON "review_audio_assets"("organization_id", "attempt_id")');
+    expect(spec19Migration).toContain('ON "review_audio_assets"("status", "created_at")');
+    expect(spec19Migration).toContain('ON "review_audio_assets"("retention_until")');
+    expect(spec19Migration).toContain('ON "review_audio_assets"("uploaded_by")');
+    expect(spec19Migration).toMatch(
+      /WHERE\s+"converted_key"\s+IS NULL\s+AND\s+"status"\s*=\s*'ready'\s+AND\s+"transcode_failed_at"\s+IS NULL/i,
+    );
+
+    const raaBody = schemaContent.match(/model\s+ReviewAudioAsset\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(raaBody).toMatch(/\borganization_id\s+String\b/);
+    expect(raaBody).toMatch(/\breview_id\s+String\?\s+@unique/);
+    expect(raaBody).toMatch(/\battempt_id\s+String\b/);
+    expect(raaBody).toMatch(/\buploaded_by\s+String\b/);
+    expect(raaBody).toMatch(/\bkey\s+String\s+@unique/);
+    expect(raaBody).toMatch(/status\s+MediaAssetStatus\s+@default\(pending_upload\)/);
+    expect(raaBody).toMatch(/organization\s+Organization.*onDelete:\s*Restrict/);
+    expect(raaBody).toMatch(/review\s+Review\?.*onDelete:\s*SetNull/);
+    expect(raaBody).toMatch(/attempt\s+Attempt.*onDelete:\s*Cascade/);
+    expect(raaBody).toMatch(/uploader\s+User.*onDelete:\s*Restrict/);
+    expect(raaBody).toMatch(/@@index\(\[organization_id,\s*attempt_id\]\)/);
+    expect(raaBody).toMatch(/@@index\(\[status,\s*created_at\]\)/);
+    expect(raaBody).toMatch(/@@index\(\[retention_until\]\)/);
+    expect(raaBody).toMatch(/@@index\(\[uploaded_by\]\)/);
+    expect(raaBody).toMatch(/@@map\("review_audio_assets"\)/);
   });
 });

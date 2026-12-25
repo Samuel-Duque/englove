@@ -77,4 +77,6 @@ export interface DetailQueryResult {
   audioWarning: boolean;
   audioFormat: 'converted' | 'raw' | null;
   audioDurationSeconds: number | null;
+  teacherAudioUrl?: string | null;
+  teacherAudioWarning?: boolean;
 }

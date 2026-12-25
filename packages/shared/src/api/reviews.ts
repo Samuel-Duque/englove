@@ -74,11 +74,57 @@ const ReviewAttemptSummaryViewSchema = z.object({
   canGrantRetry: z.boolean().optional().default(false),
 });
 
+export const REVIEW_AUDIO_MIN_SECONDS = 2;
+export const REVIEW_AUDIO_MAX_SECONDS = 90;
+export const REVIEW_AUDIO_MAX_BYTES = 5 * 1024 * 1024;
+
+export const ReviewAudioAssetViewSchema = z.object({
+  id: z.string(),
+  status: z.nativeEnum(MediaAssetStatus),
+  durationSeconds: z.number().nullable().optional().default(null),
+  isConverted: z.boolean().optional().default(false),
+  transcodeFailed: z.boolean().optional().default(false),
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  retentionUntil: z.string().nullable().optional().default(null),
+});
+
+export type ReviewAudioAssetView = z.infer<typeof ReviewAudioAssetViewSchema>;
+
+export const ReviewAudioUploadUrlResponseSchema = z.object({
+  assetId: z.string(),
+  uploadUrl: z.string(),
+  expiresAt: z.string(),
+});
+
+export type ReviewAudioUploadUrlResponse = z.infer<typeof ReviewAudioUploadUrlResponseSchema>;
+
+export const ReviewAudioConfirmResponseSchema = z.object({
+  assetId: z.string(),
+  status: z.nativeEnum(MediaAssetStatus),
+  durationSeconds: z.number(),
+});
+
+export type ReviewAudioConfirmResponse = z.infer<typeof ReviewAudioConfirmResponseSchema>;
+
+export const ReviewAudioPlaybackUrlResponseSchema = z.object({
+  url: z.string(),
+  expiresAt: z.string(),
+  expiresIn: z.number().int(),
+  isConverted: z.boolean(),
+  transcodeFailed: z.boolean(),
+  durationSeconds: z.number().nullable(),
+  format: z.enum(['converted', 'raw']),
+  compatibilityWarning: z.boolean(),
+});
+
+export type ReviewAudioPlaybackUrlResponse = z.infer<typeof ReviewAudioPlaybackUrlResponseSchema>;
+
 const ReviewFeedbackViewSchema = z.object({
   id: z.string().optional().default(''),
   comment: z.string().nullable().optional().default(null),
   stickers: z.array(StickerCodeSchema).default([]),
   reviewerId: z.string().optional().default(''),
+  teacherAudio: ReviewAudioAssetViewSchema.nullable().optional().default(null),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   createdAt: z.string().optional().default(() => new Date().toISOString()),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
@@ -146,6 +192,7 @@ const AttemptHistoryItemViewSchema = z.object({
     .object({
       comment: z.string().nullable().optional().default(null),
       stickers: z.array(StickerCodeSchema).default([]),
+      teacherAudio: ReviewAudioAssetViewSchema.nullable().optional().default(null),
     })
     .nullable()
     .optional()
@@ -191,6 +238,7 @@ const StudentFeedbackAttemptViewSchema = z.object({
       }),
     )
     .default([]),
+  teacherAudio: ReviewAudioAssetViewSchema.nullable().optional().default(null),
 });
 
 export type StudentFeedbackAttemptView = z.infer<typeof StudentFeedbackAttemptViewSchema>;

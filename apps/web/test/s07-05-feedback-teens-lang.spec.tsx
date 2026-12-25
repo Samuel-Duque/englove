@@ -27,6 +27,7 @@ const SAMPLE_ITEMS: StudentFeedbackItemView[] = [
         STICKERS.super_effort,
         STICKERS.grammar_star,
       ],
+      teacherAudio: null,
     },
     attempts: [],
   },

@@ -154,7 +154,7 @@ export class StudentFeedbackService {
           },
         },
         previous_attempt: { select: { retry_extend_until: true } },
-        review: true,
+        review: { include: { audio_asset: true } },
         next_attempt: true,
       },
     });
@@ -265,7 +265,7 @@ export class StudentFeedbackService {
           },
         },
         previous_attempt: { select: { retry_extend_until: true } },
-        review: true,
+        review: { include: { audio_asset: true } },
         next_attempt: true,
       },
     });

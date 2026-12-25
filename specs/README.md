@@ -30,11 +30,11 @@
 | [SPEC-16](./SPEC-16-avisos-de-clase.md) | Avisos de clase | Implementada | 17 — Avisos de clase | ENG-210 a ENG-216 |
 | [SPEC-17](./SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) | Aula de grupo y sábana de calificaciones | Implementada | 18 — Aula de grupo y sábana de calificaciones | ENG-220 a ENG-225 |
 | [SPEC-18](./SPEC-18-unidades-curriculares.md) | Unidades curriculares | Implementada | 19 — Unidades curriculares | ENG-230 a ENG-236 |
-| [SPEC-19](./SPEC-19-feedback-por-nota-de-voz-docente.md) | Feedback por nota de voz docente | Borrador | 20 — Feedback por nota de voz docente | ENG-240 a ENG-246 |
+| [SPEC-19](./SPEC-19-feedback-por-nota-de-voz-docente.md) | Feedback por nota de voz docente | Implementada | 20 — Feedback por nota de voz docente | ENG-240 a ENG-246 |
 
 ## Especificaciones planificadas (sin redactar)
 
-- `SPEC-20` a `SPEC-25` planificadas en el [Plan Maestro SDD del backlog evolutivo](../planning/plan-maestro-sdd-backlog-evolutivo.md) (se redactan una etapa por delante conforme a `sdd-process §7`; `SPEC-13` a `SPEC-18` permanecen `Implementada` pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`, y `SPEC-19` figura en `Borrador` pendiente del cierre de `Q19-01`–`Q19-04` en `CONTEXT §14` y `architecture §3.5`).
+- `SPEC-20` a `SPEC-25` planificadas en el [Plan Maestro SDD del backlog evolutivo](../planning/plan-maestro-sdd-backlog-evolutivo.md) (se redactan una etapa por delante conforme a `sdd-process §7`; `SPEC-13` a `SPEC-19` permanecen `Implementada` pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`).
 
 [SPEC-11](./SPEC-11-calidad-y-correcciones.md) es una spec de remediación (CONTEXT §14, decisiones 127 a 137) **Verificada** el 2026-11-08: corrige los hallazgos de `AUDITORIA.md` y de `testing-issues/` y no añade funcionalidades, salvo la excepción única de la decisión 137 (ranking de juegos y panel «Práctica en juegos»). Incorpora las decisiones 130 a 137 (microjuegos abiertos a todos sin `Assignment`, pérdida avisada del nuevo intento al cambiar de grupo, estrellas de práctica, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, descarte de intentos de juego de prueba y ranking de juegos), define en su §4.5 los RF de `SPEC-08` que cambian por la decisión 137 y recoge en su §11 las propuestas técnicas y consideraciones de remediación. La totalidad de sus tareas `ENG` y `DOC` se encuentra implementada y verificada.
 

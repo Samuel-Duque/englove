@@ -22,9 +22,9 @@
 | ID | Funcionalidad | Referentes | Horizonte | Impacto | Esfuerzo | Coste infra | Estado actual |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **FEAT-01** | Avisos de clase (texto, enlaces, imágenes, PDFs y seguimiento de lectura) | Google Classroom (*Stream* + *Material*) | H1 | Alto | Medio | \$0 | **Implementada ([`SPEC-16`](../specs/SPEC-16-avisos-de-clase.md) — `ENG-210`–`216` en `Hecho`, pendiente validación manual)** |
-| **FEAT-02** | Unidades / Temas (*Topics / Modules*) para organizar el currículo | Google Classroom, Canvas | H1 | Muy alto | Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
-| **FEAT-03** | Sábana de calificaciones (*Gradebook Matrix*) por grupo + Exportar CSV | Google Classroom, Khan Academy | H1 | Muy alto | Bajo–Medio | \$0 | **En spec ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `En revisión`)** |
-| **FEAT-04** | Vista de Grupo como "Aula completa" con sub-pestañas | Google Classroom, Canvas | H1 | Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `En revisión`)** |
+| **FEAT-02** | Unidades / Temas (*Topics / Modules*) para organizar el currículo | Google Classroom, Canvas | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) — `En revisión`)** |
+| **FEAT-03** | Sábana de calificaciones (*Gradebook Matrix*) por grupo + Exportar CSV | Google Classroom, Khan Academy | H1 | Muy alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual y Excel `es-CO`)** |
+| **FEAT-04** | Vista de Grupo como "Aula completa" con sub-pestañas | Google Classroom, Canvas | H1 | Alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual)** |
 | **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
@@ -52,7 +52,7 @@
 ---
 
 ### FEAT-02 — Unidades / Temas (*Topics / Modules*) para organizar el currículo
-- **Estado:** `En refinamiento` *(auditada 2026-12-25)* · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) (`En revisión`, Etapa 19, `ENG-230`–`ENG-236`, Decisión 161) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (*Topics* en *Classwork*), Canvas (*Modules*).
 - **Dependencias:** Ninguna obligatoria (habilita filtro opcional por unidad en `FEAT-03` y futura vinculación en `FEAT-01`/`SPEC-16b` y `ExternalResource`).
 - **Problema que resuelve:** Con el crecimiento del catálogo (30–100+ actividades y asignaciones), filtrar solo por nivel `A1`–`B2` y tipo produce listas largas y planas. Tanto la profesora como los alumnos piensan en unidades temáticas (*Unit 1: Greetings & Family*, *Unit 2: Daily Routines*, *Unit 3: Past Simple*).
@@ -87,7 +87,7 @@
 ---
 
 ### FEAT-03 — Sábana de calificaciones (*Gradebook Matrix*) por grupo + Exportar CSV
-- **Estado:** En spec → [`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) (`En revisión`, Etapa 18, `ENG-220`–`ENG-225`, Decisión 160) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) (`Implementada`, Etapa 18, `ENG-220`–`ENG-225` en `Hecho`, Decisión 160; pendiente validación manual en dispositivos reales y Excel `es-CO` para `Verificada`) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (*Grades*), Khan Academy (*Assignments Report*), Canvas (*Gradebook*).
 - **Dependencias:** **Ninguna** (cero migraciones Prisma; lista para construirse inmediatamente y admite luego filtro por unidad de `FEAT-02` y encaje como pestaña de `FEAT-04`).
 - **Problema que resuelve:** Hoy, para revisar el panorama completo de entregas de un grupo, la profesora debe abrir cada asignación por separado o entrar alumno por alumno. Además, suele necesitar exportar notas a Excel/Sheets para boletines o reportes a padres.
@@ -123,7 +123,7 @@
 ---
 
 ### FEAT-04 — Vista de Grupo como "Aula completa" con sub-pestañas
-- **Estado:** En spec → [`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) (`En revisión`, Etapa 18, `ENG-220`–`ENG-225`, Decisión 160) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) (`Implementada`, Etapa 18, `ENG-220`–`ENG-225` en `Hecho`, Decisión 160; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (4 pestañas del aula), Canvas LMS.
 - **Dependencias:** Ninguna (reutiliza endpoints de `SPEC-04`, `SPEC-08`, `SPEC-16` y sirve de contenedor directo para `FEAT-03`, `FEAT-02` y `FEAT-12`).
 - **Problema que resuelve:** La barra lateral actual agrupa por módulo transversal (*Actividades*, *Asignaciones*, *Revisión*, *Alumnos*, *Grupos*), pero cuando la profesora gestiona múltiples cohortes necesita entrar a un grupo (`/grupos/[id]`) y tener todo lo de ese grupo en un solo lugar sin saltar entre 5 rutas.

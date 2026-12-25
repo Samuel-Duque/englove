@@ -39,7 +39,9 @@ const filters: Record<AssignmentFilter, { label: string; matches: (card: Assignm
   completed: {
     label: 'Entregadas',
     matches: (card) =>
-      card.latestAttempt?.status === 'graded' || card.latestAttempt?.status === 'pending_review',
+      !card.canStart &&
+      !card.canContinue &&
+      (card.latestAttempt?.status === 'graded' || card.latestAttempt?.status === 'pending_review'),
   },
 };
 

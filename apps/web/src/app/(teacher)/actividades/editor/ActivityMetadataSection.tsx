@@ -156,7 +156,7 @@ export function ActivityMetadataSection({
               <div className={styles.gridTwo}>
                 <div className={styles.field}>
                   <label htmlFor="activity-level" className={styles.label}>
-                    Nivel pedagógico *
+                    Nivel MCER *
                   </label>
                   <select
                     id="activity-level"

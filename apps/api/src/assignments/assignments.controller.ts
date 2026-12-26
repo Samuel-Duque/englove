@@ -12,8 +12,11 @@ import {
   BadRequestException,
   Inject,
   forwardRef,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
+import { AssignmentItemAnalysisService } from './assignment-item-analysis.service';
 import { AttemptsService } from '../attempts/attempts.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -22,6 +25,7 @@ import { CreateAssignmentDto, AssignmentQueryDto } from './dto/assignments.dto';
 import {
   Role,
   AssignmentView,
+  AssignmentItemAnalysisResponse,
   CreateAssignmentResponse,
   AssignmentListResponse,
 } from '@upward-english/shared';
@@ -44,6 +48,8 @@ export class AssignmentsController {
     private readonly assignmentsService: AssignmentsService,
     @Inject(forwardRef(() => AttemptsService))
     private readonly attemptsService?: AttemptsService,
+    @Optional()
+    private readonly itemAnalysisService?: AssignmentItemAnalysisService,
   ) {}
 
   @Post(':id/attempts')
@@ -88,6 +94,23 @@ export class AssignmentsController {
     @Query() query: AssignmentQueryDto,
   ): Promise<AssignmentListResponse> {
     return this.assignmentsService.listAssignments(user.organizationId, query);
+  }
+
+  @Get(':id/item-analysis')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async getItemAnalysis(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<AssignmentItemAnalysisResponse> {
+    if (!this.itemAnalysisService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'ITEM_ANALYSIS_UNAVAILABLE',
+        message: 'Servicio de diagnóstico por pregunta no disponible',
+      });
+    }
+    return this.itemAnalysisService.getItemAnalysis(user.organizationId, id);
   }
 
   @Get(':id')

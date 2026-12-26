@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { StructuredRubricSchema } from './rubric';
 
 export const SpeakingConfigSchema = z.object({
   prompt: z
@@ -22,6 +23,7 @@ export const SpeakingConfigSchema = z.object({
     .max(2000)
     .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
     .optional(),
+  structuredRubric: StructuredRubricSchema.nullable().optional(),
   showRubricToStudent: z.boolean().optional().default(false),
 });
 

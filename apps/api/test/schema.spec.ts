@@ -14,15 +14,16 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 34 models with 33 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 35 models with 34 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(34);
+    expect(modelNames.length).toBe(35);
     expect(modelNames).toContain('Organization');
     expect(modelNames).toContain('Unit');
     expect(modelNames).toContain('ActivityMediaAsset');
     expect(modelNames).toContain('ReviewAudioAsset');
+    expect(modelNames).toContain('FeedbackSnippet');
     expect(modelNames).toContain('Announcement');
     expect(modelNames).toContain('AnnouncementGroup');
     expect(modelNames).toContain('AnnouncementStudent');
@@ -311,5 +312,49 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(raaBody).toMatch(/@@index\(\[retention_until\]\)/);
     expect(raaBody).toMatch(/@@index\(\[uploaded_by\]\)/);
     expect(raaBody).toMatch(/@@map\("review_audio_assets"\)/);
+  });
+
+  it('SPEC-20 RF-2: schema.prisma declara 35 modelos (34 tenant con organization_id), FeedbackSnippet con onDelete/índices/CHECK, columnas opcionales de rúbrica y Review sin nota ni fecha de calificación', () => {
+    const spec20MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261225210000_spec20_review_snippets_and_rubrics/migration.sql',
+    );
+    const spec20Migration = fs.readFileSync(spec20MigrationPath, 'utf8');
+
+    expect(schemaContent).toMatch(
+      /enum\s+FeedbackSnippetCategory\s*\{[\s\S]*?\bencouragement\b[\s\S]*?\bpronunciation\b[\s\S]*?\bgrammar\b[\s\S]*?\bvocabulary\b[\s\S]*?\bgeneral\b[\s\S]*?\}/,
+    );
+    expect(spec20Migration).toContain('CREATE TYPE "FeedbackSnippetCategory"');
+    expect(spec20Migration).toContain('CREATE TABLE "feedback_snippets"');
+    expect(spec20Migration).toMatch(/CHECK\s*\(\s*"position"\s*>=\s*0\s*\)/i);
+    expect(spec20Migration).toContain(
+      'ON "feedback_snippets"("organization_id", "position")',
+    );
+    expect(spec20Migration).toContain('ON "feedback_snippets"("created_by")');
+    expect(spec20Migration).toContain(
+      'ALTER TABLE "speaking_details" ADD COLUMN "structured_rubric" JSONB',
+    );
+    expect(spec20Migration).toContain(
+      'ALTER TABLE "reviews" ADD COLUMN "rubric_selections" JSONB',
+    );
+
+    const snippetBody = schemaContent.match(/model\s+FeedbackSnippet\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(snippetBody).toMatch(/\borganization_id\s+String\b/);
+    expect(snippetBody).toMatch(/\bcreated_by\s+String\b/);
+    expect(snippetBody).toMatch(/\btext\s+String\s+@db\.VarChar\(300\)/);
+    expect(snippetBody).toMatch(/\bposition\s+Int\s+@default\(0\)/);
+    expect(snippetBody).toMatch(/organization\s+Organization.*onDelete:\s*Restrict/);
+    expect(snippetBody).toMatch(/creator\s+User.*onDelete:\s*Restrict/);
+    expect(snippetBody).toMatch(/@@index\(\[organization_id,\s*position\]\)/);
+    expect(snippetBody).toMatch(/@@index\(\[created_by\]\)/);
+    expect(snippetBody).toMatch(/@@map\("feedback_snippets"\)/);
+
+    const speakingBody = schemaContent.match(/model\s+SpeakingDetail\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(speakingBody).toMatch(/\bstructured_rubric\s+Json\?/);
+
+    const reviewBody = schemaContent.match(/model\s+Review\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(reviewBody).toMatch(/\brubric_selections\s+Json\?/);
+    expect(reviewBody).not.toMatch(/\bscore\b/);
+    expect(reviewBody).not.toMatch(/\bgraded_at\b/);
   });
 });

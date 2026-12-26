@@ -187,6 +187,8 @@ Ejemplo ficticio: si el cierre es el martes a las 18:00, un alumno que comenzó 
 
 Abre el detalle para ver entregas, pendientes y calificadas. **Pendiente de revisión** significa que llegó una respuesta que debes calificar. Si ves **Entrega registrada** junto a **Sin confirmar**, hay una entrega pero faltan datos para saber cuál es su estado más reciente. Pulsa **Reintentar** para completar la consulta.
 
+En las asignaciones de **Completar espacios** y **Examen**, el detalle muestra también el bloque **Diagnóstico por pregunta**. Este resumen se calcula únicamente sobre el último intento calificado de cada estudiante (sin incluir datos personales individuales) y ordena cada espacio de menor a mayor porcentaje de acierto. Muestra cuántos alumnos acertaron, fallaron o dejaron el espacio sin responder, cuál fue la respuesta esperada y el **error más frecuente** (distractor) cuando existe. Los espacios con menos de **60 %** de acierto llevan el aviso **Reforzar en clase**; usa el botón **Revisar entregas en SpeedGrader** para ir directo a `/revision` filtrado por esa asignación.
+
 Para retirar una tarea, abre su detalle y elige **Cancelar asignación**; confirma en el diálogo. Esta acción impide nuevos inicios, pero un intento ya iniciado conserva su posibilidad de entrega dentro de su plazo. No borra las notas anteriores. No hay edición de fechas ni restauración de una asignación cancelada: si programaste mal, cancela la asignación afectada y crea otra con las fechas correctas. En una programación para varios grupos, revisa cada asignación por separado.
 
 ## 7. Revisar, descargar audio y dar feedback
@@ -201,6 +203,15 @@ Para retirar una tarea, abre su detalle y elige **Cancelar asignación**; confir
 8. Pulsa **Guardar revisión y retroalimentación** y comprueba la entrega en **Calificados**.
 
 **Revisa bien la nota antes de guardar.** Después de la primera calificación queda bloqueada; puedes actualizar comentario y stickers, pero no cambiar la nota. El alumno recibe un aviso por correo en la primera revisión y consulta nota y comentario dentro de **Feedback**; el correo no incluye esos contenidos.
+
+### Revisión ágil (*SpeedGrader*), frases rápidas y rúbrica clicable
+
+En **Revisión**, puedes filtrar por **Asignación** (o llegar desde **Revisar entregas en SpeedGrader** en el detalle de una asignación) y recorrer las entregas con la cabecera **Entrega X de Y** usando **← Anterior** y **Siguiente →**, o los atajos **Alt + ← / →** cuando el foco no está dentro de un campo de texto ni de una ventana modal. Si hay más de 20 entregas, la navegación avanza automáticamente entre páginas.
+
+- **Protección de cambios sin guardar:** mientras editas una entrega, la actualización automática cada 30 segundos no sobrescribe tu borrador. Si intentas cambiar de entrega o filtro con cambios pendientes, la plataforma te pregunta si deseas seguir editando o descartarlos.
+- **Guardar y pasar a la siguiente:** en la pestaña **Pendientes**, este botón guarda la revisión actual y abre de inmediato la siguiente entrega de la cola filtrada; al terminar, muestra el aviso de que ya calificaste todas las entregas de ese filtro.
+- **Banco de frases rápidas:** sobre el cuadro de comentario encontrarás chips filtrables por categoría (*Aliento*, *Pronunciación*, *Gramática*, *Vocabulario* y *General*). Al pulsar un chip, la frase se inserta en la posición actual del cursor sin borrar lo que ya escribiste (respetando el límite de 2 000 caracteres). Pulsa **Gestionar frases** para crear, editar, reordenar con botones **Subir / Bajar** o eliminar frases (hasta **50** por organización).
+- **Rúbrica clicable por criterios:** al crear o editar actividades de **Pregunta abierta** o **Speaking**, puedes elegir entre **Rúbrica en texto libre** y **Rúbrica clicable por criterios** (de 1 a 6 criterios con 2 a 4 niveles de 0,0 a 5,0, con plantilla de ejemplo). Al calificar una entrega pendiente en **Revisión**, marcar niveles calcula automáticamente un **puntaje sugerido** editable antes de guardar; una vez publicada la nota, los niveles siguen editables solo como retroalimentación descriptiva sin alterar la calificación guardada. Si activas **Mostrar criterios al estudiante**, el alumno verá también el desglose de niveles alcanzados dentro de **Feedback**.
 
 ### Habilitar un nuevo intento
 

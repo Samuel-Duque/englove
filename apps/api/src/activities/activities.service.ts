@@ -23,6 +23,7 @@ import {
   validateActivityPayload,
   ActivityValidationError,
   SpeakingConfigSchema,
+  StructuredRubricSchema,
   GameConfigSchema,
   GameMechanic,
   Level,
@@ -82,6 +83,7 @@ interface ActivityWithDetails {
     min_duration_seconds: number;
     max_duration_seconds: number;
     rubric?: string | null;
+    structured_rubric?: Prisma.JsonValue | unknown;
     show_rubric_to_student?: boolean;
   } | null;
   game_detail?: { mechanic: unknown; config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
@@ -275,6 +277,9 @@ export class ActivitiesService {
         };
       case ActivityType.speaking: {
         const rubric = activity.speaking_detail?.rubric?.trim() || undefined;
+        const parsedStructured = StructuredRubricSchema.safeParse(
+          activity.speaking_detail?.structured_rubric,
+        );
         return {
           config: {
             prompt: activity.speaking_detail?.prompt ?? '',
@@ -282,6 +287,7 @@ export class ActivitiesService {
             minDurationSeconds: activity.speaking_detail?.min_duration_seconds ?? 2,
             maxDurationSeconds: activity.speaking_detail?.max_duration_seconds ?? 120,
             ...(rubric ? { rubric } : {}),
+            ...(parsedStructured.success ? { structuredRubric: parsedStructured.data } : {}),
             showRubricToStudent: Boolean(activity.speaking_detail?.show_rubric_to_student),
           },
         };
@@ -543,6 +549,10 @@ export class ActivitiesService {
           const minDuration = parsedSpk.success ? parsedSpk.data.minDurationSeconds : 2;
           const maxDuration = parsedSpk.success ? parsedSpk.data.maxDurationSeconds : 120;
           const rubric = parsedSpk.success ? parsedSpk.data.rubric?.trim() || null : null;
+          const structuredRubric =
+            parsedSpk.success && parsedSpk.data.structuredRubric
+              ? toPrismaJson(parsedSpk.data.structuredRubric)
+              : Prisma.JsonNull;
           const showRubricToStudent = parsedSpk.success
             ? Boolean(parsedSpk.data.showRubricToStudent)
             : false;
@@ -555,6 +565,7 @@ export class ActivitiesService {
               min_duration_seconds: minDuration,
               max_duration_seconds: maxDuration,
               rubric,
+              structured_rubric: structuredRubric,
               show_rubric_to_student: showRubricToStudent,
             },
           });
@@ -827,6 +838,10 @@ export class ActivitiesService {
             const minDuration = parsedSpk.success ? parsedSpk.data.minDurationSeconds : 2;
             const maxDuration = parsedSpk.success ? parsedSpk.data.maxDurationSeconds : 120;
             const rubric = parsedSpk.success ? parsedSpk.data.rubric?.trim() || null : null;
+            const structuredRubric =
+              parsedSpk.success && parsedSpk.data.structuredRubric
+                ? toPrismaJson(parsedSpk.data.structuredRubric)
+                : Prisma.JsonNull;
             const showRubricToStudent = parsedSpk.success
               ? Boolean(parsedSpk.data.showRubricToStudent)
               : false;
@@ -838,6 +853,7 @@ export class ActivitiesService {
                 min_duration_seconds: minDuration,
                 max_duration_seconds: maxDuration,
                 rubric,
+                structured_rubric: structuredRubric,
                 show_rubric_to_student: showRubricToStudent,
               },
             });
@@ -1037,6 +1053,11 @@ export class ActivitiesService {
                   min_duration_seconds: source.speaking_detail.min_duration_seconds,
                   max_duration_seconds: source.speaking_detail.max_duration_seconds,
                   rubric: source.speaking_detail.rubric ?? null,
+                  structured_rubric:
+                    source.speaking_detail.structured_rubric !== null &&
+                    source.speaking_detail.structured_rubric !== undefined
+                      ? toPrismaJson(source.speaking_detail.structured_rubric)
+                      : Prisma.JsonNull,
                   show_rubric_to_student: Boolean(source.speaking_detail.show_rubric_to_student),
                 },
               });

@@ -2,6 +2,8 @@ import {
   ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
   ActivityType,
   Level,
+  StructuredRubric,
+  StructuredRubricSchema,
   extractGameImageAssetIds,
   isGameIconKey,
 } from '@upward-english/shared';
@@ -882,6 +884,12 @@ export function parseInitialShowRubricToStudent(cfg: unknown): boolean {
   return isRecord(cfg) && cfg['showRubricToStudent'] === true;
 }
 
+export function parseInitialStructuredRubric(cfg: unknown): StructuredRubric | null {
+  if (!isRecord(cfg) || !cfg['structuredRubric']) return null;
+  const parsed = StructuredRubricSchema.safeParse(cfg['structuredRubric']);
+  return parsed.success ? parsed.data : null;
+}
+
 export interface BuildPayloadInput {
   title: string;
   type: ActivityType;
@@ -893,11 +901,13 @@ export interface BuildPayloadInput {
   examItems: FormSentenceItem[];
   oqInstructions: string;
   oqQuestions: OqQuestionItem[];
+  oqStructuredRubric?: StructuredRubric | null;
   oqShowRubricToStudent?: boolean;
   spPrompt: string;
   spExampleUrl: string;
   spMaxDuration: string;
   spRubric?: string;
+  spStructuredRubric?: StructuredRubric | null;
   spShowRubricToStudent?: boolean;
   gameMechanic: GameMechanicType;
   gameInstructions?: string;
@@ -1211,6 +1221,7 @@ export function buildActivityPayload(
     config = {
       instructions: input.oqInstructions.trim() || undefined,
       showRubricToStudent: Boolean(input.oqShowRubricToStudent),
+      ...(input.oqStructuredRubric ? { structuredRubric: input.oqStructuredRubric } : { structuredRubric: null }),
       items: input.oqQuestions.map((q) => ({
         id: q.id || generateUuid(),
         prompt: q.prompt.trim(),
@@ -1240,6 +1251,7 @@ export function buildActivityPayload(
       prompt: trimmedPrompt,
       exampleUrl: trimmedUrl || undefined,
       rubric: trimmedRubric || undefined,
+      structuredRubric: input.spStructuredRubric ?? null,
       showRubricToStudent: Boolean(input.spShowRubricToStudent),
       minDurationSeconds: 2,
       maxDurationSeconds: maxDur,

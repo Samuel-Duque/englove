@@ -900,3 +900,117 @@
     --detail-target: 48px;
   }
 }
+
+/* SPEC-20 RF-9: Diagnóstico por pregunta */
+.itemAnalysisSection {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-card, 18px);
+  border: 2px solid var(--border-brand, #6b3b1e);
+  background: var(--surface-card, #fffdf8);
+  box-shadow: var(--shadow-sm, 0 3px 0 #d9c2a6);
+}
+
+.itemAnalysisList {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.itemAnalysisCard {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-hairline, #e4d5c3);
+  background: var(--bg-canvas, #fcf9f2);
+}
+
+.itemAnalysisCard[data-reinforce='true'] {
+  border-color: #b45309;
+  background: #fffbeb;
+}
+
+.itemAnalysisTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.itemAnalysisTitleGroup {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1 1 240px;
+}
+
+.itemAnalysisMeta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-muted, #61361f);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.itemAnalysisPrompt {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-primary, #2b150a);
+  overflow-wrap: anywhere;
+}
+
+.itemAnalysisScoreGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.itemAnalysisPercent {
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary, #2b150a);
+}
+
+.itemAnalysisAlert {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1.5px solid #92400e;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.itemAnalysisFill {
+  height: 100%;
+  border-radius: 999px;
+  background: #15803d;
+}
+
+.itemAnalysisFill[data-reinforce='true'] {
+  background: #b45309;
+}
+
+.itemAnalysisDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary, #5a3420);
+}
+
+.itemAnalysisDistractor {
+  color: #78350f;
+  font-weight: 600;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

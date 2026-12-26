@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   ActivityType,
@@ -12,10 +12,15 @@ import {
   ReviewAudioAssetView,
   ReviewItemDetailView,
   ReviewListItemView,
+  RubricSelection,
+  RubricSelectionsSchema,
   STICKER_CODES,
   STICKERS,
   StickerCode,
+  StructuredRubric,
+  StructuredRubricSchema,
   StudentFeedbackAttemptView,
+  buildStudentRubricBreakdown,
   getOpenQuestionItems,
   scoreToStars,
 } from '@upward-english/shared';
@@ -119,6 +124,7 @@ export interface ReviewListItemInput {
     id: string;
     comment: string | null;
     stickers: string[];
+    rubric_selections?: unknown;
     reviewer_id: string;
     created_at: Date;
     updated_at: Date;
@@ -188,6 +194,7 @@ export function mapToReviewListItem(att: ReviewListItemInput): ReviewListItemVie
           id: att.review.id,
           comment: att.review.comment,
           stickers: parseStickers(att.review.stickers),
+          rubricSelections: parseRubricSelections(att.review.rubric_selections),
           reviewerId: att.review.reviewer_id,
           teacherAudio: mapReviewAudioAssetView(att.review.audio_asset),
           createdAt: att.review.created_at?.toISOString?.() ?? new Date().toISOString(),
@@ -206,21 +213,101 @@ export function mapToReviewListItem(att: ReviewListItemInput): ReviewListItemVie
   };
 }
 
-export function mapToStudentFeedbackAttempt(att: {
-  id: string;
-  attempt_number: number;
-  score: Prisma.Decimal | null;
-  graded_at: Date | null;
-  review: {
-    comment: string | null;
-    stickers: string[];
-    audio_asset?: ReviewAudioAssetLike | null;
-  } | null;
-}): StudentFeedbackAttemptView {
+export function parseRubricSelections(raw: unknown): RubricSelection[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const parsed = RubricSelectionsSchema.safeParse(raw);
+  return parsed.success && parsed.data.length > 0 ? parsed.data : null;
+}
+
+export function extractActivityStructuredRubric(act: {
+  type: ActivityType;
+  open_question_detail?: { config: unknown } | null;
+  speaking_detail?: { structured_rubric?: unknown; show_rubric_to_student?: boolean } | null;
+}): { rubric: StructuredRubric | null; showToStudent: boolean } {
+  if (act.type === ActivityType.open_question && act.open_question_detail) {
+    const cfg = isRecord(act.open_question_detail.config) ? act.open_question_detail.config : {};
+    const parsed = StructuredRubricSchema.safeParse(cfg.structuredRubric);
+    return {
+      rubric: parsed.success ? parsed.data : null,
+      showToStudent: cfg.showRubricToStudent === true,
+    };
+  }
+  if (act.type === ActivityType.speaking && act.speaking_detail) {
+    const parsed = StructuredRubricSchema.safeParse(act.speaking_detail.structured_rubric);
+    return {
+      rubric: parsed.success ? parsed.data : null,
+      showToStudent: Boolean(act.speaking_detail.show_rubric_to_student),
+    };
+  }
+  return { rubric: null, showToStudent: false };
+}
+
+export function validateRubricSelectionsAgainstActivity(
+  rubric: StructuredRubric | null,
+  rawSelections: ReadonlyArray<{ criterionId: string; levelId: string }> | null | undefined,
+): RubricSelection[] | null | undefined {
+  if (rawSelections === undefined) return undefined;
+  if (rawSelections === null || rawSelections.length === 0) return null;
+
+  if (!rubric) {
+    throw new UnprocessableEntityException({
+      statusCode: 422,
+      code: 'INVALID_RUBRIC_SELECTIONS',
+      message: 'Esta actividad no tiene una rúbrica estructurada configurada',
+    });
+  }
+
+  const parsed = RubricSelectionsSchema.safeParse(rawSelections);
+  if (!parsed.success) {
+    throw new UnprocessableEntityException({
+      statusCode: 422,
+      code: 'INVALID_RUBRIC_SELECTIONS',
+      message: 'Las selecciones de la rúbrica son inválidas o contienen criterios duplicados',
+    });
+  }
+
+  const criteriaMap = new Map(rubric.criteria.map((c) => [c.id, c]));
+  for (const sel of parsed.data) {
+    const criterion = criteriaMap.get(sel.criterionId);
+    if (!criterion || !criterion.levels.some((lvl) => lvl.id === sel.levelId)) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'INVALID_RUBRIC_SELECTIONS',
+        message: 'Las selecciones de la rúbrica no coinciden con los criterios de esta actividad',
+      });
+    }
+  }
+
+  return parsed.data;
+}
+
+export function mapToStudentFeedbackAttempt(
+  att: {
+    id: string;
+    attempt_number: number;
+    score: Prisma.Decimal | null;
+    graded_at: Date | null;
+    review: {
+      comment: string | null;
+      stickers: string[];
+      rubric_selections?: unknown;
+      audio_asset?: ReviewAudioAssetLike | null;
+    } | null;
+  },
+  rubricInfo?: { rubric: StructuredRubric | null; showToStudent: boolean },
+): StudentFeedbackAttemptView {
   const rawScore = att.score !== null ? Number(att.score) : 0;
   const stickerDefs = parseStickers(att.review?.stickers)
     .map((code) => STICKERS[code])
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+  const rubricBreakdown =
+    rubricInfo?.showToStudent && rubricInfo.rubric
+      ? buildStudentRubricBreakdown(
+          rubricInfo.rubric,
+          parseRubricSelections(att.review?.rubric_selections),
+        )
+      : null;
 
   return {
     id: att.id,
@@ -231,6 +318,7 @@ export function mapToStudentFeedbackAttempt(att: {
     comment: att.review?.comment ?? null,
     stickers: stickerDefs,
     teacherAudio: mapReviewAudioAssetView(att.review?.audio_asset),
+    rubricBreakdown,
   };
 }
 

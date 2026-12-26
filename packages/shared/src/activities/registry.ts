@@ -595,6 +595,7 @@ export function toPublicConfig(
         delete cloned.rubric;
         delete cloned.rubricText;
         delete cloned.rubric_text;
+        delete cloned.structuredRubric;
         if (Array.isArray(cloned.items)) {
           cloned.items = cloned.items.map((item) => {
             if (!isRecord(item)) return item;
@@ -619,6 +620,7 @@ export function toPublicConfig(
       delete cloned.showRubricToStudent;
       if (!showRubric) {
         delete cloned.rubric;
+        delete cloned.structuredRubric;
       }
       return cloned;
     }

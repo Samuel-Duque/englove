@@ -120,6 +120,7 @@ export interface ActivityEntityLike {
     min_duration_seconds: number;
     max_duration_seconds: number;
     rubric?: string | null;
+    structured_rubric?: unknown;
     show_rubric_to_student?: boolean;
   } | null;
   game_detail?: {
@@ -570,6 +571,9 @@ export function buildRuntimeView(
       minDurationSeconds: activity.speaking_detail?.min_duration_seconds || 2,
       maxDurationSeconds: activity.speaking_detail?.max_duration_seconds || 120,
       ...(rubric ? { rubric } : {}),
+      ...(activity.speaking_detail?.structured_rubric
+        ? { structuredRubric: activity.speaking_detail.structured_rubric }
+        : {}),
       showRubricToStudent: Boolean(activity.speaking_detail?.show_rubric_to_student),
     };
   } else if (activity.type === ActivityType.exam) {

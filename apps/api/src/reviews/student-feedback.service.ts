@@ -7,7 +7,10 @@ import {
   StudentFeedbackItemView,
   StudentFeedbackListResponse,
 } from '@upward-english/shared';
-import { mapToStudentFeedbackAttempt } from './reviews-mapper.helper';
+import {
+  extractActivityStructuredRubric,
+  mapToStudentFeedbackAttempt,
+} from './reviews-mapper.helper';
 import {
   computeAttemptDeadlines,
   evaluateUnconsumedRetryOrInProgress,
@@ -149,6 +152,16 @@ export class StudentFeedbackService {
               include: {
                 fill_blank_detail: { select: { config: true } },
                 exam_detail: { select: { config: true } },
+                open_question_detail: { select: { config: true } },
+                speaking_detail: {
+                  select: {
+                    prompt: true,
+                    min_duration_seconds: true,
+                    max_duration_seconds: true,
+                    structured_rubric: true,
+                    show_rubric_to_student: true,
+                  },
+                },
               },
             },
           },
@@ -209,8 +222,9 @@ export class StudentFeedbackService {
         now <= (latest.retry_extend_until ?? assignment.due_at);
 
       const effectiveDueAt = (latest.retry_extend_until ?? assignment.due_at).toISOString();
+      const rubricInfo = extractActivityStructuredRubric(assignment.activity);
       const mappedAttempts: StudentFeedbackAttemptView[] = attempts.map((a) =>
-        mapToStudentFeedbackAttempt(a),
+        mapToStudentFeedbackAttempt(a, rubricInfo),
       );
       const explanations = this.resolveFeedbackExplanationsFromMap(
         assignment,
@@ -223,7 +237,7 @@ export class StudentFeedbackService {
         assignmentId: assignment.id,
         activityTitle: assignment.activity.title,
         activityType: assignment.activity.type,
-        latestAttempt: mapToStudentFeedbackAttempt(latest),
+        latestAttempt: mapToStudentFeedbackAttempt(latest, rubricInfo),
         hasAvailableRetry,
         effectiveDueAt,
         ...(explanations ? { explanations } : {}),
@@ -260,6 +274,16 @@ export class StudentFeedbackService {
               include: {
                 fill_blank_detail: { select: { config: true } },
                 exam_detail: { select: { config: true } },
+                open_question_detail: { select: { config: true } },
+                speaking_detail: {
+                  select: {
+                    prompt: true,
+                    min_duration_seconds: true,
+                    max_duration_seconds: true,
+                    structured_rubric: true,
+                    show_rubric_to_student: true,
+                  },
+                },
               },
             },
           },
@@ -318,15 +342,17 @@ export class StudentFeedbackService {
       now,
     );
 
+    const rubricInfo = extractActivityStructuredRubric(assignment.activity);
+
     return {
       assignmentId: assignment.id,
       activityTitle: assignment.activity.title,
       activityType: assignment.activity.type,
-      latestAttempt: mapToStudentFeedbackAttempt(latest),
+      latestAttempt: mapToStudentFeedbackAttempt(latest, rubricInfo),
       hasAvailableRetry,
       effectiveDueAt,
       ...(explanations ? { explanations } : {}),
-      attempts: gradedAttempts.map((a) => mapToStudentFeedbackAttempt(a)),
+      attempts: gradedAttempts.map((a) => mapToStudentFeedbackAttempt(a, rubricInfo)),
     };
   }
 }

@@ -6,6 +6,7 @@ export * from './groups';
 export * from './dashboard';
 export * from './assignments';
 export * from './reviews';
+export * from './item-analysis';
 export * from './stats';
 export * from './gradebook';
 export * from './units';

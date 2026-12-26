@@ -138,6 +138,32 @@ export function FeedbackTeens({
               </div>
             )}
 
+            {latestAttempt.rubricBreakdown && latestAttempt.rubricBreakdown.length > 0 && (
+              <div
+                className={styles.rubricBreakdownBox}
+                data-testid="student-feedback-rubric-breakdown"
+              >
+                <h3>Desglose de criterios</h3>
+                <ul className={styles.rubricBreakdownList} role="list">
+                  {latestAttempt.rubricBreakdown.map((entry) => (
+                    <li
+                      key={entry.criterionId}
+                      className={styles.rubricBreakdownItem}
+                      data-testid="student-feedback-rubric-criterion"
+                    >
+                      <div className={styles.rubricBreakdownHeader}>
+                        <strong>{entry.criterionTitle}</strong>
+                        <span className={styles.rubricBreakdownBadge}>{entry.levelLabel}</span>
+                      </div>
+                      {entry.levelDescription && (
+                        <p className={styles.rubricBreakdownDesc}>{entry.levelDescription}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {explanationEntries.length > 0 && (
               <div className={styles.explanationsBox}>
                 <h3>¿Por qué? · Explicación de respuestas</h3>
@@ -195,6 +221,20 @@ export function FeedbackTeens({
                         </div>
                         <Grade score={attempt.score} stars={attempt.stars} />
                         {attempt.comment && <p className={styles.attemptComment}>{attempt.comment}</p>}
+                        {attempt.rubricBreakdown && attempt.rubricBreakdown.length > 0 && (
+                          <ul className={styles.rubricBreakdownList} role="list">
+                            {attempt.rubricBreakdown.map((entry) => (
+                              <li key={entry.criterionId} className={styles.rubricBreakdownItem}>
+                                <div className={styles.rubricBreakdownHeader}>
+                                  <strong>{entry.criterionTitle}</strong>
+                                  <span className={styles.rubricBreakdownBadge}>
+                                    {entry.levelLabel}
+                                  </span>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                         {attempt.teacherAudio && (
                           <FeedbackAudioPlayer
                             attemptId={attempt.id}

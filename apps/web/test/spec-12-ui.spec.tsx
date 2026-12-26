@@ -378,6 +378,7 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         },
       ],
       answers: {},
+      structuredRubric: null,
       mediaAsset: null,
       review: null,
       attemptHistory: [],
@@ -400,15 +401,26 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         scoreInput=""
         commentInput=""
         selectedStickers={[STICKER_CODES[0]]}
+        rubricSelections={[]}
         allowRetry={false}
         retryExtendUntil=""
         scoreFieldError={null}
         commentFieldError={null}
         stickerLimitNotice=""
+        snippetNotice=""
+        snippets={[]}
+        snippetsTotal={0}
+        snippetsMaxLimit={50}
+        isLoadingSnippets={false}
         parsedScorePreview={null}
         isManualActivity={true}
         isRetryExpiredWithoutDate={false}
         isSubmitting={false}
+        activeTab="pending"
+        speedGraderIndex={1}
+        speedGraderTotal={1}
+        hasPrev={false}
+        hasNext={false}
         scoreHintId="hint"
         scoreErrorId="s-err"
         commentErrorId="c-err"
@@ -416,9 +428,16 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
         commentInputRef={{ current: null }}
         onRetryDetail={() => {}}
         onSubmitReview={() => {}}
+        onSaveAndNext={() => {}}
+        onPrevAttempt={() => {}}
+        onNextAttempt={() => {}}
         onDownloadAudio={() => {}}
         onScoreInputChange={() => {}}
         onCommentInputChange={() => {}}
+        onInsertSnippet={() => {}}
+        onOpenManageSnippets={() => {}}
+        onSelectRubricLevel={() => {}}
+        onClearRubricCriterion={() => {}}
         onPendingTeacherAudioChange={() => {}}
         onTeacherAudioBusyChange={() => {}}
         onToggleSticker={() => {}}

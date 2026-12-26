@@ -33,6 +33,7 @@ import {
   fetchAllReviewPages,
   groupMembersAllQueryKey,
 } from './assignment-submissions';
+import { AssignmentItemAnalysisSection } from './AssignmentItemAnalysisSection';
 import styles from './asignacion-detail.module.css';
 
 const availabilityBadgeKinds: Record<
@@ -560,7 +561,10 @@ export function AsignacionDetailClient({ id }: { id: string }) {
                   : `${submittedCount} entregada${submittedCount === 1 ? '' : 's'} · ${pendingReviewCount} por revisar · ${gradedCount} calificada${gradedCount === 1 ? '' : 's'}`}
             </p>
           </div>
-          <Link href="/revision" className={styles.actionLink}>
+          <Link
+            href={`/revision?assignmentId=${encodeURIComponent(assignment.id)}`}
+            className={styles.actionLink}
+          >
             <span>Ir a revisión</span>
             <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -684,7 +688,10 @@ export function AsignacionDetailClient({ id }: { id: string }) {
                           <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
                         </Link>
                       ) : (
-                        <Link href="/revision" className={styles.actionLink}>
+                        <Link
+                          href={`/revision?assignmentId=${encodeURIComponent(assignment.id)}`}
+                          className={styles.actionLink}
+                        >
                           <span>
                             {row.status === 'pending_review'
                               ? 'Revisar entrega'
@@ -701,6 +708,11 @@ export function AsignacionDetailClient({ id }: { id: string }) {
           </div>
         )}
       </section>
+
+      <AssignmentItemAnalysisSection
+        assignmentId={assignment.id}
+        activityType={assignment.activity.type}
+      />
 
       <AccessibleModal
         isOpen={showCancelModal}

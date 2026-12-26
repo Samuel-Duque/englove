@@ -1,5 +1,148 @@
 import { z } from 'zod';
-import { ActivityType, AttemptStatus, AgeSegment, MediaAssetStatus } from '../enums';
+import {
+  ActivityType,
+  AttemptStatus,
+  AgeSegment,
+  FeedbackSnippetCategory,
+  MediaAssetStatus,
+} from '../enums';
+import {
+  RubricSelectionsSchema,
+  StructuredRubricSchema,
+  StudentRubricBreakdownItemSchema,
+} from '../activities/rubric';
+
+export {
+  STRUCTURED_RUBRIC_MIN_CRITERIA,
+  STRUCTURED_RUBRIC_MAX_CRITERIA,
+  STRUCTURED_RUBRIC_MIN_LEVELS,
+  STRUCTURED_RUBRIC_MAX_LEVELS,
+  StructuredRubricLevelSchema,
+  StructuredRubricCriterionSchema,
+  StructuredRubricSchema,
+  RubricSelectionSchema,
+  RubricSelectionsSchema,
+  StudentRubricBreakdownItemSchema,
+  calculateSuggestedRubricScore,
+  buildStudentRubricBreakdown,
+} from '../activities/rubric';
+export type {
+  StructuredRubricLevel,
+  StructuredRubricCriterion,
+  StructuredRubric,
+  RubricSelection,
+  StudentRubricBreakdownItem,
+} from '../activities/rubric';
+
+export const FEEDBACK_SNIPPET_CATEGORIES = [
+  FeedbackSnippetCategory.encouragement,
+  FeedbackSnippetCategory.pronunciation,
+  FeedbackSnippetCategory.grammar,
+  FeedbackSnippetCategory.vocabulary,
+  FeedbackSnippetCategory.general,
+] as const;
+
+export const FEEDBACK_SNIPPET_CATEGORY_LABELS: Readonly<Record<FeedbackSnippetCategory, string>> = {
+  encouragement: 'Aliento',
+  pronunciation: 'Pronunciación',
+  grammar: 'Gramática',
+  vocabulary: 'Vocabulario',
+  general: 'General',
+};
+
+export const FEEDBACK_SNIPPET_MAX_PER_ORG = 50;
+export const FEEDBACK_SNIPPET_MAX_LENGTH = 300;
+
+export const DEFAULT_FEEDBACK_SNIPPETS: ReadonlyArray<{
+  category: FeedbackSnippetCategory;
+  text: string;
+}> = [
+  {
+    category: FeedbackSnippetCategory.encouragement,
+    text: '¡Excelente trabajo! Se nota tu esfuerzo y dedicación en esta entrega.',
+  },
+  {
+    category: FeedbackSnippetCategory.encouragement,
+    text: 'Vas por muy buen camino. Sigue practicando un poco cada día para ganar confianza.',
+  },
+  {
+    category: FeedbackSnippetCategory.pronunciation,
+    text: 'Tu pronunciación se entiende muy bien; cuida un poco más el sonido final de las palabras.',
+  },
+  {
+    category: FeedbackSnippetCategory.pronunciation,
+    text: 'Intenta grabar a un ritmo más pausado para que cada sílaba suene más clara.',
+  },
+  {
+    category: FeedbackSnippetCategory.grammar,
+    text: 'Buen intento con la estructura de la oración; revisa la conjugación del verbo en pasado simple.',
+  },
+  {
+    category: FeedbackSnippetCategory.grammar,
+    text: 'Recuerda revisar el orden sujeto + verbo + complemento en tus oraciones en inglés.',
+  },
+  {
+    category: FeedbackSnippetCategory.vocabulary,
+    text: 'Usaste muy buen vocabulario de la unidad. Prueba agregar una palabra nueva en la próxima tarea.',
+  },
+  {
+    category: FeedbackSnippetCategory.general,
+    text: 'Lee con calma la consigna antes de enviar para asegurarte de responder todas las partes.',
+  },
+];
+
+const snippetTextRefine = (value: string): boolean => !/<[^>]*>/.test(value);
+
+export const FeedbackSnippetViewSchema = z.object({
+  id: z.string(),
+  category: z.nativeEnum(FeedbackSnippetCategory),
+  text: z.string(),
+  position: z.number().int().min(0),
+  createdBy: z.string(),
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  createdAt: z.string(),
+  // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
+  updatedAt: z.string(),
+});
+
+export type FeedbackSnippetView = z.infer<typeof FeedbackSnippetViewSchema>;
+
+export const FeedbackSnippetListResponseSchema = z.object({
+  items: z.array(FeedbackSnippetViewSchema),
+  total: z.number().int().min(0),
+  maxLimit: z.number().int().min(1),
+});
+
+export type FeedbackSnippetListResponse = z.infer<typeof FeedbackSnippetListResponseSchema>;
+
+export const CreateFeedbackSnippetSchema = z.object({
+  category: z.nativeEnum(FeedbackSnippetCategory),
+  text: z
+    .string()
+    .trim()
+    .min(1, 'El texto de la frase es obligatorio')
+    .max(FEEDBACK_SNIPPET_MAX_LENGTH, `Máximo ${FEEDBACK_SNIPPET_MAX_LENGTH} caracteres`)
+    .refine(snippetTextRefine, { message: 'El texto no puede contener HTML' }),
+});
+
+export const UpdateFeedbackSnippetSchema = z
+  .object({
+    category: z.nativeEnum(FeedbackSnippetCategory).optional(),
+    text: z
+      .string()
+      .trim()
+      .min(1, 'El texto de la frase es obligatorio')
+      .max(FEEDBACK_SNIPPET_MAX_LENGTH, `Máximo ${FEEDBACK_SNIPPET_MAX_LENGTH} caracteres`)
+      .refine(snippetTextRefine, { message: 'El texto no puede contener HTML' })
+      .optional(),
+  })
+  .refine((data) => data.category !== undefined || data.text !== undefined, {
+    message: 'Debes indicar al menos una categoría o texto para actualizar',
+  });
+
+export const ReorderFeedbackSnippetsSchema = z.object({
+  orderedIds: z.array(z.string().uuid()),
+});
 
 export const STICKER_CODES = [
   'great_job',
@@ -123,6 +266,7 @@ const ReviewFeedbackViewSchema = z.object({
   id: z.string().optional().default(''),
   comment: z.string().nullable().optional().default(null),
   stickers: z.array(StickerCodeSchema).default([]),
+  rubricSelections: RubricSelectionsSchema.nullable().optional().default(null),
   reviewerId: z.string().optional().default(''),
   teacherAudio: ReviewAudioAssetViewSchema.nullable().optional().default(null),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
@@ -204,6 +348,7 @@ export type AttemptHistoryItemView = z.infer<typeof AttemptHistoryItemViewSchema
 export const AttemptReviewDetailViewSchema = ReviewListItemViewSchema.extend({
   items: z.array(ReviewItemDetailViewSchema).optional().default([]),
   answers: z.record(z.string(), z.unknown()).optional().default({}),
+  structuredRubric: StructuredRubricSchema.nullable().optional().default(null),
   attemptHistory: z.array(AttemptHistoryItemViewSchema).optional().default([]),
 });
 
@@ -239,6 +384,7 @@ const StudentFeedbackAttemptViewSchema = z.object({
     )
     .default([]),
   teacherAudio: ReviewAudioAssetViewSchema.nullable().optional().default(null),
+  rubricBreakdown: z.array(StudentRubricBreakdownItemSchema).nullable().optional().default(null),
 });
 
 export type StudentFeedbackAttemptView = z.infer<typeof StudentFeedbackAttemptViewSchema>;

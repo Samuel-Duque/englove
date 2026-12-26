@@ -28,11 +28,13 @@ import {
   StudentFeedbackItemView,
 } from '@upward-english/shared';
 import {
+  extractActivityStructuredRubric,
   extractReviewDetailItems,
   flattenReviewAttemptAnswers,
   mapReviewAudioAssetView,
   mapToReviewListItem,
   parseStickers,
+  validateRubricSelectionsAgainstActivity,
   validateStickersList,
 } from './reviews-mapper.helper';
 import { StudentFeedbackService } from './student-feedback.service';
@@ -83,7 +85,7 @@ export class ReviewsService {
     const where: Prisma.AttemptWhereInput = {
       organization_id: organizationId,
       status,
-      assignment_id: { not: null },
+      assignment_id: query.assignmentId ?? { not: null },
       assignment: assignmentWhere,
     };
 
@@ -173,6 +175,7 @@ export class ReviewsService {
                     prompt: true,
                     max_duration_seconds: true,
                     rubric: true,
+                    structured_rubric: true,
                     show_rubric_to_student: true,
                   },
                 },
@@ -232,7 +235,8 @@ export class ReviewsService {
     }));
 
     const baseItem = mapToReviewListItem({ ...attempt, assignment: attempt.assignment });
-    return { ...baseItem, items, answers, attemptHistory };
+    const { rubric: structuredRubric } = extractActivityStructuredRubric(act);
+    return { ...baseItem, items, answers, structuredRubric, attemptHistory };
   }
 
   async submitReview(
@@ -247,7 +251,17 @@ export class ReviewsService {
         student: { include: { user: { select: { name: true, email: true } } } },
         assignment: {
           include: {
-            activity: { select: { id: true, title: true, type: true } },
+            activity: {
+              select: {
+                id: true,
+                title: true,
+                type: true,
+                open_question_detail: { select: { config: true } },
+                speaking_detail: {
+                  select: { structured_rubric: true, show_rubric_to_student: true },
+                },
+              },
+            },
             group: { select: { id: true, name: true } },
           },
         },
@@ -265,6 +279,25 @@ export class ReviewsService {
     }
 
     const stickers = validateStickersList(dto.stickers);
+    const { rubric: activityStructuredRubric } = extractActivityStructuredRubric(
+      attempt.assignment.activity,
+    );
+    const validatedRubricSelections = validateRubricSelectionsAgainstActivity(
+      activityStructuredRubric,
+      dto.rubricSelections,
+    );
+    const rubricSelectionsField =
+      validatedRubricSelections === undefined
+        ? {}
+        : {
+            rubric_selections:
+              validatedRubricSelections === null
+                ? Prisma.JsonNull
+                : validatedRubricSelections.map((sel) => ({
+                    criterionId: sel.criterionId,
+                    levelId: sel.levelId,
+                  })),
+          };
     const rawComment = dto.comment?.trim() ?? '';
     const isManualActivity =
       attempt.assignment.activity.type === ActivityType.open_question ||
@@ -357,6 +390,7 @@ export class ReviewsService {
               reviewer_id: reviewerId,
               comment: rawComment.length > 0 ? rawComment : null,
               stickers,
+              ...rubricSelectionsField,
             },
           });
           savedReviewId = updatedReview?.id ?? existingReview.id;
@@ -368,6 +402,7 @@ export class ReviewsService {
               reviewer_id: reviewerId,
               comment: rawComment.length > 0 ? rawComment : null,
               stickers,
+              ...rubricSelectionsField,
             },
           });
           savedReviewId = createdReview.id;
@@ -490,6 +525,7 @@ export class ReviewsService {
               reviewer_id: reviewerId,
               comment: rawComment.length > 0 ? rawComment : null,
               stickers,
+              ...rubricSelectionsField,
             },
           });
           savedReviewId = updatedReview?.id ?? existingReview.id;
@@ -501,6 +537,7 @@ export class ReviewsService {
               reviewer_id: reviewerId,
               comment: rawComment.length > 0 ? rawComment : null,
               stickers,
+              ...rubricSelectionsField,
             },
           });
           savedReviewId = createdReview.id;

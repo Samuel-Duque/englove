@@ -20,6 +20,7 @@ import {
   Level,
   ActivityEditor,
   ActivityEditorSchema,
+  StructuredRubric,
   UnitListResponseSchema,
   normalizeExamWeights,
   type UnitListResponse,
@@ -58,6 +59,7 @@ import {
   parseInitialOqQuestions,
   parseInitialOrderWordsSentences,
   parseInitialShowRubricToStudent,
+  parseInitialStructuredRubric,
   parseInitialTimedChoice,
   removeBlankFromFriendlyPrompt,
   toFriendlyBlankPrompt,
@@ -278,6 +280,11 @@ export function ActivityEditorComponent({
       ? parseInitialShowRubricToStudent(initialCfg)
       : false,
   );
+  const [oqStructuredRubric, setOqStructuredRubric] = useState<StructuredRubric | null>(() =>
+    initialActivity?.type === ActivityType.open_question
+      ? parseInitialStructuredRubric(initialCfg)
+      : null,
+  );
 
   // Speaking
   const [spPrompt, setSpPrompt] = useState(
@@ -292,6 +299,11 @@ export function ActivityEditorComponent({
     getStringProp(initialCfg, 'maxDurationSeconds', '120'),
   );
   const [spRubric, setSpRubric] = useState(getStringProp(initialCfg, 'rubric', ''));
+  const [spStructuredRubric, setSpStructuredRubric] = useState<StructuredRubric | null>(() =>
+    initialActivity?.type === ActivityType.speaking
+      ? parseInitialStructuredRubric(initialCfg)
+      : null,
+  );
   const [spShowRubricToStudent, setSpShowRubricToStudent] = useState(() =>
     initialActivity?.type === ActivityType.speaking
       ? parseInitialShowRubricToStudent(initialCfg)
@@ -343,11 +355,13 @@ export function ActivityEditorComponent({
         examItems,
         oqInstructions,
         oqQuestions,
+        oqStructuredRubric,
         oqShowRubricToStudent,
         spPrompt,
         spExampleUrl,
         spMaxDuration,
         spRubric,
+        spStructuredRubric,
         spShowRubricToStudent,
         gameMechanic,
         gameInstructions,
@@ -883,6 +897,8 @@ export function ActivityEditorComponent({
               onInstructionsChange={setOqInstructions}
               questions={oqQuestions}
               onQuestionsChange={setOqQuestions}
+              structuredRubric={oqStructuredRubric}
+              onStructuredRubricChange={setOqStructuredRubric}
               showRubricToStudent={oqShowRubricToStudent}
               onShowRubricToStudentChange={setOqShowRubricToStudent}
             />
@@ -898,6 +914,8 @@ export function ActivityEditorComponent({
               onMaxDurationChange={setSpMaxDuration}
               rubric={spRubric}
               onRubricChange={setSpRubric}
+              structuredRubric={spStructuredRubric}
+              onStructuredRubricChange={setSpStructuredRubric}
               showRubricToStudent={spShowRubricToStudent}
               onShowRubricToStudentChange={setSpShowRubricToStudent}
             />

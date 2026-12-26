@@ -2,7 +2,9 @@
 
 import React from 'react';
 import { Info, Plus, Trash2 } from 'lucide-react';
+import type { StructuredRubric } from '@upward-english/shared';
 import { generateUuid } from './activity-editor-helpers';
+import { StructuredRubricBuilder } from './StructuredRubricBuilder';
 import { OqQuestionItem } from './types';
 import styles from '../activity-editor.module.css';
 
@@ -11,6 +13,8 @@ interface OpenQuestionEditorProps {
   onInstructionsChange: (value: string) => void;
   questions: OqQuestionItem[];
   onQuestionsChange: React.Dispatch<React.SetStateAction<OqQuestionItem[]>>;
+  structuredRubric?: StructuredRubric | null;
+  onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
 }
@@ -20,6 +24,8 @@ export function OpenQuestionEditor({
   onInstructionsChange,
   questions,
   onQuestionsChange,
+  structuredRubric = null,
+  onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
 }: OpenQuestionEditorProps) {
@@ -165,6 +171,19 @@ export function OpenQuestionEditor({
           </div>
         </div>
       ))}
+
+      {onStructuredRubricChange && (
+        <StructuredRubricBuilder
+          idPrefix="oq-rubric"
+          value={structuredRubric}
+          onChange={onStructuredRubricChange}
+          freeTextSlot={
+            <p className={styles.helperText}>
+              Actualmente usas la rúbrica en texto libre definida dentro de cada pregunta. Puedes activar una rúbrica clicable sin perder el texto anterior.
+            </p>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -178,6 +197,8 @@ interface SpeakingEditorProps {
   onMaxDurationChange: (value: string) => void;
   rubric?: string;
   onRubricChange?: (value: string) => void;
+  structuredRubric?: StructuredRubric | null;
+  onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
 }
@@ -191,6 +212,8 @@ export function SpeakingEditor({
   onMaxDurationChange,
   rubric = '',
   onRubricChange,
+  structuredRubric = null,
+  onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
 }: SpeakingEditorProps) {
@@ -276,7 +299,32 @@ export function SpeakingEditor({
         </div>
       </div>
 
-      {onRubricChange && (
+      {onRubricChange && onStructuredRubricChange ? (
+        <StructuredRubricBuilder
+          idPrefix="sp-rubric"
+          value={structuredRubric}
+          onChange={onStructuredRubricChange}
+          freeTextSlot={
+            <div className={styles.field}>
+              <label htmlFor="sp-rubric" className={styles.label}>
+                Criterios de evaluación (rúbrica, opcional)
+              </label>
+              <textarea
+                id="sp-rubric"
+                rows={3}
+                maxLength={2000}
+                value={rubric}
+                onChange={(e) => onRubricChange(e.target.value)}
+                placeholder="Ej. Pronunciación clara, vocabulario de la unidad y uso del tiempo verbal."
+                className={styles.textarea}
+              />
+              <p className={styles.helperText}>
+                La profesora siempre verá esta rúbrica en /revision.
+              </p>
+            </div>
+          }
+        />
+      ) : onRubricChange ? (
         <div className={styles.field}>
           <label htmlFor="sp-rubric" className={styles.label}>
             Criterios de evaluación (rúbrica, opcional)
@@ -294,7 +342,7 @@ export function SpeakingEditor({
             La profesora siempre verá esta rúbrica en /revision.
           </p>
         </div>
-      )}
+      ) : null}
 
       {onShowRubricToStudentChange && (
         <div className={styles.field}>

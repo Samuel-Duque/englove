@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 20 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18` y `SPEC-19` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-246`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 21 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19` y `SPEC-20` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-256`) en `Hecho`. Se encuentra en curso la redacción y revisión de **`SPEC-21`** (Etapa 22 — `Borrador`, `ENG-260`–`ENG-266` en `Backlog` hasta su aprobación). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 188     |
+| Hecho     | 204     |
 | En curso  | 1       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 7       |
-| **Total** | **196** |
+| **Total** | **212** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -219,6 +219,7 @@ Ninguna tarea bloqueada. Las tres que lo estaban (ENG-103, ENG-133, ENG-134) se 
 | ENG-234 | UI docente (`SPEC-15`): `UnitsManagerModal` en `/actividades`, selector en `ActivityMetadataSection` y filtros/etiquetas en `/actividades`, `/asignaciones`, `/grupos/[id]?tab=tareas` y `/grupos/[id]?tab=calificaciones` | 2026-12-25 |
 | ENG-235 | UI estudiante (Kids y Teens): misiones activas siempre expandidas (`<= 2` clics), `StudentUnitProgress` con acordeones accesibles (`X de Y completadas`) y filtro opcional por unidad en `/juegos` | 2026-12-25 |
 | ENG-236 | Cierre `SPEC-18`: `spec-18-units.postgres.spec.ts` (6/6), `units.test.ts` (4/4), `student-unit-progress.test.tsx` (4/4), `e2e/spec-18-units.spec.ts` (7/7 con `axe` `wcag22aa` 0 violaciones), Worker `0.762 MB` gzip, guardrails 0 errores y `manual-profesora.md` | 2026-12-25 |
+| SPEC-20 | Aprobación formal de `SPEC-20` — Revisión ágil y diagnóstico por ítem (Ronda 29, decisión 163: *SpeedGrader* con protección `isDirty`, banco `FeedbackSnippet` con tope 50 y 8 frases seed, rúbrica clicable conviviente con texto libre y diagnóstico por ítem `fill_blank`/`exam`) | 2026-12-25 |
 
 ---
 
@@ -474,6 +475,36 @@ Compuerta SDD completada e implementación cerrada: [`SPEC-19`](../specs/SPEC-19
 | ENG-244 | UI docente en `/revision` (`RevisionInspectorPanel`, diseño Kids `SPEC-15`): grabador inline opcional online-only (`MediaRecorder`, contador `MM:SS / 01:30`, corte a `90 s`, subida/confirmación inmediata al detener, vista previa, regrabar y quitar) (RF-8) | P1 | SPEC-19, ENG-242, ENG-243 | SPEC-19 | Hecho |
 | ENG-245 | UI estudiante en `/feedback` (`FeedbackAudioPlayer` reutilizable para Kids y Teens, `>= 48 px`, teclado completo, carga perezosa de URL firmada, coordinación con TTS Kids, estado «Preparando nota de voz…» para iOS y estado expirado) (RF-9) | P1 | SPEC-19, ENG-243 | SPEC-19 | Hecho |
 | ENG-246 | Cierre y verificación de `SPEC-19`: pruebas en PostgreSQL 18 + MinIO real + `ffprobe`/`ffmpeg` reales (cola serial `=== 1`, regresión explícita sin tocar `MediaAsset` del alumno, anti-IDOR, retención y `DELETE /students/:id`), Playwright E2E + `axe` `wcag22aa`, `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-240 a ENG-245 | SPEC-19 | Hecho |
+
+### Etapa 21 — Revisión ágil y diagnóstico por ítem (`SPEC-20`, `FEAT-06` + `FEAT-07`)
+
+Compuerta SDD cumplida: [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) figura **`Implementada`** (2026-12-25, Ronda 29, decisión 163), con `ENG-250` a `ENG-256` en `Hecho` (pendiente validación manual en dispositivos reales para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-20 | Redactar y aprobar `SPEC-20` — Revisión ágil y diagnóstico por ítem (`FEAT-06` + `FEAT-07`: *SpeedGrader* con protección `isDirty`, banco de frases rápidas `FeedbackSnippet`, rúbrica clicable conviviente con texto libre y diagnóstico por pregunta en `fill_blank`/`exam`) | P1 | Ronda 29 (`Q20-01`–`Q20-03`) | SPEC-20 | Hecho |
+| ENG-250 | Esquemas Zod en `packages/shared` (`FeedbackSnippet`, `StructuredRubricSchema`, `RubricSelectionsSchema`, `calculateSuggestedRubricScore`, `AssignmentItemAnalysisResponseSchema`), migración Prisma aditiva (`35` modelos: `FeedbackSnippet` + `SpeakingDetail.structured_rubric` + `Review.rubric_selections`), seed idempotente de 8 frases iniciales (`DEC-PED-04`) y actualización de `schema.spec.ts` (RF-1, RF-2) | P1 | SPEC-20 | SPEC-20 | Hecho |
+| ENG-251 | Backend de `FeedbackSnippet` (`/api/v1/review-snippets` CRUD + `PUT /reorder` atómico + tope 50), filtro `assignmentId?` en `/reviews/queue` y `/reviews/graded`, validación/persistencia de `rubricSelections` en `ReviewsService.submitReview` (sin alterar `Attempt.score` inmutable) y exposición condicional de `rubricBreakdown` en `StudentFeedbackService` según `showRubricToStudent` (RF-3, RF-4) | P1 | SPEC-20, ENG-250 | SPEC-20 | Hecho |
+| ENG-252 | Backend `GET /api/v1/assignments/:id/item-analysis` (`@Roles(Role.teacher)`, v1 `fill_blank`/`exam`, último intento `graded` por estudiante, extractor dual compatible con `ScoringService`, `unansweredCount` separado de `topDistractor`, orden `accuracyPercent ASC`, cero PII individual y `< 500 ms`) (RF-5) | P1 | SPEC-20, ENG-250 | SPEC-20 | Hecho |
+| ENG-253 | UI *SpeedGrader* y banco de frases rápidas en `/revision` (`SPEC-15`): filtro `assignmentId` y deep-link, cabecera `Entrega X de Y`, `← Anterior` / `Siguiente →` con paginación `> 20`, atajos seguros, protección `isDirty` frente a polling `30 s`, «Guardar y pasar a la siguiente», chips clicables con inserción al cursor y modal CRUD `X / 50` (RF-6, RF-7) | P1 | SPEC-20, ENG-251 | SPEC-20 | Hecho |
+| ENG-254 | UI de rúbrica clicable en `OpenQuestionSpeakingEditor` (conviviendo con texto libre), selector de niveles con puntaje sugerido editable en `RevisionInspectorPanel` (aviso de inmutabilidad tras `graded`) y tarjeta de desglose en `/feedback` (Kids y Teens) cuando `showRubricToStudent = true` (RF-8) | P1 | SPEC-20, ENG-251 | SPEC-20 | Hecho |
+| ENG-255 | UI «Diagnóstico por pregunta» en `/asignaciones/[id]` (`SPEC-15`): barras accesibles, conteos de aciertos/errores/omisiones, distractor dominante, alerta doblemente codificada `< 60 %` y enlace directo a `/revision?assignmentId=...` (RF-9) | P1 | SPEC-20, ENG-252 | SPEC-20 | Hecho |
+| ENG-256 | Cierre y verificación de `SPEC-20`: pruebas en PostgreSQL 18 real (inmutabilidad de nota, ambos formatos de `answers`, últimos intentos `graded`, tope 50, anti-IDOR y `< 500 ms`), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-250 a ENG-255 | SPEC-20 | Hecho |
+
+### Etapa 22 — Productividad de microjuegos, repaso inteligente y toolkit en vivo (`SPEC-21`, `FEAT-08` + `FEAT-11` + `FEAT-12`)
+
+Compuerta SDD abierta: [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) figura en **`Borrador`** (2026-12-25, pendiente cierre de `Q21-01`–`Q21-03` en Ronda 30 y aprobación del líder). Ninguna tarea `ENG-260` a `ENG-266` pasa a `En curso` hasta su aprobación explícita.
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-21 | Redactar y aprobar `SPEC-21` — Productividad de microjuegos, repaso inteligente y toolkit en vivo (`FEAT-08` conversión entre 4 mecánicas con clonado R2, `FEAT-11` «Repasa tus errores» local + meta semanal suave en `FeatureFlag.config`, `FEAT-12` Toolkit docente en vivo en `/grupos/[id]?tab=herramientas`; 0 migraciones Prisma) | P1 | Ronda 30 (`Q21-01`–`Q21-03`) | SPEC-21 | En curso |
+| ENG-260 | Conversor determinista `convertGameMechanic()`, `buildErrorReviewGameConfig()` y contratos Zod en `packages/shared` (matriz 4 mecánicas excluyendo `order_words`, dirección `forward`/`reverse`, distractores deterministas, recorte `5000 → 200` chars con `warnings[]`, meta semanal y refuerzo de 1 error) + pruebas unitarias exhaustivas (RF-1) | P1 | SPEC-21 | SPEC-21 | Backlog |
+| ENG-261 | Backend `POST /api/v1/activities/:id/convert-mechanic` (`@Roles(Role.teacher)`, validación `422 GAME_CONVERSION_INCOMPATIBLE`, clonado atómico R2 vía `ActivityMediaService.prepareClonedGameMediaAssets()` con rollback, creación de borrador `draft` `version = 1`, `parent_id = null` heredando `level` y `unit_id` activo) (RF-2) | P1 | SPEC-21, ENG-260 | SPEC-21 | Backlog |
+| ENG-262 | Backend de meta semanal suave: `PATCH /api/v1/feature-flags/weekly-goal` (`1..7` en `games.config.weekly_goal_actions` conservando parámetros canónicos) y `weeklyGoal` en `GET /api/v1/me/progress` sobre `ProgressEvent` de la semana ISO en `America/Bogota` sin alterar la racha semanal de 4 reglas (RF-3) | P1 | SPEC-21, ENG-260 | SPEC-21 | Backlog |
+| ENG-263 | UI docente para `FEAT-08` (`SPEC-15`): acción «Crear otro juego con este contenido» en `/actividades` y `/actividades/[id]`, modal accesible de mecánica destino/dirección/distractores y banner de `warnings[]` en `/actividades/[newId]` (RF-4) | P1 | SPEC-21, ENG-261 | SPEC-21 | Backlog |
+| ENG-264 | UI estudiante y docente para `FEAT-11`: botón «Repasar solo las que fallé (N)» en `AttemptReceiptView` (mini-ronda 100 % local en `GameRenderer`, refuerzo de 1 error en `match`/`drag_drop`, cero llamadas a API/estrellas/ranking), tarjeta motivacional de meta semanal en `/progreso` (Kids y Teens) y bloque docente «Meta semanal de práctica» en `/inicio` (RF-5, RF-6) | P1 | SPEC-21, ENG-260, ENG-262 | SPEC-21 | Backlog |
+| ENG-265 | UI docente para `FEAT-12` (`SPEC-15`): 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` + acceso rápido en `/inicio`, 100 % en memoria React con filtro «Presentes hoy», selector aleatorio sin repetición, generador de parejas/equipos `2/3/4`, temporizador visual grande (`sound.ts`) y consigna proyectable en alto contraste (`>= 7:1`) (RF-7, RF-8, RF-9) | P1 | SPEC-21 | SPEC-21 | Backlog |
+| ENG-266 | Cierre y verificación de `SPEC-21`: pruebas en PostgreSQL 18 + MinIO real (clonado R2 con rollback, `weekly-goal`), pruebas unitarias de conversión, Playwright E2E + `axe` `wcag22aa` + `prefers-reduced-motion`, verificación `0` filas en repaso local y `0` PII persistida en Toolkit, `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-260 a ENG-265 | SPEC-21 | Backlog |
 
 ---
 

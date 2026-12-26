@@ -14,6 +14,8 @@ import {
 import {
   ActivityType,
   AttemptReviewDetailView,
+  FeedbackSnippetView,
+  RubricSelection,
   STICKERS,
   STICKER_CODES,
   StickerCode,
@@ -28,6 +30,9 @@ import {
   formatScore,
 } from './revision-helpers';
 import { TeacherReviewAudioRecorder } from './TeacherReviewAudioRecorder';
+import { SpeedGraderBar } from './SpeedGraderBar';
+import { FeedbackSnippetsBar } from './FeedbackSnippetsBar';
+import { RubricSelectorPanel } from './RubricSelectorPanel';
 
 export interface RevisionInspectorPanelProps {
   mobilePane: 'list' | 'inspector';
@@ -46,15 +51,26 @@ export interface RevisionInspectorPanelProps {
   scoreInput: string;
   commentInput: string;
   selectedStickers: StickerCode[];
+  rubricSelections: RubricSelection[];
   allowRetry: boolean;
   retryExtendUntil: string;
   scoreFieldError: string | null;
   commentFieldError: string | null;
   stickerLimitNotice: string;
+  snippetNotice: string;
+  snippets: FeedbackSnippetView[];
+  snippetsTotal: number;
+  snippetsMaxLimit: number;
+  isLoadingSnippets: boolean;
   parsedScorePreview: number | null;
   isManualActivity: boolean;
   isRetryExpiredWithoutDate: boolean;
   isSubmitting: boolean;
+  activeTab: 'pending' | 'graded';
+  speedGraderIndex: number;
+  speedGraderTotal: number;
+  hasPrev: boolean;
+  hasNext: boolean;
   scoreHintId: string;
   scoreErrorId: string;
   commentErrorId: string;
@@ -62,9 +78,17 @@ export interface RevisionInspectorPanelProps {
   commentInputRef: React.RefObject<HTMLTextAreaElement | null>;
   onRetryDetail: () => void;
   onSubmitReview: (e: React.FormEvent) => void;
+  onSaveAndNext: () => void;
+  onPrevAttempt: () => void;
+  onNextAttempt: () => void;
   onDownloadAudio: () => void;
   onScoreInputChange: (value: string) => void;
   onCommentInputChange: (value: string) => void;
+  onCommentSelectionChange?: (start: number, end: number) => void;
+  onInsertSnippet: (snippet: FeedbackSnippetView) => void;
+  onOpenManageSnippets: () => void;
+  onSelectRubricLevel: (criterionId: string, levelId: string) => void;
+  onClearRubricCriterion: (criterionId: string) => void;
   onPendingTeacherAudioChange: (next: string | null | undefined) => void;
   onTeacherAudioBusyChange: (isBusy: boolean) => void;
   onToggleSticker: (code: StickerCode) => void;
@@ -89,15 +113,26 @@ export function RevisionInspectorPanel({
   scoreInput,
   commentInput,
   selectedStickers,
+  rubricSelections,
   allowRetry,
   retryExtendUntil,
   scoreFieldError,
   commentFieldError,
   stickerLimitNotice,
+  snippetNotice,
+  snippets,
+  snippetsTotal,
+  snippetsMaxLimit,
+  isLoadingSnippets,
   parsedScorePreview,
   isManualActivity,
   isRetryExpiredWithoutDate,
   isSubmitting,
+  activeTab,
+  speedGraderIndex,
+  speedGraderTotal,
+  hasPrev,
+  hasNext,
   scoreHintId,
   scoreErrorId,
   commentErrorId,
@@ -105,9 +140,17 @@ export function RevisionInspectorPanel({
   commentInputRef,
   onRetryDetail,
   onSubmitReview,
+  onSaveAndNext,
+  onPrevAttempt,
+  onNextAttempt,
   onDownloadAudio,
   onScoreInputChange,
   onCommentInputChange,
+  onCommentSelectionChange,
+  onInsertSnippet,
+  onOpenManageSnippets,
+  onSelectRubricLevel,
+  onClearRubricCriterion,
   onPendingTeacherAudioChange,
   onTeacherAudioBusyChange,
   onToggleSticker,
@@ -146,6 +189,15 @@ export function RevisionInspectorPanel({
         </div>
       ) : (
         <div className={styles.inspectorCard}>
+          <SpeedGraderBar
+            currentIndex={speedGraderIndex}
+            total={speedGraderTotal}
+            hasPrev={hasPrev}
+            hasNext={hasNext}
+            isBusy={isSubmitting || isTeacherAudioBusy}
+            onPrev={onPrevAttempt}
+            onNext={onNextAttempt}
+          />
           <form onSubmit={onSubmitReview} className={styles.form} noValidate>
             <div className={styles.inspectorHead}>
               <div className={styles.inspectorHeadLeft}>
@@ -366,6 +418,16 @@ export function RevisionInspectorPanel({
               </details>
             )}
 
+            {detail.structuredRubric && (
+              <RubricSelectorPanel
+                rubric={detail.structuredRubric}
+                selections={rubricSelections}
+                isGraded={detail.attempt.status === 'graded'}
+                onSelectLevel={onSelectRubricLevel}
+                onClearCriterion={onClearRubricCriterion}
+              />
+            )}
+
             <div className={styles.fieldGroup}>
               {detail.attempt.status === 'pending_review' ? (
                 <label htmlFor="score-input" className={styles.fieldLabel}>
@@ -450,13 +512,38 @@ export function RevisionInspectorPanel({
                 </label>
               </div>
 
+              <FeedbackSnippetsBar
+                snippets={snippets}
+                total={snippetsTotal}
+                maxLimit={snippetsMaxLimit}
+                isLoading={isLoadingSnippets}
+                noticeMessage={snippetNotice}
+                onInsertSnippet={onInsertSnippet}
+                onOpenManageModal={onOpenManageSnippets}
+              />
+
               <textarea
                 ref={commentInputRef}
                 id="comment-input"
                 rows={4}
                 maxLength={2000}
                 value={commentInput}
-                onChange={(e) => onCommentInputChange(e.target.value)}
+                onChange={(e) => {
+                  onCommentInputChange(e.target.value);
+                  onCommentSelectionChange?.(e.target.selectionStart, e.target.selectionEnd);
+                }}
+                onSelect={(e) =>
+                  onCommentSelectionChange?.(
+                    e.currentTarget.selectionStart,
+                    e.currentTarget.selectionEnd,
+                  )
+                }
+                onBlur={(e) =>
+                  onCommentSelectionChange?.(
+                    e.currentTarget.selectionStart,
+                    e.currentTarget.selectionEnd,
+                  )
+                }
                 aria-invalid={commentFieldError ? 'true' : 'false'}
                 aria-describedby={commentFieldError ? commentErrorId : undefined}
                 placeholder="Escribe palabras de aliento o correcciones específicas para el estudiante..."
@@ -608,13 +695,26 @@ export function RevisionInspectorPanel({
               <p className={styles.privacyNote}>
                 Al guardar la primera calificación, enviaremos un correo al alumno avisando que su revisión está lista (sin incluir la nota ni el texto del comentario).
               </p>
-              <button
-                type="submit"
-                disabled={isSubmitting || isTeacherAudioBusy}
-                className={styles.submitButton}
-              >
-                {isSubmitting ? 'Guardando…' : 'Guardar revisión y retroalimentación'}
-              </button>
+              <div className={styles.submitActionsRow}>
+                {activeTab === 'pending' && detail.attempt.status === 'pending_review' && (
+                  <button
+                    type="button"
+                    data-testid="teacher-review-save-and-next"
+                    disabled={isSubmitting || isTeacherAudioBusy}
+                    onClick={onSaveAndNext}
+                    className={styles.saveAndNextButton}
+                  >
+                    {isSubmitting ? 'Guardando…' : 'Guardar y pasar a la siguiente'}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isTeacherAudioBusy}
+                  className={styles.submitButton}
+                >
+                  {isSubmitting ? 'Guardando…' : 'Guardar revisión y retroalimentación'}
+                </button>
+              </div>
             </div>
           </form>
         </div>

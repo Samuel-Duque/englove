@@ -99,6 +99,14 @@ enum AnnouncementAttachmentKind {
   pdf
 }
 
+enum FeedbackSnippetCategory {
+  encouragement
+  pronunciation
+  grammar
+  vocabulary
+  general
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -139,6 +147,7 @@ model Organization {
   announcement_students   AnnouncementStudent[]
   announcement_attachments AnnouncementAttachment[]
   announcement_reads      AnnouncementRead[]
+  feedback_snippets       FeedbackSnippet[]
 
   @@map("organizations")
 }
@@ -173,6 +182,7 @@ model User {
   external_resources       ExternalResource[]       @relation("ExternalResourceCreator")
   announcements            Announcement[]           @relation("AnnouncementCreator")
   announcement_attachments AnnouncementAttachment[] @relation("AnnouncementAttachmentUploader")
+  feedback_snippets        FeedbackSnippet[]        @relation("FeedbackSnippetCreator")
 
   @@index([organization_id, role])
   @@map("users")
@@ -416,6 +426,7 @@ model SpeakingDetail {
   min_duration_seconds Int      @default(2) @map("min_duration_seconds")
   max_duration_seconds Int      @default(120) @map("max_duration_seconds")
   rubric                 String?  @db.Text
+  structured_rubric      Json?    @map("structured_rubric")
   show_rubric_to_student Boolean  @default(false) @map("show_rubric_to_student")
   created_at             DateTime @default(now()) @db.Timestamptz
   updated_at           DateTime @updatedAt @db.Timestamptz
@@ -529,6 +540,7 @@ model Review {
   reviewer_id     String   @db.Uuid
   comment         String?
   stickers        String[] @default([])
+  rubric_selections Json?  @map("rubric_selections")
   created_at      DateTime @default(now()) @db.Timestamptz
   updated_at      DateTime @updatedAt @db.Timestamptz
 
@@ -859,4 +871,22 @@ model AnnouncementRead {
   @@unique([announcement_id, student_id])
   @@index([organization_id, student_id, read_at])
   @@map("announcement_reads")
+}
+
+model FeedbackSnippet {
+  id              String                  @id @default(uuid()) @db.Uuid
+  organization_id String                  @db.Uuid
+  category        FeedbackSnippetCategory
+  text            String                  @db.VarChar(300)
+  position        Int                     @default(0)
+  created_by      String                  @db.Uuid @map("created_by")
+  created_at      DateTime                @default(now()) @db.Timestamptz
+  updated_at      DateTime                @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator      User         @relation("FeedbackSnippetCreator", fields: [created_by], references: [id], onDelete: Restrict)
+
+  @@index([organization_id, position])
+  @@index([created_by])
+  @@map("feedback_snippets")
 }

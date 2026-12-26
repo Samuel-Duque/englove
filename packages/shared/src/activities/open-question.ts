@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { StructuredRubricSchema } from './rubric';
 
 const OpenQuestionItemSchema = z.object({
   id: z.string().uuid(),
@@ -39,6 +40,7 @@ export const OpenQuestionConfigSchema = z
   .object({
     instructions: z.string().trim().max(2000).optional(),
     showRubricToStudent: z.boolean().optional().default(false),
+    structuredRubric: StructuredRubricSchema.nullable().optional(),
     items: z.array(OpenQuestionItemSchema).min(1).max(50).optional(),
     ...SingleItemShape,
     prompt: SingleItemShape.prompt.optional(),

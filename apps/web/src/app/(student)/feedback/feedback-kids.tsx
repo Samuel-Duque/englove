@@ -219,6 +219,32 @@ export function FeedbackKids({
                 </div>
               )}
 
+              {latestAttempt.rubricBreakdown && latestAttempt.rubricBreakdown.length > 0 && (
+                <div
+                  className={styles.rubricBreakdownBox}
+                  data-testid="student-feedback-rubric-breakdown"
+                >
+                  <p><strong>Cómo te fue en cada parte</strong></p>
+                  <ul className={styles.rubricBreakdownList} role="list">
+                    {latestAttempt.rubricBreakdown.map((entry) => (
+                      <li
+                        key={entry.criterionId}
+                        className={styles.rubricBreakdownItem}
+                        data-testid="student-feedback-rubric-criterion"
+                      >
+                        <div className={styles.rubricBreakdownHeader}>
+                          <strong>{entry.criterionTitle}</strong>
+                          <span className={styles.rubricBreakdownBadge}>{entry.levelLabel}</span>
+                        </div>
+                        {entry.levelDescription && (
+                          <p className={styles.rubricBreakdownDesc}>{entry.levelDescription}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {explanationEntries.length > 0 && (
                 <div className={styles.explanationsBox}>
                   <p><strong>¿Por qué? · Explicación de respuestas</strong></p>
@@ -277,6 +303,20 @@ export function FeedbackKids({
                             <Stars count={attempt.stars} />
                           </p>
                           {attempt.comment && <p className={styles.commentText}>{attempt.comment}</p>}
+                          {attempt.rubricBreakdown && attempt.rubricBreakdown.length > 0 && (
+                            <ul className={styles.rubricBreakdownList} role="list">
+                              {attempt.rubricBreakdown.map((entry) => (
+                                <li key={entry.criterionId} className={styles.rubricBreakdownItem}>
+                                  <div className={styles.rubricBreakdownHeader}>
+                                    <strong>{entry.criterionTitle}</strong>
+                                    <span className={styles.rubricBreakdownBadge}>
+                                      {entry.levelLabel}
+                                    </span>
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                           {attempt.teacherAudio && (
                             <FeedbackAudioPlayer
                               attemptId={attempt.id}

@@ -125,3 +125,13 @@ export const AnnouncementAttachmentKind = {
 export type AnnouncementAttachmentKind =
   (typeof AnnouncementAttachmentKind)[keyof typeof AnnouncementAttachmentKind];
 
+export const FeedbackSnippetCategory = {
+  encouragement: 'encouragement',
+  pronunciation: 'pronunciation',
+  grammar: 'grammar',
+  vocabulary: 'vocabulary',
+  general: 'general',
+} as const;
+export type FeedbackSnippetCategory =
+  (typeof FeedbackSnippetCategory)[keyof typeof FeedbackSnippetCategory];
+

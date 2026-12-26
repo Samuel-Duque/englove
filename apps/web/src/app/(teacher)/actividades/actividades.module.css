@@ -298,9 +298,10 @@
 
 .rowActions {
   display: inline-flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  max-width: 100%;
   gap: 0.25rem;
 }
 

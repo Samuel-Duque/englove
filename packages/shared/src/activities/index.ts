@@ -4,6 +4,7 @@ export * from './open-question';
 export * from './speaking';
 export * from './game-icons';
 export * from './game';
+export * from './game-conversion';
 export * from './exam';
 export * from './scoring';
 export * from './durations';

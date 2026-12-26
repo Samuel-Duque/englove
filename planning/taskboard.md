@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 21 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19` y `SPEC-20` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-256`) en `Hecho`. Se encuentra en curso la redacción y revisión de **`SPEC-21`** (Etapa 22 — `Borrador`, `ENG-260`–`ENG-266` en `Backlog` hasta su aprobación). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 22 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19`, `SPEC-20` y `SPEC-21` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-266`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,11 +25,11 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 204     |
-| En curso  | 1       |
+| Hecho     | 212     |
+| En curso  | 0       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
-| Backlog   | 7       |
+| Backlog   | 0       |
 | **Total** | **212** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
@@ -493,18 +493,18 @@ Compuerta SDD cumplida: [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico
 
 ### Etapa 22 — Productividad de microjuegos, repaso inteligente y toolkit en vivo (`SPEC-21`, `FEAT-08` + `FEAT-11` + `FEAT-12`)
 
-Compuerta SDD abierta: [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) figura en **`Borrador`** (2026-12-25, pendiente cierre de `Q21-01`–`Q21-03` en Ronda 30 y aprobación del líder). Ninguna tarea `ENG-260` a `ENG-266` pasa a `En curso` hasta su aprobación explícita.
+Compuerta SDD cumplida: [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) figura **`Implementada`** (2026-12-25, Ronda 30, decisión 164), con `ENG-260` a `ENG-266` en `Hecho` (pendiente validación manual en dispositivos reales para `Verificada`).
 
 | ID      | Tarea | Prioridad | Depende de | Spec | Estado |
 | ------- | ----- | --------- | ---------- | ---- | ------ |
-| SPEC-21 | Redactar y aprobar `SPEC-21` — Productividad de microjuegos, repaso inteligente y toolkit en vivo (`FEAT-08` conversión entre 4 mecánicas con clonado R2, `FEAT-11` «Repasa tus errores» local + meta semanal suave en `FeatureFlag.config`, `FEAT-12` Toolkit docente en vivo en `/grupos/[id]?tab=herramientas`; 0 migraciones Prisma) | P1 | Ronda 30 (`Q21-01`–`Q21-03`) | SPEC-21 | En curso |
-| ENG-260 | Conversor determinista `convertGameMechanic()`, `buildErrorReviewGameConfig()` y contratos Zod en `packages/shared` (matriz 4 mecánicas excluyendo `order_words`, dirección `forward`/`reverse`, distractores deterministas, recorte `5000 → 200` chars con `warnings[]`, meta semanal y refuerzo de 1 error) + pruebas unitarias exhaustivas (RF-1) | P1 | SPEC-21 | SPEC-21 | Backlog |
-| ENG-261 | Backend `POST /api/v1/activities/:id/convert-mechanic` (`@Roles(Role.teacher)`, validación `422 GAME_CONVERSION_INCOMPATIBLE`, clonado atómico R2 vía `ActivityMediaService.prepareClonedGameMediaAssets()` con rollback, creación de borrador `draft` `version = 1`, `parent_id = null` heredando `level` y `unit_id` activo) (RF-2) | P1 | SPEC-21, ENG-260 | SPEC-21 | Backlog |
-| ENG-262 | Backend de meta semanal suave: `PATCH /api/v1/feature-flags/weekly-goal` (`1..7` en `games.config.weekly_goal_actions` conservando parámetros canónicos) y `weeklyGoal` en `GET /api/v1/me/progress` sobre `ProgressEvent` de la semana ISO en `America/Bogota` sin alterar la racha semanal de 4 reglas (RF-3) | P1 | SPEC-21, ENG-260 | SPEC-21 | Backlog |
-| ENG-263 | UI docente para `FEAT-08` (`SPEC-15`): acción «Crear otro juego con este contenido» en `/actividades` y `/actividades/[id]`, modal accesible de mecánica destino/dirección/distractores y banner de `warnings[]` en `/actividades/[newId]` (RF-4) | P1 | SPEC-21, ENG-261 | SPEC-21 | Backlog |
-| ENG-264 | UI estudiante y docente para `FEAT-11`: botón «Repasar solo las que fallé (N)» en `AttemptReceiptView` (mini-ronda 100 % local en `GameRenderer`, refuerzo de 1 error en `match`/`drag_drop`, cero llamadas a API/estrellas/ranking), tarjeta motivacional de meta semanal en `/progreso` (Kids y Teens) y bloque docente «Meta semanal de práctica» en `/inicio` (RF-5, RF-6) | P1 | SPEC-21, ENG-260, ENG-262 | SPEC-21 | Backlog |
-| ENG-265 | UI docente para `FEAT-12` (`SPEC-15`): 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` + acceso rápido en `/inicio`, 100 % en memoria React con filtro «Presentes hoy», selector aleatorio sin repetición, generador de parejas/equipos `2/3/4`, temporizador visual grande (`sound.ts`) y consigna proyectable en alto contraste (`>= 7:1`) (RF-7, RF-8, RF-9) | P1 | SPEC-21 | SPEC-21 | Backlog |
-| ENG-266 | Cierre y verificación de `SPEC-21`: pruebas en PostgreSQL 18 + MinIO real (clonado R2 con rollback, `weekly-goal`), pruebas unitarias de conversión, Playwright E2E + `axe` `wcag22aa` + `prefers-reduced-motion`, verificación `0` filas en repaso local y `0` PII persistida en Toolkit, `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-260 a ENG-265 | SPEC-21 | Backlog |
+| SPEC-21 | Redactar y aprobar `SPEC-21` — Productividad de microjuegos, repaso inteligente y toolkit en vivo (`FEAT-08` conversión entre 4 mecánicas con clonado R2, `FEAT-11` «Repasa tus errores» local + meta semanal suave en `FeatureFlag.config`, `FEAT-12` Toolkit docente en vivo en `/grupos/[id]?tab=herramientas`; 0 migraciones Prisma; Decisión 164) | P1 | Ronda 30 (`Q21-01`–`Q21-03`) | SPEC-21 | Hecho |
+| ENG-260 | Conversor determinista `convertGameMechanic()`, `buildErrorReviewGameConfig()` y contratos Zod en `packages/shared` (matriz 4 mecánicas excluyendo `order_words`, dirección `forward`/`reverse`, distractores deterministas, recorte `5000 → 200` chars con `warnings[]`, meta semanal y refuerzo de 1 error) + pruebas unitarias exhaustivas (RF-1) | P1 | SPEC-21 | SPEC-21 | Hecho |
+| ENG-261 | Backend `POST /api/v1/activities/:id/convert-mechanic` (`@Roles(Role.teacher)`, validación `422 GAME_CONVERSION_INCOMPATIBLE`, clonado atómico R2 vía `ActivityMediaService.prepareClonedGameMediaAssets()` con rollback, creación de borrador `draft` `version = 1`, `parent_id = null` heredando `level` y `unit_id` activo) (RF-2) | P1 | SPEC-21, ENG-260 | SPEC-21 | Hecho |
+| ENG-262 | Backend de meta semanal suave: `PATCH /api/v1/feature-flags/weekly-goal` (`1..7` en `games.config.weekly_goal_actions` conservando parámetros canónicos) y `weeklyGoal` en `GET /api/v1/me/progress` sobre `ProgressEvent` de la semana ISO en `America/Bogota` sin alterar la racha semanal de 4 reglas (RF-3) | P1 | SPEC-21, ENG-260 | SPEC-21 | Hecho |
+| ENG-263 | UI docente para `FEAT-08` (`SPEC-15`): acción «Crear otro juego con este contenido» en `/actividades` y `/actividades/[id]`, modal accesible de mecánica destino/dirección/distractores y banner de `warnings[]` en `/actividades/[newId]` (RF-4) | P1 | SPEC-21, ENG-261 | SPEC-21 | Hecho |
+| ENG-264 | UI estudiante y docente para `FEAT-11`: botón «Repasar solo las que fallé (N)» en `AttemptReceiptView` (mini-ronda 100 % local en `GameRenderer`, refuerzo de 1 error en `match`/`drag_drop`, cero llamadas a API/estrellas/ranking), tarjeta motivacional de meta semanal en `/progreso` (Kids y Teens) y bloque docente «Meta semanal de práctica» en `/inicio` (RF-5, RF-6) | P1 | SPEC-21, ENG-260, ENG-262 | SPEC-21 | Hecho |
+| ENG-265 | UI docente para `FEAT-12` (`SPEC-15`): 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` + acceso rápido en `/inicio`, 100 % en memoria React con filtro «Presentes hoy», selector aleatorio sin repetición, generador de parejas/equipos `2/3/4`, temporizador visual grande (`sound.ts`) y consigna proyectable en alto contraste (`>= 7:1`) (RF-7, RF-8, RF-9) | P1 | SPEC-21 | SPEC-21 | Hecho |
+| ENG-266 | Cierre y verificación de `SPEC-21`: pruebas en PostgreSQL 18 + MinIO real (clonado R2 con rollback, `weekly-goal`), pruebas unitarias de conversión, Playwright E2E + `axe` `wcag22aa` + `prefers-reduced-motion`, verificación `0` filas en repaso local y `0` PII persistida en Toolkit, `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-260 a ENG-265 | SPEC-21 | Hecho |
 
 ---
 

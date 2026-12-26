@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  DEFAULT_WEEKLY_GOAL_ACTIONS,
+  MAX_WEEKLY_GOAL_ACTIONS,
+  MIN_WEEKLY_GOAL_ACTIONS,
+} from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 export class ConfigurationError extends Error {
@@ -19,6 +24,7 @@ export interface OrganizationParameters {
   retention_days: number;
   pending_upload_ttl_days: number;
   ungraded_reminder_days: number;
+  weekly_goal_actions: number;
 }
 
 export interface OrganizationConfiguration {
@@ -91,6 +97,15 @@ export class FeatureFlagsService {
       throw new ConfigurationError(`Parámetros organizacionales inválidos en games.config`);
     }
 
+    const rawWeeklyGoal = gamesConfig.weekly_goal_actions;
+    const weeklyGoalActions =
+      typeof rawWeeklyGoal === 'number' &&
+      Number.isInteger(rawWeeklyGoal) &&
+      rawWeeklyGoal >= MIN_WEEKLY_GOAL_ACTIONS &&
+      rawWeeklyGoal <= MAX_WEEKLY_GOAL_ACTIONS
+        ? rawWeeklyGoal
+        : DEFAULT_WEEKLY_GOAL_ACTIONS;
+
     return {
       flags: {
         games: Boolean(gamesRow.enabled),
@@ -102,6 +117,7 @@ export class FeatureFlagsService {
         retention_days: retentionDays,
         pending_upload_ttl_days: pendingUploadTtlDays,
         ungraded_reminder_days: ungradedReminderDays,
+        weekly_goal_actions: weeklyGoalActions,
       },
     };
   }
@@ -194,5 +210,79 @@ export class FeatureFlagsService {
     });
 
     return { key: 'announcements', enabled };
+  }
+
+  /**
+   * Actualiza exclusivamente weekly_goal_actions dentro de games.config (SPEC-21 RF-3, decisión 164).
+   * Preserva games.enabled y los 4 parámetros canónicos intactos.
+   */
+  async updateWeeklyGoalActions(
+    organizationId: string,
+    weeklyGoalActions: number,
+  ): Promise<OrganizationConfiguration> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    if (
+      typeof weeklyGoalActions !== 'number' ||
+      !Number.isInteger(weeklyGoalActions) ||
+      weeklyGoalActions < MIN_WEEKLY_GOAL_ACTIONS ||
+      weeklyGoalActions > MAX_WEEKLY_GOAL_ACTIONS
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `La meta semanal debe ser un número entero entre ${MIN_WEEKLY_GOAL_ACTIONS} y ${MAX_WEEKLY_GOAL_ACTIONS}`,
+      });
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    const gamesRow = await this.prisma.featureFlag.findFirst({
+      where: {
+        organization_id: organizationId,
+        key: 'games',
+      },
+    });
+
+    if (!gamesRow || !isRecord(gamesRow.config)) {
+      throw new ConfigurationError(
+        `Configuración incompleta para organización ${organizationId}: fila games inválida`,
+      );
+    }
+
+    const nextConfig: Record<string, string | number | boolean | null> = {};
+    for (const [k, v] of Object.entries(gamesRow.config)) {
+      if (
+        typeof v === 'string' ||
+        typeof v === 'number' ||
+        typeof v === 'boolean' ||
+        v === null
+      ) {
+        nextConfig[k] = v;
+      }
+    }
+    nextConfig.weekly_goal_actions = weeklyGoalActions;
+
+    await this.prisma.featureFlag.update({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'games',
+        },
+      },
+      data: {
+        config: nextConfig,
+      },
+    });
+
+    return this.getConfiguration(organizationId);
   }
 }

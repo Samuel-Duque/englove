@@ -1,12 +1,14 @@
 import { z } from 'zod';
-import { ActivityStatus, ActivityType, Level } from '../enums';
+import { ActivityStatus, ActivityType, GameMechanic, Level } from '../enums';
 import { UnitRefSchema } from './units';
+import { CONVERTIBLE_GAME_MECHANICS, GAME_CONVERSION_DIRECTIONS } from '../activities/game-conversion';
 
 export const ActivitySummarySchema = z.object({
   id: z.string(),
   title: z.string(),
   type: z.nativeEnum(ActivityType),
   level: z.nativeEnum(Level),
+  mechanic: z.nativeEnum(GameMechanic).nullable().optional().default(null),
   status: z.nativeEnum(ActivityStatus).optional().default(ActivityStatus.published),
   version: z.number().int().optional().default(1),
   parentId: z.string().nullable().optional().default(null),
@@ -37,3 +39,19 @@ export const ActivityListResponseSchema = z.object({
 });
 
 export type ActivityListResponse = z.infer<typeof ActivityListResponseSchema>;
+
+export const ConvertGameMechanicRequestSchema = z.object({
+  targetMechanic: z.enum(CONVERTIBLE_GAME_MECHANICS),
+  title: z.string().trim().min(1).max(100).optional(),
+  direction: z.enum(GAME_CONVERSION_DIRECTIONS).optional(),
+  distractorsPerQuestion: z.union([z.literal(2), z.literal(3)]).optional(),
+});
+
+export type ConvertGameMechanicRequest = z.infer<typeof ConvertGameMechanicRequestSchema>;
+
+export const ConvertGameMechanicResponseSchema = z.object({
+  activity: ActivityEditorSchema,
+  warnings: z.array(z.string()),
+});
+
+export type ConvertGameMechanicResponse = z.infer<typeof ConvertGameMechanicResponseSchema>;

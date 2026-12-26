@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Implementada |
 | Etapa | 22 — Productividad de microjuegos, repaso inteligente y toolkit en vivo |
 | Tareas | ENG-260 a ENG-266 |
-| Referencias | CONTEXT §2.4, §5.1–§5.4, §7.2, §10, §14 (decisiones 20, 34, 37, 43, 58, 66, 67, 71, 72, 75, 83, 88, 89, 101, 105, 107, 111, 130, 132, 133, 137, 149, 150, 152, 153, 155, 157, 158, 160, 161), §16–§17 · architecture §3.1, §3.6, §4.3–§4.4, §5.1, §5.3, §7.6, §8.1–§8.5, §9.1, §9.3, §10.3, §13 · SPEC-03, SPEC-06, SPEC-11, SPEC-12, SPEC-14, SPEC-15, SPEC-17, SPEC-18 |
-| Aprobada por / fecha | — |
+| Referencias | CONTEXT §2.4, §5.1–§5.4, §7.2, §10, §14 (decisiones 20, 34, 37, 43, 58, 66, 67, 71, 72, 75, 83, 88, 89, 101, 105, 107, 111, 130, 132, 133, 137, 149, 150, 152, 153, 155, 157, 158, 160, 161, 164), §16–§17 · architecture §3.1, §3.6, §4.3–§4.4, §5.1, §5.3, §7.6, §8.1–§8.5, §9.1, §9.3, §10.3, §13 · SPEC-03, SPEC-06, SPEC-11, SPEC-12, SPEC-14, SPEC-15, SPEC-17, SPEC-18 |
+| Aprobada por / fecha | Líder del proyecto / 2026-12-25 |
 
 ## 1. Contexto y objetivo
 
@@ -14,7 +14,7 @@ Con el catálogo activo en `https://upwardenglish.app` y los microjuegos enrique
 
 Esta especificación cubre la **Ola 3** del [Plan Maestro SDD](../planning/plan-maestro-sdd-backlog-evolutivo.md) (`FEAT-08`, `FEAT-11` y `FEAT-12`) con **cero migraciones Prisma y coste `\$0/mes`** (decisiones 149 y 150). Conserva intactas las invariantes del proyecto: puntuación en servidor (decisiones 24, 132 y 137), racha semanal perdonable sin penalizaciones (decisión 43), terminología de cinco tipos de actividad y cinco mecánicas de juego (decisión 66) y estado del Toolkit exclusivamente en memoria cliente.
 
-Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21-03`** (§11) en la Ronda 30 de [CONTEXT §14](../.agents/CONTEXT.md). No se escribirá código de `ENG-260` a `ENG-266` hasta su aprobación.
+Con el cierre de la **Ronda 30 (Decisión 164)** en [CONTEXT §14](../.agents/CONTEXT.md) y el registro de `GAME_CONVERSION_INCOMPATIBLE` en [architecture §13](../planning/architecture-overview.md), esta especificación queda **Aprobada** y habilita la implementación de `ENG-260` a `ENG-266`.
 
 ## 2. Alcance
 
@@ -35,16 +35,16 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
 
 ## 3. Requisitos funcionales
 
-**RF-1 — Conversor determinista `convertGameMechanic()`, `buildErrorReviewGameConfig()` y contratos Zod en `packages/shared`.** ENG-260; decisiones 20, 66, 88, 155; `Q21-01`, `Q21-02` (Propuesto).
+**RF-1 — Conversor determinista `convertGameMechanic()`, `buildErrorReviewGameConfig()` y contratos Zod en `packages/shared`.** ENG-260; decisiones 20, 66, 88, 155, 164.
 
-- **Dado** un microjuego válido (`GameConfig` + `GameAnswerKey`) en `match`, `memory`, `timed_choice` o `drag_drop` y una mecánica destino distinta dentro de ese conjunto (Propuesto, `Q21-01`)
+- **Dado** un microjuego válido (`GameConfig` + `GameAnswerKey`) en `match`, `memory`, `timed_choice` o `drag_drop` y una mecánica destino distinta dentro de ese conjunto (decisión 164)
   **Cuando** se invoca `convertGameMechanic(sourceConfig, sourceAnswerKey, options)`
   **Entonces** devuelve `{ config, answerKey, warnings, sourceImageAssetIds }` validados con `GameConfigSchema` y `GameAnswerKeySchema`, con UUID v4 nuevos, aplicando la matriz de §4.1 (dirección `forward`/`reverse`, distractores deterministas sin IA, recorte `5000 → 200` chars con warning y agrupación de destinos en `drag_drop`); y rechaza con error tipado si participa `order_words`, si origen y destino coinciden o si faltan ítems/textos únicos.
 - **Dado** `packages/shared`
-  **Cuando** se exportan `ConvertGameMechanicRequestSchema`, `ConvertGameMechanicResponseSchema`, `UpdateWeeklyGoalRequestSchema` (`1..7`, Propuesto `Q21-02`), las extensiones retrocompatibles de `FeatureFlagsResponseSchema` (`weekly_goal_actions`) y `StudentProgressViewSchema` (`weeklyGoal`), y `buildErrorReviewGameConfig(config, correction, answers)`
+  **Cuando** se exportan `ConvertGameMechanicRequestSchema`, `ConvertGameMechanicResponseSchema`, `UpdateWeeklyGoalRequestSchema` (`1..7`, decisión 164), las extensiones retrocompatibles de `FeatureFlagsResponseSchema` (`weekly_goal_actions`) y `StudentProgressViewSchema` (`weeklyGoal`), y `buildErrorReviewGameConfig(config, correction, answers)`
   **Entonces** no existe ningún `any`; `buildErrorReviewGameConfig` construye el subconjunto de ítems fallados para `match`, `order_words`, `drag_drop` y `timed_choice` (añadiendo `1` ítem acertado de refuerzo cuando `match` o `drag_drop` tienen solo `1` error) y retorna `null` sin errores o en `memory`.
 
-**RF-2 — Endpoint `POST /api/v1/activities/:id/convert-mechanic` con clonado atómico en R2.** ENG-261; decisiones 58, 66, 89, 155, 161; architecture §4.3, §7.6, §13; `Q21-01` (Propuesto).
+**RF-2 — Endpoint `POST /api/v1/activities/:id/convert-mechanic` con clonado atómico en R2.** ENG-261; decisiones 58, 66, 89, 155, 161, 164; architecture §4.3, §7.6, §13.
 
 - **Dado** una profesora (`Role.teacher`) y un microjuego de su organización (`match`, `memory`, `timed_choice` o `drag_drop`, en cualquier estado)
   **Cuando** envía `POST /api/v1/activities/:id/convert-mechanic` con `{ targetMechanic, title?, direction?, distractorsPerQuestion? }`
@@ -53,16 +53,16 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
   **Cuando** el servidor procesa la solicitud
   **Entonces** responde `404 NOT_FOUND` (inexistente/otro tenant), `422 GAME_CONVERSION_INCOMPATIBLE` (incompatibilidad o mínimos Zod) y `403 FORBIDDEN` (`student`).
 
-**RF-3 — Configuración y cálculo en servidor de la meta semanal suave (`weekly_goal_actions`).** ENG-262; decisiones 37, 43, 71, 83, 89; architecture §4.3, §9.1, §9.3; `Q21-02` (Propuesto).
+**RF-3 — Configuración y cálculo en servidor de la meta semanal suave (`weekly_goal_actions`).** ENG-262; decisiones 37, 43, 71, 83, 89, 164; architecture §4.3, §9.1, §9.3.
 
 - **Dado** una profesora (`Role.teacher`) autenticada
-  **Cuando** envía `PATCH /api/v1/feature-flags/weekly-goal` con `{ weeklyGoalActions }` (entero `1..7`, Propuesto `Q21-02`)
+  **Cuando** envía `PATCH /api/v1/feature-flags/weekly-goal` con `{ weeklyGoalActions }` (entero `1..7`, decisión 164)
   **Entonces** actualiza solo `weekly_goal_actions` en `FeatureFlag.config` de `key = 'games'` para su `organization_id`, preserva `games.enabled` y los 4 parámetros canónicos (decisión 83), responde `200` con `OrganizationConfiguration`, devuelve `400 VALIDATION_ERROR` fuera de `1..7` y `403 FORBIDDEN` para `student`.
 - **Dado** un estudiante consultando `GET /api/v1/me/progress`
   **Cuando** el servidor evalúa la semana ISO vigente en `America/Bogota`
   **Entonces** usa `games.config.weekly_goal_actions ?? 2` sin error si falta, cuenta sus `ProgressEvent` (`attempt_completed` o `audio_submitted`) dentro de la semana ISO vigente, devuelve `weeklyGoal: { target, completedThisWeek, achieved, weekKey }` y mantiene inalterada la racha semanal perdonable (1 actividad/semana, decisión 43).
 
-**RF-4 — Flujo docente «Crear otro juego con este contenido» y banner de advertencias.** ENG-263; decisiones 133, 155, 157, 158; SPEC-15; `Q21-01` (Propuesto).
+**RF-4 — Flujo docente «Crear otro juego con este contenido» y banner de advertencias.** ENG-263; decisiones 133, 155, 157, 158, 164; SPEC-15.
 
 - **Dado** la profesora en `/actividades` o `/actividades/[id]` viendo un microjuego compatible (`match`, `memory`, `timed_choice`, `drag_drop`)
   **Cuando** abre **«Crear otro juego con este contenido»**, elige mecánica destino, título y opciones (`direction`, `distractorsPerQuestion`) en el modal y confirma
@@ -77,7 +77,7 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
   **Cuando** se renderiza `AttemptReceiptView`
   **Entonces** el botón no aparece y nunca se expone `answer_key`.
 
-**RF-6 — Tarjeta de meta semanal suave en `/progreso` y ajuste docente en `/inicio`.** ENG-264; decisiones 43, 133, 152, 157, 158; SPEC-12, SPEC-15; `Q21-02` (Propuesto).
+**RF-6 — Tarjeta de meta semanal suave en `/progreso` y ajuste docente en `/inicio`.** ENG-264; decisiones 43, 133, 152, 157, 158, 164; SPEC-12, SPEC-15.
 
 - **Dado** un estudiante (Kids o Teens) en `/progreso`
   **Cuando** carga `weeklyGoal` de `GET /api/v1/me/progress`
@@ -86,9 +86,9 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
   **Cuando** selecciona un valor `1..7` y pulsa **«Guardar meta»**
   **Entonces** envía `PATCH /api/v1/feature-flags/weekly-goal`, invalida la caché de configuración y anuncia el éxito en `aria-live="polite"`.
 
-**RF-7 — Pestaña «Herramientas» en `/grupos/[id]` y acceso rápido en `/inicio`.** ENG-265; decisiones 133, 157, 158, 160; SPEC-15, SPEC-17; `Q21-03` (Propuesto).
+**RF-7 — Pestaña «Herramientas» en `/grupos/[id]` y acceso rápido en `/inicio`.** ENG-265; decisiones 133, 157, 158, 160, 164; SPEC-15, SPEC-17.
 
-- **Dado** la profesora en `/grupos/[id]` (o vía `?tab=herramientas` o enlace rápido en la tabla «Grupos activos» de `/inicio`, Propuesto `Q21-03`)
+- **Dado** la profesora en `/grupos/[id]` (o vía `?tab=herramientas` o enlace rápido en la tabla «Grupos activos» de `/inicio`, decisión 164)
   **Cuando** activa la pestaña **«Herramientas»** del `tablist` WAI-ARIA (`Alumnos` sigue por defecto; teclado `ArrowLeft`/`ArrowRight`/`Home`/`End`)
   **Entonces** carga perezosamente `GET /api/v1/groups/:id/members?limit=100`, guarda todo el estado del Toolkit exclusivamente en memoria React (`0` escrituras en almacenamiento persistente del navegador y `0` mutaciones en API) y opera en escritorio (`1280 px`) y tablet (`800 px`).
 
@@ -118,7 +118,7 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
 
 ## 4. Reglas de negocio
 
-1. **Matriz de conversión entre mecánicas de juego (`FEAT-08`, Propuesto `Q21-01`, Decisión 66):**
+1. **Matriz de conversión entre mecánicas de juego (`FEAT-08`, Decisiones 66 y 164):**
    - Excluye `order_words` (origen o destino) y conversión `X → X` (`422 GAME_CONVERSION_INCOMPATIBLE`).
    - **Proyección a pares `(a, b)`** conservando `{ text, icon?, imageAssetId? }`: `match` usa `pairs`; `memory` usa `solution.pairs`; `timed_choice` usa `(prompt, opción correcta)` descartando distractores con warning; `drag_drop` usa `(object, target)` advirtiendo si destinos repetidos se duplican al pasar a `match`/`memory`.
    - **`match` destino:** `2..100` pares; recorta textos `> 200` chars a `199 + '…'` con warning; falla si un recorte queda vacío.
@@ -127,8 +127,8 @@ Se entrega en **`Borrador`** pendiente de que el líder cierre **`Q21-01` a `Q21
    - **`drag_drop` destino:** aplica `direction`, agrupa destinos con igual texto normalizado (`trim().toLowerCase()`), exige `>= 2` objetos y `>= 2` destinos (`422` si queda `< 2`), recorta `> 200` chars con warning y añade warning táctil si resultan `> 6` destinos.
    - **Borrador independiente:** `status = draft`, `version = 1`, `parent_id = null`, hereda `level` y `unit_id` activo (`archived_at === null`, `SPEC-18`) con imágenes R2 clonadas de forma independiente (tope `50`).
 2. **Repaso local de errores (`FEAT-11`, Decisiones 24, 132 y 137):** solo en recibo en línea de `match`, `order_words`, `drag_drop` y `timed_choice` con `>= 1` error; excluido en `memory` y en asignaciones. Con exactamente `1` error en `match`/`drag_drop`, añade `1` ítem acertado como refuerzo determinista. Cero peticiones de red; cero escritura en BD o ranking.
-3. **Meta semanal suave (`FEAT-11`, Propuesto `Q21-02`, Decisiones 43 y 83):** `games.config.weekly_goal_actions` (entero `1..7`, defecto `2`). Cuenta `ProgressEvent` del alumno con `type IN ('attempt_completed', 'audio_submitted')` en la semana ISO vigente (`America/Bogota`, lunes `00:00:00` a domingo `23:59:59.999`). `achieved = completedThisWeek >= target`. No afecta la racha semanal perdonable (1 actividad/semana).
-4. **Reparto de equipos y privacidad del Toolkit (`FEAT-12`, Propuesto `Q21-03`):** opera solo sobre alumnos marcados presentes en memoria React. Para `k ∈ {2, 3, 4}` y `n >= 2`: si `n <= k`, `1` equipo; si `n > k` y `n % k === 1`, integra el sobrante en el primer equipo (`k + 1`) evitando equipos de `1`.
+3. **Meta semanal suave (`FEAT-11`, Decisiones 43, 83 y 164):** `games.config.weekly_goal_actions` (entero `1..7`, defecto `2`). Cuenta `ProgressEvent` del alumno con `type IN ('attempt_completed', 'audio_submitted')` en la semana ISO vigente (`America/Bogota`, lunes `00:00:00` a domingo `23:59:59.999`). `achieved = completedThisWeek >= target`. No afecta la racha semanal perdonable (1 actividad/semana).
+4. **Reparto de equipos y privacidad del Toolkit (`FEAT-12`, Decisión 164):** opera solo sobre alumnos marcados presentes en memoria React. Para `k ∈ {2, 3, 4}` y `n >= 2`: si `n <= k`, `1` equipo; si `n > k` y `n % k === 1`, integra el sobrante en el primer equipo (`k + 1`) evitando equipos de `1`.
 
 ## 5. Contrato de API
 
@@ -152,7 +152,7 @@ type ConvertGameMechanicResponse = { activity: ActivityEditor; warnings: string[
 type WeeklyGoalProgress = { target: number; completedThisWeek: number; achieved: boolean; weekKey: string };
 ```
 
-- **Código nuevo a registrar en [architecture §13](../planning/architecture-overview.md):** `GAME_CONVERSION_INCOMPATIBLE` (`422`).
+- **Código nuevo registrado en [architecture §13](../planning/architecture-overview.md) (decisión 164):** `GAME_CONVERSION_INCOMPATIBLE` (`422`).
 - **Reutilizados:** `NOT_FOUND` (`404`), `INVALID_MEDIA_REFERENCE` (`422`), `VALIDATION_ERROR` (`400`), `AUTH_UNAUTHORIZED` (`401`), `FORBIDDEN` (`403`), `RATE_LIMITED` (`429`).
 - **Rate limiting ([architecture §8.3](../planning/architecture-overview.md)):** cubeta autenticada estándar (`120 req/min` por usuario).
 
@@ -230,14 +230,16 @@ Textos en español de Colombia, WCAG 2.2 AA (decisión 133), objetivos táctiles
 
 | # | Pregunta | Propuesta vigente | Responsable | Fecha límite | Bloquea |
 | --- | --- | --- | --- | --- | --- |
-| Q21-01 | Enfoque y alcance de `FEAT-08` (conversión entre microjuegos) | **(Propuesto)** Opción A sin migraciones: `POST /api/v1/activities/:id/convert-mechanic` clonando imágenes en R2 (`CopyObjectCommand`) hacia un borrador independiente (`version = 1`, `parent_id = null`, heredando `level` y `unit_id` activo) entre las 4 mecánicas compatibles (`match`, `memory`, `timed_choice`, `drag_drop`), excluyendo `order_words`, con distractores deterministas y `warnings[]`. | Líder del proyecto | Antes de aprobar SPEC-21 | RF-1, RF-2, RF-4 |
-| Q21-02 | Configuración y alcance de la meta semanal suave (`FEAT-11`) | **(Propuesto)** `weekly_goal_actions` en `FeatureFlag.config` de `key = 'games'` (defecto `2`, entero `1..7`, editable vía `PATCH /api/v1/feature-flags/weekly-goal` desde `/inicio` docente), contando `ProgressEvent` (`attempt_completed` + `audio_submitted`) en semana ISO `America/Bogota` sin afectar la racha semanal perdonable. | Líder del proyecto | Antes de aprobar SPEC-21 | RF-1, RF-3, RF-6 |
-| Q21-03 | Ubicación y alcance del Toolkit en vivo (`FEAT-12`) | **(Propuesto)** 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` (conservando `Alumnos` por defecto) + enlace rápido en `/inicio`, 100 % en memoria React (cero persistencia en navegador ni backend nuevo) con «Presentes hoy», selector aleatorio sin repetición, equipos `2/3/4`, temporizador y consigna proyectable. | Líder del proyecto | Antes de aprobar SPEC-21 | RF-7, RF-8, RF-9 |
+| Q21-01 | Enfoque y alcance de `FEAT-08` (conversión entre microjuegos) | **Cerrada (Decisión 164):** Opción A sin migraciones: `POST /api/v1/activities/:id/convert-mechanic` clonando imágenes en R2 (`CopyObjectCommand`) hacia un borrador independiente (`version = 1`, `parent_id = null`, heredando `level` y `unit_id` activo) entre las 4 mecánicas compatibles (`match`, `memory`, `timed_choice`, `drag_drop`), excluyendo `order_words`, con distractores deterministas y `warnings[]`. | Líder del proyecto | 2026-12-25 | — |
+| Q21-02 | Configuración y alcance de la meta semanal suave (`FEAT-11`) | **Cerrada (Decisión 164):** `weekly_goal_actions` en `FeatureFlag.config` de `key = 'games'` (defecto `2`, entero `1..7`, editable vía `PATCH /api/v1/feature-flags/weekly-goal` desde `/inicio` docente), contando `ProgressEvent` (`attempt_completed` + `audio_submitted`) en semana ISO `America/Bogota` sin afectar la racha semanal perdonable. | Líder del proyecto | 2026-12-25 | — |
+| Q21-03 | Ubicación y alcance del Toolkit en vivo (`FEAT-12`) | **Cerrada (Decisión 164):** 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` (conservando `Alumnos` por defecto) + enlace rápido en `/inicio`, 100 % en memoria React (cero persistencia en navegador ni backend nuevo) con «Presentes hoy», selector aleatorio sin repetición, equipos `2/3/4`, temporizador y consigna proyectable. | Líder del proyecto | 2026-12-25 | — |
 
-*(Sin pendientes `P-n` en [CONTEXT §15](../.agents/CONTEXT.md). Confirmar `Q21-01`–`Q21-03` registra la Ronda 30 en `CONTEXT §14` y `GAME_CONVERSION_INCOMPATIBLE` en `architecture §13`, habilitando pasar a `Aprobada`.)*
+*(No quedan preguntas abiertas ni pendientes `P-n` en [CONTEXT §15](../.agents/CONTEXT.md). `SPEC-21` está **Aprobada** el 2026-12-25 y habilita `ENG-260` a `ENG-266`.)*
 
 ## 12. Registro de cambios
 
 | Fecha | Cambio | Motivo |
 | --- | --- | --- |
 | 2026-12-25 | Creación del borrador de `SPEC-21` (`Estado: Borrador`, 10 RF trazados a `ENG-260`–`ENG-266`, 0 migraciones Prisma, `Q21-01`–`Q21-03` en §11) | Formalización SDD inicial de la Etapa 22 (`FEAT-08` + `FEAT-11` + `FEAT-12`, Ola 3 del Plan Maestro SDD; pendiente cierre de Ronda 30 en `CONTEXT §14`) |
+| 2026-12-25 | Cierre de `Q21-01`–`Q21-03` (Ronda 30, Decisión 164), registro de `GAME_CONVERSION_INCOMPATIBLE` en `architecture §13` y cambio de estado `Borrador` → `Aprobada` | Confirmación y aprobación explícita del líder del proyecto (sin iniciar implementación aún) |
+| 2026-12-25 | Implementación completa de `ENG-260` a `ENG-266` y cambio de estado `Aprobada` → `Implementada` | Conversor puro y repaso local en `packages/shared`, endpoints `convert-mechanic` y `weekly-goal` con PG18 + MinIO real, UI docente/estudiante, Toolkit en memoria, pruebas Playwright + `axe` `wcag22aa`, Worker `0.915 MB` gzip, guardrails `0` errores y `planning/manual-profesora.md` §12 (pendiente validación manual en dispositivos reales para `Verificada`) |

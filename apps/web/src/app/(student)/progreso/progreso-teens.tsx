@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Flame, Lock, ShieldCheck, ShieldHalf, Star } from 'lucide-react';
+import { Flame, Lock, ShieldCheck, ShieldHalf, Star, Target } from 'lucide-react';
 import type { StudentProgressView } from '@upward-english/shared';
 import { ErrorState } from '../../../components/error-state';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
@@ -52,8 +52,11 @@ export function ProgresoTeensError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function ProgresoTeens({ progress }: { progress: StudentProgressView }) {
-  const { streak, badges, lockedBadges = [], activities } = progress;
+  const { streak, weeklyGoal, badges, lockedBadges = [], activities } = progress;
   const ShieldIcon = streak.forgivenessAvailable ? ShieldCheck : ShieldHalf;
+  const goalPercent = weeklyGoal
+    ? Math.min(100, Math.round((weeklyGoal.completedThisWeek / Math.max(1, weeklyGoal.target)) * 100))
+    : 0;
 
   return (
     <div className={styles.page}>
@@ -92,6 +95,44 @@ export function ProgresoTeens({ progress }: { progress: StudentProgressView }) {
             : 'Usaste tu escudo de perdón. Completa al menos una actividad durante 2 semanas activas consecutivas para recuperarlo.'}
         </p>
       </section>
+
+      {weeklyGoal && (
+        <section
+          className={styles.weeklyGoalCard}
+          aria-labelledby="teens-weekly-goal-title"
+          data-testid="student-progress-weekly-goal"
+        >
+          <div className={styles.weeklyGoalHeader}>
+            <span className={styles.weeklyGoalIcon} aria-hidden="true">
+              <Target size={22} />
+            </span>
+            <div>
+              <h2 id="teens-weekly-goal-title" className={styles.weeklyGoalTitle}>
+                Meta semanal: {weeklyGoal.completedThisWeek} de {weeklyGoal.target} actividades o juegos
+              </h2>
+              <p className={styles.weeklyGoalSub}>
+                {weeklyGoal.achieved
+                  ? 'Meta de la semana completada. Puedes seguir practicando cuando quieras.'
+                  : 'Avanza a tu propio ritmo: la racha semanal solo exige 1 actividad.'}
+              </p>
+            </div>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Progreso de meta semanal"
+            aria-valuemin={0}
+            aria-valuemax={weeklyGoal.target}
+            aria-valuenow={Math.min(weeklyGoal.completedThisWeek, weeklyGoal.target)}
+            data-testid="student-progress-weekly-goal-bar"
+            className={styles.weeklyGoalTrack}
+          >
+            <div
+              className={weeklyGoal.achieved ? styles.weeklyGoalFillDone : styles.weeklyGoalFill}
+              style={{ width: `${goalPercent}%` }}
+            />
+          </div>
+        </section>
+      )}
 
       <section className={styles.section} aria-labelledby="teens-badges-title">
         <h2 id="teens-badges-title">Insignias ({badges.length})</h2>

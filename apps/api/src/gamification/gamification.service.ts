@@ -354,6 +354,40 @@ export class GamificationService {
     return newAwards;
   }
 
+  getBogotaIsoWeekBounds(date: Date = new Date()): {
+    weekKey: string;
+    startUtc: Date;
+    endUtcExclusive: Date;
+  } {
+    const bogotaDateStr = bogotaDateFormatter.format(date);
+    const [yearStr, monthStr, dayStr] = bogotaDateStr.split('-');
+    const localMiddayUtc = new Date(
+      Date.UTC(Number(yearStr), Number(monthStr) - 1, Number(dayStr)),
+    );
+    const isoDay = localMiddayUtc.getUTCDay() || 7; // 1 = Monday .. 7 = Sunday
+    const mondayUtcDate = new Date(localMiddayUtc.getTime());
+    mondayUtcDate.setUTCDate(mondayUtcDate.getUTCDate() - (isoDay - 1));
+
+    // America/Bogota is fixed UTC-5 without DST: 00:00:00 -05:00 === 05:00:00 UTC
+    const startUtc = new Date(
+      Date.UTC(
+        mondayUtcDate.getUTCFullYear(),
+        mondayUtcDate.getUTCMonth(),
+        mondayUtcDate.getUTCDate(),
+        5,
+        0,
+        0,
+        0,
+      ),
+    );
+    const endUtcExclusive = new Date(startUtc.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return {
+      weekKey: this.getBogotaIsoWeekKey(date),
+      startUtc,
+      endUtcExclusive,
+    };
+  }
+
   getBogotaIsoWeekKey(date: Date): string {
     const bogotaDateStr = bogotaDateFormatter.format(date);
 

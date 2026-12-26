@@ -797,6 +797,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         answers={Object.keys(answers).length > 0 ? answers : runtime.answers}
         isKids={isKids}
         isGame={isGame}
+        soundEnabled={soundEnabled}
         returnHref={returnHref}
         onPlayAgain={handlePlayAgain}
         isPlayAgainPending={playAgainMutation.isPending}

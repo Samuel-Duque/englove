@@ -143,6 +143,15 @@ const StudentProgressActivityItemSchema = z.object({
   stars: z.number().int().optional().default(0),
 });
 
+export const WeeklyGoalProgressSchema = z.object({
+  target: z.number().int().min(1).max(7),
+  completedThisWeek: z.number().int().nonnegative(),
+  achieved: z.boolean(),
+  weekKey: z.string(),
+});
+
+export type WeeklyGoalProgress = z.infer<typeof WeeklyGoalProgressSchema>;
+
 export const StudentProgressViewSchema = z.object({
   activities: z.array(StudentProgressActivityItemSchema).default([]),
   badges: z.array(BadgeAwardViewSchema).default([]),
@@ -171,6 +180,7 @@ export const StudentProgressViewSchema = z.object({
       activeWeeksSinceForgivenessUsed: 0,
       periodKey: null,
     }),
+  weeklyGoal: WeeklyGoalProgressSchema.optional(),
 });
 
 export type StudentProgressView = z.infer<typeof StudentProgressViewSchema>;

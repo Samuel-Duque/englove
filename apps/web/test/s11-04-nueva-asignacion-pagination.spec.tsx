@@ -45,6 +45,7 @@ function makeActivity(index: number, overrides?: Partial<ActivitySummary>): Acti
     title: `Activity ${String(index).padStart(3, '0')}`,
     type: ActivityType.fill_blank,
     level: Level.A1,
+    mechanic: null,
     status: ActivityStatus.published,
     version: 1,
     parentId: null,

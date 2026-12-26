@@ -15,8 +15,10 @@ import {
   Level,
   UnitListResponse,
   UnitListResponseSchema,
+  type ConvertibleGameMechanic,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { isConvertibleGameMechanic } from '../../../lib/game-conversion-ui';
 import { ErrorState } from '../../../components/error-state';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import {
@@ -26,6 +28,7 @@ import {
 } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import { UnitsManagerModal } from './units-manager-modal';
+import { ConvertGameModal } from './convert-game-modal';
 import styles from './actividades.module.css';
 
 const statusBadgeKinds = {
@@ -48,6 +51,11 @@ export function ActividadesClient() {
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [isUnitsModalOpen, setIsUnitsModalOpen] = useState(false);
   const [deletingActivity, setDeletingActivity] = useState<ActivitySummary | null>(null);
+  const [convertingActivity, setConvertingActivity] = useState<{
+    id: string;
+    title: string;
+    mechanic: ConvertibleGameMechanic;
+  } | null>(null);
 
   const unitsQuery = useQuery({
     queryKey: ['teacher', 'units', 'all', 'with-archived'],
@@ -509,6 +517,27 @@ export function ActividadesClient() {
                       >
                         Duplicar
                       </button>
+                      {act.type === ActivityType.game &&
+                        isConvertibleGameMechanic(act.mechanic) && (
+                          <button
+                            type="button"
+                            data-testid="teacher-game-convert-trigger"
+                            disabled={isMutatingRow}
+                            onClick={() => {
+                              const mechanic = act.mechanic;
+                              if (!isConvertibleGameMechanic(mechanic)) return;
+                              setConvertingActivity({
+                                id: act.id,
+                                title: act.title,
+                                mechanic,
+                              });
+                            }}
+                            aria-label={`Crear otro juego con este contenido: ${act.title}`}
+                            className={styles.actionNeutral}
+                          >
+                            Crear otro juego con este contenido
+                          </button>
+                        )}
                       {act.status === ActivityStatus.archived ? (
                         <button
                           type="button"
@@ -577,6 +606,12 @@ export function ActividadesClient() {
             : Level.A1
         }
         onClose={() => setIsUnitsModalOpen(false)}
+      />
+
+      <ConvertGameModal
+        isOpen={convertingActivity !== null}
+        sourceActivity={convertingActivity}
+        onClose={() => setConvertingActivity(null)}
       />
     </div>
   );

@@ -23,11 +23,13 @@ import {
   CreateActivityDto,
   UpdateActivityDto,
   ActivityQueryDto,
+  ConvertGameMechanicDto,
 } from './dto/activities.dto';
 import {
   Role,
   ActivityEditor,
   ActivityListResponse,
+  ConvertGameMechanicResponse,
   RuntimeView,
 } from '@upward-english/shared';
 
@@ -120,6 +122,16 @@ export class ActivitiesController {
     @Param('id', uuidPipe) id: string,
   ): Promise<ActivityEditor> {
     return this.activitiesService.duplicateActivity(user.organizationId, user.id, id);
+  }
+
+  @Post(':id/convert-mechanic')
+  @HttpCode(HttpStatus.CREATED)
+  async convertGameMechanic(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+    @Body() dto: ConvertGameMechanicDto,
+  ): Promise<ConvertGameMechanicResponse> {
+    return this.activitiesService.convertGameMechanic(user.organizationId, user.id, id, dto);
   }
 
   @Post(':id/archive')

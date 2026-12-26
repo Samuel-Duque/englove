@@ -26,6 +26,10 @@ import {
   StructuredRubricSchema,
   GameConfigSchema,
   GameMechanic,
+  GAME_MECHANIC_LABELS,
+  GameConversionError,
+  ConvertGameMechanicResponse,
+  convertGameMechanic,
   Level,
   extractGameImageAssetIds,
   stripGameImageUrls,
@@ -57,7 +61,21 @@ import {
   CreateActivityDto,
   UpdateActivityDto,
   ActivityQueryDto,
+  ConvertGameMechanicDto,
 } from './dto/activities.dto';
+
+function parseGameMechanic(value: unknown): GameMechanic | null {
+  if (
+    value === GameMechanic.match ||
+    value === GameMechanic.order_words ||
+    value === GameMechanic.drag_drop ||
+    value === GameMechanic.memory ||
+    value === GameMechanic.timed_choice
+  ) {
+    return value;
+  }
+  return null;
+}
 
 interface ActivityWithDetails {
   id: string;
@@ -244,6 +262,7 @@ export class ActivitiesService {
     version: number;
     parent_id: string | null;
     unit?: RawUnitRef | null;
+    game_detail?: { mechanic: unknown } | null;
     created_at: Date;
     updated_at: Date;
   }): ActivitySummary {
@@ -252,6 +271,10 @@ export class ActivitiesService {
       title: activity.title,
       type: activity.type,
       level: activity.level,
+      mechanic:
+        activity.type === ActivityType.game
+          ? parseGameMechanic(activity.game_detail?.mechanic)
+          : null,
       status: activity.status,
       version: activity.version,
       parentId: activity.parent_id,
@@ -400,6 +423,9 @@ export class ActivitiesService {
         include: {
           unit: {
             select: UNIT_REF_SELECT,
+          },
+          game_detail: {
+            select: { mechanic: true },
           },
         },
         orderBy: [{ updated_at: 'desc' }, { id: 'asc' }],
@@ -1122,6 +1148,177 @@ export class ActivitiesService {
     }
 
     return this.getActivity(organizationId, duplicated.id);
+  }
+
+  async convertGameMechanic(
+    organizationId: string,
+    userId: string,
+    id: string,
+    dto: ConvertGameMechanicDto,
+  ): Promise<ConvertGameMechanicResponse> {
+    const source = await this.prisma.activity.findFirst({
+      where: {
+        id,
+        organization_id: organizationId,
+      },
+      include: {
+        unit: { select: UNIT_REF_SELECT },
+        game_detail: { select: { mechanic: true, config: true, answer_key: true } },
+      },
+    });
+
+    if (!source) {
+      throw new NotFoundException({
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Actividad no encontrada',
+      });
+    }
+
+    if (source.type !== ActivityType.game || !source.game_detail) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'GAME_CONVERSION_INCOMPATIBLE',
+        message: 'Solo los microjuegos compatibles pueden convertirse a otra mecánica.',
+      });
+    }
+
+    let converted;
+    try {
+      converted = convertGameMechanic(source.game_detail.config, source.game_detail.answer_key, {
+        targetMechanic: dto.targetMechanic,
+        direction: dto.direction,
+        distractorsPerQuestion: dto.distractorsPerQuestion,
+        seed: `${source.id}:${dto.targetMechanic}:${dto.direction ?? 'forward'}`,
+      });
+    } catch (err: unknown) {
+      if (err instanceof GameConversionError) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'GAME_CONVERSION_INCOMPATIBLE',
+          message: err.message,
+        });
+      }
+      throw err;
+    }
+
+    if (converted.sourceImageAssetIds.length > ACTIVITY_IMAGE_MAX_PER_ACTIVITY) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'INVALID_MEDIA_REFERENCE',
+        message: `Un microjuego puede incluir máximo ${ACTIVITY_IMAGE_MAX_PER_ACTIVITY} imágenes.`,
+      });
+    }
+
+    const suggestedTitle = `${source.title} (${GAME_MECHANIC_LABELS[dto.targetMechanic]})`.slice(
+      0,
+      100,
+    );
+    const rawTitle = dto.title !== undefined ? dto.title.trim() : suggestedTitle;
+    if (rawTitle.length < 1 || rawTitle.length > 100) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'El título debe tener entre 1 y 100 caracteres',
+      });
+    }
+
+    const targetActivityId = randomUUID();
+    const inheritedUnitId =
+      source.unit && source.unit.archived_at === null ? source.unit.id : null;
+    const baseConfig = stripGameImageUrls(converted.config);
+
+    let preparedClone: PreparedClonedGameMedia | null = null;
+    if (converted.sourceImageAssetIds.length > 0 && this.activityMediaService) {
+      if (this.prisma.activityMediaAsset) {
+        const readyAssets = await this.prisma.activityMediaAsset.findMany({
+          where: {
+            organization_id: organizationId,
+            id: { in: converted.sourceImageAssetIds },
+            status: MediaAssetStatus.ready,
+          },
+          select: { id: true },
+        });
+        if (readyAssets.length !== converted.sourceImageAssetIds.length) {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: 'INVALID_MEDIA_REFERENCE',
+            message:
+              'No pudimos copiar una de las imágenes del microjuego origen. Recarga la actividad e intenta de nuevo.',
+          });
+        }
+      }
+
+      try {
+        preparedClone = await this.activityMediaService.prepareClonedGameMediaAssets(
+          organizationId,
+          userId,
+          targetActivityId,
+          baseConfig,
+        );
+      } catch {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'INVALID_MEDIA_REFERENCE',
+          message:
+            'No pudimos copiar una de las imágenes del microjuego origen. Recarga la actividad e intenta de nuevo.',
+        });
+      }
+    }
+
+    const finalConfig = preparedClone ? preparedClone.remappedConfig : baseConfig;
+    const durations = resolveActivityDurations(ActivityType.game, finalConfig);
+
+    let created;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const act = await tx.activity.create({
+          data: {
+            id: targetActivityId,
+            organization_id: organizationId,
+            unit_id: inheritedUnitId,
+            title: rawTitle,
+            type: ActivityType.game,
+            level: source.level,
+            status: ActivityStatus.draft,
+            version: 1,
+            parent_id: null,
+            created_by: userId,
+            expected_duration_seconds: durations.expectedDurationSeconds,
+            min_plausible_seconds: durations.minPlausibleSeconds,
+          },
+        });
+
+        if (preparedClone && preparedClone.assetsToCreate.length > 0) {
+          await tx.activityMediaAsset.createMany({
+            data: preparedClone.assetsToCreate,
+          });
+        }
+
+        await tx.gameDetail.create({
+          data: {
+            organization_id: organizationId,
+            activity_id: act.id,
+            mechanic: dto.targetMechanic,
+            config: toPrismaJson(finalConfig),
+            answer_key: toPrismaJson(converted.answerKey),
+          },
+        });
+
+        return act;
+      });
+    } catch (err: unknown) {
+      if (preparedClone && preparedClone.copiedKeys.length > 0 && this.activityMediaService) {
+        await this.activityMediaService.cleanupKeys(preparedClone.copiedKeys);
+      }
+      throw err;
+    }
+
+    const activity = await this.getActivity(organizationId, created.id);
+    return {
+      activity,
+      warnings: converted.warnings,
+    };
   }
 
   async archiveActivity(organizationId: string, id: string): Promise<ActivityEditor> {

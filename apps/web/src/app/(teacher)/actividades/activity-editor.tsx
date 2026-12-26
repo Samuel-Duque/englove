@@ -13,6 +13,8 @@ import {
   Eye,
   Info,
   RotateCcw,
+  Shuffle,
+  X,
 } from 'lucide-react';
 import {
   ActivityType,
@@ -28,6 +30,12 @@ import {
 import { apiFetch, ApiError } from '../../../lib/api';
 import { mapActivityImageErrorMessage } from '../../../lib/activity-image-upload';
 import { mapUnitErrorMessage } from '../../../lib/unit-errors';
+import {
+  clearConversionWarnings,
+  getConversionWarnings,
+  isConvertibleGameMechanic,
+} from '../../../lib/game-conversion-ui';
+import { ConvertGameModal } from './convert-game-modal';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../lib/activity-labels';
 import {
@@ -150,6 +158,10 @@ export function ActivityEditorComponent({
   );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<'kids' | 'teens'>('kids');
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [conversionWarnings, setConversionWarnings] = useState<string[]>(() =>
+    initialActivity?.id ? getConversionWarnings(initialActivity.id) : [],
+  );
   const [gameMechanic, setGameMechanic] = useState<GameMechanicType>(
     initialActivity?.type === ActivityType.game ? initialMechanic : 'order_words',
   );
@@ -786,6 +798,57 @@ export function ActivityEditorComponent({
         </div>
       )}
 
+      {conversionWarnings.length > 0 && (
+        <div
+          role="status"
+          data-testid="teacher-game-convert-warnings"
+          className={styles.calloutBanner}
+        >
+          <div className={styles.bannerLead}>
+            <Info size={18} strokeWidth={1.75} aria-hidden="true" />
+            <div className={styles.bannerText}>
+              <p className="font-bold">Revisa estos ajustes antes de publicar el borrador:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+                {conversionWarnings.map((warning, idx) => (
+                  <li key={`${idx}-${warning.slice(0, 24)}`}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className={styles.bannerActions}>
+            <button
+              type="button"
+              onClick={() => {
+                if (initialActivity?.id) clearConversionWarnings(initialActivity.id);
+                setConversionWarnings([]);
+              }}
+              aria-label="Cerrar avisos de conversión"
+              className={styles.secondaryButton}
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isEditing &&
+        initialActivity?.id &&
+        type === ActivityType.game &&
+        isConvertibleGameMechanic(gameMechanic) && (
+          <div className="mb-4 flex justify-end">
+            <button
+              type="button"
+              data-testid="teacher-game-convert-trigger"
+              onClick={() => setIsConvertModalOpen(true)}
+              className={styles.secondaryButton}
+            >
+              <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" />
+              Crear otro juego con este contenido
+            </button>
+          </div>
+        )}
+
       <fieldset disabled={isArchived} className={styles.editorFieldset}>
         <ActivityMetadataSection
           isEditing={isEditing}
@@ -1041,6 +1104,21 @@ export function ActivityEditorComponent({
         gameMechanic={gameMechanic}
         buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true, forPreview: true })}
       />
+
+      {isEditing &&
+        initialActivity?.id &&
+        type === ActivityType.game &&
+        isConvertibleGameMechanic(gameMechanic) && (
+          <ConvertGameModal
+            isOpen={isConvertModalOpen}
+            onClose={() => setIsConvertModalOpen(false)}
+            sourceActivity={{
+              id: initialActivity.id,
+              title: title || initialActivity.title,
+              mechanic: gameMechanic,
+            }}
+          />
+        )}
     </div>
   );
 }

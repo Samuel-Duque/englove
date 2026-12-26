@@ -13,6 +13,7 @@ import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-use
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
 import { Role } from '@upward-english/shared';
 import { UpdateExtraContentDto } from './dto/update-extra-content.dto';
+import { UpdateWeeklyGoalDto } from './dto/update-weekly-goal.dto';
 
 @Controller('feature-flags')
 @Roles(Role.teacher, Role.student)
@@ -51,6 +52,19 @@ export class FeatureFlagsController {
     return this.featureFlagsService.updateAnnouncementsFlag(
       user.organizationId,
       dto.enabled,
+    );
+  }
+
+  @Patch('weekly-goal')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async updateWeeklyGoal(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateWeeklyGoalDto,
+  ): Promise<OrganizationConfiguration> {
+    return this.featureFlagsService.updateWeeklyGoalActions(
+      user.organizationId,
+      dto.weeklyGoalActions,
     );
   }
 }

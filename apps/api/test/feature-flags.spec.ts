@@ -108,6 +108,7 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
         retention_days: 30,
         pending_upload_ttl_days: 7,
         ungraded_reminder_days: 3,
+        weekly_goal_actions: 2,
       },
     });
   });
@@ -203,6 +204,71 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
           config: {},
         },
       });
+    });
+  });
+
+  describe('updateWeeklyGoalActions (SPEC-21 RF-3, decisión 164)', () => {
+    it('SPEC-21 RF-3: actualiza solo weekly_goal_actions preservando parámetros canónicos', async () => {
+      const baseGamesConfig = {
+        passing_score: 3.0,
+        retention_days: 30,
+        pending_upload_ttl_days: 7,
+        ungraded_reminder_days: 3,
+      };
+      const updatedGamesConfig = {
+        ...baseGamesConfig,
+        weekly_goal_actions: 5,
+      };
+      const mockPrisma = {
+        organization: {
+          findUnique: vi.fn().mockResolvedValue({ id: orgId, name: 'Pilot Org' }),
+        },
+        featureFlag: {
+          findFirst: vi.fn().mockResolvedValue({
+            key: 'games',
+            enabled: true,
+            config: baseGamesConfig,
+          }),
+          update: vi.fn().mockResolvedValue({
+            key: 'games',
+            enabled: true,
+            config: updatedGamesConfig,
+          }),
+          findMany: vi.fn().mockResolvedValue([
+            {
+              key: 'games',
+              enabled: true,
+              config: updatedGamesConfig,
+            },
+            { key: 'extra_content', enabled: false, config: {} },
+          ]),
+        },
+      } as unknown as PrismaService;
+
+      const service = new FeatureFlagsService(mockPrisma);
+      const result = await service.updateWeeklyGoalActions(orgId, 5);
+
+      expect(mockPrisma.featureFlag.update).toHaveBeenCalledWith({
+        where: {
+          organization_id_key: {
+            organization_id: orgId,
+            key: 'games',
+          },
+        },
+        data: {
+          config: updatedGamesConfig,
+        },
+      });
+      expect(result.flags.games).toBe(true);
+      expect(result.config.weekly_goal_actions).toBe(5);
+      expect(result.config.passing_score).toBe(3.0);
+    });
+
+    it('SPEC-21 RF-3: rechaza valores fuera de 1..7 o no enteros', async () => {
+      const service = new FeatureFlagsService({} as PrismaService);
+      await expect(service.updateWeeklyGoalActions(orgId, 0)).rejects.toThrow();
+      await expect(service.updateWeeklyGoalActions(orgId, 8)).rejects.toThrow();
+      await expect(service.updateWeeklyGoalActions(orgId, 2.5)).rejects.toThrow();
     });
   });
 });

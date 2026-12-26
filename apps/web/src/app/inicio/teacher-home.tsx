@@ -1,16 +1,28 @@
 'use client';
 
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Check, ClipboardList, Plus, RefreshCw, UserRoundPlus } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowRight,
+  Check,
+  ClipboardList,
+  Plus,
+  RefreshCw,
+  Target,
+  UserRoundPlus,
+  Wrench,
+} from 'lucide-react';
+import {
+  DEFAULT_WEEKLY_GOAL_ACTIONS,
+  FeatureFlagsResponseSchema,
   GroupListResponseSchema,
   RemindersResponseSchema,
+  type FeatureFlagsResponse,
   type GroupListResponse,
   type RemindersResponse,
   type SessionView,
 } from '@upward-english/shared';
-import type { ReactNode } from 'react';
 import { ErrorState } from '../../components/error-state';
 import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { EditorialBadge, EditorialTable } from '../../components/teacher-editorial';
@@ -18,6 +30,7 @@ import { teacherDestinations } from '../../components/teacher-nav';
 import { TeacherShell } from '../../components/teacher-shell';
 import styles from '../../components/teacher-portal.module.css';
 import { apiFetch } from '../../lib/api';
+import { clearSharedFeatureFlags } from '../../lib/feature-flags-client';
 import { POLLING_INTERVAL_MS } from '../../lib/query-client';
 
 const bogotaDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'full', timeZone: 'America/Bogota' });
@@ -84,6 +97,7 @@ function Reminders({ data }: { data: RemindersResponse }) {
 }
 
 export function TeacherHome({ user }: { user: SessionView['user'] }) {
+  const queryClient = useQueryClient();
   const reminders = useQuery({
     queryKey: ['teacher', 'reminders', user.id],
     queryFn: ({ signal }) => apiFetch<RemindersResponse>('/api/v1/dashboard/reminders', { schema: RemindersResponseSchema, signal }),
@@ -93,6 +107,47 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
     queryKey: ['teacher', 'home-groups', user.id],
     queryFn: ({ signal }) => apiFetch<GroupListResponse>('/api/v1/groups?archived=false&limit=20', { schema: GroupListResponseSchema, signal }),
     refetchInterval: POLLING_INTERVAL_MS,
+  });
+  const featureFlags = useQuery({
+    queryKey: ['teacher', 'feature-flags', user.id],
+    queryFn: ({ signal }) =>
+      apiFetch<FeatureFlagsResponse>('/api/v1/feature-flags', {
+        schema: FeatureFlagsResponseSchema,
+        signal,
+      }),
+  });
+  const serverWeeklyGoal =
+    featureFlags.data?.config?.weekly_goal_actions ?? DEFAULT_WEEKLY_GOAL_ACTIONS;
+  const [weeklyGoalDraft, setWeeklyGoalDraft] = useState<number>(serverWeeklyGoal);
+  const [weeklyGoalStatus, setWeeklyGoalStatus] = useState<string | null>(null);
+  const [weeklyGoalError, setWeeklyGoalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setWeeklyGoalDraft(serverWeeklyGoal);
+  }, [serverWeeklyGoal]);
+
+  const weeklyGoalMutation = useMutation({
+    mutationFn: (weeklyGoalActions: number) =>
+      apiFetch<FeatureFlagsResponse>('/api/v1/feature-flags/weekly-goal', {
+        method: 'PATCH',
+        body: JSON.stringify({ weeklyGoalActions }),
+        schema: FeatureFlagsResponseSchema,
+      }),
+    onSuccess: (updated) => {
+      clearSharedFeatureFlags();
+      queryClient.setQueryData(['teacher', 'feature-flags', user.id], updated);
+      void queryClient.invalidateQueries({ queryKey: ['teacher', 'feature-flags'] });
+      const saved = updated.config?.weekly_goal_actions ?? weeklyGoalDraft;
+      setWeeklyGoalDraft(saved);
+      setWeeklyGoalError(null);
+      setWeeklyGoalStatus(
+        `Meta semanal actualizada a ${saved} ${saved === 1 ? 'actividad o juego' : 'actividades o juegos'}.`,
+      );
+    },
+    onError: () => {
+      setWeeklyGoalStatus(null);
+      setWeeklyGoalError('No pudimos guardar la meta semanal. Intenta de nuevo.');
+    },
   });
   const isFetching = reminders.isFetching || groups.isFetching;
   const updateFailed = reminders.isError || groups.isError;
@@ -160,7 +215,20 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
                   <tr key={group.id}>
                     <th scope="row">{group.name}</th>
                     <td>{group.activeStudentCount}</td>
-                    <td><DashboardLink href={`/grupos/${encodeURIComponent(group.id)}`} label={`Ver grupo: ${group.name}`}>Ver grupo</DashboardLink></td>
+                    <td>
+                      <div className={styles.groupRowActions}>
+                        <Link
+                          href={`/grupos/${encodeURIComponent(group.id)}?tab=herramientas`}
+                          className={styles.actionLink}
+                          data-testid="teacher-home-group-toolkit"
+                          aria-label={`Herramientas del grupo: ${group.name}`}
+                        >
+                          <Wrench size={15} strokeWidth={1.75} aria-hidden="true" />
+                          Herramientas
+                        </Link>
+                        <DashboardLink href={`/grupos/${encodeURIComponent(group.id)}`} label={`Ver grupo: ${group.name}`}>Ver grupo</DashboardLink>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -172,6 +240,65 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
               <DashboardLink href="/grupos">Crear el primer grupo</DashboardLink>
             </div>
           ))}
+        </section>
+
+        <section className={styles.section} aria-labelledby="teacher-weekly-goal-heading">
+          <div className={`${styles.card} ${styles.weeklyGoalCard}`}>
+            <div className={styles.weeklyGoalCopy}>
+              <h2 id="teacher-weekly-goal-heading" className={styles.weeklyGoalTitle}>
+                <Target size={20} strokeWidth={1.75} aria-hidden="true" />
+                <span>Meta semanal de práctica</span>
+              </h2>
+              <p className={styles.weeklyGoalDescription}>
+                Número sugerido de misiones o juegos por semana para tus alumnos. No penaliza la racha semanal (1 actividad por semana).
+              </p>
+            </div>
+            <div className={styles.weeklyGoalControls}>
+              <label htmlFor="teacher-weekly-goal-input" className="sr-only">
+                Meta semanal de actividades o juegos
+              </label>
+              <select
+                id="teacher-weekly-goal-input"
+                data-testid="teacher-weekly-goal-select"
+                value={weeklyGoalDraft}
+                onChange={(e) => {
+                  const nextVal = Number(e.target.value);
+                  if (Number.isInteger(nextVal) && nextVal >= 1 && nextVal <= 7) {
+                    setWeeklyGoalDraft(nextVal);
+                    setWeeklyGoalStatus(null);
+                    setWeeklyGoalError(null);
+                  }
+                }}
+                disabled={weeklyGoalMutation.isPending || featureFlags.isPending}
+                className={styles.weeklyGoalSelect}
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'actividad o juego' : 'actividades o juegos'}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                data-testid="teacher-weekly-goal-save"
+                disabled={weeklyGoalMutation.isPending || featureFlags.isPending}
+                onClick={() => weeklyGoalMutation.mutate(weeklyGoalDraft)}
+                className={styles.primaryButton}
+              >
+                {weeklyGoalMutation.isPending ? 'Guardando…' : 'Guardar meta'}
+              </button>
+            </div>
+            {weeklyGoalStatus && (
+              <p role="status" aria-live="polite" className={styles.weeklyGoalSuccess}>
+                {weeklyGoalStatus}
+              </p>
+            )}
+            {weeklyGoalError && (
+              <p role="alert" className={styles.weeklyGoalError}>
+                {weeklyGoalError}
+              </p>
+            )}
+          </div>
         </section>
 
         <section className={styles.section} aria-labelledby="teacher-quick-links">

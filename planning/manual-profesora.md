@@ -281,3 +281,30 @@ En **Avisos** puedes publicar mensajes informativos para tus clases sin converti
 7. Con el botón de visibilidad en la cabecera (**Visible para estudiantes** / **Oculto para estudiantes**) puedes ocultar o mostrar toda la sección de avisos en el portal de los alumnos sin perder tus avisos.
 
 **En el portal del estudiante:** los alumnos ven un resumen compacto de los 2–3 avisos más recientes en **Inicio**, un contador de no leídos en **Avisos** y la lista completa en `/avisos`. Los estudiantes **Kids** disponen de botón de lectura en voz alta y **¡Entendido!**; los estudiantes **Teens** marcan lectura automáticamente al abrir el aviso. Todos pueden ampliar imágenes, **Abrir PDF** en pestaña nueva o **Descargar** los PDFs.
+
+
+## 12. Productividad de microjuegos, meta semanal y herramientas en vivo
+
+### Crear otro juego con el mismo contenido
+
+Desde **Actividades** (`/actividades`) o dentro del editor de un microjuego existente (`/actividades/[id]`), los juegos de **Emparejar**, **Memoria**, **Contra reloj** y **Arrastrar y soltar** muestran la acción **Crear otro juego con este contenido** (la mecánica **Ordenar palabras** queda excluida por su estructura de oraciones):
+
+1. Elige la **Mecánica de juego destino**, ajusta el título sugerido y, cuando corresponda, la **Dirección del contenido** (normal o invertida) y la cantidad de **Distractores por pregunta** (`2` o `3` en **Contra reloj**).
+2. Pulsa **Crear borrador**. Se genera un borrador independiente (`v1`) en el mismo nivel y unidad activa, copiando las imágenes del juego original para que puedas editar o archivar cualquiera de los dos sin afectar al otro.
+3. Si hubo ajustes automáticos (por ejemplo, distractores generados o textos recortados a 200 caracteres), verás un banner informativo en la parte superior del editor para revisarlos antes de publicar.
+
+### Meta semanal de práctica
+
+En **Inicio** (`/inicio`), la tarjeta **Meta semanal de práctica** te permite elegir un objetivo suave de **1 a 7 actividades o juegos por semana** (por defecto `2`) y guardarlo con **Guardar meta**. Los alumnos ven una barra de progreso motivacional en **Progreso** (`/progreso`), sin penalizaciones: la racha semanal sigue necesitando únicamente **1 actividad por semana**.
+
+Además, al terminar un microjuego (**Emparejar**, **Ordenar palabras**, **Arrastrar y soltar** o **Contra reloj**) con uno o más errores, los alumnos ven el botón **Repasar solo las que fallé (N)** para repetir esos ítems de forma local sin cambiar sus estrellas ni el ranking docente.
+
+### Herramientas en vivo del grupo
+
+Dentro de cualquier grupo (`/grupos/[id]`) encontrarás la pestaña **Herramientas** (también accesible desde el enlace **Herramientas** de cada fila en **Grupos activos** de **Inicio**). Todo funciona únicamente en la sesión actual del navegador y no guarda asistencia ni historial:
+
+- **Presentes hoy:** marca quiénes asistieron para incluirlos en los sorteos y equipos.
+- **Selector aleatorio:** elige un alumno presente al azar (por defecto **Sin repetir hasta pasar todos**) y reinicia la ronda cuando quieras.
+- **Parejas y equipos:** arma equipos equilibrados de `2`, `3` o `4` personas evitando equipos de `1` cuando hay suficientes presentes.
+- **Temporizador:** accesos rápidos de `1`, `2`, `5` y `10` minutos o duración personalizada (`1–60` min) con aviso sonoro opcional.
+- **Consigna proyectable:** muestra una instrucción breve (texto plano, hasta `500` caracteres) en pantalla completa de alto contraste, con opción de incluir el temporizador activo. Pulsa **Salir de proyección** o `Escape` para volver.

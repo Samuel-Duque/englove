@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../../../components/ui/modal';
 import { GroupTasksTab } from './components/GroupTasksTab';
 import { GroupGradebookTab } from './components/GroupGradebookTab';
 import { GroupAnnouncementsTab } from './components/GroupAnnouncementsTab';
+import { GroupToolkitTab } from './components/GroupToolkitTab';
 import { parseGroupDetailTab, type GroupDetailTab } from './group-detail-tab';
 import styles from './grupo-detail.module.css';
 
@@ -29,6 +30,7 @@ const GROUP_DETAIL_TABS: ReadonlyArray<{ id: GroupDetailTab; label: string }> = 
   { id: 'tareas', label: 'Tareas' },
   { id: 'calificaciones', label: 'Calificaciones' },
   { id: 'avisos', label: 'Avisos' },
+  { id: 'herramientas', label: 'Herramientas' },
 ];
 
 export function groupMembersPageQueryKey(groupId: string, limit: number, offset: number) {
@@ -63,6 +65,7 @@ export function GrupoDetailClient({
     tareas: null,
     calificaciones: null,
     avisos: null,
+    herramientas: null,
   });
 
   const urlTabParam = searchParams.get('tab');
@@ -550,6 +553,14 @@ export function GrupoDetailClient({
           groupId={id}
           isArchived={isArchived}
           isActive={activeTab === 'avisos'}
+        />
+      )}
+
+      {activeTab === 'herramientas' && (
+        <GroupToolkitTab
+          groupId={id}
+          groupName={group.name}
+          isActive={activeTab === 'herramientas'}
         />
       )}
 

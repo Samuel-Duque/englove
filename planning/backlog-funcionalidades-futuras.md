@@ -28,11 +28,11 @@
 | **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) — `Borrador`)** |
 | **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
 | **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
-| **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Borrador`)** |
+| **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
 | **FEAT-09** | Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`) | Ellii, Cambridge One, Seesaw | H2 | Muy alto | Medio (`09a`) / Medio–Alto (`09b`) | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
-| **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Borrador`)** |
-| **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Borrador`)** |
+| **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
+| **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
 | **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **`En refinamiento`** *(auditada 2026-12-25)* |
 | **FEAT-14** | Portafolio longitudinal de Speaking y mapa de dominio por 6 habilidades (`skill_tags`) | Seesaw, Khan Academy, Cambridge One | H3 (Fase 2) | Alto | Medio–Alto | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 
@@ -230,7 +230,7 @@
 ---
 
 ### FEAT-08 — Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado)
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Borrador`, Etapa 22, `ENG-260`–`ENG-266`, pendiente cierre de `Q21-01` en Ronda 30) · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio (Opción A) · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio (Opción A) · **Coste infra:** \$0
 - **Referentes:** Wordwall (*Switch Template*), Quizlet.
 - **Dependencias:** Ninguna (aprovecha directamente `ActivityMediaService.prepareClonedGameMediaAssets()` y `GAME_ICON_CATALOG` de `SPEC-14`).
 - **Problema que resuelve:** Crear 3 microjuegos distintos (`match`, `memory`, `timed_choice`) sobre el mismo tema (*Animals*, *Irregular Verbs*) obliga hoy a ingresar las mismas palabras, traducciones e imágenes 3 veces.
@@ -311,7 +311,7 @@
 ---
 
 ### FEAT-11 — Práctica inteligente ("Repasa tus errores") y meta semanal suave
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Borrador`, Etapa 22, `ENG-260`–`ENG-266`, pendiente cierre de `Q21-02` en Ronda 30) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
 - **Referentes:** Khan Academy (*Bonus / Try again*), Duolingo for Schools.
 - **Dependencias:** Ninguna (0 migraciones Prisma; reutiliza `GameRenderer` en modo simulación local y `CorrectionFeedback` de `SPEC-12`).
 - **Problema que resuelve:** Al equivocarse en 2 de 8 tarjetas de un microjuego, el alumno hoy debe repetir todo el juego completo para repasar justo esas 2 palabras. Y en `/progreso`, algunos niños se motivan mejor con una meta semanal corta y alcanzable.
@@ -332,7 +332,7 @@
 ---
 
 ### FEAT-12 — Toolkit de clase en vivo para la profesora
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Borrador`, Etapa 22, `ENG-260`–`ENG-266`, pendiente cierre de `Q21-03` en Ronda 30) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Muy bajo · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Muy bajo · **Coste infra:** \$0
 - **Referentes:** ClassDojo *Toolkit*.
 - **Dependencias:** Ninguna (100 % frontend; encaja como pestaña «Herramientas» en `/grupos/[id]` de `FEAT-04`).
 - **Problema que resuelve:** Durante la clase presencial o virtual (Zoom/Meet), la profesora abre herramientas externas para elegir al azar quién participa, armar parejas o proyectar un cronómetro.

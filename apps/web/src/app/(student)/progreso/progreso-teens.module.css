@@ -527,3 +527,75 @@
     animation: none;
   }
 }
+
+.weeklyGoalCard {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 22px);
+  border: 1.5px solid var(--border-rest, #d8c2a8);
+  border-radius: 16px;
+  background: var(--surface-1, #ffffff);
+  box-shadow: 0 2px 8px rgba(43, 21, 10, 0.05);
+}
+
+.weeklyGoalHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.weeklyGoalIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--border-active, #4a2511);
+  border-radius: 12px;
+  background: var(--yellow-soft, #fff1c2);
+  color: var(--orange, #c6470b);
+}
+
+.weeklyGoalTitle {
+  font-family: var(--font-upward-display, sans-serif);
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink-1, #2b150a);
+  font-variant-numeric: tabular-nums;
+}
+
+.weeklyGoalSub {
+  margin-top: 4px;
+  color: var(--ink-2, #5e3e2c);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.weeklyGoalTrack {
+  width: 100%;
+  height: 14px;
+  border: 1.5px solid var(--border-active, #4a2511);
+  border-radius: 999px;
+  background: var(--app-bg, #faf6ee);
+  overflow: hidden;
+}
+
+.weeklyGoalFill {
+  height: 100%;
+  background: var(--yellow, #ffca3a);
+  transition: width 220ms ease;
+}
+
+.weeklyGoalFillDone {
+  height: 100%;
+  background: #16a34a;
+  transition: width 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weeklyGoalFill,
+  .weeklyGoalFillDone {
+    transition: none;
+  }
+}

@@ -384,3 +384,75 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.weeklyGoalCard {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 22px);
+  border: 2.5px solid var(--progress-border);
+  border-radius: 22px;
+  background: var(--surface-1, #ffffff);
+  box-shadow: 5px 5px 0 var(--progress-border);
+}
+
+.weeklyGoalHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.weeklyGoalIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--progress-border);
+  border-radius: 14px;
+  background: var(--progress-cream);
+  color: var(--ink-1, #2b150a);
+}
+
+.weeklyGoalTitle {
+  font-family: var(--font-upward-display, sans-serif);
+  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink-1, #2b150a);
+  font-variant-numeric: tabular-nums;
+}
+
+.weeklyGoalSub {
+  margin-top: 4px;
+  color: var(--progress-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.weeklyGoalTrack {
+  width: 100%;
+  height: 18px;
+  border: 2px solid var(--progress-border);
+  border-radius: 999px;
+  background: var(--progress-cream);
+  overflow: hidden;
+}
+
+.weeklyGoalFill {
+  height: 100%;
+  background: var(--progress-yellow);
+  transition: width 220ms ease;
+}
+
+.weeklyGoalFillDone {
+  height: 100%;
+  background: #16a34a;
+  transition: width 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weeklyGoalFill,
+  .weeklyGoalFillDone {
+    transition: none;
+  }
+}

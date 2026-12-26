@@ -10,9 +10,10 @@ import {
   IsDefined,
   IsUUID,
   ValidateIf,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ActivityStatus, ActivityType, Level } from '@upward-english/shared';
+import { ActivityStatus, ActivityType, GameMechanic, Level } from '@upward-english/shared';
 import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 export class CreateActivityDto {
@@ -119,4 +120,24 @@ export class ActivityQueryDto {
   @IsOptional()
   @IsUnitFilter()
   unitId?: string;
+}
+
+export class ConvertGameMechanicDto {
+  @IsEnum(GameMechanic)
+  targetMechanic!: GameMechanic;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  title?: string;
+
+  @IsOptional()
+  @IsIn(['forward', 'reverse'])
+  direction?: 'forward' | 'reverse';
+
+  @IsOptional()
+  @IsInt()
+  @IsIn([2, 3])
+  distractorsPerQuestion?: 2 | 3;
 }

@@ -12,7 +12,9 @@ import {
   AssignmentCard,
   AssignmentCardListResponse,
   AttemptStatus,
+  DEFAULT_WEEKLY_GOAL_ACTIONS,
   GameMechanic,
+  ProgressEventType,
   StudentGameCard,
   StudentGamesListResponse,
   StudentProgressView,
@@ -511,11 +513,53 @@ export class StudentAssignmentsQueryService {
 
     const streak = await this.gamificationService.calculateStreak(organizationId, studentId);
 
+    let target = DEFAULT_WEEKLY_GOAL_ACTIONS;
+    if (typeof this.featureFlagsService.getConfiguration === 'function') {
+      try {
+        const orgConfig = await this.featureFlagsService.getConfiguration(organizationId);
+        target = orgConfig.config.weekly_goal_actions ?? DEFAULT_WEEKLY_GOAL_ACTIONS;
+      } catch {
+        target = DEFAULT_WEEKLY_GOAL_ACTIONS;
+      }
+    }
+
+    const weekBounds =
+      typeof this.gamificationService.getBogotaIsoWeekBounds === 'function'
+        ? this.gamificationService.getBogotaIsoWeekBounds(new Date())
+        : null;
+
+    let completedThisWeek = 0;
+    if (weekBounds && typeof this.prisma.progressEvent?.count === 'function') {
+      completedThisWeek = await this.prisma.progressEvent.count({
+        where: {
+          organization_id: organizationId,
+          student_id: studentId,
+          type: {
+            in: [ProgressEventType.attempt_completed, ProgressEventType.audio_submitted],
+          },
+          occurred_at: {
+            gte: weekBounds.startUtc,
+            lt: weekBounds.endUtcExclusive,
+          },
+        },
+      });
+    }
+
     return {
       activities,
       badges,
       lockedBadges,
       streak,
+      ...(weekBounds
+        ? {
+            weeklyGoal: {
+              target,
+              completedThisWeek,
+              achieved: completedThisWeek >= target,
+              weekKey: weekBounds.weekKey,
+            },
+          }
+        : {}),
     };
   }
 }

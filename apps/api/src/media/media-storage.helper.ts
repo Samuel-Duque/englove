@@ -85,7 +85,8 @@ export function toConvertedKey(key: string): string {
 }
 
 export function inferContentTypeFromKey(key: string): string {
-  if (/\.mp4$/i.test(key)) return 'audio/mp4';
+  if (/\.mp3$/i.test(key)) return 'audio/mpeg';
+  if (/\.mp4$/i.test(key) || /\.m4a$/i.test(key)) return 'audio/mp4';
   if (/\.ogg$/i.test(key)) return 'audio/ogg';
   return 'audio/webm';
 }

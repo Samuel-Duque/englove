@@ -19,6 +19,7 @@ import { ListenButton } from '../../components/listen-button';
 import { ErrorState } from '../../components/error-state';
 import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
 import { StudentUnitProgress } from '../../components/student-unit-progress';
+import { StudentWeekAgenda } from '../../components/student-week-agenda';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import styles from './kids-inicio.module.css';
@@ -319,6 +320,15 @@ export function KidsInicio({
       </div>
 
       <StudentHomeAnnouncements variant="kids" items={announcements} />
+
+      {!isLoading && !hasError && (
+        <StudentWeekAgenda
+          variant="kids"
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       <section aria-labelledby="route-title">
         <h2 id="route-title" className={styles.sectionTitle}>Mis Misiones</h2>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { StructuredRubricSchema } from './rubric';
+import { ActivityMediaSupportSchema, validateNonGameMediaLimits } from './media-support';
 
 const OpenQuestionItemSchema = z.object({
   id: z.string().uuid(),
@@ -16,6 +17,7 @@ const OpenQuestionItemSchema = z.object({
     .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
     .optional(),
   maxLength: z.number().int().min(1).max(10000).default(2000),
+  media: ActivityMediaSupportSchema.optional(),
 });
 
 export type OpenQuestionItem = z.infer<typeof OpenQuestionItemSchema>;
@@ -39,6 +41,7 @@ const SingleItemShape = {
 export const OpenQuestionConfigSchema = z
   .object({
     instructions: z.string().trim().max(2000).optional(),
+    media: ActivityMediaSupportSchema.optional(),
     showRubricToStudent: z.boolean().optional().default(false),
     structuredRubric: StructuredRubricSchema.nullable().optional(),
     items: z.array(OpenQuestionItemSchema).min(1).max(50).optional(),
@@ -55,7 +58,10 @@ export const OpenQuestionConfigSchema = z
     {
       message: 'La actividad debe incluir al menos una pregunta abierta (prompt o lista de ítems)',
     },
-  );
+  )
+  .superRefine((val, ctx) => {
+    validateNonGameMediaLimits(val, ctx);
+  });
 
 export type OpenQuestionConfig = z.infer<typeof OpenQuestionConfigSchema>;
 

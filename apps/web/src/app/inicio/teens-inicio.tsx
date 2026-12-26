@@ -18,6 +18,7 @@ import { FoxTeensIllustration } from '../../components/fox-teens-illustration';
 import { ErrorState } from '../../components/error-state';
 import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
 import { StudentUnitProgress } from '../../components/student-unit-progress';
+import { StudentWeekAgenda } from '../../components/student-week-agenda';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import type { AssignmentFilter } from './kids-inicio';
@@ -414,6 +415,15 @@ export function TeensInicio({
       </div>
 
       <StudentHomeAnnouncements variant="teens" items={announcements} />
+
+      {!isLoading && !hasError && (
+        <StudentWeekAgenda
+          variant="teens"
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       <section aria-labelledby="teens-assignments-title">
         <h2 id="teens-assignments-title" className={styles.sectionTitle}>

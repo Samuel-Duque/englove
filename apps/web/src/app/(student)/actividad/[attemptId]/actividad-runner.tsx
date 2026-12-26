@@ -53,6 +53,7 @@ import {
 import { CompletionReceiptView, OfflineReceiptView } from './runner/AttemptReceiptView';
 import { ExamRunnerSection, FillBlankRunnerSection } from './runner/FillBlankExamRunner';
 import { OpenQuestionRunnerSection, SpeakingRunnerSection } from './runner/OpenQuestionSpeakingRunner';
+import { parseActivityMediaSupport } from '../../../../components/activity-media-block';
 import styles from './actividad.module.css';
 import teensStyles from './actividad-teens.module.css';
 
@@ -993,6 +994,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             instructions={
               typeof fbConfig.instructions === 'string' ? fbConfig.instructions : undefined
             }
+            headerMedia={parseActivityMediaSupport(fbConfig.media)}
+            attemptId={attemptId}
             items={fbConfig.items}
             answers={answers}
             isKids={isKids}
@@ -1004,6 +1007,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {activity.type === ActivityType.exam && examConfig?.items && (
           <ExamRunnerSection
             instructions={examConfig.instructions}
+            headerMedia={parseActivityMediaSupport(examConfig.media)}
+            attemptId={attemptId}
             items={examConfig.items}
             answers={answers}
             isKids={isKids}
@@ -1015,6 +1020,12 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {activity.type === ActivityType.open_question && (
           <OpenQuestionRunnerSection
             instructions={openQInstructions}
+            headerMedia={
+              typeof activity.config === 'object' && activity.config !== null && 'media' in activity.config
+                ? parseActivityMediaSupport(activity.config.media)
+                : null
+            }
+            attemptId={attemptId}
             items={openQItems}
             answers={answers}
             isKids={isKids}
@@ -1028,6 +1039,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             prompt={speakingConfig.prompt}
             rubric={speakingConfig.rubric}
             exampleUrl={speakingConfig.exampleUrl}
+            headerMedia={parseActivityMediaSupport(speakingConfig.media)}
+            attemptId={attemptId}
             isKids={isKids}
             isFinished={isFinished}
             isRecording={isRecording}

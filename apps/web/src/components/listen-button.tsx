@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Square, Volume2 } from 'lucide-react';
 import { speak } from '../lib/speech';
+import { notifyTtsStarting, registerActiveTts } from '../lib/audio-coordination';
 
 let stopPlayback: (() => void) | undefined;
 
@@ -48,10 +49,13 @@ export function ListenButton({
       return;
     }
     stopPlayback?.();
+    let unregisterTts: (() => void) | undefined;
     const finish = () => {
       if (ownPlayback.current !== stop) return;
       ownPlayback.current = null;
       if (stopPlayback === stop) stopPlayback = undefined;
+      unregisterTts?.();
+      unregisterTts = undefined;
       setPlaying(false);
     };
     const stop = () => {
@@ -60,6 +64,8 @@ export function ListenButton({
     };
     ownPlayback.current = stop;
     stopPlayback = stop;
+    notifyTtsStarting();
+    unregisterTts = registerActiveTts(stop);
     setPlaying(true);
     speak(text, finish, lang);
   };

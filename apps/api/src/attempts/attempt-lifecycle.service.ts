@@ -19,6 +19,7 @@ import {
   toPublicConfig,
 } from '@upward-english/shared';
 import {
+  ActivityEntityLike,
   buildRuntimeView,
   computeAttemptDeadlines,
   generateAttemptToken,
@@ -306,21 +307,10 @@ export class AttemptLifecycleService {
       completeUntil,
     );
 
-    const activityForView =
-      lockedActivity.type === ActivityType.game &&
-      lockedActivity.game_detail &&
-      this.activityMediaService
-        ? {
-            ...lockedActivity,
-            game_detail: {
-              ...lockedActivity.game_detail,
-              config: await this.activityMediaService.hydrateGameConfig(
-                organizationId,
-                lockedActivity.game_detail.config,
-              ),
-            },
-          }
-        : lockedActivity;
+    const activityForView = await this.hydrateActivityForRuntime(
+      organizationId,
+      lockedActivity,
+    );
 
     return buildRuntimeView(
       attempt,
@@ -640,19 +630,10 @@ export class AttemptLifecycleService {
       });
     }
 
-    const activityForView =
-      activity.type === ActivityType.game && activity.game_detail && this.activityMediaService
-        ? {
-            ...activity,
-            game_detail: {
-              ...activity.game_detail,
-              config: await this.activityMediaService.hydrateGameConfig(
-                organizationId,
-                activity.game_detail.config,
-              ),
-            },
-          }
-        : activity;
+    const activityForView = await this.hydrateActivityForRuntime(
+      organizationId,
+      activity,
+    );
 
     return buildRuntimeView(
       attempt,
@@ -665,5 +646,80 @@ export class AttemptLifecycleService {
       gameAnswerKey,
       explanations,
     );
+  }
+
+  private async hydrateActivityForRuntime<T extends ActivityEntityLike>(
+    organizationId: string,
+    activity: T,
+  ): Promise<T> {
+    if (!this.activityMediaService) return activity;
+    if (activity.type === ActivityType.game && activity.game_detail) {
+      return {
+        ...activity,
+        game_detail: {
+          ...activity.game_detail,
+          config: await this.activityMediaService.hydrateGameConfig(
+            organizationId,
+            activity.game_detail.config,
+          ),
+        },
+      };
+    }
+    if (typeof this.activityMediaService.hydrateActivityConfig !== 'function') {
+      return activity;
+    }
+    if (activity.type === ActivityType.fill_blank && activity.fill_blank_detail) {
+      return {
+        ...activity,
+        fill_blank_detail: {
+          ...activity.fill_blank_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.fill_blank_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.open_question && activity.open_question_detail) {
+      return {
+        ...activity,
+        open_question_detail: {
+          ...activity.open_question_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.open_question_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.speaking && activity.speaking_detail?.media) {
+      const hydrated = await this.activityMediaService.hydrateActivityConfig(organizationId, {
+        media: activity.speaking_detail.media,
+      });
+      const hydratedMedia =
+        typeof hydrated === 'object' && hydrated !== null && 'media' in hydrated
+          ? hydrated.media
+          : activity.speaking_detail.media;
+      return {
+        ...activity,
+        speaking_detail: {
+          ...activity.speaking_detail,
+          media: hydratedMedia,
+        },
+      };
+    }
+    if (activity.type === ActivityType.exam && activity.exam_detail) {
+      return {
+        ...activity,
+        exam_detail: {
+          ...activity.exam_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.exam_detail.config,
+          ),
+        },
+      };
+    }
+    return activity;
   }
 }

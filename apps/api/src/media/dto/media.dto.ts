@@ -32,3 +32,19 @@ export class ActivityImageUploadUrlDto {
   @IsUUID('4', { message: 'activityId debe ser un UUID v4 válido' })
   activityId?: string;
 }
+
+export class ActivityAudioUploadUrlDto {
+  @IsString({ message: 'mimeType debe ser una cadena válida' })
+  @Matches(/^audio\/(mpeg|mp3|mp4|x-m4a|m4a|webm|ogg)(\s*;\s*codecs=(?:"[^"]+"|[a-zA-Z0-9.,_-]+))?$/i, {
+    message: 'Formato no compatible. Sube un archivo MP3 o M4A válido, o graba con el micrófono.',
+  })
+  mimeType!: string;
+
+  @IsInt({ message: 'sizeBytes debe ser un número entero' })
+  @Min(1, { message: 'sizeBytes debe ser mayor a 0' })
+  sizeBytes!: number;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'activityId debe ser un UUID v4 válido' })
+  activityId?: string;
+}

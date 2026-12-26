@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 25 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 22 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19`, `SPEC-20` y `SPEC-21` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-266`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 26 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 23 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19`, `SPEC-20`, `SPEC-21` y `SPEC-22` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-276`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 212     |
+| Hecho     | 220     |
 | En curso  | 0       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **212** |
+| **Total** | **220** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -505,6 +505,21 @@ Compuerta SDD cumplida: [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-r
 | ENG-264 | UI estudiante y docente para `FEAT-11`: botón «Repasar solo las que fallé (N)» en `AttemptReceiptView` (mini-ronda 100 % local en `GameRenderer`, refuerzo de 1 error en `match`/`drag_drop`, cero llamadas a API/estrellas/ranking), tarjeta motivacional de meta semanal en `/progreso` (Kids y Teens) y bloque docente «Meta semanal de práctica» en `/inicio` (RF-5, RF-6) | P1 | SPEC-21, ENG-260, ENG-262 | SPEC-21 | Hecho |
 | ENG-265 | UI docente para `FEAT-12` (`SPEC-15`): 5.ª pestaña «Herramientas» (`?tab=herramientas`) en `/grupos/[id]` + acceso rápido en `/inicio`, 100 % en memoria React con filtro «Presentes hoy», selector aleatorio sin repetición, generador de parejas/equipos `2/3/4`, temporizador visual grande (`sound.ts`) y consigna proyectable en alto contraste (`>= 7:1`) (RF-7, RF-8, RF-9) | P1 | SPEC-21 | SPEC-21 | Hecho |
 | ENG-266 | Cierre y verificación de `SPEC-21`: pruebas en PostgreSQL 18 + MinIO real (clonado R2 con rollback, `weekly-goal`), pruebas unitarias de conversión, Playwright E2E + `axe` `wcag22aa` + `prefers-reduced-motion`, verificación `0` filas en repaso local y `0` PII persistida en Toolkit, `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-260 a ENG-265 | SPEC-21 | Hecho |
+
+### Etapa 23 — Apoyo multimedia en actividades y calendario de entregas (`SPEC-22`, `FEAT-09a` + `FEAT-10`)
+
+Compuerta SDD cumplida: [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) figura **`Implementada`** (2026-12-26, Ronda 31, Decisión 165), con `ENG-270` a `ENG-276` en `Hecho` (pendiente validación manual en dispositivos reales Safari iOS y Android Chrome para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-22 | Redactar y aprobar `SPEC-22` — Apoyo multimedia en actividades y calendario de entregas (`FEAT-09a`: imagen + audio docente con bypass `ffmpeg` MP3/M4A y cola serial compartida en `fill_blank`, `open_question`, `speaking` y `exam`; `FEAT-10`: calendario mensual/semanal ligero, `clone-batch` atómico y bloque «Esta semana» en `/inicio`; Decisión 165) | P1 | Ronda 31 (`Q22-01`–`Q22-04`) | SPEC-22 | Hecho |
+| ENG-270 | Contratos Zod multimedia opcionales (`ActivityMediaSupportSchema`, topes `<= 10` imágenes / `<= 5` audios, `2..180 s`, `<= 5 MiB`) y `clone-batch` (`1..25`) en `packages/shared`, modelo Prisma `ActivityAudioAsset` (`36` modelos) + `SpeakingDetail.media Json?`, migración aditiva Prisma Migrate y `schema.spec.ts` (RF-1, RF-2) | P1 | SPEC-22 | SPEC-22 | Hecho |
+| ENG-271 | Pipeline de audio docente en `MediaModule` (`POST /media/activity-audio/upload-url`, `confirm` con `HeadObject` + `ffprobe` + bypass `ffmpeg` para MP3/M4A nativos + `SerialAudioTranscodeQueue` para WebM/OGG + recuperación `onModuleInit`), generalización de `ActivityMediaService` (imágenes y audios en actividades asignables, hidratación `3600 s`, clonado R2 en `duplicateActivity()`, refresco anti-IDOR y purga de huérfanos en `MaintenanceService`) (RF-3, RF-4) | P1 | SPEC-22, ENG-270 | SPEC-22 | Hecho |
+| ENG-272 | Backend de calendario y clonado en lote: ventana de solape `from`/`to` (`<= 180` días, `limit <= 200`) en `GET /api/v1/assignments` y `POST /api/v1/assignments/clone-batch` (`1..25`, `pg_advisory_xact_lock` ordenados, atomicidad estricta Decisión 99, desplazamiento relativo y `422 ASSIGNMENT_CLONE_DATES_EXPIRED`) (RF-5) | P1 | SPEC-22, ENG-270 | SPEC-22 | Hecho |
+| ENG-273 | UI docente multimedia (`SPEC-15`): selector de imagen R2 con `imageAlt` opcional y `TeacherAudioPicker` (grabar micrófono `<= 180 s` o subir `.mp3`/`.m4a` `<= 5 MiB`) en `FillBlankExamEditor` y `OpenQuestionSpeakingEditor` (conviviendo con `exampleUrl` legacy en `speaking`) + vista previa Kids/Teens en `ActivityPreviewModal` (RF-6) | P1 | SPEC-22, ENG-271 | SPEC-22 | Hecho |
+| ENG-274 | UI estudiante multimedia (Kids y Teens, WCAG 2.2 AA): `ActivityAudioPlayer` (`>= 48 px`, `0.8×`/`1.0×` con `playbackRate` + `preservesPitch`, cancelación automática de TTS Kids, manejo de conversión y botón «Intentar de nuevo» refrescando firma) e imágenes responsivas accesibles en `ActivityRenderer` (RF-7) | P1 | SPEC-22, ENG-271 | SPEC-22 | Hecho |
+| ENG-275 | UI de Calendario (`Lista \| Calendario` mensual/semanal con CSS Grid ligero en `America/Bogota` en `/asignaciones`), modal «Clonar a otro grupo» con vista previa de fechas y conflictos, y bloque compacto de solo lectura «Esta semana» en `/inicio` alumno sin 7.º ítem en `StudentNav` (RF-8, RF-9) | P1 | SPEC-22, ENG-272 | SPEC-22 | Hecho |
+| ENG-276 | Cierre y verificación de `SPEC-22`: pruebas en PostgreSQL 18 + MinIO real + `ffprobe`/`ffmpeg` reales (bypass MP3/M4A vs cola serial `=== 1`, clonado `duplicateActivity`, atomicidad/deadlocks `clone-batch`, anti-IDOR), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-270 a ENG-275 | SPEC-22 | Hecho |
 
 ---
 

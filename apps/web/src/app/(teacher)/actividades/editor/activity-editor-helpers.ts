@@ -1,5 +1,7 @@
 import {
   ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
+  ActivityMediaSupport,
+  ActivityMediaSupportSchema,
   ActivityType,
   Level,
   StructuredRubric,
@@ -7,6 +9,72 @@ import {
   extractGameImageAssetIds,
   isGameIconKey,
 } from '@upward-english/shared';
+
+export function parseMediaSupport(raw: unknown): ActivityMediaSupport | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const parsed = ActivityMediaSupportSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const data = parsed.data;
+  if (!data.imageAssetId && !data.audioAssetId) return undefined;
+  return data;
+}
+
+export function parseInitialHeaderMedia(cfg: unknown): ActivityMediaSupport | undefined {
+  const rec = asRecord(cfg);
+  if (!rec) return undefined;
+  return parseMediaSupport(rec['media']);
+}
+
+function serializeMediaSupport(
+  media: ActivityMediaSupport | undefined,
+  forPreview: boolean,
+): ActivityMediaSupport | undefined {
+  if (!media || (!media.imageAssetId && !media.audioAssetId)) return undefined;
+  const out: ActivityMediaSupport = {};
+  if (media.imageAssetId) {
+    out.imageAssetId = media.imageAssetId;
+    if (media.imageAlt?.trim()) {
+      out.imageAlt = media.imageAlt.trim();
+    }
+    if (forPreview && media.imageUrl) {
+      out.imageUrl = media.imageUrl;
+    }
+  }
+  if (media.audioAssetId) {
+    out.audioAssetId = media.audioAssetId;
+    if (forPreview) {
+      if (media.audioUrl) out.audioUrl = media.audioUrl;
+      if (media.audioDurationSeconds !== undefined) {
+        out.audioDurationSeconds = media.audioDurationSeconds;
+      }
+      if (media.audioIsConverted !== undefined) {
+        out.audioIsConverted = media.audioIsConverted;
+      }
+      if (media.audioTranscodeFailed !== undefined) {
+        out.audioTranscodeFailed = media.audioTranscodeFailed;
+      }
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function countNonGameActivityMedia(
+  headerMedia: ActivityMediaSupport | undefined,
+  items: ReadonlyArray<{ media?: ActivityMediaSupport }>,
+): { images: number; audios: number } {
+  const imageIds = new Set<string>();
+  const audioIds = new Set<string>();
+  const collect = (m: ActivityMediaSupport | undefined) => {
+    if (!m) return;
+    if (m.imageAssetId) imageIds.add(m.imageAssetId);
+    if (m.audioAssetId) audioIds.add(m.audioAssetId);
+  };
+  collect(headerMedia);
+  for (const item of items) {
+    collect(item.media);
+  }
+  return { images: imageIds.size, audios: audioIds.size };
+}
 import {
   DragObjectItem,
   DragTargetItem,
@@ -276,6 +344,7 @@ function parseBlankSentenceItems(
       kind === 'exam' ? (typeof item['weight'] === 'number' ? String(item['weight']) : '50') : undefined;
     const explanation =
       typeof item['explanation'] === 'string' ? item['explanation'] : '';
+    const media = parseMediaSupport(item['media']);
 
     const blanks: FormBlank[] = [];
     const itemSol = akItems[itemId] ? asRecord(akItems[itemId]) : null;
@@ -341,6 +410,7 @@ function parseBlankSentenceItems(
       blanks,
       ...(weight !== undefined ? { weight } : {}),
       ...(explanation ? { explanation } : {}),
+      ...(media ? { media } : {}),
     });
   }
 
@@ -506,7 +576,10 @@ function validateAndBuildSentenceBlanks(
   return { itemId, promptWithMarkers, blanksPayload, itemAnswers };
 }
 
-export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
+export function buildFillBlankPayloadItems(
+  fbItems: FormSentenceItem[],
+  forPreview = false,
+): {
   items: Array<{
     id: string;
     prompt: string;
@@ -515,6 +588,7 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
       options: Array<{ id: string; text: string }>;
     }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -527,17 +601,20 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
   for (const [idx, item] of fbItems.entries()) {
     const built = validateAndBuildSentenceBlanks(item, idx);
     const trimmedExplanation = item.explanation?.trim() || '';
+    const serializedMedia = serializeMediaSupport(item.media, forPreview);
     itemsPayload.push({
       id: built.itemId,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
       ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
+      ...(serializedMedia ? { media: serializedMedia } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -545,7 +622,10 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
   return { items: itemsPayload, answerKeyItems };
 }
 
-export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
+export function buildExamPayloadItems(
+  examItems: FormSentenceItem[],
+  forPreview = false,
+): {
   items: Array<{
     id: string;
     weight: number;
@@ -555,6 +635,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
       options: Array<{ id: string; text: string }>;
     }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -568,6 +649,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
@@ -575,12 +657,14 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
     const built = validateAndBuildSentenceBlanks(item, idx);
     const parsedWeight = parseFloat(item.weight || '0');
     const trimmedExplanation = item.explanation?.trim() || '';
+    const serializedMedia = serializeMediaSupport(item.media, forPreview);
     itemsPayload.push({
       id: built.itemId,
       weight: parsedWeight,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
       ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
+      ...(serializedMedia ? { media: serializedMedia } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -858,12 +942,16 @@ export function parseInitialOqQuestions(initialCfg: unknown): OqQuestionItem[] {
   if (isRecord(initialCfg) && Array.isArray(initialCfg.items)) {
     const items = initialCfg.items.filter(isRecord);
     if (items.length > 0) {
-      return items.map((it) => ({
-        id: typeof it.id === 'string' ? it.id : generateUuid(),
-        prompt: typeof it.prompt === 'string' ? it.prompt : '',
-        rubric: typeof it.rubric === 'string' ? it.rubric : '',
-        maxLength: it.maxLength ? String(it.maxLength) : '2000',
-      }));
+      return items.map((it) => {
+        const media = parseMediaSupport(it.media);
+        return {
+          id: typeof it.id === 'string' ? it.id : generateUuid(),
+          prompt: typeof it.prompt === 'string' ? it.prompt : '',
+          rubric: typeof it.rubric === 'string' ? it.rubric : '',
+          maxLength: it.maxLength ? String(it.maxLength) : '2000',
+          ...(media ? { media } : {}),
+        };
+      });
     }
   }
   return [
@@ -897,6 +985,7 @@ export interface BuildPayloadInput {
   expectedDuration: string;
   minPlausible: string;
   fbInstructions: string;
+  headerMedia?: ActivityMediaSupport;
   fbItems: FormSentenceItem[];
   examItems: FormSentenceItem[];
   oqInstructions: string;
@@ -1197,10 +1286,17 @@ export function buildActivityPayload(
   let config: unknown;
   let answerKey: unknown = null;
 
+  const forPreview = Boolean(options?.forPreview);
+  const serializedHeaderMedia = serializeMediaSupport(input.headerMedia, forPreview);
+
   if (input.type === ActivityType.fill_blank) {
-    const { items: itemsPayload, answerKeyItems } = buildFillBlankPayloadItems(input.fbItems);
+    const { items: itemsPayload, answerKeyItems } = buildFillBlankPayloadItems(
+      input.fbItems,
+      forPreview,
+    );
     config = {
       instructions: input.fbInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       items: itemsPayload,
     };
     answerKey = { items: answerKeyItems };
@@ -1220,14 +1316,19 @@ export function buildActivityPayload(
     }
     config = {
       instructions: input.oqInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       showRubricToStudent: Boolean(input.oqShowRubricToStudent),
       ...(input.oqStructuredRubric ? { structuredRubric: input.oqStructuredRubric } : { structuredRubric: null }),
-      items: input.oqQuestions.map((q) => ({
-        id: q.id || generateUuid(),
-        prompt: q.prompt.trim(),
-        rubric: q.rubric.trim() || undefined,
-        maxLength: q.maxLength ? parseInt(q.maxLength, 10) : 2000,
-      })),
+      items: input.oqQuestions.map((q) => {
+        const itemMedia = serializeMediaSupport(q.media, forPreview);
+        return {
+          id: q.id || generateUuid(),
+          prompt: q.prompt.trim(),
+          rubric: q.rubric.trim() || undefined,
+          maxLength: q.maxLength ? parseInt(q.maxLength, 10) : 2000,
+          ...(itemMedia ? { media: itemMedia } : {}),
+        };
+      }),
       prompt: firstQ.prompt.trim(),
       rubric: firstQ.rubric.trim() || undefined,
       maxLength: firstQ.maxLength ? parseInt(firstQ.maxLength, 10) : 2000,
@@ -1250,6 +1351,7 @@ export function buildActivityPayload(
     config = {
       prompt: trimmedPrompt,
       exampleUrl: trimmedUrl || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       rubric: trimmedRubric || undefined,
       structuredRubric: input.spStructuredRubric ?? null,
       showRubricToStudent: Boolean(input.spShowRubricToStudent),
@@ -1258,13 +1360,17 @@ export function buildActivityPayload(
     };
     answerKey = null;
   } else if (input.type === ActivityType.exam) {
-    const { items: itemsPayload, answerKeyItems } = buildExamPayloadItems(input.examItems);
+    const { items: itemsPayload, answerKeyItems } = buildExamPayloadItems(
+      input.examItems,
+      forPreview,
+    );
     const totalWeight = itemsPayload.reduce((acc, it) => acc + it.weight, 0);
     if (totalWeight <= 0) {
       throw new Error('La suma de pesos del examen debe ser mayor a 0 %');
     }
     config = {
       instructions: input.fbInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       items: itemsPayload,
     };
     answerKey = { items: answerKeyItems };

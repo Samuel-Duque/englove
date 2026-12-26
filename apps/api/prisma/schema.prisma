@@ -138,6 +138,7 @@ model Organization {
   badge_awards        BadgeAward[]
   media_assets          MediaAsset[]
   activity_media_assets ActivityMediaAsset[]
+  activity_audio_assets ActivityAudioAsset[]
   audit_logs            AuditLog[]
   job_runs            ScheduledJobRun[]
   external_resources      ExternalResource[]
@@ -179,6 +180,7 @@ model User {
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
   audit_logs            AuditLog[]           @relation("AuditLogActor")
   activity_media_assets    ActivityMediaAsset[]     @relation("ActivityMediaUploader")
+  activity_audio_assets    ActivityAudioAsset[]     @relation("ActivityAudioUploader")
   external_resources       ExternalResource[]       @relation("ExternalResourceCreator")
   announcements            Announcement[]           @relation("AnnouncementCreator")
   announcement_attachments AnnouncementAttachment[] @relation("AnnouncementAttachmentUploader")
@@ -380,6 +382,7 @@ model Activity {
   assignments           Assignment[]
   attempts              Attempt[]
   activity_media_assets ActivityMediaAsset[]
+  activity_audio_assets ActivityAudioAsset[]
 
   @@index([organization_id, level, type, status])
   @@index([organization_id, unit_id])
@@ -423,6 +426,7 @@ model SpeakingDetail {
   activity_id          String   @unique @db.Uuid
   prompt               String
   example_url          String?  @map("example_url")
+  media                Json?    @map("media")
   min_duration_seconds Int      @default(2) @map("min_duration_seconds")
   max_duration_seconds Int      @default(120) @map("max_duration_seconds")
   rubric                 String?  @db.Text
@@ -696,6 +700,34 @@ model ActivityMediaAsset {
   @@index([organization_id, status, created_at])
   @@index([uploaded_by])
   @@map("activity_media_assets")
+}
+
+model ActivityAudioAsset {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organization_id     String           @db.Uuid
+  uploaded_by         String           @db.Uuid @map("uploaded_by")
+  activity_id         String?          @db.Uuid @map("activity_id")
+  key                 String           @unique
+  converted_key       String?          @map("converted_key")
+  mime_type           String           @map("mime_type")
+  duration_seconds    Int?             @map("duration_seconds")
+  size_bytes          BigInt           @map("size_bytes")
+  status              MediaAssetStatus @default(pending_upload)
+  requires_transcode  Boolean          @default(true) @map("requires_transcode")
+  transcode_attempts  Int              @default(0) @map("transcode_attempts")
+  transcode_failed_at DateTime?        @db.Timestamptz @map("transcode_failed_at")
+  deleted_at          DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at          DateTime         @default(now()) @db.Timestamptz
+  updated_at          DateTime         @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  uploader     User         @relation("ActivityAudioUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+  activity     Activity?    @relation(fields: [activity_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, activity_id])
+  @@index([organization_id, status, created_at])
+  @@index([uploaded_by])
+  @@map("activity_audio_assets")
 }
 
 model AuditLog {

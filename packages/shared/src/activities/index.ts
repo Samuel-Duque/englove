@@ -1,3 +1,4 @@
+export * from './media-support';
 export * from './fill-blank';
 export * from './rubric';
 export * from './open-question';

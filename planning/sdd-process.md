@@ -102,7 +102,8 @@ specs/
 ├── SPEC-18-unidades-curriculares.md               # Etapa 19: Unidades curriculares (Implementada)
 ├── SPEC-19-feedback-por-nota-de-voz-docente.md    # Etapa 20: Feedback por nota de voz docente (Implementada)
 ├── SPEC-20-revision-agil-y-diagnostico-por-item.md # Etapa 21: Revisión ágil y diagnóstico por ítem (Implementada)
-└── SPEC-21-productividad-microjuegos-repaso-y-toolkit.md # Etapa 22: Productividad de microjuegos, repaso inteligente y toolkit en vivo (Aprobada)
+├── SPEC-21-productividad-microjuegos-repaso-y-toolkit.md # Etapa 22: Productividad de microjuegos, repaso inteligente y toolkit en vivo (Implementada)
+└── SPEC-22-apoyo-multimedia-actividades-y-calendario.md  # Etapa 23: Apoyo multimedia en actividades y calendario de entregas (Implementada)
 ```
 
 - La numeración sigue las etapas de `pbp-development.md`. Si una etapa necesita más de una spec, se usa un sufijo: `SPEC-05a`, `SPEC-05b`.
@@ -244,7 +245,8 @@ Las specs se escriben **una etapa por delante** de la implementación, no todas 
 | SPEC-18 Unidades curriculares | Al cerrar SPEC-17 (Ronda 27, decisión 161) | Etapa 19 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-230`–`ENG-236` en `Hecho`, pendiente validación manual en dispositivos reales) |
 | SPEC-19 Feedback por nota de voz docente | Al cerrar SPEC-18 (Ronda 28, decisión 162) | Etapa 20 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-240`–`ENG-246` en `Hecho`, pendiente validación manual en dispositivos reales Safari iOS y Android Chrome) |
 | SPEC-20 Revisión ágil y diagnóstico por ítem | Al cerrar SPEC-19 (Ronda 29, decisión 163) | Etapa 21 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-250`–`ENG-256` en `Hecho`, pendiente validación manual en dispositivos reales) |
-| SPEC-21 Productividad de microjuegos, repaso inteligente y toolkit en vivo | Al cerrar SPEC-20 (Ronda 30, decisión 164) | Etapa 22 | Ninguno abierto; `Aprobada` (2026-12-25, habilita `ENG-260`–`ENG-266` en `Por hacer`) |
+| SPEC-21 Productividad de microjuegos, repaso inteligente y toolkit en vivo | Al cerrar SPEC-20 (Ronda 30, decisión 164) | Etapa 22 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-260`–`ENG-266` en `Hecho`, pendiente validación manual en dispositivos reales) |
+| SPEC-22 Apoyo multimedia en actividades y calendario de entregas | Al cerrar SPEC-21 (Ronda 31, decisión 165) | Etapa 23 | Ninguno abierto; `Implementada` (2026-12-26, `ENG-270`–`ENG-276` en `Hecho`, pendiente validación manual en dispositivos reales) |
 
 **La aprobación es la compuerta de inicio (Decidido, CONTEXT §14, decisión 65).** "Debe estar Aprobada antes de" es literal: la Etapa 1 empieza cuando SPEC-01 está Aprobada, y la Etapa 2 cuando SPEC-02 está Aprobada y las dependencias técnicas de la Etapa 1 están entregadas. La Etapa 0 no corre en paralelo con las Etapas 1 y 2 en lo que respecta a esas dependencias; solo la preparación que no las bloquea (cuentas, dominio, repositorio, tokens de diseño, observación con niños) puede solaparse. Lo mismo vale para el resto: redactar la spec de la etapa N+1 durante la etapa N no autoriza a empezar su código.
 

@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { Check, Mic, Square, Volume2 } from 'lucide-react';
+import type { ActivityMediaSupport } from '@upward-english/shared';
 import { ListenButton } from '../../../../../components/listen-button';
+import { ActivityMediaBlock } from '../../../../../components/activity-media-block';
 import { resolveSpeakingExampleAudio } from '../../../../../lib/speaking-example-audio';
 import { formatClock } from './runner-helpers';
 import styles from '../actividad.module.css';
@@ -13,10 +15,13 @@ interface OpenQuestionItem {
   prompt?: string;
   rubric?: string;
   maxLength?: number;
+  media?: ActivityMediaSupport;
 }
 
 interface OpenQuestionRunnerProps {
   instructions?: string;
+  headerMedia?: ActivityMediaSupport | null;
+  attemptId?: string | null;
   items: OpenQuestionItem[];
   answers: Record<string, unknown>;
   isKids: boolean;
@@ -26,6 +31,8 @@ interface OpenQuestionRunnerProps {
 
 export function OpenQuestionRunnerSection({
   instructions,
+  headerMedia,
+  attemptId,
   items,
   answers,
   isKids,
@@ -55,6 +62,10 @@ export function OpenQuestionRunnerSection({
             {instructions}
           </p>
         </div>
+      )}
+
+      {headerMedia && (
+        <ActivityMediaBlock media={headerMedia} isKids={isKids} attemptId={attemptId} />
       )}
 
       {items.map((item, idx) => {
@@ -108,6 +119,10 @@ export function OpenQuestionRunnerSection({
                 <ListenButton text={item.prompt || 'Escribe tu respuesta a continuación en inglés:'} />
               )}
             </div>
+
+            {item.media && (
+              <ActivityMediaBlock media={item.media} isKids={isKids} attemptId={attemptId} />
+            )}
 
             {item.rubric?.trim() && (
               <div
@@ -178,6 +193,8 @@ interface SpeakingRunnerProps {
   prompt: string;
   rubric?: string;
   exampleUrl?: string;
+  headerMedia?: ActivityMediaSupport | null;
+  attemptId?: string | null;
   isKids: boolean;
   isFinished: boolean;
   isRecording: boolean;
@@ -200,6 +217,8 @@ export function SpeakingRunnerSection({
   prompt,
   rubric,
   exampleUrl,
+  headerMedia,
+  attemptId,
   isKids,
   isFinished,
   isRecording,
@@ -217,10 +236,13 @@ export function SpeakingRunnerSection({
   onStopRecording,
   onRetryUpload,
 }: SpeakingRunnerProps) {
-  const exampleAudio = resolveSpeakingExampleAudio(
-    exampleUrl,
-    typeof window === 'undefined' ? undefined : window.location.origin,
-  );
+  const hasManagedAudio = Boolean(headerMedia?.audioAssetId);
+  const exampleAudio = hasManagedAudio
+    ? null
+    : resolveSpeakingExampleAudio(
+        exampleUrl,
+        typeof window === 'undefined' ? undefined : window.location.origin,
+      );
   const [failedExampleHref, setFailedExampleHref] = useState<string | null>(null);
   const exampleAudioError = exampleAudio?.href === failedExampleHref;
 
@@ -278,6 +300,10 @@ export function SpeakingRunnerSection({
             {rubric}
           </p>
         </div>
+      )}
+
+      {headerMedia && (
+        <ActivityMediaBlock media={headerMedia} isKids={isKids} attemptId={attemptId} />
       )}
 
       {exampleAudio && (

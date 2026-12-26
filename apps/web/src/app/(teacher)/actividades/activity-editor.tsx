@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ActivityMediaSupport,
   ActivityType,
   ActivityStatus,
   Level,
@@ -29,6 +30,7 @@ import {
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { mapActivityImageErrorMessage } from '../../../lib/activity-image-upload';
+import { mapActivityAudioErrorMessage } from '../../../lib/activity-audio-upload';
 import { mapUnitErrorMessage } from '../../../lib/unit-errors';
 import {
   clearConversionWarnings,
@@ -57,11 +59,13 @@ import {
   buildExamPayloadItems,
   buildFillBlankPayloadItems,
   buildSentencePromptWithMarkers,
+  countNonGameActivityMedia,
   generateUuid,
   parseInitialDragDrop,
   parseInitialExamItems,
   parseInitialFillBlankItems,
   parseInitialGameInstructions,
+  parseInitialHeaderMedia,
   parseInitialMatchPairs,
   parseInitialMemory,
   parseInitialOqQuestions,
@@ -178,6 +182,11 @@ export function ActivityEditorComponent({
   const [fbInstructions, setFbInstructions] = useState(
     getStringProp(initialCfg, 'instructions', ''),
   );
+  const [headerMedia, setHeaderMedia] = useState<ActivityMediaSupport | undefined>(() =>
+    initialActivity?.type !== ActivityType.game
+      ? parseInitialHeaderMedia(initialCfg)
+      : undefined,
+  );
   const [fbItems, setFbItems] = useState<FormSentenceItem[]>(() =>
     parseInitialFillBlankItems(initialCfg, initialAk),
   );
@@ -280,6 +289,16 @@ export function ActivityEditorComponent({
     );
   };
 
+  const handleSentenceMediaChange = (
+    itemIdx: number,
+    media: ActivityMediaSupport | undefined,
+    isExam: boolean,
+  ) => {
+    updateSentenceList(isExam, (prev) =>
+      prev.map((it, idx) => (idx === itemIdx ? { ...it, media } : it)),
+    );
+  };
+
   // Open Question
   const [oqInstructions, setOqInstructions] = useState(
     getStringProp(initialCfg, 'instructions', ''),
@@ -287,6 +306,14 @@ export function ActivityEditorComponent({
   const [oqQuestions, setOqQuestions] = useState<OqQuestionItem[]>(() =>
     parseInitialOqQuestions(initialCfg),
   );
+  const activeMediaCounts =
+    type === ActivityType.fill_blank
+      ? countNonGameActivityMedia(headerMedia, fbItems)
+      : type === ActivityType.exam
+        ? countNonGameActivityMedia(headerMedia, examItems)
+        : type === ActivityType.open_question
+          ? countNonGameActivityMedia(headerMedia, oqQuestions)
+          : countNonGameActivityMedia(headerMedia, []);
   const [oqShowRubricToStudent, setOqShowRubricToStudent] = useState(() =>
     initialActivity?.type === ActivityType.open_question
       ? parseInitialShowRubricToStudent(initialCfg)
@@ -363,6 +390,7 @@ export function ActivityEditorComponent({
         expectedDuration,
         minPlausible,
         fbInstructions,
+        headerMedia,
         fbItems,
         examItems,
         oqInstructions,
@@ -438,14 +466,16 @@ export function ActivityEditorComponent({
       if (err instanceof ApiError) {
         setHasAttemptsConflict(err.code === 'ACTIVITY_HAS_ATTEMPTS');
         setError(
-          err.code === 'INVALID_MEDIA_REFERENCE' ||
-            err.code === 'IMAGE_FILE_TOO_LARGE' ||
-            err.code === 'INVALID_MEDIA_FORMAT' ||
-            err.code === 'MEDIA_NOT_AVAILABLE'
-            ? mapActivityImageErrorMessage(err.code, err.message)
-            : err.code.startsWith('UNIT_')
-              ? mapUnitErrorMessage(err.code, err.message)
-              : err.message,
+          err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED'
+            ? mapActivityAudioErrorMessage(err.code, err.message)
+            : err.code === 'INVALID_MEDIA_REFERENCE' ||
+                err.code === 'IMAGE_FILE_TOO_LARGE' ||
+                err.code === 'INVALID_MEDIA_FORMAT' ||
+                err.code === 'MEDIA_NOT_AVAILABLE'
+              ? mapActivityImageErrorMessage(err.code, err.message)
+              : err.code.startsWith('UNIT_')
+                ? mapUnitErrorMessage(err.code, err.message)
+                : err.message,
         );
       } else if (err instanceof Error) {
         setHasAttemptsConflict(false);
@@ -909,6 +939,14 @@ export function ActivityEditorComponent({
               onExplanationChange={(itemIdx, explanation) =>
                 handleExplanationChange(itemIdx, explanation, false)
               }
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              onItemMediaChange={(itemIdx, next) =>
+                handleSentenceMediaChange(itemIdx, next, false)
+              }
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -951,6 +989,14 @@ export function ActivityEditorComponent({
               onExplanationChange={(itemIdx, explanation) =>
                 handleExplanationChange(itemIdx, explanation, true)
               }
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              onItemMediaChange={(itemIdx, next) =>
+                handleSentenceMediaChange(itemIdx, next, true)
+              }
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -964,6 +1010,11 @@ export function ActivityEditorComponent({
               onStructuredRubricChange={setOqStructuredRubric}
               showRubricToStudent={oqShowRubricToStudent}
               onShowRubricToStudentChange={setOqShowRubricToStudent}
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -981,6 +1032,11 @@ export function ActivityEditorComponent({
               onStructuredRubricChange={setSpStructuredRubric}
               showRubricToStudent={spShowRubricToStudent}
               onShowRubricToStudentChange={setSpShowRubricToStudent}
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -1101,6 +1157,7 @@ export function ActivityEditorComponent({
         oqQuestions={oqQuestions}
         spPrompt={spPrompt}
         spMaxDuration={spMaxDuration}
+        headerMedia={headerMedia}
         gameMechanic={gameMechanic}
         buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true, forPreview: true })}
       />

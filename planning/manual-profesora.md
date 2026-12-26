@@ -308,3 +308,22 @@ Dentro de cualquier grupo (`/grupos/[id]`) encontrarás la pestaña **Herramient
 - **Parejas y equipos:** arma equipos equilibrados de `2`, `3` o `4` personas evitando equipos de `1` cuando hay suficientes presentes.
 - **Temporizador:** accesos rápidos de `1`, `2`, `5` y `10` minutos o duración personalizada (`1–60` min) con aviso sonoro opcional.
 - **Consigna proyectable:** muestra una instrucción breve (texto plano, hasta `500` caracteres) en pantalla completa de alto contraste, con opción de incluir el temporizador activo. Pulsa **Salir de proyección** o `Escape` para volver.
+
+## 12. Apoyo multimedia en actividades asignables y calendario de entregas (`SPEC-22`)
+
+### Imagen y audio docente en actividades evaluables
+
+Al crear o editar actividades de **Completar espacios**, **Pregunta abierta**, **Expresión oral (Speaking)** o **Examen**, encontrarás la sección **Apoyo multimedia (opcional)** en la cabecera (y también por oración o pregunta en Completar espacios, Examen y Pregunta abierta):
+
+- **Topes por actividad:** hasta **10 imágenes** (`PNG/JPEG/WebP`, máx. `2 MB`) y hasta **5 audios docentes** (`2–180 segundos`, máx. `5 MB`).
+- **Audio docente:** puedes **grabar directamente con el micrófono** o **subir un archivo `.mp3` / `.m4a`**. Los archivos MP3/M4A válidos quedan listos de inmediato; los grabados en el navegador se optimizan automáticamente para sonar en Safari iOS, Android y computador.
+- **Prioridad en Speaking:** si adjuntas un audio modelo en la sección multimedia, tus estudiantes escucharán ese audio con prioridad sobre la URL externa opcional.
+- **En el portal del estudiante:** cada audio incluye controles táctiles grandes y selector de velocidad **0.8× / 1.0×**, pausando automáticamente la lectura en voz alta de consignas en Kids para evitar audios superpuestos.
+
+### Calendario de entregas y clonado a otro grupo
+
+En **Asignaciones** (`/asignaciones`):
+
+1. Cambia entre **Lista** y **Calendario** (`Mes | Semana`, horario de Colombia `America/Bogota`) para detectar semanas cargadas y abrir cualquier asignación en un clic.
+2. Usa **Clonar a otro grupo** para copiar entre `1` y `25` asignaciones no canceladas de un grupo origen hacia otro grupo activo conservando las duraciones relativas. La vista previa avisa antes de confirmar si alguna tarea quedaría vencida o ya está activa en el grupo destino.
+3. En **Inicio** (`/inicio`), tus estudiantes ven automáticamente el bloque compacto **Esta semana** cuando tienen entregas abiertas o próximas en los siguientes 7 días.

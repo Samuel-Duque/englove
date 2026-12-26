@@ -1,14 +1,21 @@
 'use client';
 
 import React from 'react';
-import { ExamConfig, FillBlankConfig } from '@upward-english/shared';
+import {
+  ActivityMediaSupport,
+  ExamConfig,
+  FillBlankConfig,
+} from '@upward-english/shared';
 import { ListenButton } from '../../../../../components/listen-button';
+import { ActivityMediaBlock } from '../../../../../components/activity-media-block';
 import { formatBlankPrompt, formatBlankPromptForSpeech } from '../../../../../lib/blank-prompt';
 import { getStringRecord } from './runner-helpers';
 import teensStyles from '../actividad-teens.module.css';
 
 interface FillBlankRunnerProps {
   instructions?: string;
+  headerMedia?: ActivityMediaSupport | null;
+  attemptId?: string | null;
   items: FillBlankConfig['items'];
   answers: Record<string, unknown>;
   isKids: boolean;
@@ -18,6 +25,8 @@ interface FillBlankRunnerProps {
 
 export function FillBlankRunnerSection({
   instructions,
+  headerMedia,
+  attemptId,
   items,
   answers,
   isKids,
@@ -39,6 +48,9 @@ export function FillBlankRunnerSection({
         </p>
         {isKids && <ListenButton text={lead} />}
       </div>
+      {headerMedia && (
+        <ActivityMediaBlock media={headerMedia} isKids={isKids} attemptId={attemptId} />
+      )}
       {items.map((item, itemIdx) => (
         <div
           key={item.id}
@@ -55,6 +67,9 @@ export function FillBlankRunnerSection({
             </span>
             {isKids && <ListenButton text={formatBlankPromptForSpeech(item.prompt)} />}
           </div>
+          {item.media && (
+            <ActivityMediaBlock media={item.media} isKids={isKids} attemptId={attemptId} />
+          )}
           <p
             lang="en"
             className={
@@ -140,6 +155,8 @@ export function FillBlankRunnerSection({
 
 interface ExamRunnerProps {
   instructions?: string;
+  headerMedia?: ActivityMediaSupport | null;
+  attemptId?: string | null;
   items: ExamConfig['items'];
   answers: Record<string, unknown>;
   isKids: boolean;
@@ -149,6 +166,8 @@ interface ExamRunnerProps {
 
 export function ExamRunnerSection({
   instructions,
+  headerMedia,
+  attemptId,
   items,
   answers,
   isKids,
@@ -169,6 +188,9 @@ export function ExamRunnerSection({
         </p>
         {isKids && <ListenButton text={lead} />}
       </div>
+      {headerMedia && (
+        <ActivityMediaBlock media={headerMedia} isKids={isKids} attemptId={attemptId} />
+      )}
       {items.map((item, itemIdx) => {
         const itemAnswers = getStringRecord(answers[item.id]);
         return (
@@ -187,6 +209,9 @@ export function ExamRunnerSection({
               </span>
               {isKids && <ListenButton text={formatBlankPromptForSpeech(item.prompt)} />}
             </div>
+            {item.media && (
+              <ActivityMediaBlock media={item.media} isKids={isKids} attemptId={attemptId} />
+            )}
             <p
               lang="en"
               className={

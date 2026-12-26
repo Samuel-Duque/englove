@@ -2,9 +2,10 @@
 
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
+import { ActivityMediaSupport, ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
 import { formatBlankPrompt } from '../../../../lib/blank-prompt';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../../lib/activity-labels';
+import { ActivityMediaBlock } from '../../../../components/activity-media-block';
 import { AccessibleModal } from '../../../../components/ui/modal';
 
 const GameRenderer = lazy(() => import('../../../../components/activities/GameRenderer'));
@@ -31,6 +32,7 @@ interface ActivityPreviewModalProps {
   oqQuestions: OqQuestionItem[];
   spPrompt: string;
   spMaxDuration: string;
+  headerMedia?: ActivityMediaSupport;
   gameMechanic: GameMechanicType;
   buildPreviewPayload: () => { config: unknown; answerKey: unknown };
 }
@@ -49,6 +51,7 @@ export function ActivityPreviewModal({
   oqQuestions,
   spPrompt,
   spMaxDuration,
+  headerMedia,
   gameMechanic,
   buildPreviewPayload,
 }: ActivityPreviewModalProps) {
@@ -151,11 +154,25 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.fill_blank && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p className={`${styles.labelCompact} ${styles.tabular}`}>
                 Oraciones con huecos ({fbItems.length})
               </p>
               {fbItems.map((it, idx) => (
                 <div key={it.id || idx} className={styles.previewItemRow}>
+                  {it.media && (
+                    <ActivityMediaBlock
+                      media={it.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}
                   </p>
@@ -184,6 +201,13 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.speaking && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p lang="en" className={styles.itemTitle}>
                 {spPrompt || 'Pronuncia la frase en voz alta'}
               </p>
@@ -195,6 +219,13 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.open_question && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               {oqInstructions && (
                 <div className={styles.calloutBanner}>
                   <p className={styles.bannerText}>
@@ -207,6 +238,13 @@ export function ActivityPreviewModal({
                   <p className={styles.itemTitle}>
                     {oqQuestions.length > 1 ? `Pregunta ${idx + 1}:` : 'Consigna:'}
                   </p>
+                  {q.media && (
+                    <ActivityMediaBlock
+                      media={q.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {q.prompt || 'Sin consigna'}
                   </p>
@@ -227,11 +265,25 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.exam && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p className={`${styles.labelCompact} ${styles.tabular}`}>
                 Ítems ponderados del examen ({examItems.length})
               </p>
               {examItems.map((it, idx) => (
                 <div key={it.id || idx} className={styles.previewItemRow}>
+                  {it.media && (
+                    <ActivityMediaBlock
+                      media={it.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}{' '}
                     <span className={`${styles.versionText} ${styles.tabular}`}>

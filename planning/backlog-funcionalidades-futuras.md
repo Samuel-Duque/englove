@@ -29,8 +29,8 @@
 | **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
 | **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
 | **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
-| **FEAT-09** | Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`) | Ellii, Cambridge One, Seesaw | H2 | Muy alto | Medio (`09a`) / Medio–Alto (`09b`) | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
-| **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
+| **FEAT-09** | Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`) | Ellii, Cambridge One, Seesaw | H2 | Muy alto | Medio (`09a`) / Medio–Alto (`09b`) | \$0 | **`09a` en spec ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) — `Implementada`, Decisión 165) · `09b` en refinamiento** |
+| **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **En spec ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) — `Implementada`, Decisión 165)** |
 | **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
 | **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
 | **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **`En refinamiento`** *(auditada 2026-12-25)* |
@@ -258,7 +258,7 @@
 ---
 
 ### FEAT-09 — Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`)
-- **Estado:** `En refinamiento` *(auditada 2026-12-25)* · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Medio (`09a`) / Medio–Alto (`09b`) · **Coste infra:** \$0
+- **Estado:** `09a` en spec → [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`Implementada`, Etapa 23, `ENG-270`–`ENG-276`, Decisión 165) · `09b` `En refinamiento` *(futura `SPEC-23`)* · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Medio (`09a`) / Medio–Alto (`09b`) · **Coste infra:** \$0
 - **Referentes:** Ellii, Cambridge One, Seesaw.
 - **Dependencias:** Se beneficia directamente de la cola serial compartida de `ffmpeg` y el patrón de reproductor accesible en portal alumno definidos en `FEAT-05`.
 - **Problema que resuelve:** Upward English cubre lectura, escritura y habla (`fill_blank`, `open_question`, `speaking`, `exam`), pero falta el cuarto pilar del MCER: **Listening** (escuchar un audio grabado o subido por la profesora y responder). Además, en `SPEC-14` las imágenes propias R2 se habilitaron solo para `game`, quedando pendientes en los otros 4 tipos.
@@ -289,7 +289,7 @@
 ---
 
 ### FEAT-10 — Calendario / Agenda de entregas y clonado atómico de asignaciones en lote
-- **Estado:** `En refinamiento` *(auditada 2026-12-25)* · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** En spec → [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`Implementada`, Etapa 23, `ENG-270`–`ENG-276`, Decisión 165) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (*Calendar* + *Reuse*), Canvas (*Calendar*).
 - **Dependencias:** Ninguna (0 migraciones Prisma; reutiliza los advisory locks de `AssignmentsService` de `SPEC-04`).
 - **Problema que resuelve:** Sin vista de calendario es difícil detectar semanas sobrecargadas de tareas para un grupo. Y al abrir un nuevo grupo del mismo nivel, re-asignar 15 actividades una por una es tedioso.

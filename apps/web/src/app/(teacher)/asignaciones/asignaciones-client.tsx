@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, Info, Plus, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, CheckCircle2, Copy, Info, List, Plus, X } from 'lucide-react';
 import {
   AssignmentListResponse,
   AssignmentListResponseSchema,
@@ -21,6 +21,8 @@ import { ErrorState } from '../../../components/error-state';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
+import { AssignmentsCalendarView } from './AssignmentsCalendarView';
+import { CloneAssignmentsBatchModal } from './CloneAssignmentsBatchModal';
 import styles from './asignaciones.module.css';
 
 const availabilityBadgeKinds: Record<
@@ -98,6 +100,8 @@ export function AsignacionesClient() {
   const selectedGroup = searchParams.get('groupId') || 'all';
   const selectedAvailability = searchParams.get('availability') || 'all';
   const selectedUnit = searchParams.get('unitId') || 'all';
+  const activeView = searchParams.get('view') === 'calendario' ? 'calendario' : 'lista';
+  const [isCloneModalOpen, setIsCloneModalOpen] = useState(false);
 
   const unitsQuery = useQuery({
     queryKey: ['teacher', 'units', 'all', 'with-archived'],
@@ -120,6 +124,7 @@ export function AsignacionesClient() {
 
   const assignmentsQuery = useQuery({
     queryKey: ['teacher', 'assignments', selectedGroup, selectedAvailability, selectedUnit],
+    enabled: activeView === 'lista',
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (selectedGroup !== 'all') {
@@ -194,6 +199,22 @@ export function AsignacionesClient() {
     replaceParams(params);
   };
 
+  const handleViewChange = (nextView: 'lista' | 'calendario') => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextView === 'lista') params.delete('view');
+    else params.set('view', 'calendario');
+    replaceParams(params);
+  };
+
+  const handleCloneSuccess = (count: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set(
+      'notice',
+      `Se clonaron ${count} asignaci${count === 1 ? 'ón' : 'ones'} correctamente.`,
+    );
+    replaceParams(params);
+  };
+
   const isFiltered =
     selectedGroup !== 'all' || selectedAvailability !== 'all' || selectedUnit !== 'all';
 
@@ -223,11 +244,47 @@ export function AsignacionesClient() {
             Gestiona las actividades asignadas a tus grupos y haz seguimiento al cumplimiento.
           </p>
         </div>
-        <Link href="/asignaciones/nueva" className={styles.primaryCta}>
-          <Plus size={18} strokeWidth={2} aria-hidden="true" />
-          Nueva asignación
-        </Link>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            data-testid="teacher-clone-batch-trigger"
+            onClick={() => setIsCloneModalOpen(true)}
+          >
+            <Copy size={16} strokeWidth={2} aria-hidden="true" />
+            Clonar a otro grupo
+          </button>
+          <Link href="/asignaciones/nueva" className={styles.primaryCta}>
+            <Plus size={18} strokeWidth={2} aria-hidden="true" />
+            Nueva asignación
+          </Link>
+        </div>
       </header>
+
+      <div className={styles.viewTabsBar} role="tablist" aria-label="Vista de asignaciones">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'lista'}
+          data-testid="teacher-assignments-view-list"
+          className={styles.viewTab}
+          onClick={() => handleViewChange('lista')}
+        >
+          <List size={16} aria-hidden="true" />
+          Lista
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'calendario'}
+          data-testid="teacher-assignments-view-calendar"
+          className={styles.viewTab}
+          onClick={() => handleViewChange('calendario')}
+        >
+          <CalendarDays size={16} aria-hidden="true" />
+          Calendario
+        </button>
+      </div>
 
       <div className={styles.callout} role="note" aria-label="Regla sobre microjuegos">
         <Info size={18} strokeWidth={1.75} className={styles.calloutIcon} aria-hidden="true" />
@@ -317,6 +374,13 @@ export function AsignacionesClient() {
         </div>
       )}
 
+      {activeView === 'calendario' ? (
+        <AssignmentsCalendarView
+          selectedGroup={selectedGroup}
+          selectedAvailability={selectedAvailability}
+          selectedUnit={selectedUnit}
+        />
+      ) : (
       <div className={styles.listSection}>
         <h2 id="assignments-list-heading" className="sr-only">
           Listado de asignaciones
@@ -510,6 +574,14 @@ export function AsignacionesClient() {
           </>
         )}
       </div>
+      )}
+
+      <CloneAssignmentsBatchModal
+        isOpen={isCloneModalOpen}
+        onClose={() => setIsCloneModalOpen(false)}
+        groups={groups}
+        onSuccess={handleCloneSuccess}
+      />
     </div>
   );
 }

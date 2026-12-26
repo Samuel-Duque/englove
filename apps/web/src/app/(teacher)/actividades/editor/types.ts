@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import {
   ActivityEditor,
+  ActivityMediaSupport,
   ActivityStatus,
   ActivityType,
   GameAnswerKey,
@@ -185,6 +186,7 @@ export interface FormSentenceItem {
   blanks: FormBlank[];
   weight?: string;
   explanation?: string;
+  media?: ActivityMediaSupport;
 }
 
 export interface OqQuestionItem {
@@ -192,6 +194,7 @@ export interface OqQuestionItem {
   prompt: string;
   rubric: string;
   maxLength: string;
+  media?: ActivityMediaSupport;
 }
 
 export interface TimedQuestionItem {

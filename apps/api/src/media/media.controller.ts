@@ -16,11 +16,12 @@ import {
 } from '@nestjs/common';
 import { MediaService } from './media.service';
 import { ActivityMediaService } from './activity-media.service';
+import { ActivityAudioService } from './activity-audio.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
 import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
-import { MediaUploadUrlDto, ActivityImageUploadUrlDto } from './dto/media.dto';
+import { MediaUploadUrlDto, ActivityImageUploadUrlDto, ActivityAudioUploadUrlDto } from './dto/media.dto';
 import {
   Role,
   MediaUploadUrlResponse,
@@ -28,6 +29,9 @@ import {
   MediaConfirmResponse,
   ActivityImageUploadUrlResponse,
   ActivityImageConfirmResponse,
+  ActivityAudioUploadUrlResponse,
+  ActivityAudioConfirmResponse,
+  ActivityAudioPlaybackUrlResponse,
 } from '@upward-english/shared';
 
 const uuidPipe = new ParseUUIDPipe({
@@ -47,7 +51,60 @@ export class MediaController {
     private readonly mediaService: MediaService,
     @Optional() private readonly activityMediaService?: ActivityMediaService,
     @Optional() private readonly rateLimiterService?: RateLimiterService,
+    @Optional() private readonly activityAudioService?: ActivityAudioService,
   ) {}
+
+  @Post('activity-audio/upload-url')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.CREATED)
+  async getActivityAudioUploadUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ActivityAudioUploadUrlDto,
+  ): Promise<ActivityAudioUploadUrlResponse> {
+    if (!this.activityAudioService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de audio docente no disponible',
+      });
+    }
+    this.rateLimiterService?.check(`api:user:activity-audio-upload:${user.id}`, 30, 60 * 1000);
+    return this.activityAudioService.createUploadUrl(user.organizationId, user.id, dto);
+  }
+
+  @Post('activity-audio/:id/confirm')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async confirmActivityAudio(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<ActivityAudioConfirmResponse> {
+    if (!this.activityAudioService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de audio docente no disponible',
+      });
+    }
+    return this.activityAudioService.confirmUpload(user.organizationId, id);
+  }
+
+  @Get('activity-audio/:id/url')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async getActivityAudioPlaybackUrl(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<ActivityAudioPlaybackUrlResponse> {
+    if (!this.activityAudioService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de audio docente no disponible',
+      });
+    }
+    return this.activityAudioService.getTeacherPlaybackUrl(user.organizationId, id);
+  }
 
   @Post('activity-images/upload-url')
   @Roles(Role.teacher)

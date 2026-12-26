@@ -117,6 +117,7 @@ export interface ActivityEntityLike {
   speaking_detail?: {
     prompt: string;
     example_url?: string | null;
+    media?: unknown;
     min_duration_seconds: number;
     max_duration_seconds: number;
     rubric?: string | null;
@@ -565,9 +566,13 @@ export function buildRuntimeView(
   } else if (activity.type === ActivityType.speaking) {
     const exampleUrl = activity.speaking_detail?.example_url?.trim() || undefined;
     const rubric = activity.speaking_detail?.rubric?.trim() || undefined;
+    const speakingMedia = isRecord(activity.speaking_detail?.media)
+      ? activity.speaking_detail.media
+      : undefined;
     rawConfig = {
       prompt: activity.speaking_detail?.prompt || '',
       ...(exampleUrl ? { exampleUrl } : {}),
+      ...(speakingMedia ? { media: speakingMedia } : {}),
       minDurationSeconds: activity.speaking_detail?.min_duration_seconds || 2,
       maxDurationSeconds: activity.speaking_detail?.max_duration_seconds || 120,
       ...(rubric ? { rubric } : {}),

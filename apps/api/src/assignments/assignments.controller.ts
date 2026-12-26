@@ -21,11 +21,12 @@ import { AttemptsService } from '../attempts/attempts.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
-import { CreateAssignmentDto, AssignmentQueryDto } from './dto/assignments.dto';
+import { CreateAssignmentDto, AssignmentQueryDto, CloneAssignmentsBatchDto } from './dto/assignments.dto';
 import {
   Role,
   AssignmentView,
   AssignmentItemAnalysisResponse,
+  CloneAssignmentsBatchResponse,
   CreateAssignmentResponse,
   AssignmentListResponse,
 } from '@upward-english/shared';
@@ -76,6 +77,15 @@ export class AssignmentsController {
     }
 
     return this.attemptsService.startAttempt(user.organizationId, user.studentId, id);
+  }
+
+  @Post('clone-batch')
+  @HttpCode(HttpStatus.CREATED)
+  async cloneBatch(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CloneAssignmentsBatchDto,
+  ): Promise<CloneAssignmentsBatchResponse> {
+    return this.assignmentsService.cloneBatch(user.organizationId, dto);
   }
 
   @Post()

@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ObservabilityService } from '../common/observability/observability.service';
 import { TenantContext } from '../common/tenant/tenant.context';
 
-export type AudioTranscodeKind = 'media_asset' | 'review_audio_asset';
+export type AudioTranscodeKind = 'media_asset' | 'review_audio_asset' | 'activity_audio_asset';
 
 export interface AudioTranscodeJob {
   kind: AudioTranscodeKind;

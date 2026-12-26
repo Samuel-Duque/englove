@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { Info, Plus, Trash2 } from 'lucide-react';
-import type { StructuredRubric } from '@upward-english/shared';
+import type { ActivityMediaSupport, StructuredRubric } from '@upward-english/shared';
 import { generateUuid } from './activity-editor-helpers';
+import { ActivityMediaSupportPicker } from './ActivityMediaSupportPicker';
 import { StructuredRubricBuilder } from './StructuredRubricBuilder';
 import { OqQuestionItem } from './types';
 import styles from '../activity-editor.module.css';
@@ -17,6 +18,11 @@ interface OpenQuestionEditorProps {
   onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
+  activityId?: string;
+  headerMedia?: ActivityMediaSupport;
+  onHeaderMediaChange?: (next: ActivityMediaSupport | undefined) => void;
+  totalImagesCount?: number;
+  totalAudiosCount?: number;
 }
 
 export function OpenQuestionEditor({
@@ -28,6 +34,11 @@ export function OpenQuestionEditor({
   onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
+  activityId,
+  headerMedia,
+  onHeaderMediaChange,
+  totalImagesCount = 0,
+  totalAudiosCount = 0,
 }: OpenQuestionEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -45,6 +56,19 @@ export function OpenQuestionEditor({
           className={styles.input}
         />
       </div>
+
+      {onHeaderMediaChange && (
+        <ActivityMediaSupportPicker
+          idPrefix="oq-header"
+          label="Apoyo multimedia de la actividad (opcional)"
+          activityId={activityId}
+          value={headerMedia}
+          onChange={onHeaderMediaChange}
+          totalImagesCount={totalImagesCount}
+          totalAudiosCount={totalAudiosCount}
+          showGlobalCounter={true}
+        />
+      )}
 
       {onShowRubricToStudentChange && (
         <div className={styles.field}>
@@ -169,6 +193,22 @@ export function OpenQuestionEditor({
               />
             </div>
           </div>
+
+          {onHeaderMediaChange && (
+            <ActivityMediaSupportPicker
+              idPrefix={`oq-item-${idx}`}
+              label={`Apoyo multimedia para pregunta ${idx + 1} (opcional)`}
+              activityId={activityId}
+              value={q.media}
+              onChange={(next) =>
+                onQuestionsChange((prev) =>
+                  prev.map((item, i) => (i === idx ? { ...item, media: next } : item)),
+                )
+              }
+              totalImagesCount={totalImagesCount}
+              totalAudiosCount={totalAudiosCount}
+            />
+          )}
         </div>
       ))}
 
@@ -201,6 +241,11 @@ interface SpeakingEditorProps {
   onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
+  activityId?: string;
+  headerMedia?: ActivityMediaSupport;
+  onHeaderMediaChange?: (next: ActivityMediaSupport | undefined) => void;
+  totalImagesCount?: number;
+  totalAudiosCount?: number;
 }
 
 export function SpeakingEditor({
@@ -216,6 +261,11 @@ export function SpeakingEditor({
   onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
+  activityId,
+  headerMedia,
+  onHeaderMediaChange,
+  totalImagesCount = 0,
+  totalAudiosCount = 0,
 }: SpeakingEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -244,9 +294,22 @@ export function SpeakingEditor({
         />
       </div>
 
+      {onHeaderMediaChange && (
+        <ActivityMediaSupportPicker
+          idPrefix="sp-header"
+          label="Apoyo multimedia (imagen y/o audio modelo en la plataforma)"
+          activityId={activityId}
+          value={headerMedia}
+          onChange={onHeaderMediaChange}
+          totalImagesCount={totalImagesCount}
+          totalAudiosCount={totalAudiosCount}
+          showGlobalCounter={true}
+        />
+      )}
+
       <div className={styles.field}>
         <label htmlFor="sp-url" className={styles.label}>
-          URL de audio de ejemplo (HTTPS, opcional)
+          URL externa de audio de ejemplo (HTTPS, opcional / respaldo legacy)
         </label>
         <input
           id="sp-url"
@@ -259,6 +322,9 @@ export function SpeakingEditor({
           placeholder="https://assets.upwardenglish.edu/samples/intro.mp3"
           className={styles.input}
         />
+        <p className={styles.helperText}>
+          Si subes o grabas un audio arriba, tus estudiantes escucharán ese audio con prioridad sobre esta URL externa.
+        </p>
       </div>
 
       <div className={styles.gridTwo}>

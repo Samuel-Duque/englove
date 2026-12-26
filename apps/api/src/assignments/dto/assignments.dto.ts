@@ -4,6 +4,7 @@ import {
   IsUUID,
   IsArray,
   ArrayNotEmpty,
+  ArrayMaxSize,
   IsOptional,
   IsEnum,
   IsInt,
@@ -11,7 +12,7 @@ import {
   Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { AssignmentAvailability } from '@upward-english/shared';
+import { ASSIGNMENT_CLONE_BATCH_MAX, AssignmentAvailability } from '@upward-english/shared';
 import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 export function isValidIsoWithTimezone(value: unknown): boolean {
@@ -130,6 +131,14 @@ export class AssignmentQueryDto {
   unitId?: string;
 
   @IsOptional()
+  @IsIsoWithTimezone()
+  from?: string;
+
+  @IsOptional()
+  @IsIsoWithTimezone()
+  to?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -139,6 +148,23 @@ export class AssignmentQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(200)
   limit?: number;
+}
+
+export class CloneAssignmentsBatchDto {
+  @IsArray()
+  @ArrayNotEmpty({ message: 'Selecciona al menos una asignación' })
+  @ArrayMaxSize(ASSIGNMENT_CLONE_BATCH_MAX, {
+    message: `Puedes clonar máximo ${ASSIGNMENT_CLONE_BATCH_MAX} asignaciones por lote`,
+  })
+  @IsUUID('4', { each: true, message: 'Cada asignación debe ser un UUID v4 válido' })
+  @ArrayUniqueValues({ message: 'Selecciona cada asignación una sola vez' })
+  sourceAssignmentIds!: string[];
+
+  @IsUUID('4', { message: 'El grupo destino debe ser un UUID v4 válido' })
+  targetGroupId!: string;
+
+  @IsIsoWithTimezone({ message: 'Revisa la fecha y hora de inicio para el grupo destino' })
+  anchorOpensAt!: string;
 }

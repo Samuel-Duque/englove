@@ -282,6 +282,10 @@ const ReviewMediaAssetViewSchema = z.object({
   isConverted: z.boolean().optional().default(false),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   retentionUntil: z.string().nullable().optional().default(null),
+  isPortfolioHighlight: z.boolean().optional().default(false),
+  // guardrails-ignore G-C03: timestamp de solo lectura devuelto por el servidor
+  portfolioPinnedAt: z.string().nullable().optional().default(null),
+  portfolioNote: z.string().nullable().optional().default(null),
 });
 
 const ReviewListItemViewSchema = z.object({
@@ -292,6 +296,7 @@ const ReviewListItemViewSchema = z.object({
   attempt: ReviewAttemptSummaryViewSchema,
   review: ReviewFeedbackViewSchema.nullable().optional().default(null),
   mediaAsset: ReviewMediaAssetViewSchema.nullable().optional().default(null),
+  studentPortfolioCount: z.number().int().min(0).optional().default(0),
 });
 
 export type ReviewListItemView = z.infer<typeof ReviewListItemViewSchema>;

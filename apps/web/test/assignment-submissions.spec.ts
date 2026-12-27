@@ -133,6 +133,7 @@ function makeReviewItem(overrides: {
     },
     review: null,
     mediaAsset: null,
+    studentPortfolioCount: 0,
   };
 }
 

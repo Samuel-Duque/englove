@@ -138,6 +138,9 @@ export interface ReviewListItemInput {
     duration_seconds: number | null;
     converted_key: string | null;
     retention_until: Date | null;
+    is_portfolio_highlight?: boolean;
+    portfolio_pinned_at?: Date | null;
+    portfolio_note?: string | null;
   }>;
   previous_attempt?: {
     retry_extend_until?: Date | null;
@@ -145,7 +148,10 @@ export interface ReviewListItemInput {
   next_attempt?: unknown;
 }
 
-export function mapToReviewListItem(att: ReviewListItemInput): ReviewListItemView {
+export function mapToReviewListItem(
+  att: ReviewListItemInput,
+  studentPortfolioCount = 0,
+): ReviewListItemView {
   const rawScore = att.score !== null ? Number(att.score) : null;
   const effectiveDueAt = (att.previous_attempt?.retry_extend_until ?? att.assignment.due_at).toISOString();
 
@@ -210,8 +216,12 @@ export function mapToReviewListItem(att: ReviewListItemInput): ReviewListItemVie
           durationSeconds: media.duration_seconds ?? null,
           isConverted: Boolean(media.converted_key),
           retentionUntil: media.retention_until?.toISOString() ?? null,
+          isPortfolioHighlight: Boolean(media.is_portfolio_highlight),
+          portfolioPinnedAt: media.portfolio_pinned_at?.toISOString() ?? null,
+          portfolioNote: media.portfolio_note ?? null,
         }
       : null,
+    studentPortfolioCount,
   };
 }
 

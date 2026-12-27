@@ -13,6 +13,8 @@ import {
   ActivityType,
   ActivityStatus,
   Level,
+  SKILL_TAGS,
+  SKILL_TAG_DISPLAY_LABELS,
   UnitListResponse,
   UnitListResponseSchema,
   type ConvertibleGameMechanic,
@@ -49,6 +51,7 @@ export function ActividadesClient() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [levelFilter, setLevelFilter] = useState<string>('all');
   const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [skillFilter, setSkillFilter] = useState<string>('all');
   const [isUnitsModalOpen, setIsUnitsModalOpen] = useState(false);
   const [deletingActivity, setDeletingActivity] = useState<ActivitySummary | null>(null);
   const [convertingActivity, setConvertingActivity] = useState<{
@@ -73,7 +76,15 @@ export function ActividadesClient() {
       : allUnits.filter((unit) => unit.level === levelFilter);
 
   const activitiesQuery = useQuery({
-    queryKey: ['teacher', 'activities', statusFilter, typeFilter, levelFilter, unitFilter],
+    queryKey: [
+      'teacher',
+      'activities',
+      statusFilter,
+      typeFilter,
+      levelFilter,
+      unitFilter,
+      skillFilter,
+    ],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (statusFilter === 'archived') {
@@ -87,6 +98,9 @@ export function ActividadesClient() {
       }
       if (unitFilter !== 'all') {
         params.set('unitId', unitFilter);
+      }
+      if (skillFilter !== 'all') {
+        params.set('skillTag', skillFilter);
       }
       params.set('limit', '100');
       return apiFetch<ActivityListResponse>(`/api/v1/activities?${params.toString()}`, {
@@ -200,7 +214,8 @@ export function ActividadesClient() {
     statusFilter !== 'active' ||
     typeFilter !== 'all' ||
     levelFilter !== 'all' ||
-    unitFilter !== 'all';
+    unitFilter !== 'all' ||
+    skillFilter !== 'all';
 
   return (
     <div className={styles.page}>
@@ -362,6 +377,27 @@ export function ActividadesClient() {
               ))}
             </select>
           </div>
+
+          <div className={styles.filterField}>
+            <label htmlFor="filter-skill" className={styles.filterLabel}>
+              Habilidad
+            </label>
+            <select
+              id="filter-skill"
+              name="filter-skill"
+              data-testid="teacher-activities-skill-filter"
+              value={skillFilter}
+              onChange={(e) => setSkillFilter(e.target.value)}
+              className={styles.select}
+            >
+              <option value="all">Todas las habilidades</option>
+              {SKILL_TAGS.map((skill) => (
+                <option key={skill} value={skill}>
+                  {SKILL_TAG_DISPLAY_LABELS[skill]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <p className={styles.totalCount}>
@@ -425,6 +461,7 @@ export function ActividadesClient() {
                     setTypeFilter('all');
                     setLevelFilter('all');
                     setUnitFilter('all');
+                    setSkillFilter('all');
                   }}
                   className={styles.secondaryButton}
                 >

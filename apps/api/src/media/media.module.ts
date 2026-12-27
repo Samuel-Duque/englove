@@ -5,9 +5,11 @@ import { MediaService } from './media.service';
 import { ActivityMediaService } from './activity-media.service';
 import { ActivityAudioService } from './activity-audio.service';
 import { ReviewAudioService } from './review-audio.service';
+import { PortfolioService } from './portfolio.service';
 import { SerialAudioTranscodeQueue } from './serial-audio-transcode.queue';
 import { MediaController } from './media.controller';
 import { MeAttemptAudioController } from './me-attempt-audio.controller';
+import { MePortfolioController } from './me-portfolio.controller';
 import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 
 @Module({
@@ -26,13 +28,14 @@ import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service
       },
     }),
   ],
-  controllers: [MediaController, MeAttemptAudioController],
+  controllers: [MediaController, MeAttemptAudioController, MePortfolioController],
   providers: [
     SerialAudioTranscodeQueue,
     MediaService,
     ActivityAudioService,
     ActivityMediaService,
     ReviewAudioService,
+    PortfolioService,
     RateLimiterService,
   ],
   exports: [
@@ -41,6 +44,7 @@ import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service
     ActivityAudioService,
     ActivityMediaService,
     ReviewAudioService,
+    PortfolioService,
   ],
 })
 export class MediaModule {}

@@ -742,6 +742,149 @@
   line-height: 1.45;
 }
 
+.portfolioBox {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 10px;
+  background: var(--surface-card);
+  border: 2px dashed var(--border-dashed);
+}
+
+.portfolioBoxHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.portfolioBoxTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.portfolioCountPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.portfolioNoteLabel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.portfolioNoteInput {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.portfolioNoteInput:disabled {
+  opacity: 0.6;
+}
+
+.portfolioLimitHint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--accent-warm-ink);
+  line-height: 1.4;
+}
+
+.portfolioLimitHint a {
+  color: var(--accent-primary-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.portfolioActions,
+.portfolioModalActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.portfolioPrimaryBtn,
+.portfolioSecondaryBtn,
+.portfolioRemoveBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-btn);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.portfolioPrimaryBtn {
+  border: 2px solid var(--border-strong);
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+.portfolioSecondaryBtn {
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+}
+
+.portfolioRemoveBtn {
+  border: 2px solid var(--accent-danger-border);
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger-ink);
+}
+
+.portfolioPrimaryBtn:disabled,
+.portfolioSecondaryBtn:disabled,
+.portfolioRemoveBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.portfolioFeedbackOk {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--status-ok-ink);
+}
+
+.portfolioFeedbackErr {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-danger-ink);
+}
+
+.portfolioModalCopy {
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
 .sectionHeading {
   margin: 0;
   font-family: var(--font-upward-display), sans-serif;

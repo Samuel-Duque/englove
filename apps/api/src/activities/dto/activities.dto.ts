@@ -3,6 +3,9 @@ import {
   IsEnum,
   IsOptional,
   IsInt,
+  IsArray,
+  ArrayMaxSize,
+  ArrayUnique,
   Min,
   Max,
   MinLength,
@@ -13,7 +16,14 @@ import {
   IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ActivityStatus, ActivityType, GameMechanic, Level } from '@upward-english/shared';
+import {
+  ACTIVITY_MAX_SKILL_TAGS,
+  ActivityStatus,
+  ActivityType,
+  GameMechanic,
+  Level,
+  SkillTag,
+} from '@upward-english/shared';
 import { IsUnitFilter } from '../../units/dto/unit-filter.validator';
 
 export class CreateActivityDto {
@@ -32,6 +42,13 @@ export class CreateActivityDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsUUID('4')
   unitId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ACTIVITY_MAX_SKILL_TAGS)
+  @ArrayUnique()
+  @IsEnum(SkillTag, { each: true })
+  skillTags?: SkillTag[];
 
   @IsDefined()
   config!: unknown;
@@ -69,6 +86,13 @@ export class UpdateActivityDto {
   @ValidateIf((_, value) => value !== null && value !== undefined)
   @IsUUID('4')
   unitId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ACTIVITY_MAX_SKILL_TAGS)
+  @ArrayUnique()
+  @IsEnum(SkillTag, { each: true })
+  skillTags?: SkillTag[];
 
   @IsOptional()
   config?: unknown;
@@ -120,6 +144,10 @@ export class ActivityQueryDto {
   @IsOptional()
   @IsUnitFilter()
   unitId?: string;
+
+  @IsOptional()
+  @IsEnum(SkillTag)
+  skillTag?: SkillTag;
 }
 
 export class ConvertGameMechanicDto {

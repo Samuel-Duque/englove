@@ -136,3 +136,13 @@ export const FeedbackSnippetCategory = {
 export type FeedbackSnippetCategory =
   (typeof FeedbackSnippetCategory)[keyof typeof FeedbackSnippetCategory];
 
+export const SkillTag = {
+  listening: 'listening',
+  speaking: 'speaking',
+  reading: 'reading',
+  writing: 'writing',
+  vocabulary: 'vocabulary',
+  grammar: 'grammar',
+} as const;
+export type SkillTag = (typeof SkillTag)[keyof typeof SkillTag];
+

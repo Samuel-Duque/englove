@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActivityStatus, ActivityType, GameMechanic, Level } from '../enums';
+import { ActivityStatus, ActivityType, GameMechanic, Level, SkillTag } from '../enums';
 import { UnitRefSchema } from './units';
 import { CONVERTIBLE_GAME_MECHANICS, GAME_CONVERSION_DIRECTIONS } from '../activities/game-conversion';
 
@@ -13,6 +13,7 @@ export const ActivitySummarySchema = z.object({
   version: z.number().int().optional().default(1),
   parentId: z.string().nullable().optional().default(null),
   unit: UnitRefSchema.nullable().optional().default(null),
+  skillTags: z.array(z.nativeEnum(SkillTag)).optional().default([]),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   createdAt: z.string().optional().default(() => new Date().toISOString()),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor

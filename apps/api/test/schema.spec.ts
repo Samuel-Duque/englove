@@ -431,4 +431,57 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(listeningBody).toMatch(/@@map\("listening_details"\)/);
     expect(prismaServiceContent).toMatch(/listeningDetail:\s*\{[\s\S]*?answer_key:\s*true/);
   });
+
+  it('SPEC-24 RF-1: enum SkillTag (6 valores), Activity.skill_tags y columnas/índice de portafolio en MediaAsset manteniendo 37 modelos (36 tenant)', () => {
+    const spec24MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261227180000_spec24_skill_tags_and_voice_portfolio/migration.sql',
+    );
+    const spec24Migration = fs.readFileSync(spec24MigrationPath, 'utf8');
+
+    expect(schemaContent).toMatch(
+      /enum\s+SkillTag\s*\{[\s\S]*?\blistening\b[\s\S]*?\bspeaking\b[\s\S]*?\breading\b[\s\S]*?\bwriting\b[\s\S]*?\bvocabulary\b[\s\S]*?\bgrammar\b[\s\S]*?\}/,
+    );
+    const skillTagBlock = schemaContent.match(/enum\s+SkillTag\s*\{([^}]*)\}/)?.[1] ?? '';
+    const skillTagValues = skillTagBlock
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('//'));
+    expect(skillTagValues).toEqual([
+      'listening',
+      'speaking',
+      'reading',
+      'writing',
+      'vocabulary',
+      'grammar',
+    ]);
+
+    const activityBody = schemaContent.match(/model\s+Activity\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(activityBody).toMatch(/skill_tags\s+SkillTag\[\]\s+@default\(\[\]\)\s+@map\("skill_tags"\)/);
+
+    const mediaBody = schemaContent.match(/model\s+MediaAsset\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(mediaBody).toMatch(
+      /is_portfolio_highlight\s+Boolean\s+@default\(false\)\s+@map\("is_portfolio_highlight"\)/,
+    );
+    expect(mediaBody).toMatch(
+      /portfolio_pinned_at\s+DateTime\?\s+@db\.Timestamptz\s+@map\("portfolio_pinned_at"\)/,
+    );
+    expect(mediaBody).toMatch(
+      /portfolio_note\s+String\?\s+@db\.VarChar\(300\)\s+@map\("portfolio_note"\)/,
+    );
+    expect(mediaBody).toMatch(
+      /@@index\(\[organization_id,\s*student_id,\s*is_portfolio_highlight\]\)/,
+    );
+
+    expect(spec24Migration).toContain('CREATE TYPE "SkillTag" AS ENUM');
+    expect(spec24Migration).toContain('ALTER TABLE "activities"');
+    expect(spec24Migration).toContain('ADD COLUMN "skill_tags" "SkillTag"[] NOT NULL');
+    expect(spec24Migration).toContain('ALTER TABLE "media_assets"');
+    expect(spec24Migration).toContain('ADD COLUMN "is_portfolio_highlight" BOOLEAN NOT NULL DEFAULT false');
+    expect(spec24Migration).toContain('ADD COLUMN "portfolio_pinned_at" TIMESTAMPTZ');
+    expect(spec24Migration).toContain('ADD COLUMN "portfolio_note" VARCHAR(300)');
+    expect(spec24Migration).toContain(
+      'CREATE INDEX "media_assets_organization_id_student_id_is_portfolio_highlight_idx"',
+    );
+  });
 });

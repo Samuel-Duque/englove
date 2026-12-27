@@ -2,7 +2,16 @@
 
 import React from 'react';
 import { Lock } from 'lucide-react';
-import { ActivityType, Level, type UnitRef, type UnitView } from '@upward-english/shared';
+import {
+  ActivityType,
+  Level,
+  SKILL_TAG_DISPLAY_LABELS,
+  SKILL_TAGS,
+  ACTIVITY_MAX_SKILL_TAGS,
+  type SkillTag,
+  type UnitRef,
+  type UnitView,
+} from '@upward-english/shared';
 import {
   GameMechanicType,
   activityTypeOptions,
@@ -31,6 +40,8 @@ interface ActivityMetadataSectionProps {
   onExpectedDurationChange: (next: string) => void;
   minPlausible: string;
   onMinPlausibleChange: (next: string) => void;
+  skillTags: SkillTag[];
+  onSkillTagsChange: (next: SkillTag[]) => void;
 }
 
 export function ActivityMetadataSection({
@@ -52,7 +63,18 @@ export function ActivityMetadataSection({
   onExpectedDurationChange,
   minPlausible,
   onMinPlausibleChange,
+  skillTags,
+  onSkillTagsChange,
 }: ActivityMetadataSectionProps) {
+  const handleToggleSkill = (skill: SkillTag) => {
+    if (skillTags.includes(skill)) {
+      onSkillTagsChange(skillTags.filter((item) => item !== skill));
+      return;
+    }
+    if (skillTags.length >= ACTIVITY_MAX_SKILL_TAGS) return;
+    onSkillTagsChange([...skillTags, skill]);
+  };
+  const maxSkillsReached = skillTags.length >= ACTIVITY_MAX_SKILL_TAGS;
   return (
     <>
       {!isEditing && (
@@ -400,6 +422,43 @@ export function ActivityMetadataSection({
               </div>
             </>
           )}
+
+          <fieldset
+            className={styles.skillTagsFieldset}
+            data-testid="teacher-activity-skill-tags"
+          >
+            <legend className={styles.skillTagsLegend}>
+              Habilidades trabajadas (opcional, máx. {ACTIVITY_MAX_SKILL_TAGS})
+              <span className={`${styles.skillTagsCounter} ${styles.tabular}`}>
+                {skillTags.length}/{ACTIVITY_MAX_SKILL_TAGS}
+              </span>
+            </legend>
+            <div className={styles.skillTagsGrid}>
+              {SKILL_TAGS.map((skill) => {
+                const selected = skillTags.includes(skill);
+                const disabled = !selected && maxSkillsReached;
+                return (
+                  <button
+                    key={skill}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    data-testid={`teacher-activity-skill-tag-${skill}`}
+                    data-selected={selected ? 'true' : undefined}
+                    onClick={() => handleToggleSkill(skill)}
+                    className={styles.skillTagButton}
+                  >
+                    {SKILL_TAG_DISPLAY_LABELS[skill]}
+                  </button>
+                );
+              })}
+            </div>
+            {maxSkillsReached && (
+              <p className={styles.helperText} role="status">
+                Máximo {ACTIVITY_MAX_SKILL_TAGS} habilidades por actividad.
+              </p>
+            )}
+          </fieldset>
         </div>
       </section>
     </>

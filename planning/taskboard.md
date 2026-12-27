@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 27 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 24 (`SPEC-12` `Verificada`; `SPEC-13` a `SPEC-23` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-285`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 27 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 25 (`SPEC-12` `Verificada`; `SPEC-13` a `SPEC-24` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-295`) en `Hecho`. La Etapa 26 (`SPEC-25` — Resúmenes semanales opcionales por correo a acudientes) se encuentra redactada en `Borrador` (`SPEC-25` en `En curso`, `ENG-300` a `ENG-305` en `Backlog` hasta su aprobación formal). Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 227     |
-| En curso  | 0       |
+| Hecho     | 234     |
+| En curso  | 1       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
-| Backlog   | 0       |
-| **Total** | **227** |
+| Backlog   | 6       |
+| **Total** | **241** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -534,6 +534,34 @@ Compuerta SDD cumplida e implementación finalizada: [`SPEC-23`](../specs/SPEC-2
 | ENG-283 | Renderizador `ListeningRunner` en `/actividad/[attemptId]` reutilizando `ActivityAudioPlayer` (`>= 48 px`, `0.8×`/`1.0×`, pausa mutua TTS Kids, contador persistente `maxPlays` sin penalizar errores de red) y `CorrectionFeedback` extendido en recibo y `/feedback` con revelación diferida de `explanations` y `transcript` (RF-7) | P1 | SPEC-23, ENG-281 | SPEC-23 | Hecho |
 | ENG-284 | Integración transversal: `ACTIVITY_TYPE_LABELS`, selector de 6 tipos en `/actividades/nueva`, filtros en `/actividades`, `/asignaciones`, `/asignaciones/[id]` (diagnóstico por pregunta), `/revision` y `/estadisticas`, y actualización de la skill `upward-english-cefr-content` (`.agents/`, `.claude/`, `.kiro/` y `validate-cefr-content.mjs`) (RF-8) | P1 | SPEC-23, ENG-281, ENG-282, ENG-283 | SPEC-23 | Hecho |
 | ENG-285 | Cierre y verificación de `SPEC-23`: pruebas en PostgreSQL 18 + MinIO real + `ffprobe`/`ffmpeg` reales (ocultamiento `answer_key`/`transcript`, scoring MC/VF, `audioPlayCount` tras recarga y `409 AUDIO_MAX_PLAYS_REACHED`, clonado R2, `item-analysis` y CSV `es-CO`), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` `0` errores y actualización de `planning/manual-profesora.md` (RF-9) | P1 | ENG-280 a ENG-284 | SPEC-23 | Hecho |
+
+### Etapa 25 — Mapa de dominio por habilidades y portafolio de voz (`SPEC-24`, `FEAT-14`)
+
+Compuerta SDD cumplida: [`SPEC-24`](../specs/SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) figura **`Implementada`** (2026-12-27, Ronda 33, Decisión 167; `ENG-290`–`ENG-295` en `Hecho`, pendiente validación manual en dispositivos reales Safari iOS y Android Chrome para `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-24 | Redactar y aprobar `SPEC-24` — Mapa de dominio por habilidades y portafolio de voz (`FEAT-14`: enum `SkillTag`, `Activity.skill_tags`, `skillMastery[]`, portafolio longitudinal de voz en `MediaAsset` con tope atómico `5`/alumno, gracia `7d`, blindaje de retención nocturna y baja física en `DELETE /students/:id`, y vista `/progreso`; Decisión 167) | P1 | `SPEC-19`, `SPEC-23`, Ronda 33 (`Q24-01`–`Q24-03`) | SPEC-24 | Hecho |
+| ENG-290 | Enum `SkillTag` (6 habilidades), contratos Zod en `packages/shared`, migración Prisma aditiva (`Activity.skill_tags`, `MediaAsset.is_portfolio_highlight`, `portfolio_pinned_at`, `portfolio_note` e índice `(organization_id, student_id, is_portfolio_highlight)`) y `schema.spec.ts` (RF-1) | P1 | SPEC-24 | SPEC-24 | Hecho |
+| ENG-291 | Soporte de `skillTags` (`0..3` únicos) en `ActivitiesModule` (CRUD, filtro, herencia en `duplicateActivity` y `convert-mechanic`) y agregado `skillMastery[]` en `StudentStatsService` (`GET /api/v1/stats/students/:id`, excluyendo `game` y `< 500 ms` p95) (RF-2, RF-3) | P1 | SPEC-24, ENG-290 | SPEC-24 | Hecho |
+| ENG-292 | Endpoints de portafolio (`PATCH /reviews/media/:mediaId/portfolio` con tope atómico `5` y gracia `7d`, `GET /students/:id/portfolio`, `GET /me/portfolio` y `GET /me/portfolio/:mediaId/audio-url` anti-IDOR), extensión en `ReviewsService`, exclusión `is_portfolio_highlight: false` en `MaintenanceService.runAudioRetention()` y borrado físico en R2 dentro de `DELETE /students/:id` (RF-4, RF-5, RF-6) | P1 | SPEC-24, ENG-290 | SPEC-24 | Hecho |
+| ENG-293 | UI docente (`SPEC-15`): selector `skillTags` (`0..3`) en `ActivityMetadataSection`, curación de portafolio en `/revision` con nota y modal de gracia `7d`, y bloques «Dominio por habilidades» (barras accesibles) + «Portafolio longitudinal de voz (X/5)» en `/estadisticas/estudiantes/[id]` (RF-7) | P1 | SPEC-24, ENG-291, ENG-292 | SPEC-24 | Hecho |
+| ENG-294 | UI estudiante (Kids y Teens, WCAG 2.2 AA): sección «Mi portafolio de voz» en `/progreso` con línea de tiempo comparativa y reproductor accesible en línea (`>= 48 px`, pausa mutua TTS Kids, sin descarga local y limpieza en logout) (RF-8) | P1 | SPEC-24, ENG-292 | SPEC-24 | Hecho |
+| ENG-295 | Cierre y verificación de `SPEC-24`: pruebas en PostgreSQL 18 + MinIO real (regresión exclusión en `audio_retention`, tope atómico `5`, gracia `7d`, borrado físico R2 en `DELETE /students/:id`, anti-IDOR alumno B ≠ A, `skillMastery[]` `< 500 ms`), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` `0` errores y actualización de `planning/manual-profesora.md` (RF-9) | P1 | ENG-290 a ENG-294 | SPEC-24 | Hecho |
+
+### Etapa 26 — Resúmenes semanales opcionales por correo a acudientes (`SPEC-25`, `FEAT-13`)
+
+Compuerta SDD activa: [`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) figura en **`Borrador`** (2026-12-27, pendiente cierre de `Q25-01`–`Q25-03` en Ronda 34 y aprobación explícita del líder). Ninguna tarea `ENG-300` a `ENG-305` puede pasar a `En curso` hasta que `SPEC-25` esté `Aprobada`.
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-25 | Redactar y aprobar `SPEC-25` — Resúmenes semanales opcionales por correo a acudientes (`FEAT-13`: 3 columnas opt-in en `Student`, tabla `WeeklySummaryDelivery`, flag `guardian_summaries` apagado por defecto, plantilla sin notas numéricas con HMAC + RFC 8058, cron escalonado con tope diario Resend Free, baja pública `/baja-resumen` sin enumeración y UI docente) | P1 | `SPEC-24`, Ronda 34 (`Q25-01`–`Q25-03`) | SPEC-25 | En curso |
+| ENG-300 | Contratos Zod en `packages/shared` (`weekly-summaries.ts`, extensión de `StudentView` y `FeatureFlagsResponse`), migración Prisma aditiva (`38` modelos / `37` tenant: 3 columnas en `Student`, tabla `WeeklySummaryDelivery` y enum `WeeklySummaryDeliveryStatus`), seed del flag `guardian_summaries` (`enabled = false`, `daily_cap = 50`) y `schema.spec.ts` (RF-1) | P1 | SPEC-25 | SPEC-25 | Backlog |
+| ENG-301 | Servicio `WeeklySummaryService`, 9.ª plantilla `'guardian-weekly-summary'` en `apps/api/src/mail/templates.ts` (sin notas numéricas, firma HMAC `90d`, encabezados RFC 8058 `List-Unsubscribe`/`List-Unsubscribe-Post`) y cron escalonado en `MaintenanceService` (viernes `17:00` + sábado/domingo `10:00 America/Bogota`, `ScheduledJobRun`, tope diario `1..60`, omisión sin actividad/pendientes e idempotencia por semana ISO) (RF-2, RF-3, RF-4) | P1 | SPEC-25, ENG-300 | SPEC-25 | Backlog |
+| ENG-302 | Endpoint público firmado `POST /api/v1/public/weekly-summaries/unsubscribe` (JSON + RFC 8058, `timingSafeEqual`, sin enumeración, rate limit `20 req/min` por IP) y gestión docente en `StudentsModule` (`PATCH /students/:id`, `POST /students/:id/approve`, validaciones `422`/`409` y cascada en `DELETE /students/:id`) y `FeatureFlagsModule` (`PATCH /feature-flags/guardian_summaries`) (RF-5, RF-6) | P1 | SPEC-25, ENG-300 | SPEC-25 | Backlog |
+| ENG-303 | UI docente (`SPEC-15`): tarjeta global «Resúmenes semanales a acudientes» en `/inicio`, campo `Correo del acudiente` + switch opt-in + insignia/modal de reactivación tras baja en `/alumnos/[id]` (y correo opcional en aprobación de solicitudes), más página pública accesible `/baja-resumen` habilitada en `proxy.ts` con `no-referrer` y `noindex` (RF-7, RF-8) | P1 | SPEC-25, ENG-302 | SPEC-25 | Backlog |
+| ENG-304 | Pruebas integrales en PostgreSQL 18 + Mailpit real: `0` correos con flag/opt-in apagado o sin actividad/pendientes, `0` duplicados por semana ISO, respeto estricto a `dailyCap` con escalonamiento entre días, ausencia explícita de notas numéricas y feedback en HTML/texto, baja en 1 clic (JSON y RFC 8058) sin enumeración, bloqueo de reactivación sin `confirmResubscribe`, cascada en `DELETE /students/:id` y cero PII en logs (RF-9) | P1 | ENG-300 a ENG-302 | SPEC-25 | Backlog |
+| ENG-305 | Cierre y verificación de `SPEC-25`: Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` `0` errores (verificando `G-C05`) y actualización de `planning/manual-profesora.md` (RF-9) | P1 | ENG-300 a ENG-304 | SPEC-25 | Backlog |
 
 ---
 

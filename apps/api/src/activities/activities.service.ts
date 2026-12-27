@@ -20,12 +20,14 @@ import {
   ACTIVITY_NON_GAME_MAX_AUDIOS,
   ACTIVITY_NON_GAME_MAX_IMAGES,
   LISTENING_MAX_AUDIOS,
+  ActivitySkillTagsSchema,
   ActivityStatus,
   ActivityType,
   ActivitySummary,
   ActivityEditor,
   ActivityListResponse,
   MediaAssetStatus,
+  SkillTag,
   resolveActivityDurations,
   validateActivityPayload,
   ActivityValidationError,
@@ -99,6 +101,7 @@ interface ActivityWithDetails {
   parent_id: string | null;
   expected_duration_seconds: number | null;
   min_plausible_seconds: number | null;
+  skill_tags?: SkillTag[];
   created_by: string;
   created_at: Date;
   updated_at: Date;
@@ -395,6 +398,19 @@ export class ActivitiesService {
     return unit.id;
   }
 
+  private validateSkillTags(raw: SkillTag[] | undefined): SkillTag[] {
+    if (!raw || raw.length === 0) return [];
+    const parsed = ActivitySkillTagsSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: parsed.error.issues[0]?.message ?? 'Las habilidades seleccionadas no son válidas',
+      });
+    }
+    return parsed.data;
+  }
+
   private toActivitySummary(activity: {
     id: string;
     title: string;
@@ -404,6 +420,7 @@ export class ActivitiesService {
     version: number;
     parent_id: string | null;
     unit?: RawUnitRef | null;
+    skill_tags?: SkillTag[];
     game_detail?: { mechanic: unknown } | null;
     created_at: Date;
     updated_at: Date;
@@ -421,6 +438,7 @@ export class ActivitiesService {
       version: activity.version,
       parentId: activity.parent_id,
       unit: toUnitRef(activity.unit),
+      skillTags: Array.isArray(activity.skill_tags) ? activity.skill_tags : [],
       createdAt: activity.created_at.toISOString(),
       updatedAt: activity.updated_at.toISOString(),
     };
@@ -566,6 +584,10 @@ export class ActivitiesService {
       where.unit_id = query.unitId;
     }
 
+    if (query.skillTag) {
+      where.skill_tags = { has: query.skillTag };
+    }
+
     const [total, items] = await Promise.all([
       this.prisma.activity.count({
         where: {
@@ -677,6 +699,8 @@ export class ActivitiesService {
       false,
     );
 
+    const validatedSkillTags = this.validateSkillTags(dto.skillTags);
+
     let durations;
     try {
       durations = resolveActivityDurations(dto.type, validConfig, {
@@ -710,6 +734,7 @@ export class ActivitiesService {
           status: ActivityStatus.draft,
           version: 1,
           parent_id: null,
+          skill_tags: validatedSkillTags,
           created_by: userId,
           expected_duration_seconds: durations.expectedDurationSeconds,
           min_plausible_seconds: durations.minPlausibleSeconds,
@@ -898,6 +923,7 @@ export class ActivitiesService {
       dto.title !== undefined ||
       dto.level !== undefined ||
       dto.unitId !== undefined ||
+      dto.skillTags !== undefined ||
       dto.config !== undefined ||
       dto.answerKey !== undefined ||
       dto.expectedDurationSeconds !== undefined ||
@@ -1034,12 +1060,16 @@ export class ActivitiesService {
         activity.level,
       );
 
+      const validatedSkillTags =
+        dto.skillTags !== undefined ? this.validateSkillTags(dto.skillTags) : undefined;
+
       await tx.activity.update({
         where: { id: activity.id, organization_id: organizationId },
         data: {
           title: trimmedTitle,
           level: dto.level,
           ...(validatedUnitId !== undefined ? { unit_id: validatedUnitId } : {}),
+          ...(validatedSkillTags !== undefined ? { skill_tags: validatedSkillTags } : {}),
           expected_duration_seconds: durations ? durations.expectedDurationSeconds : undefined,
           min_plausible_seconds: durations ? durations.minPlausibleSeconds : undefined,
         },
@@ -1357,6 +1387,7 @@ export class ActivitiesService {
             status: ActivityStatus.draft,
             version: source.version + 1,
             parent_id: source.id,
+            skill_tags: Array.isArray(source.skill_tags) ? [...source.skill_tags] : [],
             created_by: userId,
             expected_duration_seconds: source.expected_duration_seconds,
             min_plausible_seconds: source.min_plausible_seconds,
@@ -1669,6 +1700,7 @@ export class ActivitiesService {
             status: ActivityStatus.draft,
             version: 1,
             parent_id: null,
+            skill_tags: Array.isArray(source.skill_tags) ? [...source.skill_tags] : [],
             created_by: userId,
             expected_duration_seconds: durations.expectedDurationSeconds,
             min_plausible_seconds: durations.minPlausibleSeconds,

@@ -126,11 +126,31 @@ export class ReviewsService {
       }),
     ]);
 
-    const items = attempts
-      .filter((att): att is typeof att & { assignment: NonNullable<typeof att.assignment> } =>
+    const validAttempts = attempts.filter(
+      (att): att is typeof att & { assignment: NonNullable<typeof att.assignment> } =>
         Boolean(att.assignment),
-      )
-      .map((att) => mapToReviewListItem(att));
+    );
+
+    const portfolioCounts = new Map<string, number>();
+    const studentIds = Array.from(new Set(validAttempts.map((att) => att.student.id)));
+    if (studentIds.length > 0 && typeof this.prisma.mediaAsset?.findMany === 'function') {
+      const highlightedAssets = await this.prisma.mediaAsset.findMany({
+        where: {
+          organization_id: organizationId,
+          student_id: { in: studentIds },
+          status: MediaAssetStatus.ready,
+          is_portfolio_highlight: true,
+        },
+        select: { student_id: true },
+      });
+      for (const row of highlightedAssets) {
+        portfolioCounts.set(row.student_id, (portfolioCounts.get(row.student_id) ?? 0) + 1);
+      }
+    }
+
+    const items = validAttempts.map((att) =>
+      mapToReviewListItem(att, portfolioCounts.get(att.student.id) ?? 0),
+    );
 
     return {
       items,
@@ -238,7 +258,21 @@ export class ReviewsService {
         : null,
     }));
 
-    const baseItem = mapToReviewListItem({ ...attempt, assignment: attempt.assignment });
+    const studentPortfolioCount =
+      typeof this.prisma.mediaAsset?.count === 'function'
+        ? await this.prisma.mediaAsset.count({
+            where: {
+              organization_id: organizationId,
+              student_id: attempt.student_id,
+              status: MediaAssetStatus.ready,
+              is_portfolio_highlight: true,
+            },
+          })
+        : 0;
+    const baseItem = mapToReviewListItem(
+      { ...attempt, assignment: attempt.assignment },
+      studentPortfolioCount,
+    );
     const { rubric: structuredRubric } = extractActivityStructuredRubric(act);
     return { ...baseItem, items, answers, structuredRubric, attemptHistory };
   }

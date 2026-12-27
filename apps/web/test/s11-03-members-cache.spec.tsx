@@ -155,6 +155,7 @@ const GRADED_REVIEWS_WITH_105: ReviewListResponse = {
       },
       review: null,
       mediaAsset: null,
+      studentPortfolioCount: 0,
     },
   ],
   total: 1,

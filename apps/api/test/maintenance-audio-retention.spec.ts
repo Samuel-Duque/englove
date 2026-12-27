@@ -68,6 +68,21 @@ describe('SPEC-07 RF-11: Job nocturno de retención de audios en R2 (ENG-095)', 
     expect(mockMediaService.deleteFile).toHaveBeenCalledWith('audio/raw-1.webm');
     expect(mockMediaService.deleteFile).toHaveBeenCalledWith('audio/raw-1_converted.mp4');
 
+    // SPEC-24 RF-6: verifica que la consulta excluye estrictamente is_portfolio_highlight: true
+    expect(mockPrisma.mediaAsset.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({
+              status: MediaAssetStatus.ready,
+              retention_until: { lt: simulatedNow },
+              is_portfolio_highlight: false,
+            }),
+          ]),
+        }),
+      }),
+    );
+
     // Verify DB updated to deleted
     expect(mockPrisma.mediaAsset.update).toHaveBeenCalledWith({
       where: { id: 'asset-1', organization_id: orgId },

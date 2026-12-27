@@ -171,6 +171,10 @@ Cada tarjeta, elemento, categoría, oración o pregunta de las cinco mecánicas 
 
 ### Guardar, publicar, duplicar y archivar
 
+#### Habilidades trabajadas (opcional, máx. 3)
+
+Al crear o editar cualquier actividad o microjuego puedes etiquetar entre **0 y 3 habilidades** (*Comprensión auditiva / Listening*, *Expresión oral / Speaking*, *Comprensión lectora / Reading*, *Expresión escrita / Writing*, *Vocabulario / Vocabulary* y *Gramática / Grammar*). Al llegar a 3 habilidades seleccionadas, las demás se bloquean para mantener el foco pedagógico. Al duplicar o convertir un microjuego, las etiquetas se heredan al nuevo borrador. En **Actividades** puedes filtrar el catálogo por habilidad.
+
 - **Guardar borrador** conserva el trabajo para continuarlo; **Publicar actividad** lo deja listo para uso. En una actividad existente usa **Guardar cambios** y revisa el estado resultante.
 - Si una actividad tiene intentos y el panel bloquea cambios que alterarían su contenido, usa **Duplicar** y trabaja sobre la copia. Revisa las respuestas correctas, publica la copia y asígnala de nuevo cuando corresponda.
 - **Archivar** retira la actividad del uso nuevo. No sustituye **Cancelar asignación**: una asignación abierta puede conservar intentos que ya estaban en curso. Revisa por separado las asignaciones.
@@ -214,6 +218,10 @@ En **Revisión**, puedes filtrar por **Asignación** (o llegar desde **Revisar e
 - **Banco de frases rápidas:** sobre el cuadro de comentario encontrarás chips filtrables por categoría (*Aliento*, *Pronunciación*, *Gramática*, *Vocabulario* y *General*). Al pulsar un chip, la frase se inserta en la posición actual del cursor sin borrar lo que ya escribiste (respetando el límite de 2 000 caracteres). Pulsa **Gestionar frases** para crear, editar, reordenar con botones **Subir / Bajar** o eliminar frases (hasta **50** por organización).
 - **Rúbrica clicable por criterios:** al crear o editar actividades de **Pregunta abierta** o **Speaking**, puedes elegir entre **Rúbrica en texto libre** y **Rúbrica clicable por criterios** (de 1 a 6 criterios con 2 a 4 niveles de 0,0 a 5,0, con plantilla de ejemplo). Al calificar una entrega pendiente en **Revisión**, marcar niveles calcula automáticamente un **puntaje sugerido** editable antes de guardar; una vez publicada la nota, los niveles siguen editables solo como retroalimentación descriptiva sin alterar la calificación guardada. Si activas **Mostrar criterios al estudiante**, el alumno verá también el desglose de niveles alcanzados dentro de **Feedback**.
 
+### Portafolio longitudinal de voz (Speaking)
+
+En **Revisión**, para cualquier grabación de **Speaking** lista y entregada, verás el bloque **Portafolio de voz** bajo el reproductor del estudiante. Puedes guardar hasta **5 audios destacados por estudiante** (por ejemplo, de inicio a cierre de periodo) junto con una **nota docente opcional** (máx. 300 caracteres, sin HTML). Los audios guardados en el portafolio quedan protegidos frente a la purga automática por retención en la nube. Si el estudiante ya tiene **5/5**, libera un espacio desde su ficha estadística (**Portafolio longitudinal de voz**). Al quitar un audio cuya retención habitual ya venció o vence en menos de 7 días, la plataforma muestra una confirmación y aplica una **ventana de gracia de 7 días** antes de eliminarlo definitivamente. La baja completa de un estudiante (`Eliminar alumno`) sí elimina físicamente el 100 % de sus audios en la nube, incluidos los destacados.
+
 ### Habilitar un nuevo intento
 
 En la entrega, activa **Habilitar nuevo intento**. Si hace falta, completa **Extender fecha límite hasta (hora Colombia, opcional)** con una fecha futura y guarda la revisión. Comprueba **Nuevo intento habilitado** y el límite efectivo mostrado.
@@ -245,6 +253,13 @@ La ficha individual muestra su **Umbral de aprobación**, inicialmente 3,0. Si e
 **Leaderboard de Notas** y **Ranking de Juegos** son clasificaciones privadas para ti, con filtros. Los alumnos no ven rankings de compañeros.
 
 **Ejemplo para comprobar tu lectura:** Ana entregó una pregunta abierta hoy y espera revisión. Ya puede sumar constancia y cumplimiento, pero todavía no tiene nota de esa entrega. Si además ganó estrellas jugando, esas estrellas no cambian su promedio. Luis pasó de 3,0 a 4,0 en un nuevo intento calificado de la misma asignación: en el promedio cuenta 4,0; el historial permite revisar lo anterior.
+
+### Dominio por habilidades y portafolio longitudinal de voz
+
+En la ficha estadística individual de cada estudiante encontrarás dos bloques adicionales:
+
+- **Dominio por habilidades:** barras horizontales accesibles para las 6 habilidades (*Listening*, *Speaking*, *Reading*, *Writing*, *Vocabulary* y *Grammar*) calculadas en el servidor sobre el último intento calificado de cada asignación (excluyendo microjuegos de práctica libre). Cada barra combina color y etiqueta textual (**Aprobado**, **Por reforzar** o **Sin actividades aún**). Si una actividad no tiene etiquetas explícitas, *Speaking* suma a **Expresión oral** y *Listening* a **Comprensión auditiva**; los demás tipos no se infieren automáticamente.
+- **Portafolio longitudinal de voz (X/5):** línea de tiempo **Antes → Hoy** con los audios destacados del estudiante, reproductor en línea, edición rápida de nota y retiro con confirmación de gracia de 7 días cuando corresponde. Desde **Progreso**, el estudiante puede escuchar en línea sus propios audios destacados de entregas ya calificadas en **Mi portafolio de voz**, sin botón de descarga local.
 
 ## 9. Recordatorios y configuración
 

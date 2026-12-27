@@ -111,7 +111,7 @@ export async function executeStudentDeleteCascade(options: {
 
   const attemptIds = student.attempts.map((a) => a.id);
 
-  // Step 2: Mark media and review audio assets pending_delete before R2 deletion
+  // Step 2: Mark media and review audio assets pending_delete before R2 deletion (incl. portfolio highlights, SPEC-24 RF-6)
   if (student.media_assets.length > 0 && typeof prisma.mediaAsset?.updateMany === 'function') {
     await prisma.mediaAsset.updateMany({
       where: {
@@ -119,7 +119,7 @@ export async function executeStudentDeleteCascade(options: {
         student_id: studentId,
         status: { not: MediaAssetStatus.deleted },
       },
-      data: { status: MediaAssetStatus.pending_delete },
+      data: { status: MediaAssetStatus.pending_delete, is_portfolio_highlight: false },
     });
   }
 

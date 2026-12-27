@@ -108,6 +108,15 @@ enum FeedbackSnippetCategory {
   general
 }
 
+enum SkillTag {
+  listening
+  speaking
+  reading
+  writing
+  vocabulary
+  grammar
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -367,6 +376,7 @@ model Activity {
   expected_duration_seconds Int?           @map("expected_duration_seconds")
   // guardrails-ignore G-C06: min_plausible_seconds es el umbral de duracion plausible de actividad (decision 79), no la herramienta Plausible
   min_plausible_seconds     Int?           @map("min_plausible_seconds")
+  skill_tags                SkillTag[]     @default([]) @map("skill_tags")
   created_by                String         @db.Uuid @map("created_by")
   created_at                DateTime       @default(now()) @db.Timestamptz
   updated_at                DateTime       @updatedAt @db.Timestamptz
@@ -680,10 +690,13 @@ model MediaAsset {
   status               MediaAssetStatus @default(pending_upload)
   transcode_attempts   Int              @default(0) @map("transcode_attempts")
   transcode_failed_at  DateTime?        @db.Timestamptz @map("transcode_failed_at")
-  retention_until      DateTime?        @db.Timestamptz @map("retention_until")
-  deleted_at           DateTime?        @db.Timestamptz @map("deleted_at")
-  created_at           DateTime         @default(now()) @db.Timestamptz
-  updated_at           DateTime         @updatedAt @db.Timestamptz
+  retention_until        DateTime?        @db.Timestamptz @map("retention_until")
+  is_portfolio_highlight Boolean          @default(false) @map("is_portfolio_highlight")
+  portfolio_pinned_at    DateTime?        @db.Timestamptz @map("portfolio_pinned_at")
+  portfolio_note         String?          @db.VarChar(300) @map("portfolio_note")
+  deleted_at             DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at             DateTime         @default(now()) @db.Timestamptz
+  updated_at             DateTime         @updatedAt @db.Timestamptz
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
@@ -691,6 +704,7 @@ model MediaAsset {
 
   @@index([attempt_id])
   @@index([student_id])
+  @@index([organization_id, student_id, is_portfolio_highlight])
   @@index([status, created_at])
   @@index([retention_until])
   @@map("media_assets")

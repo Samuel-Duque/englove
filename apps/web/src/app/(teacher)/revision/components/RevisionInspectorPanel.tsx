@@ -33,6 +33,7 @@ import { TeacherReviewAudioRecorder } from './TeacherReviewAudioRecorder';
 import { SpeedGraderBar } from './SpeedGraderBar';
 import { FeedbackSnippetsBar } from './FeedbackSnippetsBar';
 import { RubricSelectorPanel } from './RubricSelectorPanel';
+import { PortfolioHighlightBox } from './PortfolioHighlightBox';
 
 export interface RevisionInspectorPanelProps {
   mobilePane: 'list' | 'inspector';
@@ -303,6 +304,17 @@ export function RevisionInspectorPanel({
                     : ''}
                   . La nota y el comentario se conservan tras la eliminación del archivo.
                 </p>
+
+                {detail.mediaAsset?.status === 'ready' && (
+                  <PortfolioHighlightBox
+                    mediaId={detail.mediaAsset.id}
+                    studentId={detail.student.id}
+                    isHighlighted={Boolean(detail.mediaAsset.isPortfolioHighlight)}
+                    initialNote={detail.mediaAsset.portfolioNote ?? null}
+                    retentionUntil={detail.mediaAsset.retentionUntil ?? null}
+                    studentPortfolioCount={detail.studentPortfolioCount ?? 0}
+                  />
+                )}
               </div>
             )}
 

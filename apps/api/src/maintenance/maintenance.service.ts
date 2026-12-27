@@ -611,6 +611,7 @@ export class MaintenanceService {
                   {
                     status: MediaAssetStatus.ready,
                     retention_until: { lt: now },
+                    is_portfolio_highlight: false,
                   },
                   {
                     status: MediaAssetStatus.pending_upload,

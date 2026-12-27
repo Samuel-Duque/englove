@@ -727,6 +727,23 @@ export class MediaService implements OnModuleInit {
     return this.buildMediaUrlResponse(organizationId, mediaId, true);
   }
 
+  async signInlinePlaybackUrl(
+    key: string,
+    expiresSeconds = 300,
+  ): Promise<{ url: string; expiresIn: number; expiresAt: string }> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: key,
+      ResponseContentDisposition: 'inline',
+    });
+    const url = await getSignedUrl(this.s3Client, command, { expiresIn: expiresSeconds });
+    return {
+      url,
+      expiresIn: expiresSeconds,
+      expiresAt: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
+    };
+  }
+
   async deleteFile(key: string): Promise<void> {
     return deleteStorageObjectWithStaging(this.s3Client, this.bucketName, key);
   }

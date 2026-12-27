@@ -7,6 +7,9 @@ import {
   AttemptStatus,
   Level,
   ProgressEventType,
+  SKILL_TAGS,
+  SkillMasteryItem,
+  SkillTag,
   StudentGameMechanicBreakdown,
   StudentLevelBreakdown,
   StudentOfflineUndeliveredAttempt,
@@ -212,6 +215,54 @@ export class StudentStatsService {
         level: lvl,
         gradedCount: items.length,
         averageScore: avg,
+      };
+    });
+
+    // SPEC-24 RF-3 (Decisión 167 / Q24-03): dominio por 6 habilidades sobre último intento graded no-game
+    const skillBuckets = new Map<
+      SkillTag,
+      { scoreSum: number; count: number; passedCount: number }
+    >();
+    for (const skill of SKILL_TAGS) {
+      skillBuckets.set(skill, { scoreSum: 0, count: 0, passedCount: 0 });
+    }
+
+    for (const att of nonGameLatestMap.values()) {
+      const act = att.assignment?.activity;
+      if (!act || att.score === null) continue;
+      const explicitTags = Array.isArray(act.skill_tags)
+        ? Array.from(new Set(act.skill_tags))
+        : [];
+      let effectiveTags: SkillTag[];
+      if (explicitTags.length > 0) {
+        effectiveTags = explicitTags;
+      } else if (act.type === ActivityType.speaking) {
+        effectiveTags = [SkillTag.speaking];
+      } else if (act.type === ActivityType.listening) {
+        effectiveTags = [SkillTag.listening];
+      } else {
+        effectiveTags = [];
+      }
+
+      const numericScore = Number(att.score);
+      const isPassed = numericScore >= passingScore;
+      for (const skill of effectiveTags) {
+        const bucket = skillBuckets.get(skill);
+        if (!bucket) continue;
+        bucket.scoreSum += numericScore;
+        bucket.count += 1;
+        if (isPassed) bucket.passedCount += 1;
+      }
+    }
+
+    const skillMastery: SkillMasteryItem[] = SKILL_TAGS.map((skill) => {
+      const bucket = skillBuckets.get(skill) ?? { scoreSum: 0, count: 0, passedCount: 0 };
+      return {
+        skill,
+        gradedCount: bucket.count,
+        averageScore: bucket.count > 0 ? round1(bucket.scoreSum / bucket.count) : null,
+        passedCount: bucket.passedCount,
+        needsImprovementCount: bucket.count - bucket.passedCount,
       };
     });
 
@@ -498,6 +549,7 @@ export class StudentStatsService {
         offlineUndeliveredAttempts,
       },
       gamesPractice,
+      skillMastery,
     };
   }
 }

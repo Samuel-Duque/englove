@@ -23,6 +23,7 @@ import {
   Level,
   ActivityEditor,
   ActivityEditorSchema,
+  SkillTag,
   StructuredRubric,
   UnitListResponseSchema,
   normalizeExamWeights,
@@ -116,6 +117,7 @@ interface MutationPayload {
   type: ActivityType;
   level: Level;
   unitId: string | null;
+  skillTags: SkillTag[];
   config: unknown;
   answerKey: unknown;
   expectedDurationSeconds: number | null;
@@ -138,6 +140,7 @@ export function ActivityEditorComponent({
   const [title, setTitle] = useState(initialActivity?.title ?? '');
   const [level, setLevel] = useState<Level>(initialActivity?.level ?? Level.A1);
   const [unitId, setUnitId] = useState<string | null>(initialActivity?.unit?.id ?? null);
+  const [skillTags, setSkillTags] = useState<SkillTag[]>(initialActivity?.skillTags ?? []);
   const [unitClearedNotice, setUnitClearedNotice] = useState<string | null>(null);
   const [type, setType] = useState<ActivityType>(
     initialActivity?.type ?? ActivityType.fill_blank,
@@ -447,6 +450,7 @@ export function ActivityEditorComponent({
       options,
     ),
     unitId,
+    skillTags,
   });
 
   const patchPayloadBody = (payload: MutationPayload) =>
@@ -454,6 +458,7 @@ export function ActivityEditorComponent({
       title: payload.title,
       level: payload.level,
       unitId: payload.unitId,
+      skillTags: payload.skillTags,
       config: payload.config,
       answerKey: payload.answerKey,
       expectedDurationSeconds: payload.expectedDurationSeconds,
@@ -953,6 +958,8 @@ export function ActivityEditorComponent({
           onExpectedDurationChange={setExpectedDuration}
           minPlausible={minPlausible}
           onMinPlausibleChange={setMinPlausible}
+          skillTags={skillTags}
+          onSkillTagsChange={setSkillTags}
         />
 
         <section className={styles.card} aria-labelledby="editor-activity-content">

@@ -458,3 +458,187 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.skillList {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skillRow {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.skillRowHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.skillLabel {
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.skillMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.skillScore {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-primary);
+}
+
+.skillTrack {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.skillFillPass,
+.skillFillWarn,
+.skillFillEmpty {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+
+.skillFillPass {
+  background: var(--status-ok-ink);
+}
+
+.skillFillWarn {
+  background: var(--accent-warm-ink);
+}
+
+.skillFillEmpty {
+  background: var(--border-brand);
+}
+
+.portfolioTimeline {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portfolioCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+}
+
+.portfolioCardTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.portfolioMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+
+.portfolioTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.portfolioPlayBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-strong);
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.portfolioPlayBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.portfolioNoteRow {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.portfolioTextarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.portfolioCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.portfolioDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--accent-danger-border);
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.portfolioDangerBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.portfolioSuccess {
+  margin: 0.75rem 0 0;
+  font-weight: 700;
+  color: var(--status-ok-ink);
+}
+
+.portfolioError {
+  margin: 0;
+  font-weight: 600;
+  color: var(--accent-danger-ink);
+}

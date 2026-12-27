@@ -369,6 +369,7 @@ describe('SPEC-12 · Interfaces docente y estudiante (RF-3 a RF-9)', () => {
       assignment: { id: 'asg-1', dueAt: '2026-12-20T00:00:00.000Z', cancelledAt: null },
       student: { id: 'stu-1', displayName: 'Ana', ageSegment: 'kids' },
       group: { id: 'grp-1', name: 'Grupo Kids' },
+      studentPortfolioCount: 0,
       items: [
         {
           id: 'act-1',

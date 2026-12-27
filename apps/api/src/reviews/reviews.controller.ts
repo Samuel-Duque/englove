@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Body,
   Query,
@@ -15,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { ReviewAudioService } from '../media/review-audio.service';
+import { PortfolioService } from '../media/portfolio.service';
+import { UpdatePortfolioMediaDto } from '../media/dto/portfolio.dto';
 import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
@@ -26,6 +29,7 @@ import {
   ReviewAudioUploadUrlResponse,
   ReviewAudioConfirmResponse,
   ReviewAudioPlaybackUrlResponse,
+  PortfolioToggleResponse,
 } from '@upward-english/shared';
 
 const uuidPipe = new ParseUUIDPipe({
@@ -46,6 +50,7 @@ export class ReviewsController {
     private readonly reviewsService: ReviewsService,
     @Optional() private readonly reviewAudioService?: ReviewAudioService,
     @Optional() private readonly rateLimiterService?: RateLimiterService,
+    @Optional() private readonly portfolioService?: PortfolioService,
   ) {}
 
   @Get('queue')
@@ -119,5 +124,22 @@ export class ReviewsController {
       });
     }
     return this.reviewAudioService.getTeacherPlaybackUrl(user.organizationId, attemptId);
+  }
+
+  @Patch('media/:mediaId/portfolio')
+  @HttpCode(HttpStatus.OK)
+  async updatePortfolioHighlight(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('mediaId', uuidPipe) mediaId: string,
+    @Body() dto: UpdatePortfolioMediaDto,
+  ): Promise<PortfolioToggleResponse> {
+    if (!this.portfolioService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de portafolio de voz no disponible',
+      });
+    }
+    return this.portfolioService.togglePortfolioHighlight(user.organizationId, mediaId, dto);
   }
 }

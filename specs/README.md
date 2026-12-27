@@ -35,10 +35,12 @@
 | [SPEC-21](./SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) | Productividad de microjuegos, repaso inteligente y toolkit en vivo | Implementada | 22 — Productividad de microjuegos, repaso inteligente y toolkit en vivo | ENG-260 a ENG-266 |
 | [SPEC-22](./SPEC-22-apoyo-multimedia-actividades-y-calendario.md) | Apoyo multimedia en actividades y calendario de entregas | Implementada | 23 — Apoyo multimedia en actividades y calendario de entregas | ENG-270 a ENG-276 |
 | [SPEC-23](./SPEC-23-actividad-listening.md) | Tipo de actividad Listening dedicado | Implementada | 24 — Tipo de actividad Listening dedicado | ENG-280 a ENG-285 |
+| [SPEC-24](./SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) | Mapa de dominio por habilidades y portafolio de voz | Implementada | 25 — Mapa de dominio por habilidades y portafolio de voz | ENG-290 a ENG-295 |
+| [SPEC-25](./SPEC-25-resumenes-semanales-a-acudientes.md) | Resúmenes semanales opcionales por correo a acudientes | Borrador | 26 — Resúmenes semanales opcionales por correo a acudientes | ENG-300 a ENG-305 |
 
 ## Especificaciones planificadas (sin redactar)
 
-- `SPEC-24` y `SPEC-25` planificadas en el [Plan Maestro SDD del backlog evolutivo](../planning/plan-maestro-sdd-backlog-evolutivo.md) (se redactan una etapa por delante conforme a `sdd-process §7`; `SPEC-13` a `SPEC-23` permanecen `Implementada` pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`).
+- Ninguna pendiente de redacción dentro del [Plan Maestro SDD del backlog evolutivo](../planning/plan-maestro-sdd-backlog-evolutivo.md) (`SPEC-17` a `SPEC-25` redactadas; `SPEC-25` en `Borrador` pendiente de cierre de `Q25-01`–`Q25-03` y aprobación del líder; `SPEC-13` a `SPEC-24` permanecen `Implementada` pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`).
 
 [SPEC-11](./SPEC-11-calidad-y-correcciones.md) es una spec de remediación (CONTEXT §14, decisiones 127 a 137) **Verificada** el 2026-11-08: corrige los hallazgos de `AUDITORIA.md` y de `testing-issues/` y no añade funcionalidades, salvo la excepción única de la decisión 137 (ranking de juegos y panel «Práctica en juegos»). Incorpora las decisiones 130 a 137 (microjuegos abiertos a todos sin `Assignment`, pérdida avisada del nuevo intento al cambiar de grupo, estrellas de práctica, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, descarte de intentos de juego de prueba y ranking de juegos), define en su §4.5 los RF de `SPEC-08` que cambian por la decisión 137 y recoge en su §11 las propuestas técnicas y consideraciones de remediación. La totalidad de sus tareas `ENG` y `DOC` se encuentra implementada y verificada.
 

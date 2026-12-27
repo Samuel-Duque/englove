@@ -1,9 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { Flame, Lock, ShieldCheck, ShieldHalf, Star, Target } from 'lucide-react';
-import type { StudentProgressView } from '@upward-english/shared';
+import type { StudentPortfolioResponse, StudentProgressView } from '@upward-english/shared';
 import { ErrorState } from '../../../components/error-state';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
+import { StudentVoicePortfolio } from '../../../components/student-voice-portfolio';
 import { renderBadgeIcon } from '../../../lib/badges';
 import styles from './progreso-kids.module.css';
 
@@ -51,7 +52,19 @@ export function ProgresoKidsError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function ProgresoKids({ progress }: { progress: StudentProgressView }) {
+export function ProgresoKids({
+  progress,
+  portfolio,
+  isPortfolioLoading = false,
+  isPortfolioError = false,
+  onRetryPortfolio = () => {},
+}: {
+  progress: StudentProgressView;
+  portfolio?: StudentPortfolioResponse;
+  isPortfolioLoading?: boolean;
+  isPortfolioError?: boolean;
+  onRetryPortfolio?: () => void;
+}) {
   const { streak, weeklyGoal, badges, lockedBadges = [], activities } = progress;
   const ShieldIcon = streak.forgivenessAvailable ? ShieldCheck : ShieldHalf;
   const goalPercent = weeklyGoal
@@ -200,6 +213,14 @@ export function ProgresoKids({ progress }: { progress: StudentProgressView }) {
           </div>
         </div>
       </section>
+
+      <StudentVoicePortfolio
+        variant="kids"
+        portfolio={portfolio}
+        isLoading={isPortfolioLoading}
+        isError={isPortfolioError}
+        onRetry={onRetryPortfolio}
+      />
 
       <section className={styles.section} aria-labelledby="kids-history-title">
         <h2 id="kids-history-title">Historial de actividades entregadas</h2>

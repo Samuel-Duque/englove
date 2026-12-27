@@ -330,6 +330,7 @@ export function EstudianteStatsClient({ studentId }: { studentId: string }) {
             </option>
             <option value="speaking">{activityLabels.speaking}</option>
             <option value="exam">{activityLabels.exam}</option>
+            <option value="listening">{activityLabels.listening}</option>
           </select>
         </div>
         <div>

@@ -26,6 +26,7 @@ export const ActivityType = {
   speaking: 'speaking',
   game: 'game',
   exam: 'exam',
+  listening: 'listening',
 } as const;
 export type ActivityType = (typeof ActivityType)[keyof typeof ActivityType];
 

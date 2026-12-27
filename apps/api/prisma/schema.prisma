@@ -31,6 +31,7 @@ enum ActivityType {
   speaking
   game
   exam
+  listening
 }
 
 enum ActivityStatus {
@@ -129,6 +130,7 @@ model Organization {
   speaking_details    SpeakingDetail[]
   game_details        GameDetail[]
   exam_details        ExamDetail[]
+  listening_details   ListeningDetail[]
   assignments         Assignment[]
   attempts            Attempt[]
   reviews             Review[]
@@ -379,6 +381,7 @@ model Activity {
   speaking_detail      SpeakingDetail?
   game_detail          GameDetail?
   exam_detail          ExamDetail?
+  listening_detail     ListeningDetail?
   assignments           Assignment[]
   attempts              Attempt[]
   activity_media_assets ActivityMediaAsset[]
@@ -470,6 +473,22 @@ model ExamDetail {
   activity     Activity     @relation(fields: [activity_id], references: [id], onDelete: Cascade)
 
   @@map("exam_details")
+}
+
+model ListeningDetail {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  activity_id     String   @unique @db.Uuid
+  config          Json
+  answer_key      Json     @map("answer_key")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  activity     Activity     @relation(fields: [activity_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, activity_id])
+  @@map("listening_details")
 }
 
 model Assignment {

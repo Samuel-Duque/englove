@@ -25,6 +25,11 @@ export interface ActivityMediaSupportPickerProps {
   totalImagesCount: number;
   totalAudiosCount: number;
   showGlobalCounter?: boolean;
+  allowImage?: boolean;
+  allowAudio?: boolean;
+  maxAudios?: number;
+  audioPanelTitle?: string;
+  counterMode?: 'both' | 'images_only';
 }
 
 function formatClock(totalSeconds: number): string {
@@ -42,6 +47,11 @@ export function ActivityMediaSupportPicker({
   totalImagesCount,
   totalAudiosCount,
   showGlobalCounter = false,
+  allowImage = true,
+  allowAudio = true,
+  maxAudios = ACTIVITY_NON_GAME_MAX_AUDIOS,
+  audioPanelTitle,
+  counterMode = 'both',
 }: ActivityMediaSupportPickerProps) {
   const [imageBusy, setImageBusy] = useState(false);
   const [imageStatus, setImageStatus] = useState<string | null>(null);
@@ -76,7 +86,7 @@ export function ActivityMediaSupportPicker({
   const hasImage = Boolean(value?.imageAssetId);
   const hasAudio = Boolean(value?.audioAssetId);
   const canAddMoreImages = hasImage || totalImagesCount < ACTIVITY_NON_GAME_MAX_IMAGES;
-  const canAddMoreAudios = hasAudio || totalAudiosCount < ACTIVITY_NON_GAME_MAX_AUDIOS;
+  const canAddMoreAudios = hasAudio || totalAudiosCount < maxAudios;
 
   const updateMedia = (patch: Partial<ActivityMediaSupport>) => {
     const merged: ActivityMediaSupport = {
@@ -159,7 +169,7 @@ export function ActivityMediaSupportPicker({
     e.target.value = '';
     if (!file) return;
     if (!canAddMoreAudios) {
-      setAudioError(`Alcanzaste el máximo de ${ACTIVITY_NON_GAME_MAX_AUDIOS} audios.`);
+      setAudioError(`Alcanzaste el máximo de ${maxAudios} ${maxAudios === 1 ? 'audio' : 'audios'}.`);
       return;
     }
     await uploadAudioBlob(file);
@@ -179,7 +189,7 @@ export function ActivityMediaSupportPicker({
 
   const handleStartRecording = async () => {
     if (!canAddMoreAudios) {
-      setAudioError(`Alcanzaste el máximo de ${ACTIVITY_NON_GAME_MAX_AUDIOS} audios.`);
+      setAudioError(`Alcanzaste el máximo de ${maxAudios} ${maxAudios === 1 ? 'audio' : 'audios'}.`);
       return;
     }
     if (
@@ -258,12 +268,15 @@ export function ActivityMediaSupportPicker({
         </span>
         {showGlobalCounter && (
           <span className={styles.counter} data-testid="teacher-activity-media-counter">
-            Imágenes: {totalImagesCount}/{ACTIVITY_NON_GAME_MAX_IMAGES} · Audios: {totalAudiosCount}/{ACTIVITY_NON_GAME_MAX_AUDIOS}
+            {counterMode === 'images_only'
+              ? `Imágenes: ${totalImagesCount}/${ACTIVITY_NON_GAME_MAX_IMAGES}`
+              : `Imágenes: ${totalImagesCount}/${ACTIVITY_NON_GAME_MAX_IMAGES} · Audios: ${totalAudiosCount}/${maxAudios}`}
           </span>
         )}
       </div>
 
       <div className={styles.grid}>
+        {allowImage && (
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <span className={styles.panelLabel}>
@@ -335,12 +348,14 @@ export function ActivityMediaSupportPicker({
             </p>
           )}
         </div>
+        )}
 
+        {allowAudio && (
         <div className={styles.panel}>
           <div className={styles.panelHeader}>
             <span className={styles.panelLabel}>
               <Volume2 size={15} aria-hidden="true" />
-              Audio docente (2–180 s, máx. 5 MB)
+              {audioPanelTitle ?? 'Audio docente (2–180 s, máx. 5 MB)'}
             </span>
             {hasAudio && (
               <button
@@ -423,6 +438,7 @@ export function ActivityMediaSupportPicker({
             </p>
           )}
         </div>
+        )}
       </div>
     </div>
   );

@@ -69,6 +69,7 @@ export interface CorrectionFeedbackProps {
   activityConfig?: unknown;
   answers?: Record<string, unknown>;
   explanations?: Record<string, string>;
+  transcript?: string;
 }
 
 export function CorrectionFeedback({
@@ -77,6 +78,7 @@ export function CorrectionFeedback({
   activityConfig,
   answers,
   explanations,
+  transcript,
 }: CorrectionFeedbackProps) {
   const summary = correction.summary;
   if (
@@ -171,6 +173,103 @@ export function CorrectionFeedback({
               </div>
             );
           })}
+        </div>
+      );
+    }
+  }
+
+  if (activityType === ActivityType.listening && isRecord(activityConfig)) {
+    const rawQuestions = Array.isArray(activityConfig.questions) ? activityConfig.questions : [];
+    const parsedQuestions: Array<{
+      id: string;
+      prompt: string;
+      options: Array<{ id: string; text: string }>;
+    }> = [];
+    for (const q of rawQuestions) {
+      if (!isRecord(q) || typeof q.id !== 'string') continue;
+      const options: Array<{ id: string; text: string }> = [];
+      if (Array.isArray(q.options)) {
+        for (const opt of q.options) {
+          if (isRecord(opt) && typeof opt.id === 'string' && typeof opt.text === 'string') {
+            options.push({ id: opt.id, text: opt.text });
+          }
+        }
+      }
+      parsedQuestions.push({
+        id: q.id,
+        prompt: typeof q.prompt === 'string' ? q.prompt : '',
+        options,
+      });
+    }
+
+    if (parsedQuestions.length > 0) {
+      const trimmedTranscript = transcript?.trim() || '';
+      return (
+        <div className="space-y-3">
+          {parsedQuestions.map((question, qIdx) => {
+            const rawCorr = correction[question.id];
+            const isCorrect =
+              isRecord(rawCorr) && typeof rawCorr.correct === 'boolean' ? rawCorr.correct : null;
+            const chosenId =
+              answers && typeof answers[question.id] === 'string' ? answers[question.id] : '';
+            const chosenOption = question.options.find((opt) => opt.id === chosenId);
+            const chosenText = chosenOption ? chosenOption.text : 'Sin responder';
+            const explanationText = explanations?.[question.id]?.trim() || '';
+
+            return (
+              <div
+                key={question.id}
+                className="rounded-xl border border-amber-200/80 bg-white/80 p-3 space-y-2"
+              >
+                <p className="font-semibold text-[var(--ink-1,#2B150A)]" lang="en">
+                  {qIdx + 1}. {question.prompt}
+                </p>
+                <div
+                  data-correct={isCorrect ?? undefined}
+                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                >
+                  <span aria-hidden="true">
+                    {isCorrect === true ? '✅' : isCorrect === false ? '❌' : '•'}
+                  </span>
+                  <span className="font-semibold text-[var(--ink-1,#2B150A)]">
+                    {isCorrect === true
+                      ? 'Correcto'
+                      : isCorrect === false
+                        ? 'Incorrecto'
+                        : 'Registrada'}
+                  </span>
+                  <span className="text-[var(--ink-2,#5c3a21)]">
+                    · Tu respuesta:{' '}
+                    <strong lang={chosenOption ? 'en' : undefined}>{chosenText}</strong>
+                  </span>
+                </div>
+                {explanationText && (
+                  <div className="rounded-lg bg-amber-50/90 border border-amber-200 p-2.5 text-[var(--ink-1,#2B150A)]">
+                    <p className="font-bold text-amber-900">¿Por qué?</p>
+                    <p>{explanationText}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {trimmedTranscript && (
+            <details className="rounded-xl border border-amber-200 bg-amber-50/80 p-3">
+              <summary
+                data-testid="student-listening-transcript-toggle"
+                className="cursor-pointer font-bold text-amber-950 min-h-12 flex items-center"
+              >
+                Ver transcripción del audio
+              </summary>
+              <p
+                data-testid="student-listening-transcript-content"
+                lang="en"
+                className="mt-2 whitespace-pre-wrap text-[var(--ink-1,#2B150A)]"
+              >
+                {trimmedTranscript}
+              </p>
+            </details>
+          )}
         </div>
       );
     }

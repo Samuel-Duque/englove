@@ -6,12 +6,14 @@ import { ActivityMediaSupport, ActivityType, GamePublicConfig, Level } from '@up
 import { formatBlankPrompt } from '../../../../lib/blank-prompt';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../../lib/activity-labels';
 import { ActivityMediaBlock } from '../../../../components/activity-media-block';
+import { ActivityAudioPlayer } from '../../../../components/activity-audio-player';
 import { AccessibleModal } from '../../../../components/ui/modal';
 
 const GameRenderer = lazy(() => import('../../../../components/activities/GameRenderer'));
 import {
   FormSentenceItem,
   GameMechanicType,
+  ListeningFormQuestion,
   OqQuestionItem,
   isGameAnswerKey,
   isGamePublicConfig,
@@ -33,6 +35,9 @@ interface ActivityPreviewModalProps {
   spPrompt: string;
   spMaxDuration: string;
   headerMedia?: ActivityMediaSupport;
+  listeningInstructions?: string;
+  listeningMaxPlays?: number | null;
+  listeningQuestions?: ListeningFormQuestion[];
   gameMechanic: GameMechanicType;
   buildPreviewPayload: () => { config: unknown; answerKey: unknown };
 }
@@ -52,10 +57,15 @@ export function ActivityPreviewModal({
   spPrompt,
   spMaxDuration,
   headerMedia,
+  listeningInstructions,
+  listeningMaxPlays = null,
+  listeningQuestions = [],
   gameMechanic,
   buildPreviewPayload,
 }: ActivityPreviewModalProps) {
   const [previewSoundEnabled, setPreviewSoundEnabled] = useState(previewTheme === 'kids');
+  const [previewPlaysUsed, setPreviewPlaysUsed] = useState(0);
+  const [previewListeningAnswers, setPreviewListeningAnswers] = useState<Record<string, string>>({});
   const userToggledSoundRef = useRef(false);
   const buildPreviewPayloadRef = useRef(buildPreviewPayload);
   buildPreviewPayloadRef.current = buildPreviewPayload;
@@ -310,6 +320,99 @@ export function ActivityPreviewModal({
                   ))}
                 </div>
               ))}
+            </div>
+          )}
+
+          {type === ActivityType.listening && (
+            <div className={styles.previewContentBox}>
+              {listeningInstructions && (
+                <div className={styles.calloutBanner}>
+                  <p className={styles.bannerText}>{listeningInstructions}</p>
+                </div>
+              )}
+              {headerMedia?.imageUrl && (
+                <ActivityMediaBlock
+                  media={{ imageAssetId: headerMedia.imageAssetId, imageAlt: headerMedia.imageAlt, imageUrl: headerMedia.imageUrl }}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
+              {headerMedia?.audioAssetId && (
+                <div className="space-y-2">
+                  <ActivityAudioPlayer
+                    assetId={headerMedia.audioAssetId}
+                    initialUrl={headerMedia.audioUrl}
+                    durationSeconds={headerMedia.audioDurationSeconds}
+                    isConverted={headerMedia.audioIsConverted ?? true}
+                    transcodeFailed={headerMedia.audioTranscodeFailed ?? false}
+                    isKids={previewTheme === 'kids'}
+                    previewMode={true}
+                    maxPlays={listeningMaxPlays}
+                    playsUsed={previewPlaysUsed}
+                    onPlayStart={() => setPreviewPlaysUsed((prev) => prev + 1)}
+                  />
+                  {listeningMaxPlays !== null && (
+                    <div className={styles.previewControlsRow}>
+                      <span className={styles.helperText} role="status" aria-live="polite">
+                        Reproducciones usadas: {previewPlaysUsed} de {listeningMaxPlays}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="teacher-listening-preview-reset-plays"
+                        onClick={() => setPreviewPlaysUsed(0)}
+                        className={styles.secondaryButton}
+                      >
+                        Reiniciar contador
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!headerMedia?.audioAssetId && (
+                <p className={styles.helperText}>
+                  Agrega un audio principal en el editor para probar la reproducción.
+                </p>
+              )}
+              <div className="space-y-3 mt-2">
+                {listeningQuestions.map((q, qIdx) => (
+                  <fieldset key={q.id || qIdx} className={styles.itemCard}>
+                    <legend className={styles.itemTitle} lang="en">
+                      {qIdx + 1}. {q.prompt || 'Pregunta sin enunciado'}
+                    </legend>
+                    {q.media?.imageUrl && (
+                      <ActivityMediaBlock
+                        media={q.media}
+                        isKids={previewTheme === 'kids'}
+                        previewMode={true}
+                      />
+                    )}
+                    <div className="space-y-1.5 mt-2">
+                      {q.options.map((opt) => {
+                        const checked = previewListeningAnswers[q.id] === opt.id;
+                        return (
+                          <label
+                            key={opt.id}
+                            className="flex items-center gap-2 min-h-12 px-3 rounded-xl border border-amber-200 bg-white cursor-pointer"
+                          >
+                            <input
+                              type="radio"
+                              name={`preview-listening-${q.id}`}
+                              checked={checked}
+                              onChange={() =>
+                                setPreviewListeningAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: opt.id,
+                                }))
+                              }
+                            />
+                            <span lang="en">{opt.text || 'Opción sin texto'}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
             </div>
           )}
 

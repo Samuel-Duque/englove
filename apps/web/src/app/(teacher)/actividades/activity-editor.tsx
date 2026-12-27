@@ -46,6 +46,7 @@ import {
   FormOption,
   FormSentenceItem,
   GameMechanicType,
+  ListeningFormQuestion,
   OqQuestionItem,
   OrderWordsSentenceItem,
   getStringProp,
@@ -66,6 +67,7 @@ import {
   parseInitialFillBlankItems,
   parseInitialGameInstructions,
   parseInitialHeaderMedia,
+  parseInitialListeningData,
   parseInitialMatchPairs,
   parseInitialMemory,
   parseInitialOqQuestions,
@@ -78,6 +80,7 @@ import {
 } from './editor/activity-editor-helpers';
 import { FillBlankExamEditor } from './editor/FillBlankExamEditor';
 import { OpenQuestionEditor, SpeakingEditor } from './editor/OpenQuestionSpeakingEditor';
+import { ListeningEditor } from './editor/ListeningEditor';
 import { GameEditor } from './editor/GameEditor';
 import { ActivityPreviewModal } from './editor/ActivityPreviewModal';
 import {
@@ -306,6 +309,27 @@ export function ActivityEditorComponent({
   const [oqQuestions, setOqQuestions] = useState<OqQuestionItem[]>(() =>
     parseInitialOqQuestions(initialCfg),
   );
+  // Listening (SPEC-23)
+  const initialListening = parseInitialListeningData(initialCfg, initialAk);
+  const [listeningInstructions, setListeningInstructions] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.instructions : '',
+  );
+  const [listeningMaxPlays, setListeningMaxPlays] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.maxPlays : '',
+  );
+  const [listeningTranscript, setListeningTranscript] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.transcript : '',
+  );
+  const [listeningShowTranscript, setListeningShowTranscript] = useState(
+    initialActivity?.type === ActivityType.listening
+      ? initialListening.showTranscriptAfterClose
+      : false,
+  );
+  const [listeningQuestions, setListeningQuestions] = useState<ListeningFormQuestion[]>(
+    () => initialListening.questions,
+  );
+  const [showListeningAudioWarning, setShowListeningAudioWarning] = useState(false);
+
   const activeMediaCounts =
     type === ActivityType.fill_blank
       ? countNonGameActivityMedia(headerMedia, fbItems)
@@ -313,7 +337,9 @@ export function ActivityEditorComponent({
         ? countNonGameActivityMedia(headerMedia, examItems)
         : type === ActivityType.open_question
           ? countNonGameActivityMedia(headerMedia, oqQuestions)
-          : countNonGameActivityMedia(headerMedia, []);
+          : type === ActivityType.listening
+            ? countNonGameActivityMedia(headerMedia, listeningQuestions)
+            : countNonGameActivityMedia(headerMedia, []);
   const [oqShowRubricToStudent, setOqShowRubricToStudent] = useState(() =>
     initialActivity?.type === ActivityType.open_question
       ? parseInitialShowRubricToStudent(initialCfg)
@@ -403,6 +429,11 @@ export function ActivityEditorComponent({
         spRubric,
         spStructuredRubric,
         spShowRubricToStudent,
+        listeningInstructions,
+        listeningMaxPlays,
+        listeningTranscript,
+        listeningShowTranscriptAfterClose: listeningShowTranscript,
+        listeningQuestions,
         gameMechanic,
         gameInstructions,
         orderWordsSentences,
@@ -466,7 +497,8 @@ export function ActivityEditorComponent({
       if (err instanceof ApiError) {
         setHasAttemptsConflict(err.code === 'ACTIVITY_HAS_ATTEMPTS');
         setError(
-          err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED'
+          err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED' ||
+            err.code === 'LISTENING_AUDIO_REQUIRED'
             ? mapActivityAudioErrorMessage(err.code, err.message)
             : err.code === 'INVALID_MEDIA_REFERENCE' ||
                 err.code === 'IMAGE_FILE_TOO_LARGE' ||
@@ -544,15 +576,21 @@ export function ActivityEditorComponent({
     },
     onError: (err: unknown) => {
       if (err instanceof ApiError) {
+        if (err.code === 'LISTENING_AUDIO_REQUIRED') {
+          setShowListeningAudioWarning(true);
+        }
         setError(
           err.code === 'EXAM_MIN_ITEMS'
             ? 'Un examen debe tener al menos 2 oraciones para ser publicado.'
-            : err.code === 'INVALID_MEDIA_REFERENCE' ||
-                err.code === 'IMAGE_FILE_TOO_LARGE' ||
-                err.code === 'INVALID_MEDIA_FORMAT' ||
-                err.code === 'MEDIA_NOT_AVAILABLE'
-              ? mapActivityImageErrorMessage(err.code, err.message)
-              : err.message,
+            : err.code === 'LISTENING_AUDIO_REQUIRED' ||
+                err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED'
+              ? mapActivityAudioErrorMessage(err.code, err.message)
+              : err.code === 'INVALID_MEDIA_REFERENCE' ||
+                  err.code === 'IMAGE_FILE_TOO_LARGE' ||
+                  err.code === 'INVALID_MEDIA_FORMAT' ||
+                  err.code === 'MEDIA_NOT_AVAILABLE'
+                ? mapActivityImageErrorMessage(err.code, err.message)
+                : err.message,
         );
       } else if (err instanceof Error) {
         setError(err.message);
@@ -640,6 +678,11 @@ export function ActivityEditorComponent({
         setError('Un examen debe tener al menos 2 oraciones para ser publicado.');
         return;
       }
+      if (type === ActivityType.listening && !headerMedia?.audioAssetId) {
+        setShowListeningAudioWarning(true);
+        setError(mapActivityAudioErrorMessage('LISTENING_AUDIO_REQUIRED'));
+        return;
+      }
       publishMutation.mutate(undefined);
       return;
     }
@@ -647,6 +690,11 @@ export function ActivityEditorComponent({
       const payload = buildPayload();
       if (type === ActivityType.exam && examItems.length < 2) {
         setError('Un examen debe tener al menos 2 oraciones para ser publicado.');
+        return;
+      }
+      if (type === ActivityType.listening && !headerMedia?.audioAssetId) {
+        setShowListeningAudioWarning(true);
+        setError(mapActivityAudioErrorMessage('LISTENING_AUDIO_REQUIRED'));
         return;
       }
       publishMutation.mutate(payload);
@@ -1040,6 +1088,30 @@ export function ActivityEditorComponent({
             />
           )}
 
+          {type === ActivityType.listening && (
+            <ListeningEditor
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              instructions={listeningInstructions}
+              onInstructionsChange={setListeningInstructions}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={(next) => {
+                setHeaderMedia(next);
+                if (next?.audioAssetId) setShowListeningAudioWarning(false);
+              }}
+              maxPlays={listeningMaxPlays}
+              onMaxPlaysChange={setListeningMaxPlays}
+              transcript={listeningTranscript}
+              onTranscriptChange={setListeningTranscript}
+              showTranscriptAfterClose={listeningShowTranscript}
+              onShowTranscriptAfterCloseChange={setListeningShowTranscript}
+              questions={listeningQuestions}
+              onQuestionsChange={setListeningQuestions}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
+              showAudioMissingWarning={showListeningAudioWarning}
+            />
+          )}
+
           {type === ActivityType.game && (
             <GameEditor
               activityId={draftId ?? initialActivity?.id ?? undefined}
@@ -1158,6 +1230,9 @@ export function ActivityEditorComponent({
         spPrompt={spPrompt}
         spMaxDuration={spMaxDuration}
         headerMedia={headerMedia}
+        listeningInstructions={listeningInstructions}
+        listeningMaxPlays={listeningMaxPlays ? parseInt(listeningMaxPlays, 10) : null}
+        listeningQuestions={listeningQuestions}
         gameMechanic={gameMechanic}
         buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true, forPreview: true })}
       />

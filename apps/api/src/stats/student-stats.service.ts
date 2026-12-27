@@ -185,6 +185,7 @@ export class StudentStatsService {
       ActivityType.open_question,
       ActivityType.speaking,
       ActivityType.exam,
+      ActivityType.listening,
     ];
     const byActivityType: StudentTypeBreakdown[] = activityTypes.map((t) => {
       const items = scoreSeries.filter((p) => p.activityType === t);

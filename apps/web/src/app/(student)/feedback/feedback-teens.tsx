@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, Star } from 'lucide-react';
-import type { StudentFeedbackItemView } from '@upward-english/shared';
+import { ActivityType, type StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
 import { FeedbackAudioPlayer } from '../../../components/feedback-audio-player';
 import { AccessibleModal } from '../../../components/ui/modal';
@@ -83,7 +83,7 @@ export function FeedbackTeens({
         </div>
       )}
 
-      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt, explanations }) => {
+      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt, explanations, transcript }) => {
         const titleId = `feedback-title-${assignmentId}`;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
@@ -92,6 +92,7 @@ export function FeedbackTeens({
         const explanationEntries = explanations
           ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
           : [];
+        const trimmedTranscript = transcript?.trim() || '';
 
         return (
           <article key={assignmentId} className={styles.card} aria-labelledby={titleId}>
@@ -170,12 +171,35 @@ export function FeedbackTeens({
                 <ul className={styles.explanationsList} role="list">
                   {explanationEntries.map(([exItemId, exText], exIdx) => (
                     <li key={exItemId}>
-                      {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                      {explanationEntries.length > 1 ? (
+                        <strong>
+                          {activityType === ActivityType.listening ? 'Pregunta' : 'Oración'}{' '}
+                          {exIdx + 1}:{' '}
+                        </strong>
+                      ) : null}
                       {exText}
                     </li>
                   ))}
                 </ul>
               </div>
+            )}
+
+            {trimmedTranscript && (
+              <details className={styles.explanationsBox}>
+                <summary
+                  data-testid="student-listening-transcript-toggle"
+                  className="cursor-pointer font-bold min-h-12 flex items-center"
+                >
+                  Ver transcripción del audio
+                </summary>
+                <p
+                  data-testid="student-listening-transcript-content"
+                  lang="en"
+                  className="mt-2 whitespace-pre-wrap"
+                >
+                  {trimmedTranscript}
+                </p>
+              </details>
             )}
 
             {hasAvailableRetry && (

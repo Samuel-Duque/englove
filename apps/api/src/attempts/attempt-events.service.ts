@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitEventsDto } from './dto/attempts.dto';
-import { AttemptStatus } from '@upward-english/shared';
+import { ActivityType, AttemptStatus, LISTENING_AUDIO_PLAY_ITEM_ID } from '@upward-english/shared';
 import {
   checkLateSubmissionAndMarkOfflineSync,
   computeAttemptDeadlines,
@@ -44,7 +44,7 @@ export class AttemptEventsService {
     attemptId: string,
     token: string,
     dto: SubmitEventsDto,
-  ): Promise<{ acceptedEventIds: string[] }> {
+  ): Promise<{ acceptedEventIds: string[]; audioPlayCount?: number }> {
     validateEventBatchPayload(dto.events);
 
     const attempt = await this.prisma.attempt.findFirst({
@@ -63,6 +63,7 @@ export class AttemptEventsService {
                 speaking_detail: true,
                 game_detail: true,
                 exam_detail: true,
+                listening_detail: true,
               },
             },
           },
@@ -74,6 +75,7 @@ export class AttemptEventsService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
         previous_attempt: true,
@@ -148,6 +150,7 @@ export class AttemptEventsService {
 
       const currentPayload = parseAttemptPayload(locked.payload);
       const answers = currentPayload.answers;
+      let audioPlayCount = currentPayload.audioPlayCount;
       const processedSet = new Set<string>(currentPayload.processedEventIds);
       const acceptedEventIds: string[] = [];
 
@@ -155,6 +158,10 @@ export class AttemptEventsService {
         acceptedEventIds.push(ev.clientEventId);
         if (!processedSet.has(ev.clientEventId)) {
           processedSet.add(ev.clientEventId);
+          if (ev.itemId === LISTENING_AUDIO_PLAY_ITEM_ID) {
+            audioPlayCount += 1;
+            continue;
+          }
           const isGameMap = ['pairs', 'tokenIds', 'sentenceTokenIds', 'placements', 'selections', 'choices'].includes(
             ev.itemId,
           );
@@ -187,9 +194,11 @@ export class AttemptEventsService {
       }
 
       const finalProcessedEventIds = Array.from(processedSet);
+      const isListening = act?.type === ActivityType.listening;
       const nextPayload = {
         answers,
         processedEventIds: finalProcessedEventIds,
+        ...(isListening || audioPlayCount > 0 ? { audioPlayCount } : {}),
       };
       const serializedPayloadBytes = Buffer.byteLength(JSON.stringify(nextPayload), 'utf8');
       if (serializedPayloadBytes > MAX_ATTEMPT_PAYLOAD_BYTES) {
@@ -207,7 +216,7 @@ export class AttemptEventsService {
         },
       });
 
-      return { acceptedEventIds };
+      return isListening ? { acceptedEventIds, audioPlayCount } : { acceptedEventIds };
     });
   }
 }

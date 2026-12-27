@@ -536,9 +536,9 @@ export function NuevaAsignacionClient() {
       <aside className={styles.callout} aria-label="Regla de microjuegos">
         <Info size={18} strokeWidth={1.75} className={styles.calloutIcon} aria-hidden="true" />
         <p className={styles.calloutText}>
-          Solo aparecen los 4 tipos evaluables (Completar espacios, Pregunta abierta,
-          Expresión oral y Examen). Los <strong>microjuegos</strong> no aparecen aquí
-          porque al publicarse quedan abiertos 24/7 para práctica autónoma.
+          Solo aparecen los 5 tipos evaluables (Completar espacios, Pregunta abierta,
+          Expresión oral, Examen y Comprensión auditiva). Los <strong>microjuegos</strong> no
+          aparecen aquí porque al publicarse quedan abiertos 24/7 para práctica autónoma.
         </p>
       </aside>
 
@@ -646,6 +646,7 @@ export function NuevaAsignacionClient() {
                   <option value={ActivityType.open_question}>Pregunta abierta</option>
                   <option value={ActivityType.speaking}>Expresión oral (Speaking)</option>
                   <option value={ActivityType.exam}>Examen</option>
+                  <option value={ActivityType.listening}>Comprensión auditiva (Listening)</option>
                 </select>
               </div>
             </div>

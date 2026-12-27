@@ -1,6 +1,6 @@
 # Upward English — Taskboard
 
-**Corte del 26 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 23 (`SPEC-12` `Verificada`; `SPEC-13`, `SPEC-14`, `SPEC-15`, `SPEC-16`, `SPEC-17`, `SPEC-18`, `SPEC-19`, `SPEC-20`, `SPEC-21` y `SPEC-22` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-276`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
+**Corte del 27 de diciembre de 2026.** La Etapa 11 (Hito H4) y el lanzamiento del piloto quedaron cerrados el 2026-12-14. Las etapas post-lanzamiento 13 a 24 (`SPEC-12` `Verificada`; `SPEC-13` a `SPEC-23` en `Implementada`, pendientes de validación manual en dispositivos reales y Excel `es-CO` para `SPEC-17`) tienen el 100 % de sus tareas técnicas (`ENG-170` a `ENG-285`) en `Hecho`. Permanece pendiente con la clienta el texto definitivo de Términos y Condiciones ([guía de aceptación](./pendientes-para-el-lider.md#producto-y-revisión-docente)).
 
 La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 11 de diciembre](https://github.com/Samuel-Duque/englove/actions/runs/48836240632/job/150168996611) y verificada en vivo el 12 de diciembre (`/health` 200, `/login` 200). `ENG-003` y `ENG-004` quedaron cerradas el 13 de diciembre al consolidar `staging` como producción (`ENG-138`, decisiones 149 y 150). La [SPEC-08](../specs/SPEC-08-estadisticas.md) ya incluye la reverificación de `NEG-01`.
 
@@ -25,12 +25,12 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 
 | Estado    | Tareas  |
 | --------- | ------- |
-| Hecho     | 220     |
+| Hecho     | 227     |
 | En curso  | 0       |
 | Por hacer | 0       |
 | Bloqueado | 0       |
 | Backlog   | 0       |
-| **Total** | **220** |
+| **Total** | **227** |
 
 Cada ID se cuenta una vez en su estado principal. Las tablas de detalle por etapa repiten tareas para documentar la implementación. Las tareas retiradas por la decisión 34 (ENG-006, ENG-022, ENG-042 y ENG-136) quedan fuera del total.
 
@@ -520,6 +520,20 @@ Compuerta SDD cumplida: [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividade
 | ENG-274 | UI estudiante multimedia (Kids y Teens, WCAG 2.2 AA): `ActivityAudioPlayer` (`>= 48 px`, `0.8×`/`1.0×` con `playbackRate` + `preservesPitch`, cancelación automática de TTS Kids, manejo de conversión y botón «Intentar de nuevo» refrescando firma) e imágenes responsivas accesibles en `ActivityRenderer` (RF-7) | P1 | SPEC-22, ENG-271 | SPEC-22 | Hecho |
 | ENG-275 | UI de Calendario (`Lista \| Calendario` mensual/semanal con CSS Grid ligero en `America/Bogota` en `/asignaciones`), modal «Clonar a otro grupo» con vista previa de fechas y conflictos, y bloque compacto de solo lectura «Esta semana» en `/inicio` alumno sin 7.º ítem en `StudentNav` (RF-8, RF-9) | P1 | SPEC-22, ENG-272 | SPEC-22 | Hecho |
 | ENG-276 | Cierre y verificación de `SPEC-22`: pruebas en PostgreSQL 18 + MinIO real + `ffprobe`/`ffmpeg` reales (bypass MP3/M4A vs cola serial `=== 1`, clonado `duplicateActivity`, atomicidad/deadlocks `clone-batch`, anti-IDOR), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` 0 errores y actualización de `planning/manual-profesora.md` (RF-10) | P1 | ENG-270 a ENG-275 | SPEC-22 | Hecho |
+
+### Etapa 24 — Tipo de actividad Listening dedicado (`SPEC-23`, `FEAT-09b`)
+
+Compuerta SDD cumplida e implementación finalizada: [`SPEC-23`](../specs/SPEC-23-actividad-listening.md) figura en **`Implementada`** (2026-12-27, Ronda 32, Decisión 166; `ENG-280` a `ENG-285` en `Hecho`, pendiente validación manual en dispositivos reales Safari iOS y Android Chrome para pasar a `Verificada`).
+
+| ID      | Tarea | Prioridad | Depende de | Spec | Estado |
+| ------- | ----- | --------- | ---------- | ---- | ------ |
+| SPEC-23 | Redactar y aprobar `SPEC-23` — Tipo de actividad Listening dedicado (`FEAT-09b`: enum `ActivityType.listening`, tabla 1:1 `ListeningDetail`, preguntas MC/VF autocalificables `0,0–5,0`, `maxPlays` persistente, `transcript` diferida, integración en revisión/estadísticas/`item-analysis` y UI docente/estudiante; Decisión 166) | P1 | `SPEC-22`, Ronda 32 (`Q23-01`–`Q23-03`) | SPEC-23 | Hecho |
+| ENG-280 | Enum `ActivityType.listening` y esquemas Zod en `packages/shared/src/activities/listening.ts` (`MC`/`VF`, `maxPlays`, `transcript`, `answerKey`, `toPublicConfig`, `durations.ts`, `questions[].media` en `media-support.ts`), modelo Prisma `ListeningDetail` (`37` modelos / `36` tenant), migración aditiva Prisma Migrate, `omit` global de `answer_key` en `PrismaService` y `schema.spec.ts` (RF-1, RF-2) | P1 | SPEC-23 | SPEC-23 | Hecho |
+| ENG-281 | Soporte integral en backend: `ActivitiesService` (CRUD, `422 LISTENING_AUDIO_REQUIRED` en `publish`/`restore`, clonado R2 en `duplicateActivity()`), `AssignmentsService` (`assign`/`clone-batch`), `Attempts` (`toPublicConfig`, `audioPlayCount` atómico y `409 AUDIO_MAX_PLAYS_REACHED`), `ScoringService.calculateListening()` (`0,0–5,0`), `ReviewsService`/`StudentFeedbackService`, `StatsService`/`GradebookService` y `GET /assignments/:id/item-analysis` para `listening` (RF-3, RF-4, RF-5) | P1 | SPEC-23, ENG-280 | SPEC-23 | Hecho |
+| ENG-282 | Editor docente `ListeningEditor` en `/actividades/nueva` y `/actividades/[id]` (`SPEC-15`): audio principal vía `TeacherAudioPicker`, selector `maxPlays`, imagen de cabecera y por pregunta (`X/10`), `transcript` opcional, constructor MC/VF preservando UUIDs y vista previa interactiva Kids/Teens en `ActivityPreviewModal` (RF-6) | P1 | SPEC-23, ENG-281 | SPEC-23 | Hecho |
+| ENG-283 | Renderizador `ListeningRunner` en `/actividad/[attemptId]` reutilizando `ActivityAudioPlayer` (`>= 48 px`, `0.8×`/`1.0×`, pausa mutua TTS Kids, contador persistente `maxPlays` sin penalizar errores de red) y `CorrectionFeedback` extendido en recibo y `/feedback` con revelación diferida de `explanations` y `transcript` (RF-7) | P1 | SPEC-23, ENG-281 | SPEC-23 | Hecho |
+| ENG-284 | Integración transversal: `ACTIVITY_TYPE_LABELS`, selector de 6 tipos en `/actividades/nueva`, filtros en `/actividades`, `/asignaciones`, `/asignaciones/[id]` (diagnóstico por pregunta), `/revision` y `/estadisticas`, y actualización de la skill `upward-english-cefr-content` (`.agents/`, `.claude/`, `.kiro/` y `validate-cefr-content.mjs`) (RF-8) | P1 | SPEC-23, ENG-281, ENG-282, ENG-283 | SPEC-23 | Hecho |
+| ENG-285 | Cierre y verificación de `SPEC-23`: pruebas en PostgreSQL 18 + MinIO real + `ffprobe`/`ffmpeg` reales (ocultamiento `answer_key`/`transcript`, scoring MC/VF, `audioPlayCount` tras recarga y `409 AUDIO_MAX_PLAYS_REACHED`, clonado R2, `item-analysis` y CSV `es-CO`), Playwright E2E + `axe` `wcag22aa` (`360`/`800`/`1280`), `pnpm check:e2e-quality`, Worker `<= 3 MB` gzip, `check-guardrails.mjs --all` `0` errores y actualización de `planning/manual-profesora.md` (RF-9) | P1 | ENG-280 a ENG-284 | SPEC-23 | Hecho |
 
 ---
 

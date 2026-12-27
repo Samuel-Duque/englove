@@ -183,6 +183,10 @@ export class ReviewsService {
                   // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail
                   select: { id: true, config: true, answer_key: true },
                 },
+                listening_detail: {
+                  // guardrails-ignore G-C04: lectura controlada de answer_key para evaluacion docente en getReviewDetail (SPEC-23)
+                  select: { id: true, config: true, answer_key: true },
+                },
               },
             },
           },

@@ -115,7 +115,7 @@ export class AttemptsService {
     attemptId: string,
     token: string,
     dto: SubmitEventsDto,
-  ): Promise<{ acceptedEventIds: string[] }> {
+  ): Promise<{ acceptedEventIds: string[]; audioPlayCount?: number }> {
     return this.events.submitEvents(organizationId, studentId, attemptId, token, dto);
   }
 

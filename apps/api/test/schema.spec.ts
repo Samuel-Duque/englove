@@ -14,12 +14,13 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 36 models with 35 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 37 models with 36 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(36);
+    expect(modelNames.length).toBe(37);
     expect(modelNames).toContain('Organization');
+    expect(modelNames).toContain('ListeningDetail');
     expect(modelNames).toContain('Unit');
     expect(modelNames).toContain('ActivityMediaAsset');
     expect(modelNames).toContain('ActivityAudioAsset');
@@ -106,6 +107,9 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     );
     expect(prismaServiceContent).toMatch(
       /examDetail:\s*\{[\s\S]*?answer_key:\s*true/,
+    );
+    expect(prismaServiceContent).toMatch(
+      /listeningDetail:\s*\{[\s\S]*?answer_key:\s*true/,
     );
   });
 
@@ -397,5 +401,34 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     const speakingBody = schemaContent.match(/model\s+SpeakingDetail\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(speakingBody).toMatch(/\bexample_url\s+String\?/);
     expect(speakingBody).toMatch(/\bmedia\s+Json\?/);
+  });
+
+  it('SPEC-23 RF-2: schema.prisma declara enum ActivityType.listening, ListeningDetail (37 modelos / 36 tenant) con onDelete explícito y PrismaService omite answer_key', () => {
+    const spec23MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261227120000_spec23_listening_activity/migration.sql',
+    );
+    const spec23Migration = fs.readFileSync(spec23MigrationPath, 'utf8');
+
+    expect(schemaContent).toMatch(/enum\s+ActivityType\s*\{[\s\S]*?\blistening\b[\s\S]*?\}/);
+    expect(spec23Migration).toContain(`ALTER TYPE "ActivityType" ADD VALUE IF NOT EXISTS 'listening'`);
+    expect(spec23Migration).toContain('CREATE TABLE "listening_details"');
+    expect(spec23Migration).toContain('CREATE UNIQUE INDEX "listening_details_activity_id_key"');
+    expect(spec23Migration).toContain(
+      'ON "listening_details"("organization_id", "activity_id")',
+    );
+    expect(spec23Migration).toContain('ON DELETE RESTRICT');
+    expect(spec23Migration).toContain('ON DELETE CASCADE');
+
+    const listeningBody = schemaContent.match(/model\s+ListeningDetail\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(listeningBody).toMatch(/\borganization_id\s+String\b/);
+    expect(listeningBody).toMatch(/\bactivity_id\s+String\s+@unique/);
+    expect(listeningBody).toMatch(/\bconfig\s+Json\b/);
+    expect(listeningBody).toMatch(/\banswer_key\s+Json\s+@map\("answer_key"\)/);
+    expect(listeningBody).toMatch(/organization\s+Organization.*onDelete:\s*Restrict/);
+    expect(listeningBody).toMatch(/activity\s+Activity.*onDelete:\s*Cascade/);
+    expect(listeningBody).toMatch(/@@index\(\[organization_id,\s*activity_id\]\)/);
+    expect(listeningBody).toMatch(/@@map\("listening_details"\)/);
+    expect(prismaServiceContent).toMatch(/listeningDetail:\s*\{[\s\S]*?answer_key:\s*true/);
   });
 });

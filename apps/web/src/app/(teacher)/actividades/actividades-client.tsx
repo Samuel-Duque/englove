@@ -307,6 +307,7 @@ export function ActividadesClient() {
               <option value={ActivityType.speaking}>{typeLabels[ActivityType.speaking]}</option>
               <option value={ActivityType.game}>{typeLabels[ActivityType.game]}</option>
               <option value={ActivityType.exam}>{typeLabels[ActivityType.exam]}</option>
+              <option value={ActivityType.listening}>{typeLabels[ActivityType.listening]}</option>
             </select>
           </div>
 

@@ -1142,6 +1142,7 @@ export function RevisionClient() {
               <option value="open_question">Pregunta abierta</option>
               <option value="fill_blank">Completar espacios</option>
               <option value="exam">Examen</option>
+              <option value="listening">Comprensión auditiva (Listening)</option>
             </select>
           </div>
 

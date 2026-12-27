@@ -7,6 +7,7 @@ export * from './game-icons';
 export * from './game';
 export * from './game-conversion';
 export * from './exam';
+export * from './listening';
 export * from './scoring';
 export * from './durations';
 export * from './registry';

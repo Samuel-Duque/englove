@@ -27,6 +27,7 @@ import {
   hasUnconsumedRetryOrInProgressForAssignment,
   mapAttemptView,
   resolveClosedExplanations,
+  resolveClosedTranscript,
 } from './attempts-helpers';
 
 @Injectable()
@@ -84,6 +85,7 @@ export class AttemptLifecycleService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
       },
@@ -169,6 +171,7 @@ export class AttemptLifecycleService {
                   speaking_detail: assignment.activity.type === ActivityType.speaking,
                   game_detail: assignment.activity.type === ActivityType.game,
                   exam_detail: assignment.activity.type === ActivityType.exam,
+                  listening_detail: assignment.activity.type === ActivityType.listening,
                 },
               })
             : undefined;
@@ -540,6 +543,7 @@ export class AttemptLifecycleService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
         assignment: {
@@ -551,6 +555,7 @@ export class AttemptLifecycleService {
                 speaking_detail: true,
                 game_detail: true,
                 exam_detail: true,
+                listening_detail: true,
               },
             },
           },
@@ -608,11 +613,14 @@ export class AttemptLifecycleService {
     }
 
     let explanations: Record<string, string> | undefined;
+    let transcript: string | undefined;
     if (
       attempt.status === AttemptStatus.graded &&
       attempt.assignment_id &&
       attempt.assignment &&
-      (activity.type === ActivityType.fill_blank || activity.type === ActivityType.exam)
+      (activity.type === ActivityType.fill_blank ||
+        activity.type === ActivityType.exam ||
+        activity.type === ActivityType.listening)
     ) {
       const hasPending = await hasUnconsumedRetryOrInProgressForAssignment(
         this.prisma,
@@ -622,6 +630,13 @@ export class AttemptLifecycleService {
         { id: attempt.id, retry_granted_at: attempt.retry_granted_at },
       );
       explanations = resolveClosedExplanations({
+        activity,
+        attemptStatus: attempt.status,
+        assignment: attempt.assignment,
+        completeUntil,
+        hasUnconsumedRetryOrInProgress: hasPending,
+      });
+      transcript = resolveClosedTranscript({
         activity,
         attemptStatus: attempt.status,
         assignment: attempt.assignment,
@@ -645,6 +660,7 @@ export class AttemptLifecycleService {
       token,
       gameAnswerKey,
       explanations,
+      transcript,
     );
   }
 
@@ -716,6 +732,18 @@ export class AttemptLifecycleService {
           config: await this.activityMediaService.hydrateActivityConfig(
             organizationId,
             activity.exam_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.listening && activity.listening_detail) {
+      return {
+        ...activity,
+        listening_detail: {
+          ...activity.listening_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.listening_detail.config,
           ),
         },
       };

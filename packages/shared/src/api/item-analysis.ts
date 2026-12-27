@@ -30,7 +30,7 @@ export const AssignmentItemAnalysisResponseSchema = z.object({
   assignmentId: z.string(),
   activityId: z.string(),
   activityTitle: z.string(),
-  activityType: z.enum([ActivityType.fill_blank, ActivityType.exam]),
+  activityType: z.enum([ActivityType.fill_blank, ActivityType.exam, ActivityType.listening]),
   gradedStudentCount: z.number().int().min(0),
   // guardrails-ignore G-C03: timestamp de solo lectura devuelto por el servidor
   evaluatedAt: z.string(),

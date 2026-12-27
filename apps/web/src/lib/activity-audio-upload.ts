@@ -28,6 +28,10 @@ export function mapActivityAudioErrorMessage(code?: string, fallback?: string): 
   switch (code) {
     case 'ACTIVITY_MEDIA_LIMIT_EXCEEDED':
       return 'Esta actividad alcanzó el máximo de 10 imágenes o 5 audios permitidos.';
+    case 'LISTENING_AUDIO_REQUIRED':
+      return 'Agrega un audio principal (grabado o en MP3/M4A) antes de publicar esta actividad de Listening.';
+    case 'AUDIO_MAX_PLAYS_REACHED':
+      return 'Ya usaste todas las reproducciones permitidas para este audio. Puedes terminar de responder y entregar tu actividad.';
     case 'AUDIO_FILE_TOO_LARGE':
       return 'El archivo de audio supera el tamaño máximo de 5 MB.';
     case 'AUDIO_IMPLAUSIBLE_DURATION':

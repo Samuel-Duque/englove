@@ -311,6 +311,7 @@ export function CompletionReceiptView({
                   activityConfig={activityConfig}
                   answers={answers}
                   explanations={completion.explanations}
+                  transcript={completion.transcript}
                 />
               </div>
             </div>
@@ -451,6 +452,7 @@ export function CompletionReceiptView({
                 activityConfig={activityConfig}
                 answers={answers}
                 explanations={completion.explanations}
+                transcript={completion.transcript}
               />
             </div>
           </div>

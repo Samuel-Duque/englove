@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play, RefreshCw, Volume2 } from 'lucide-react';
 import { ActivityAudioPlaybackUrlResponseSchema } from '@upward-english/shared';
-import { apiFetch } from '../lib/api';
+import { ApiError, apiFetch } from '../lib/api';
 import {
   notifyAudioPlayerStarting,
   registerActiveAudioPlayer,
@@ -20,6 +20,10 @@ export interface ActivityAudioPlayerProps {
   attemptId?: string | null;
   previewMode?: boolean;
   label?: string;
+  maxPlays?: number | null;
+  playsUsed?: number;
+  onPlayStart?: () => void | Promise<void>;
+  onMaxPlaysReached?: () => void;
 }
 
 const MAX_PREPARING_RETRIES = 3;
@@ -57,8 +61,13 @@ export function ActivityAudioPlayer({
   attemptId,
   previewMode = false,
   label,
+  maxPlays = null,
+  playsUsed = 0,
+  onPlayStart,
+  onMaxPlaysReached,
 }: ActivityAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activePlayRunRef = useRef(false);
   const [url, setUrl] = useState<string | null>(initialUrl ?? null);
   const [duration, setDuration] = useState<number | null>(durationSeconds ?? null);
   const [converted, setConverted] = useState<boolean>(isConverted);
@@ -68,6 +77,10 @@ export function ActivityAudioPlayer({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [limitLocked, setLimitLocked] = useState(false);
+
+  const isMaxPlaysExhausted =
+    limitLocked || (maxPlays !== null && playsUsed >= maxPlays && !activePlayRunRef.current);
 
   useEffect(() => {
     setUrl(initialUrl ?? null);
@@ -84,6 +97,12 @@ export function ActivityAudioPlayer({
   useEffect(() => {
     setFailed(transcodeFailed);
   }, [transcodeFailed]);
+
+  useEffect(() => {
+    if (maxPlays === null || playsUsed < maxPlays) {
+      setLimitLocked(false);
+    }
+  }, [maxPlays, playsUsed]);
 
   const pauseSelf = useCallback(() => {
     const el = audioRef.current;
@@ -126,13 +145,21 @@ export function ActivityAudioPlayer({
         setDuration(data.durationSeconds);
       }
       return data.url;
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.code === 'AUDIO_MAX_PLAYS_REACHED') {
+        setLimitLocked(true);
+        setErrorMessage(
+          'Ya usaste todas las reproducciones permitidas para este audio. Puedes terminar de responder y entregar tu actividad.',
+        );
+        onMaxPlaysReached?.();
+        return null;
+      }
       setErrorMessage('No pudimos cargar el audio en este momento. Intenta de nuevo.');
       return null;
     } finally {
       setIsRefreshing(false);
     }
-  }, [assetId, attemptId, previewMode]);
+  }, [assetId, attemptId, previewMode, onMaxPlaysReached]);
 
   useEffect(() => {
     if (converted || failed || retryCount >= MAX_PREPARING_RETRIES) return;
@@ -155,11 +182,22 @@ export function ActivityAudioPlayer({
       return;
     }
 
+    if (isMaxPlaysExhausted) {
+      setErrorMessage(
+        'Ya usaste todas las reproducciones permitidas para este audio. Puedes terminar de responder y entregar tu actividad.',
+      );
+      return;
+    }
+
     setErrorMessage(null);
     let activeUrl = url;
     if (!activeUrl) {
       activeUrl = await refreshSignedUrl();
       if (!activeUrl) return;
+    }
+
+    if (el.getAttribute('src') !== activeUrl) {
+      el.src = activeUrl;
     }
 
     notifyAudioPlayerStarting(pauseSelf);
@@ -169,6 +207,10 @@ export function ActivityAudioPlayer({
     try {
       await el.play();
       setIsPlaying(true);
+      if (!activePlayRunRef.current) {
+        activePlayRunRef.current = true;
+        void onPlayStart?.();
+      }
     } catch {
       setIsPlaying(false);
       setErrorMessage('No pudimos reproducir el audio. Pulsa «Intentar de nuevo».');
@@ -220,7 +262,8 @@ export function ActivityAudioPlayer({
           type="button"
           className={styles.playButton}
           data-testid="student-activity-audio-play"
-          disabled={isRefreshing || (!url && !attemptId && !previewMode)}
+          disabled={isRefreshing || isMaxPlaysExhausted || (!url && !attemptId && !previewMode)}
+          aria-disabled={isMaxPlaysExhausted ? 'true' : undefined}
           onClick={() => void handleTogglePlay()}
           aria-pressed={isPlaying}
         >
@@ -255,8 +298,12 @@ export function ActivityAudioPlayer({
         src={url ?? undefined}
         preload="none"
         className={styles.audioElement}
-        controls
+        controls={maxPlays === null}
         onPlay={() => {
+          if (isMaxPlaysExhausted) {
+            pauseSelf();
+            return;
+          }
           notifyAudioPlayerStarting(pauseSelf);
           const el = audioRef.current;
           if (el) {
@@ -264,9 +311,16 @@ export function ActivityAudioPlayer({
             applyPreservesPitch(el);
           }
           setIsPlaying(true);
+          if (!activePlayRunRef.current) {
+            activePlayRunRef.current = true;
+            void onPlayStart?.();
+          }
         }}
         onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
+        onEnded={() => {
+          activePlayRunRef.current = false;
+          setIsPlaying(false);
+        }}
         onError={() => {
           setIsPlaying(false);
           if (url) {
@@ -275,7 +329,13 @@ export function ActivityAudioPlayer({
         }}
       />
 
-      {errorMessage && (
+      {isMaxPlaysExhausted && (
+        <p className={styles.warningNote} role="status" aria-live="polite">
+          Ya usaste todas tus reproducciones. Ahora revisa tus respuestas y entrega.
+        </p>
+      )}
+
+      {errorMessage && !isMaxPlaysExhausted && (
         <div className={styles.statusMessage} role="alert" aria-live="polite">
           <span>{errorMessage}</span>
           {(attemptId || previewMode) && (

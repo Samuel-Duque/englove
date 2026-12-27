@@ -30,6 +30,7 @@ import {
   ActivityAudioHydrationInfo,
   ActivityAudioPlaybackUrlResponse,
   ActivityAudioUploadUrlResponse,
+  ActivityType,
   AttemptStatus,
   MediaAssetStatus,
   normalizeActivityAudioMimeType,
@@ -566,18 +567,64 @@ export class ActivityAudioService implements OnModuleInit {
         status: AttemptStatus.in_progress,
       },
       select: {
+        payload: true,
         activity_id: true,
-        assignment: { select: { activity_id: true } },
+        activity: {
+          select: {
+            type: true,
+            listening_detail: { select: { config: true } },
+          },
+        },
+        assignment: {
+          select: {
+            activity_id: true,
+            activity: {
+              select: {
+                type: true,
+                listening_detail: { select: { config: true } },
+              },
+            },
+          },
+        },
       },
     });
 
     const activityId = attempt?.activity_id ?? attempt?.assignment?.activity_id ?? null;
+    const activityMeta = attempt?.activity ?? attempt?.assignment?.activity ?? null;
     if (!attempt || !activityId) {
       throw new NotFoundException({
         statusCode: 404,
         code: 'MEDIA_NOT_FOUND',
         message: 'Audio no encontrado',
       });
+    }
+
+    if (activityMeta?.type === ActivityType.listening) {
+      const rawCfg = activityMeta.listening_detail?.config;
+      const rawMaxPlays =
+        typeof rawCfg === 'object' && rawCfg !== null && 'maxPlays' in rawCfg
+          ? rawCfg.maxPlays
+          : null;
+      const maxPlays =
+        typeof rawMaxPlays === 'number' && Number.isInteger(rawMaxPlays) && rawMaxPlays >= 1
+          ? rawMaxPlays
+          : null;
+      const rawPayload = attempt.payload;
+      const rawUsed =
+        typeof rawPayload === 'object' && rawPayload !== null && 'audioPlayCount' in rawPayload
+          ? rawPayload.audioPlayCount
+          : 0;
+      const audioPlayCount =
+        typeof rawUsed === 'number' && Number.isInteger(rawUsed) && rawUsed >= 0 ? rawUsed : 0;
+
+      if (maxPlays !== null && audioPlayCount >= maxPlays) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'AUDIO_MAX_PLAYS_REACHED',
+          message:
+            'Ya usaste todas las reproducciones permitidas para este audio. Puedes terminar de responder y entregar tu actividad.',
+        });
+      }
     }
 
     const asset = await this.prisma.activityAudioAsset.findFirst({

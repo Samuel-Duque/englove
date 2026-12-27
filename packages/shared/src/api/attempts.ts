@@ -72,6 +72,8 @@ export const RuntimeViewSchema = z.object({
   mediaId: z.string().nullable().optional(),
   correction: z.record(z.string(), z.unknown()).nullable().optional(),
   explanations: z.record(z.string(), z.string()).optional(),
+  transcript: z.string().optional(),
+  audioPlayCount: z.number().int().nonnegative().optional(),
   attemptToken: z.string().nullable().optional(),
 });
 
@@ -93,6 +95,7 @@ export interface CompletionView {
   attempt: AttemptView;
   correction: Record<string, unknown> | null;
   explanations?: Record<string, string>;
+  transcript?: string;
   newBadges: BadgeAwardView[];
 }
 

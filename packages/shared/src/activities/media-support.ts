@@ -63,8 +63,8 @@ function collectMediaBlockIds(
 }
 
 /**
- * Extrae los IDs únicos de imágenes y audios docentes desde la cabecera (`config.media`)
- * y desde cada ítem (`config.items[].media`).
+ * Extrae los IDs únicos de imágenes y audios docentes desde la cabecera (`config.media`),
+ * desde cada ítem (`config.items[].media`) y desde cada pregunta (`config.questions[].media`).
  */
 export function extractActivityMediaAssetIds(config: unknown): {
   imageAssetIds: string[];
@@ -81,6 +81,13 @@ export function extractActivityMediaAssetIds(config: unknown): {
     for (const item of config.items) {
       if (isPlainRecord(item)) {
         collectMediaBlockIds(item.media, images, audios);
+      }
+    }
+  }
+  if (Array.isArray(config.questions)) {
+    for (const question of config.questions) {
+      if (isPlainRecord(question)) {
+        collectMediaBlockIds(question.media, images, audios);
       }
     }
   }
@@ -176,6 +183,20 @@ function mapMediaBlocks<T>(
         delete nextItem.media;
       }
       return nextItem;
+    });
+  }
+
+  if (Array.isArray(cloned.questions)) {
+    cloned.questions = cloned.questions.map((question) => {
+      if (!isPlainRecord(question) || !('media' in question)) return question;
+      const nextQuestion: Record<string, unknown> = { ...question };
+      const nextMedia = mapper(question.media);
+      if (nextMedia) {
+        nextQuestion.media = nextMedia;
+      } else {
+        delete nextQuestion.media;
+      }
+      return nextQuestion;
     });
   }
 

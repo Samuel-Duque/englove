@@ -8,6 +8,8 @@ import {
   ExamConfigSchema,
   FillBlankAnswerKeySchema,
   FillBlankConfigSchema,
+  ListeningAnswerKeySchema,
+  ListeningConfigSchema,
   MediaAssetStatus,
   ReviewAudioAssetView,
   ReviewItemDetailView,
@@ -334,6 +336,7 @@ export function extractReviewDetailItems(act: {
     show_rubric_to_student?: boolean;
   } | null;
   exam_detail: { config: unknown; answer_key: unknown } | null;
+  listening_detail?: { config: unknown; answer_key: unknown } | null;
 }): ReviewItemDetailView[] {
   const items: ReviewItemDetailView[] = [];
 
@@ -415,6 +418,24 @@ export function extractReviewDetailItems(act: {
         rubricText: null,
       });
     }
+  } else if (act.type === ActivityType.listening && act.listening_detail) {
+    const lsConfig = ListeningConfigSchema.safeParse(act.listening_detail.config);
+    const lsKey = ListeningAnswerKeySchema.safeParse(act.listening_detail.answer_key);
+    const questions = lsConfig.success ? lsConfig.data.questions : [];
+    const keyQuestions = lsKey.success ? lsKey.data.questions : {};
+    for (const q of questions) {
+      const correctOptionId = keyQuestions[q.id];
+      const correctOptionText = correctOptionId
+        ? q.options.find((opt) => opt.id === correctOptionId)?.text ?? null
+        : null;
+      items.push({
+        id: q.id,
+        prompt: q.prompt,
+        correctAnswer: correctOptionText,
+        explanation: q.explanation ?? null,
+        rubricText: null,
+      });
+    }
   }
 
   return items;
@@ -422,7 +443,12 @@ export function extractReviewDetailItems(act: {
 
 export function flattenReviewAttemptAnswers(
   payload: unknown,
-  act: { id: string; type: ActivityType; open_question_detail: { config: unknown } | null },
+  act: {
+    id: string;
+    type: ActivityType;
+    open_question_detail: { config: unknown } | null;
+    listening_detail?: { config: unknown } | null;
+  },
 ): Record<string, unknown> {
   const payloadObj = isRecord(payload) ? payload : {};
   const rawAnswers = isRecord(payloadObj.answers) ? payloadObj.answers : {};
@@ -448,6 +474,19 @@ export function flattenReviewAttemptAnswers(
           answers[act.id] = answers['text'];
         } else if (answers[act.id] !== undefined && answers['text'] === undefined) {
           answers['text'] = answers[act.id];
+        }
+      }
+    }
+  } else if (act.type === ActivityType.listening && act.listening_detail) {
+    const lsConfig = ListeningConfigSchema.safeParse(act.listening_detail.config);
+    if (lsConfig.success) {
+      for (const q of lsConfig.data.questions) {
+        const chosenId = answers[q.id];
+        if (typeof chosenId === 'string') {
+          const match = q.options.find((opt) => opt.id === chosenId);
+          if (match) {
+            answers[q.id] = match.text;
+          }
         }
       }
     }

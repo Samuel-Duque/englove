@@ -25,6 +25,12 @@ import {
   ExamAnswerKey,
   normalizeExamWeights,
 } from './exam';
+import {
+  ListeningConfigSchema,
+  ListeningAnswerKeySchema,
+  ListeningConfig,
+  ListeningAnswerKey,
+} from './listening';
 
 export class ActivityValidationError extends Error {
   constructor(
@@ -42,8 +48,13 @@ export interface ValidatedActivityContent {
     | OpenQuestionConfig
     | SpeakingConfig
     | GameConfig
-    | ExamConfig;
-  validAnswerKey?: FillBlankAnswerKey | GameAnswerKey | ExamAnswerKey;
+    | ExamConfig
+    | ListeningConfig;
+  validAnswerKey?:
+    | FillBlankAnswerKey
+    | GameAnswerKey
+    | ExamAnswerKey
+    | ListeningAnswerKey;
   weightsAdjusted: boolean;
 }
 
@@ -540,6 +551,65 @@ export function validateActivityPayload(
         weightsAdjusted,
       };
     }
+
+    case ActivityType.listening: {
+      if (answerKey === undefined || answerKey === null) {
+        throw new ActivityValidationError(
+          'La clave de respuestas es obligatoria para listening',
+        );
+      }
+      const parsedConfig = ListeningConfigSchema.safeParse(config);
+      if (!parsedConfig.success) {
+        throw new ActivityValidationError(
+          parsedConfig.error.issues[0]?.message ??
+            'Configuración de listening inválida',
+        );
+      }
+      const parsedKey = ListeningAnswerKeySchema.safeParse(answerKey);
+      if (!parsedKey.success) {
+        throw new ActivityValidationError(
+          parsedKey.error.issues[0]?.message ?? 'Clave de listening inválida',
+        );
+      }
+
+      if (isPublishing && !parsedConfig.data.media?.audioAssetId) {
+        throw new ActivityValidationError(
+          'Agrega un audio principal (grabado o en MP3/M4A) antes de publicar esta actividad de Listening.',
+          'LISTENING_AUDIO_REQUIRED',
+        );
+      }
+
+      const questionIds = new Set(parsedConfig.data.questions.map((q) => q.id));
+      const keyQuestionIds = Object.keys(parsedKey.data.questions);
+      for (const kId of keyQuestionIds) {
+        if (!questionIds.has(kId)) {
+          throw new ActivityValidationError(
+            `La clave contiene una pregunta sobrante que no existe en el contenido: ${kId}`,
+          );
+        }
+      }
+
+      for (const question of parsedConfig.data.questions) {
+        const selectedOptionId = parsedKey.data.questions[question.id];
+        if (!selectedOptionId) {
+          throw new ActivityValidationError(
+            `Falta la respuesta correcta para la pregunta ${question.id}`,
+          );
+        }
+        const optIds = new Set(question.options.map((o) => o.id));
+        if (!optIds.has(selectedOptionId)) {
+          throw new ActivityValidationError(
+            `La opción elegida en la clave no pertenece a las opciones de la pregunta ${question.id}`,
+          );
+        }
+      }
+
+      return {
+        validConfig: parsedConfig.data,
+        validAnswerKey: parsedKey.data,
+        weightsAdjusted,
+      };
+    }
   }
 }
 
@@ -621,6 +691,23 @@ export function toPublicConfig(
       if (!showRubric) {
         delete cloned.rubric;
         delete cloned.structuredRubric;
+      }
+      return cloned;
+    }
+
+    case ActivityType.listening: {
+      const cloned = deepCloneRecord(config);
+      delete cloned.answerKey;
+      delete cloned.answer_key;
+      delete cloned.transcript;
+      delete cloned.showTranscriptAfterClose;
+      if (Array.isArray(cloned.questions)) {
+        cloned.questions = cloned.questions.map((question) => {
+          if (!isRecord(question)) return question;
+          const rest = { ...question };
+          delete rest.explanation;
+          return rest;
+        });
       }
       return cloned;
     }

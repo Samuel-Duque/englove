@@ -24,6 +24,10 @@ import {
   ExamAnswerKeySchema,
   ExamConfig,
   ExamConfigSchema,
+  ListeningAnswerKey,
+  ListeningAnswerKeySchema,
+  ListeningConfig,
+  ListeningConfigSchema,
   FillBlankAnswerKey,
   FillBlankAnswerKeySchema,
   FillBlankConfig,
@@ -91,6 +95,7 @@ export class AttemptCompletionService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
         assignment: {
@@ -102,6 +107,7 @@ export class AttemptCompletionService {
                 speaking_detail: true,
                 game_detail: true,
                 exam_detail: true,
+                listening_detail: true,
               },
             },
           },
@@ -301,14 +307,18 @@ export class AttemptCompletionService {
               ...lockedPayload.processedEventIds,
             ]),
           ),
+          audioPlayCount: Math.max(attemptPayload.audioPlayCount, lockedPayload.audioPlayCount),
         };
         const answers = {
           ...payload.answers,
           ...(dto.answers || {}),
         };
         const updatedPayload = {
-          ...payload,
           answers,
+          processedEventIds: payload.processedEventIds,
+          ...(activity.type === ActivityType.listening || payload.audioPlayCount > 0
+            ? { audioPlayCount: payload.audioPlayCount }
+            : {}),
         };
 
         let updatedAttempt;
@@ -394,6 +404,43 @@ export class AttemptCompletionService {
             config,
             answerKey,
             examAnswers,
+            durationSeconds,
+            minPlausible ?? undefined,
+          );
+
+          correction = scoreResult.correction;
+          scoreForEvent = scoreResult.score;
+
+          updatedAttempt = await tx.attempt.update({
+            where: { id: attempt.id, organization_id: organizationId },
+            data: {
+              payload: toPrismaJson(updatedPayload),
+              status: AttemptStatus.graded,
+              score: new Prisma.Decimal(scoreResult.score),
+              graded_at: now,
+              finished_at: now,
+              flags: scoreResult.flags,
+            },
+          });
+        } else if (activity.type === ActivityType.listening) {
+          const parsedCfg = ListeningConfigSchema.safeParse(activity.listening_detail?.config);
+          const config: ListeningConfig = parsedCfg.success
+            ? parsedCfg.data
+            : { questions: [], showTranscriptAfterClose: false };
+          const detailWithKey = await tx.listeningDetail.findFirst({
+            where: { organization_id: organizationId, activity_id: activity.id },
+            // guardrails-ignore G-C04: lectura exclusiva de answer_key en el servidor para autocalificacion de listening
+            select: { answer_key: true },
+          });
+
+          const parsedKey = ListeningAnswerKeySchema.safeParse(detailWithKey?.answer_key);
+          const answerKey: ListeningAnswerKey = parsedKey.success
+            ? parsedKey.data
+            : { questions: {} };
+          const scoreResult = this.scoringService.calculateListening(
+            config,
+            answerKey,
+            answers,
             durationSeconds,
             minPlausible ?? undefined,
           );

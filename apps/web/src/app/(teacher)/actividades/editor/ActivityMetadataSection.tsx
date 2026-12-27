@@ -69,6 +69,7 @@ export function ActivityMetadataSection({
                   <label
                     key={option.value}
                     className={styles.typeCard}
+                    data-testid={`teacher-activity-type-${option.value}`}
                     data-selected={selected ? 'true' : undefined}
                   >
                     <input
@@ -197,6 +198,9 @@ export function ActivityMetadataSection({
                     </option>
                     <option value={ActivityType.game}>Microjuego (Game)</option>
                     <option value={ActivityType.exam}>Examen (Exam)</option>
+                    <option value={ActivityType.listening}>
+                      Comprensión auditiva (Listening)
+                    </option>
                   </select>
                   <p className={styles.helperText}>
                     <Lock size={14} strokeWidth={1.75} aria-hidden="true" />

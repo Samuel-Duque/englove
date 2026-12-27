@@ -24,7 +24,9 @@ export function AssignmentItemAnalysisSection({
   activityType,
 }: AssignmentItemAnalysisSectionProps) {
   const isSupported =
-    activityType === ActivityType.fill_blank || activityType === ActivityType.exam;
+    activityType === ActivityType.fill_blank ||
+    activityType === ActivityType.exam ||
+    activityType === ActivityType.listening;
 
   const analysisQuery = useQuery({
     queryKey: ['teacher', 'assignment', assignmentId, 'item-analysis'],
@@ -117,7 +119,9 @@ export function AssignmentItemAnalysisSection({
               <div className={styles.itemAnalysisTop}>
                 <div className={styles.itemAnalysisTitleGroup}>
                   <span className={styles.itemAnalysisMeta}>
-                    Ítem {blank.itemIndex} · Espacio {blank.blankIndex}
+                    {data.activityType === ActivityType.listening
+                      ? `Pregunta ${blank.itemIndex}`
+                      : `Ítem ${blank.itemIndex} · Espacio ${blank.blankIndex}`}
                   </span>
                   <p className={styles.itemAnalysisPrompt} lang="en">
                     {blank.promptPreview}
@@ -141,7 +145,11 @@ export function AssignmentItemAnalysisSection({
               <div
                 className={styles.progressTrack}
                 role="progressbar"
-                aria-label={`Acierto en ítem ${blank.itemIndex} espacio ${blank.blankIndex}: ${blank.accuracyPercent} por ciento`}
+                aria-label={
+                  data.activityType === ActivityType.listening
+                    ? `Acierto en pregunta ${blank.itemIndex}: ${blank.accuracyPercent} por ciento`
+                    : `Acierto en ítem ${blank.itemIndex} espacio ${blank.blankIndex}: ${blank.accuracyPercent} por ciento`
+                }
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={blank.accuracyPercent}

@@ -19,6 +19,7 @@ import {
   ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
   ACTIVITY_NON_GAME_MAX_AUDIOS,
   ACTIVITY_NON_GAME_MAX_IMAGES,
+  LISTENING_MAX_AUDIOS,
   ActivityStatus,
   ActivityType,
   ActivitySummary,
@@ -115,6 +116,7 @@ interface ActivityWithDetails {
   } | null;
   game_detail?: { mechanic: unknown; config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
   exam_detail?: { config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
+  listening_detail?: { config: Prisma.JsonValue | unknown; answer_key?: Prisma.JsonValue | unknown } | null;
 }
 
 @Injectable()
@@ -204,17 +206,21 @@ export class ActivitiesService {
     activityId: string,
     config: unknown,
     isUpdate: boolean,
+    maxAudios: number = ACTIVITY_NON_GAME_MAX_AUDIOS,
   ): Promise<void> {
     const { imageAssetIds, audioAssetIds } = extractActivityMediaAssetIds(config);
 
     if (
       imageAssetIds.length > ACTIVITY_NON_GAME_MAX_IMAGES ||
-      audioAssetIds.length > ACTIVITY_NON_GAME_MAX_AUDIOS
+      audioAssetIds.length > maxAudios
     ) {
       throw new UnprocessableEntityException({
         statusCode: 422,
         code: 'ACTIVITY_MEDIA_LIMIT_EXCEEDED',
-        message: `Esta actividad alcanzó el máximo de ${ACTIVITY_NON_GAME_MAX_IMAGES} imágenes o ${ACTIVITY_NON_GAME_MAX_AUDIOS} audios permitidos.`,
+        message:
+          maxAudios === LISTENING_MAX_AUDIOS
+            ? 'Esta actividad de Listening admite 1 audio principal y máximo 10 imágenes.'
+            : `Esta actividad alcanzó el máximo de ${ACTIVITY_NON_GAME_MAX_IMAGES} imágenes o ${ACTIVITY_NON_GAME_MAX_AUDIOS} audios permitidos.`,
       });
     }
 
@@ -465,6 +471,11 @@ export class ActivitiesService {
           config: activity.exam_detail?.config ?? { items: [] },
           answerKey: activity.exam_detail?.answer_key,
         };
+      case ActivityType.listening:
+        return {
+          config: activity.listening_detail?.config ?? { questions: [] },
+          answerKey: activity.listening_detail?.answer_key,
+        };
       default:
         return { config: {} };
     }
@@ -499,6 +510,13 @@ export class ActivitiesService {
           throw new ConflictException({
             statusCode: 409,
             code: 'EXAM_MIN_ITEMS',
+            message: err.message,
+          });
+        }
+        if (err.code === 'LISTENING_AUDIO_REQUIRED') {
+          throw new UnprocessableEntityException({
+            statusCode: 422,
+            code: 'LISTENING_AUDIO_REQUIRED',
             message: err.message,
           });
         }
@@ -603,6 +621,9 @@ export class ActivitiesService {
           select: { mechanic: true, config: true, answer_key: true },
         },
         exam_detail: {
+          select: { config: true, answer_key: true },
+        },
+        listening_detail: {
           select: { config: true, answer_key: true },
         },
       },
@@ -790,6 +811,27 @@ export class ActivitiesService {
           });
           break;
         }
+
+        case ActivityType.listening: {
+          const strippedConfig = stripActivityMediaUrls(validConfig);
+          await this.syncNonGameMediaAssets(
+            tx,
+            organizationId,
+            act.id,
+            strippedConfig,
+            false,
+            LISTENING_MAX_AUDIOS,
+          );
+          await tx.listeningDetail.create({
+            data: {
+              organization_id: organizationId,
+              activity_id: act.id,
+              config: toPrismaJson(strippedConfig),
+              answer_key: toPrismaJson(validAnswerKey),
+            },
+          });
+          break;
+        }
       }
 
       return act;
@@ -817,6 +859,7 @@ export class ActivitiesService {
         speaking_detail: true,
         game_detail: { select: { mechanic: true, config: true, answer_key: true } },
         exam_detail: { select: { config: true, answer_key: true } },
+        listening_detail: { select: { config: true, answer_key: true } },
       },
     });
 
@@ -871,7 +914,8 @@ export class ActivitiesService {
     if (
       (activity.type === ActivityType.fill_blank ||
         activity.type === ActivityType.exam ||
-        activity.type === ActivityType.game) &&
+        activity.type === ActivityType.game ||
+        activity.type === ActivityType.listening) &&
       ((dto.config !== undefined && dto.answerKey === undefined) ||
         (dto.config === undefined && dto.answerKey !== undefined))
     ) {
@@ -1095,6 +1139,34 @@ export class ActivitiesService {
             });
             break;
           }
+
+          case ActivityType.listening: {
+            const strippedConfig = stripActivityMediaUrls(validConfig);
+            await this.syncNonGameMediaAssets(
+              tx,
+              organizationId,
+              activity.id,
+              strippedConfig,
+              true,
+              LISTENING_MAX_AUDIOS,
+            );
+            if (isPublished) {
+              await this.assertListeningMainAudioReady(
+                tx,
+                organizationId,
+                activity.id,
+                strippedConfig,
+              );
+            }
+            await tx.listeningDetail.update({
+              where: { activity_id: activity.id, organization_id: organizationId },
+              data: {
+                config: toPrismaJson(strippedConfig),
+                answer_key: toPrismaJson(validAnswerKey),
+              },
+            });
+            break;
+          }
         }
       }
     });
@@ -1117,6 +1189,7 @@ export class ActivitiesService {
         speaking_detail: true,
         game_detail: { select: { mechanic: true, config: true, answer_key: true } },
         exam_detail: { select: { config: true, answer_key: true } },
+        listening_detail: { select: { config: true, answer_key: true } },
       },
     });
 
@@ -1142,6 +1215,9 @@ export class ActivitiesService {
 
     const { config, answerKey } = this.extractConfigAndKey(activity);
     this.validateActivityContent(activity.type, config, answerKey, true);
+    if (activity.type === ActivityType.listening) {
+      await this.assertListeningMainAudioReady(this.prisma, organizationId, activity.id, config);
+    }
 
     await this.prisma.activity.update({
       where: { id: activity.id, organization_id: organizationId },
@@ -1151,6 +1227,41 @@ export class ActivitiesService {
     });
 
     return this.getActivity(organizationId, activity.id);
+  }
+
+  private async assertListeningMainAudioReady(
+    tx: Prisma.TransactionClient | PrismaService,
+    organizationId: string,
+    activityId: string,
+    config: unknown,
+  ): Promise<void> {
+    const { audioAssetIds } = extractActivityMediaAssetIds(config);
+    const mainAudioId = audioAssetIds[0];
+    if (!mainAudioId) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'LISTENING_AUDIO_REQUIRED',
+        message:
+          'Agrega un audio principal (grabado o en MP3/M4A) antes de publicar esta actividad de Listening.',
+      });
+    }
+    if (!tx.activityAudioAsset) return;
+    const asset = await tx.activityAudioAsset.findFirst({
+      where: {
+        id: mainAudioId,
+        organization_id: organizationId,
+        status: MediaAssetStatus.ready,
+      },
+      select: { id: true, activity_id: true },
+    });
+    if (!asset || (asset.activity_id !== null && asset.activity_id !== activityId)) {
+      throw new UnprocessableEntityException({
+        statusCode: 422,
+        code: 'INVALID_MEDIA_REFERENCE',
+        message:
+          'El audio principal de Listening no pudo verificarse. Vuelve a subirlo o grabarlo antes de publicar.',
+      });
+    }
   }
 
   async duplicateActivity(
@@ -1170,6 +1281,7 @@ export class ActivitiesService {
         speaking_detail: true,
         game_detail: { select: { mechanic: true, config: true, answer_key: true } },
         exam_detail: { select: { config: true, answer_key: true } },
+        listening_detail: { select: { config: true, answer_key: true } },
       },
     });
 
@@ -1218,7 +1330,9 @@ export class ActivitiesService {
                 : null
               : source.type === ActivityType.exam
                 ? source.exam_detail?.config
-                : null;
+                : source.type === ActivityType.listening
+                  ? source.listening_detail?.config
+                  : null;
       if (sourceConfigForClone) {
         preparedNonGameClone = await this.activityMediaService.prepareClonedNonGameMediaAssets(
           organizationId,
@@ -1370,6 +1484,22 @@ export class ActivitiesService {
                   activity_id: act.id,
                   config: toPrismaJson(finalConfig),
                   answer_key: toPrismaJson(source.exam_detail.answer_key),
+                },
+              });
+            }
+            break;
+
+          case ActivityType.listening:
+            if (source.listening_detail) {
+              const finalConfig = preparedNonGameClone
+                ? preparedNonGameClone.remappedConfig
+                : stripActivityMediaUrls(source.listening_detail.config);
+              await tx.listeningDetail.create({
+                data: {
+                  organization_id: organizationId,
+                  activity_id: act.id,
+                  config: toPrismaJson(finalConfig),
+                  answer_key: toPrismaJson(source.listening_detail.answer_key),
                 },
               });
             }
@@ -1619,6 +1749,7 @@ export class ActivitiesService {
         speaking_detail: true,
         game_detail: { select: { mechanic: true, config: true, answer_key: true } },
         exam_detail: { select: { config: true, answer_key: true } },
+        listening_detail: { select: { config: true, answer_key: true } },
       },
     });
 
@@ -1640,6 +1771,9 @@ export class ActivitiesService {
 
     const { config, answerKey } = this.extractConfigAndKey(activity);
     this.validateActivityContent(activity.type, config, answerKey, true);
+    if (activity.type === ActivityType.listening) {
+      await this.assertListeningMainAudioReady(this.prisma, organizationId, activity.id, config);
+    }
 
     await this.prisma.activity.update({
       where: { id: activity.id, organization_id: organizationId },
@@ -1706,6 +1840,17 @@ export class ActivitiesService {
 
       if (tx.activityMediaAsset) {
         await tx.activityMediaAsset.updateMany({
+          where: {
+            organization_id: organizationId,
+            activity_id: activity.id,
+            status: { in: [MediaAssetStatus.ready, MediaAssetStatus.pending_upload] },
+          },
+          data: { status: MediaAssetStatus.pending_delete },
+        });
+      }
+
+      if (tx.activityAudioAsset) {
+        await tx.activityAudioAsset.updateMany({
           where: {
             organization_id: organizationId,
             activity_id: activity.id,

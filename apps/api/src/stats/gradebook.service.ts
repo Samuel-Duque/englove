@@ -113,6 +113,7 @@ function toGradebookActivityType(type: ActivityType): GradebookActivityType | nu
     case ActivityType.open_question:
     case ActivityType.speaking:
     case ActivityType.exam:
+    case ActivityType.listening:
       return type;
     default:
       return null;

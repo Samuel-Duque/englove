@@ -42,6 +42,7 @@
 .postmark[data-activity-type="fill_blank"] { background: var(--surface-soft-orange); }
 .postmark[data-activity-type="open_question"] { background: var(--surface-soft-yellow); }
 .postmark[data-activity-type="exam"] { background: var(--surface-soft-exam); }
+.postmark[data-activity-type="listening"] { background: #e8f3ff; }
 
 .heading {
   min-width: 0;

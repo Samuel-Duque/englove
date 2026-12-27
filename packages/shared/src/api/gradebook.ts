@@ -31,6 +31,7 @@ export const GradebookActivityTypeSchema = z.enum([
   ActivityType.open_question,
   ActivityType.speaking,
   ActivityType.exam,
+  ActivityType.listening,
 ]);
 export type GradebookActivityType = z.infer<typeof GradebookActivityTypeSchema>;
 

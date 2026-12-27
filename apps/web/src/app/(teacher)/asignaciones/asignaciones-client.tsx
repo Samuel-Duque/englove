@@ -289,9 +289,10 @@ export function AsignacionesClient() {
       <div className={styles.callout} role="note" aria-label="Regla sobre microjuegos">
         <Info size={18} strokeWidth={1.75} className={styles.calloutIcon} aria-hidden="true" />
         <p>
-          Solo se asignan actividades evaluables (Completar espacios, Pregunta abierta, Speaking y
-          Examen). Los <strong>microjuegos</strong> nunca requieren asignación: al publicarse quedan
-          disponibles 24/7 en el portal del estudiante para práctica autónoma.
+          Solo se asignan actividades evaluables (Completar espacios, Pregunta abierta, Speaking,
+          Examen y Comprensión auditiva). Los <strong>microjuegos</strong> nunca requieren
+          asignación: al publicarse quedan disponibles 24/7 en el portal del estudiante para
+          práctica autónoma.
         </p>
       </div>
 

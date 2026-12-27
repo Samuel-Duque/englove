@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronDown, Square, Star, Volume2 } from 'lucide-react';
-import type { StudentFeedbackItemView } from '@upward-english/shared';
+import { ActivityType, type StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import { FeedbackAudioPlayer } from '../../../components/feedback-audio-player';
 import { AccessibleModal } from '../../../components/ui/modal';
@@ -145,10 +145,11 @@ export function FeedbackKids({
       )}
 
       {items.map((item) => {
-        const { assignmentId, latestAttempt, attempts, explanations } = item;
+        const { assignmentId, latestAttempt, attempts, explanations, transcript } = item;
         const explanationEntries = explanations
           ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
           : [];
+        const trimmedTranscript = transcript?.trim() || '';
         const comment = latestAttempt.comment;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
@@ -251,12 +252,35 @@ export function FeedbackKids({
                   <ul className={styles.explanationsList} role="list">
                     {explanationEntries.map(([exItemId, exText], exIdx) => (
                       <li key={exItemId}>
-                        {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                        {explanationEntries.length > 1 ? (
+                          <strong>
+                            {item.activityType === ActivityType.listening ? 'Pregunta' : 'Oración'}{' '}
+                            {exIdx + 1}:{' '}
+                          </strong>
+                        ) : null}
                         {exText}
                       </li>
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {trimmedTranscript && (
+                <details className={styles.explanationsBox}>
+                  <summary
+                    data-testid="student-listening-transcript-toggle"
+                    className="cursor-pointer font-bold min-h-12 flex items-center"
+                  >
+                    Ver transcripción del audio
+                  </summary>
+                  <p
+                    data-testid="student-listening-transcript-content"
+                    lang="en"
+                    className="mt-2 whitespace-pre-wrap"
+                  >
+                    {trimmedTranscript}
+                  </p>
+                </details>
               )}
 
               {item.hasAvailableRetry && (

@@ -398,6 +398,7 @@ const StudentFeedbackItemViewSchema = z.object({
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   effectiveDueAt: z.string().optional().default(''),
   explanations: z.record(z.string(), z.string()).optional(),
+  transcript: z.string().optional(),
   attempts: z.array(StudentFeedbackAttemptViewSchema).default([]),
 });
 

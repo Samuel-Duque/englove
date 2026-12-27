@@ -327,3 +327,22 @@ En **Asignaciones** (`/asignaciones`):
 1. Cambia entre **Lista** y **Calendario** (`Mes | Semana`, horario de Colombia `America/Bogota`) para detectar semanas cargadas y abrir cualquier asignación en un clic.
 2. Usa **Clonar a otro grupo** para copiar entre `1` y `25` asignaciones no canceladas de un grupo origen hacia otro grupo activo conservando las duraciones relativas. La vista previa avisa antes de confirmar si alguna tarea quedaría vencida o ya está activa en el grupo destino.
 3. En **Inicio** (`/inicio`), tus estudiantes ven automáticamente el bloque compacto **Esta semana** cuando tienen entregas abiertas o próximas en los siguientes 7 días.
+
+## 13. Actividades de comprensión auditiva (Listening) (`SPEC-23`)
+
+Para evaluar comprensión auditiva estilo Cambridge con calificación automática en escala **0,0–5,0**, crea una actividad eligiendo la tarjeta **Comprensión auditiva (Listening)** en `/actividades/nueva`.
+
+### Crear y publicar una actividad *Listening*
+
+1. **Audio principal (obligatorio para publicar):** graba directamente con el micrófono (`2–180 s`) o sube un archivo `.mp3` / `.m4a` (máx. `5 MB`). Puedes guardar el borrador sin audio, pero el sistema te pedirá agregarlo antes de publicar o restaurar.
+2. **Imagen de cabecera y por pregunta (opcional):** puedes añadir hasta **10 imágenes** (`PNG/JPEG/WebP`, máx. `2 MB`) sumando la cabecera y las preguntas.
+3. **Límite de reproducciones (`maxPlays`):** por defecto es **Ilimitadas**; opcionalmente puedes fijar un tope entre **1 y 10 reproducciones**. Pausar y reanudar la misma escucha no descuenta otra unidad, y los errores de carga tampoco. Si un alumno recarga la página, el contador se mantiene tal como quedó guardado en el servidor.
+4. **Preguntas (`1–30`):** combina preguntas de **Opción múltiple** (`2–6` opciones únicas) y **Verdadero / Falso** (`2` opciones fijas `True` / `False`). Marca una única respuesta correcta y, si lo deseas, añade la explicación (**«¿Por qué?»**).
+5. **Transcripción (opcional):** despliega la sección **Transcripción (opcional)** para escribir el texto de apoyo (`<= 5000` caracteres). Si activas **Mostrar transcripción al alumno tras el cierre definitivo**, el texto permanecerá oculto durante el intento y mientras exista un reintento pendiente, y solo se mostrará en **Mi Feedback** una vez cerrada la entrega.
+6. **Vista previa Kids/Teens:** antes de publicar, prueba el audio, el contador (con botón **Reiniciar contador**) y la selección de respuestas sin alterar métricas reales.
+
+### Asignar, revisar y ver diagnóstico por pregunta
+
+- **Asignación y duplicado:** funciona igual que cualquier actividad evaluable (puedes asignarla desde `/asignaciones/nueva`, clonarla en lote y duplicarla creando una copia independiente de su audio e imágenes). No aparece en **Microjuegos** (`/juegos`).
+- **Revisión y feedback:** la nota automática no se modifica, pero puedes añadir comentario, stickers y nota de voz docente, o conceder un nuevo intento (que reinicia el contador de reproducciones a `0`).
+- **Estadísticas y diagnóstico:** se incluye en promedios, ficha del estudiante y sábana CSV `es-CO`. En `/asignaciones/[id]` encontrarás el bloque **Diagnóstico por pregunta** con aciertos, errores, omisiones y distractor más frecuente.

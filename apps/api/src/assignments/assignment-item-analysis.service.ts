@@ -12,6 +12,8 @@ import {
   FillBlankAnswerKeySchema,
   FillBlankConfigSchema,
   ItemAnalysisBlank,
+  ListeningAnswerKeySchema,
+  ListeningConfigSchema,
 } from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -90,6 +92,10 @@ export class AssignmentItemAnalysisService {
               // guardrails-ignore G-C04: lectura controlada de answer_key en servidor para diagnóstico docente por ítem (SPEC-20 RF-5)
               select: { config: true, answer_key: true },
             },
+            listening_detail: {
+              // guardrails-ignore G-C04: lectura controlada de answer_key en servidor para diagnóstico docente por ítem (SPEC-23 RF-5)
+              select: { config: true, answer_key: true },
+            },
           },
         },
       },
@@ -104,12 +110,16 @@ export class AssignmentItemAnalysisService {
     }
 
     const { activity } = assignment;
-    if (activity.type !== ActivityType.fill_blank && activity.type !== ActivityType.exam) {
+    if (
+      activity.type !== ActivityType.fill_blank &&
+      activity.type !== ActivityType.exam &&
+      activity.type !== ActivityType.listening
+    ) {
       throw new UnprocessableEntityException({
         statusCode: 422,
         code: 'ITEM_ANALYSIS_UNSUPPORTED_TYPE',
         message:
-          'El diagnóstico por pregunta está disponible únicamente para actividades de completar espacios y exámenes',
+          'El diagnóstico por pregunta está disponible únicamente para actividades de completar espacios, exámenes y comprensión auditiva (Listening)',
       });
     }
 
@@ -126,6 +136,20 @@ export class AssignmentItemAnalysisService {
       const parsedKey = ExamAnswerKeySchema.safeParse(activity.exam_detail.answer_key);
       items = parsedConfig.success ? parsedConfig.data.items : [];
       keyItems = parsedKey.success ? parsedKey.data.items : {};
+    } else if (activity.type === ActivityType.listening && activity.listening_detail) {
+      const parsedConfig = ListeningConfigSchema.safeParse(activity.listening_detail.config);
+      const parsedKey = ListeningAnswerKeySchema.safeParse(activity.listening_detail.answer_key);
+      const questions = parsedConfig.success ? parsedConfig.data.questions : [];
+      const keyQuestions = parsedKey.success ? parsedKey.data.questions : {};
+      items = questions.map((q) => ({
+        id: q.id,
+        prompt: q.prompt,
+        blanks: [{ id: q.id, options: q.options }],
+      }));
+      keyItems = {};
+      for (const [qId, optId] of Object.entries(keyQuestions)) {
+        keyItems[qId] = { [qId]: optId };
+      }
     }
 
     const rawAttempts = await this.prisma.attempt.findMany({
@@ -186,7 +210,8 @@ export class AssignmentItemAnalysisService {
               ? String(rawItemAns[blank.id])
               : undefined;
           const legacyAns =
-            activity.type === ActivityType.fill_blank && typeof answers[blank.id] === 'string'
+            (activity.type === ActivityType.fill_blank || activity.type === ActivityType.listening) &&
+            typeof answers[blank.id] === 'string'
               ? String(answers[blank.id])
               : undefined;
 
@@ -228,7 +253,12 @@ export class AssignmentItemAnalysisService {
           itemIndex: itemIdx + 1,
           blankId: blank.id,
           blankIndex: blankIdx + 1,
-          promptPreview: buildPromptPreview(item.prompt, item.blanks, blank.id),
+          promptPreview:
+            activity.type === ActivityType.listening
+              ? item.prompt.length <= 160
+                ? item.prompt
+                : `${item.prompt.slice(0, 157).trimEnd()}…`
+              : buildPromptPreview(item.prompt, item.blanks, blank.id),
           correctCount,
           incorrectCount,
           unansweredCount,

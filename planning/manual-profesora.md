@@ -123,7 +123,7 @@ Las **unidades curriculares** te permiten agrupar actividades y microjuegos de u
 
 **Duración esperada** es una referencia para interpretar el tiempo de trabajo. **Mínimo plausible** ayuda a detectar entregas demasiado rápidas; no es la fecha de cierre ni el límite de grabación. En Speaking el mínimo es fijo, de dos segundos.
 
-### Los cinco tipos
+### Los seis tipos
 
 | Tipo en pantalla | Qué debes preparar | Cómo se evalúa |
 | --- | --- | --- |
@@ -132,6 +132,7 @@ Las **unidades curriculares** te permiten agrupar actividades y microjuegos de u
 | **Expresión oral (Speaking)** | **Consigna de grabación**, **Criterios de evaluación (rúbrica, opcional)**, checkbox **Mostrar criterios al estudiante**, audio de ejemplo opcional (HTTPS) y duración máxima. | Tú escuchas y calificas. El alumno graba, preescucha y entrega. |
 | **Microjuego** | Una de las cinco mecánicas descritas abajo y su contenido. | Práctica autónoma con estrellas; no suma nota académica ni requiere asignación. |
 | **Examen** | Al menos dos oraciones con huecos, opciones, respuestas correctas y pesos. | Automáticamente según el peso de cada oración. |
+| **Comprensión auditiva (Listening)** | Un audio principal (grabado o MP3/M4A), límite opcional de reproducciones (`1–10` o ilimitadas), transcripción opcional y `1–30` preguntas de opción múltiple o Verdadero/Falso. | Automáticamente, en escala de 0,0 a 5,0. Explicaciones y transcripción (si se habilita) solo tras el cierre definitivo. |
 
 ### Examen: revisar los pesos
 

@@ -376,7 +376,7 @@ export function ActivityPreviewModal({
               <div className="space-y-3 mt-2">
                 {listeningQuestions.map((q, qIdx) => (
                   <fieldset key={q.id || qIdx} className={styles.itemCard}>
-                    <legend className={styles.itemTitle} lang="en">
+                    <legend className={`${styles.itemTitle} rounded-lg bg-white px-2`} lang="en">
                       {qIdx + 1}. {q.prompt || 'Pregunta sin enunciado'}
                     </legend>
                     {q.media?.imageUrl && (

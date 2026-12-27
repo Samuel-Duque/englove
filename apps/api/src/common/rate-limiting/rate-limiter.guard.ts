@@ -35,6 +35,20 @@ function isClassroomSessionPath(request: Request | undefined): boolean {
   return false;
 }
 
+function isWeeklySummaryUnsubscribePath(request: Request | undefined): boolean {
+  if (!request || typeof request !== 'object') {
+    return false;
+  }
+  const rawPath = (request.path || request.url || '').split('?')[0] ?? '';
+  const normalizedPath = rawPath.replace(/\/+$/, '');
+  const method = (request.method || '').toUpperCase();
+  return (
+    method === 'POST' &&
+    (normalizedPath === '/api/v1/public/weekly-summaries/unsubscribe' ||
+      normalizedPath === '/public/weekly-summaries/unsubscribe')
+  );
+}
+
 export function consumeAnonymousIpBudgetOnce(
   rateLimiterService: RateLimiterService | undefined,
   request: Request | undefined,
@@ -48,6 +62,11 @@ export function consumeAnonymousIpBudgetOnce(
       return;
     }
     anonymousBudgetChecked.add(request);
+  }
+  // SPEC-25 RF-5 (Decisión 168): cubeta pública dedicada de 20 req/min por IP para baja en 1 clic
+  if (isWeeklySummaryUnsubscribePath(request)) {
+    rateLimiterService.check(`api:ip:weekly-summary-unsubscribe:${ip}`, 20, 60 * 1000);
+    return;
   }
   // B1-06: en aulas escolares tras un único NAT, /auth/refresh y /auth/session usan una cubeta dedicada (120/min)
   if (isClassroomSessionPath(request)) {
@@ -95,8 +114,11 @@ export class PreAuthRateLimiterGuard implements CanActivate {
     // Límite grueso por IP antes de OriginGuard / JwtAuthGuard / RolesGuard (RT-06)
     this.rateLimiterService.check(`api:ip:coarse:${ip}`, 600, 60 * 1000);
 
-    // Tráfico sin credencial de acceso consume de inmediato el presupuesto anónimo de 30/min por IP
-    if (!hasAccessCredential(request, this.cookiePrefix)) {
+    // Tráfico sin credencial de acceso o baja pública en 1 clic consume presupuesto por IP (SPEC-25 RF-5)
+    if (
+      isWeeklySummaryUnsubscribePath(request) ||
+      !hasAccessCredential(request, this.cookiePrefix)
+    ) {
       consumeAnonymousIpBudgetOnce(this.rateLimiterService, request, ip);
     }
 

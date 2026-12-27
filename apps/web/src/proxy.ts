@@ -111,6 +111,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     pathname === "/" ||
     pathname === "/terminos" ||
     pathname.startsWith("/terminos/") ||
+    pathname === "/baja-resumen" ||
+    pathname.startsWith("/baja-resumen/") ||
     pathname === "/offline" ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||

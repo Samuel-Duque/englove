@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
+  DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP,
   DEFAULT_WEEKLY_GOAL_ACTIONS,
+  MAX_GUARDIAN_SUMMARY_DAILY_CAP,
   MAX_WEEKLY_GOAL_ACTIONS,
+  MIN_GUARDIAN_SUMMARY_DAILY_CAP,
   MIN_WEEKLY_GOAL_ACTIONS,
 } from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +20,7 @@ export interface OrganizationFlags {
   games: boolean;
   extra_content: boolean;
   announcements: boolean;
+  guardian_summaries: boolean;
 }
 
 export interface OrganizationParameters {
@@ -25,6 +29,7 @@ export interface OrganizationParameters {
   pending_upload_ttl_days: number;
   ungraded_reminder_days: number;
   weekly_goal_actions: number;
+  guardian_summary_daily_cap: number;
 }
 
 export interface OrganizationConfiguration {
@@ -66,6 +71,7 @@ export class FeatureFlagsService {
     const gamesRow = flags.find((f) => f.key === 'games');
     const extraContentRow = flags.find((f) => f.key === 'extra_content');
     const announcementsRow = flags.find((f) => f.key === 'announcements');
+    const weeklySummariesRow = flags.find((f) => f.key === 'guardian_summaries');
 
     if (!gamesRow || !extraContentRow) {
       throw new ConfigurationError(
@@ -106,11 +112,24 @@ export class FeatureFlagsService {
         ? rawWeeklyGoal
         : DEFAULT_WEEKLY_GOAL_ACTIONS;
 
+    const rawDailyCap =
+      weeklySummariesRow && isRecord(weeklySummariesRow.config)
+        ? weeklySummariesRow.config.daily_cap
+        : undefined;
+    const guardianSummaryDailyCap =
+      typeof rawDailyCap === 'number' &&
+      Number.isInteger(rawDailyCap) &&
+      rawDailyCap >= MIN_GUARDIAN_SUMMARY_DAILY_CAP &&
+      rawDailyCap <= MAX_GUARDIAN_SUMMARY_DAILY_CAP
+        ? rawDailyCap
+        : DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP;
+
     return {
       flags: {
         games: Boolean(gamesRow.enabled),
         extra_content: Boolean(extraContentRow.enabled),
         announcements: announcementsRow ? Boolean(announcementsRow.enabled) : true,
+        guardian_summaries: weeklySummariesRow ? Boolean(weeklySummariesRow.enabled) : false,
       },
       config: {
         passing_score: passingScore,
@@ -118,6 +137,7 @@ export class FeatureFlagsService {
         pending_upload_ttl_days: pendingUploadTtlDays,
         ungraded_reminder_days: ungradedReminderDays,
         weekly_goal_actions: weeklyGoalActions,
+        guardian_summary_daily_cap: guardianSummaryDailyCap,
       },
     };
   }
@@ -280,6 +300,82 @@ export class FeatureFlagsService {
       },
       data: {
         config: nextConfig,
+      },
+    });
+
+    return this.getConfiguration(organizationId);
+  }
+
+  /**
+   * Actualiza el flag global guardian_summaries y su daily_cap (SPEC-25 RF-6, Decisión 168).
+   * Preserva el resto de filas y parámetros organizacionales intactos.
+   */
+  async updateGuardianSummariesFlag(
+    organizationId: string,
+    enabled: boolean,
+    dailyCap?: number,
+  ): Promise<OrganizationConfiguration> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    if (
+      dailyCap !== undefined &&
+      (typeof dailyCap !== 'number' ||
+        !Number.isInteger(dailyCap) ||
+        dailyCap < MIN_GUARDIAN_SUMMARY_DAILY_CAP ||
+        dailyCap > MAX_GUARDIAN_SUMMARY_DAILY_CAP)
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `El tope diario debe ser un número entero entre ${MIN_GUARDIAN_SUMMARY_DAILY_CAP} y ${MAX_GUARDIAN_SUMMARY_DAILY_CAP}`,
+      });
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    const existingRow = await this.prisma.featureFlag.findFirst({
+      where: {
+        organization_id: organizationId,
+        key: 'guardian_summaries',
+      },
+    });
+
+    const existingCap =
+      existingRow && isRecord(existingRow.config) ? existingRow.config.daily_cap : undefined;
+    const nextDailyCap =
+      dailyCap !== undefined
+        ? dailyCap
+        : typeof existingCap === 'number' &&
+            Number.isInteger(existingCap) &&
+            existingCap >= MIN_GUARDIAN_SUMMARY_DAILY_CAP &&
+            existingCap <= MAX_GUARDIAN_SUMMARY_DAILY_CAP
+          ? existingCap
+          : DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP;
+
+    await this.prisma.featureFlag.upsert({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'guardian_summaries',
+        },
+      },
+      update: {
+        enabled,
+        config: { daily_cap: nextDailyCap },
+      },
+      create: {
+        organization_id: organizationId,
+        key: 'guardian_summaries',
+        enabled,
+        config: { daily_cap: nextDailyCap },
       },
     });
 

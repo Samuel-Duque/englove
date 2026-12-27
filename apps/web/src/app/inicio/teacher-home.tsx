@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Check,
   ClipboardList,
+  Mail,
   Plus,
   RefreshCw,
   Target,
@@ -14,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP,
   DEFAULT_WEEKLY_GOAL_ACTIONS,
   FeatureFlagsResponseSchema,
   GroupListResponseSchema,
@@ -118,13 +120,25 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
   });
   const serverWeeklyGoal =
     featureFlags.data?.config?.weekly_goal_actions ?? DEFAULT_WEEKLY_GOAL_ACTIONS;
+  const serverSummariesEnabled = Boolean(featureFlags.data?.flags?.guardian_summaries);
+  const serverDailyCap =
+    featureFlags.data?.config?.guardian_summary_daily_cap ?? DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP;
   const [weeklyGoalDraft, setWeeklyGoalDraft] = useState<number>(serverWeeklyGoal);
   const [weeklyGoalStatus, setWeeklyGoalStatus] = useState<string | null>(null);
   const [weeklyGoalError, setWeeklyGoalError] = useState<string | null>(null);
+  const [summariesEnabledDraft, setSummariesEnabledDraft] = useState<boolean>(serverSummariesEnabled);
+  const [dailyCapDraft, setDailyCapDraft] = useState<number>(serverDailyCap);
+  const [summariesStatus, setSummariesStatus] = useState<string | null>(null);
+  const [summariesError, setSummariesError] = useState<string | null>(null);
 
   useEffect(() => {
     setWeeklyGoalDraft(serverWeeklyGoal);
   }, [serverWeeklyGoal]);
+
+  useEffect(() => {
+    setSummariesEnabledDraft(serverSummariesEnabled);
+    setDailyCapDraft(serverDailyCap);
+  }, [serverSummariesEnabled, serverDailyCap]);
 
   const weeklyGoalMutation = useMutation({
     mutationFn: (weeklyGoalActions: number) =>
@@ -147,6 +161,35 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
     onError: () => {
       setWeeklyGoalStatus(null);
       setWeeklyGoalError('No pudimos guardar la meta semanal. Intenta de nuevo.');
+    },
+  });
+
+  const weeklySummariesMutation = useMutation({
+    mutationFn: (payload: { enabled: boolean; dailyCap: number }) =>
+      apiFetch<FeatureFlagsResponse>('/api/v1/feature-flags/guardian_summaries', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+        schema: FeatureFlagsResponseSchema,
+      }),
+    onSuccess: (updated) => {
+      clearSharedFeatureFlags();
+      queryClient.setQueryData(['teacher', 'feature-flags', user.id], updated);
+      void queryClient.invalidateQueries({ queryKey: ['teacher', 'feature-flags'] });
+      const savedEnabled = Boolean(updated.flags?.guardian_summaries);
+      const savedCap =
+        updated.config?.guardian_summary_daily_cap ?? dailyCapDraft;
+      setSummariesEnabledDraft(savedEnabled);
+      setDailyCapDraft(savedCap);
+      setSummariesError(null);
+      setSummariesStatus(
+        savedEnabled
+          ? `Resúmenes semanales activados (tope de ${savedCap} correos al día).`
+          : 'Resúmenes semanales desactivados.',
+      );
+    },
+    onError: () => {
+      setSummariesStatus(null);
+      setSummariesError('No pudimos guardar la configuración de resúmenes semanales.');
     },
   });
   const isFetching = reminders.isFetching || groups.isFetching;
@@ -296,6 +339,104 @@ export function TeacherHome({ user }: { user: SessionView['user'] }) {
             {weeklyGoalError && (
               <p role="alert" className={styles.weeklyGoalError}>
                 {weeklyGoalError}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby="teacher-guardian-summaries-heading">
+          <div
+            className={`${styles.card} ${styles.weeklyGoalCard}`}
+            data-testid="teacher-guardian-summaries-card"
+          >
+            <div className={styles.weeklyGoalCopy}>
+              <div className={styles.summariesHeader}>
+                <h2 id="teacher-guardian-summaries-heading" className={styles.weeklyGoalTitle}>
+                  <Mail size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Resúmenes semanales a acudientes</span>
+                </h2>
+                <EditorialBadge>
+                  {featureFlags.isPending
+                    ? 'Cargando…'
+                    : serverSummariesEnabled
+                      ? 'Activado'
+                      : 'Desactivado'}
+                </EditorialBadge>
+              </div>
+              <p className={styles.weeklyGoalDescription}>
+                Envía cada viernes a las 5:00 p. m. un resumen de cumplimiento y constancia (sin notas numéricas) solo a acudientes habilitados.
+              </p>
+            </div>
+            <div className={styles.weeklyGoalControls}>
+              <button
+                type="button"
+                data-testid="teacher-guardian-summaries-toggle"
+                aria-pressed={summariesEnabledDraft}
+                disabled={weeklySummariesMutation.isPending || featureFlags.isPending}
+                onClick={() => {
+                  setSummariesEnabledDraft((prev) => !prev);
+                  setSummariesStatus(null);
+                  setSummariesError(null);
+                }}
+                className={
+                  summariesEnabledDraft ? styles.toggleActiveButton : styles.toggleButton
+                }
+              >
+                {summariesEnabledDraft ? 'Activado' : 'Desactivado'}
+              </button>
+              <label htmlFor="teacher-guardian-summaries-cap" className="sr-only">
+                Tope diario de correos de resumen semanal
+              </label>
+              <select
+                id="teacher-guardian-summaries-cap"
+                data-testid="teacher-guardian-summaries-cap-select"
+                value={dailyCapDraft}
+                onChange={(e) => {
+                  const nextCap = Number(e.target.value);
+                  if (Number.isInteger(nextCap) && nextCap >= 1 && nextCap <= 60) {
+                    setDailyCapDraft(nextCap);
+                    setSummariesStatus(null);
+                    setSummariesError(null);
+                  }
+                }}
+                disabled={weeklySummariesMutation.isPending || featureFlags.isPending}
+                className={styles.weeklyGoalSelect}
+              >
+                {(
+                  [10, 20, 30, 40, 50, 60].includes(dailyCapDraft)
+                    ? [10, 20, 30, 40, 50, 60]
+                    : [...new Set([10, 20, 30, 40, 50, 60, dailyCapDraft])].sort(
+                        (a, b) => a - b,
+                      )
+                ).map((cap) => (
+                  <option key={cap} value={cap}>
+                    Hasta {cap} correos por día
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                data-testid="teacher-guardian-summaries-save"
+                disabled={weeklySummariesMutation.isPending || featureFlags.isPending}
+                onClick={() =>
+                  weeklySummariesMutation.mutate({
+                    enabled: summariesEnabledDraft,
+                    dailyCap: dailyCapDraft,
+                  })
+                }
+                className={styles.primaryButton}
+              >
+                {weeklySummariesMutation.isPending ? 'Guardando…' : 'Guardar configuración'}
+              </button>
+            </div>
+            {summariesStatus && (
+              <p role="status" aria-live="polite" className={styles.weeklyGoalSuccess}>
+                {summariesStatus}
+              </p>
+            )}
+            {summariesError && (
+              <p role="alert" className={styles.weeklyGoalError}>
+                {summariesError}
               </p>
             )}
           </div>

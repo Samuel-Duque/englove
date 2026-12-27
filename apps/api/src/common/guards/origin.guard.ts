@@ -25,8 +25,19 @@ export class OriginGuard implements CanActivate {
       return true;
     }
 
+    const rawPath = (request.path || request.url || '').split('?')[0] ?? '';
+    const normalizedPath = rawPath.replace(/\/+$/, '');
+    const isOneClickUnsubscribe =
+      method === 'POST' &&
+      (normalizedPath === '/api/v1/public/weekly-summaries/unsubscribe' ||
+        normalizedPath === '/public/weekly-summaries/unsubscribe');
+
     const origin = request.headers.origin;
     if (!origin) {
+      // RFC 8058 mail clients send POST List-Unsubscribe=One-Click without an Origin header (SPEC-25 RF-5, RF-8)
+      if (isOneClickUnsubscribe) {
+        return true;
+      }
       consumeAnonymousIpBudgetOnce(this.rateLimiterService, request, extractClientIp(request));
       throw new ForbiddenException({
         statusCode: 403,

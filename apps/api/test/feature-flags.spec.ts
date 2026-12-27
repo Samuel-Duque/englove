@@ -102,6 +102,7 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
         games: false,
         extra_content: false,
         announcements: true,
+        guardian_summaries: false,
       },
       config: {
         passing_score: 3.0,
@@ -109,6 +110,7 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
         pending_upload_ttl_days: 7,
         ungraded_reminder_days: 3,
         weekly_goal_actions: 2,
+        guardian_summary_daily_cap: 50,
       },
     });
   });
@@ -269,6 +271,71 @@ describe('RF-14: aislamiento y ConfigurationError ante organización/fila/parám
       await expect(service.updateWeeklyGoalActions(orgId, 0)).rejects.toThrow();
       await expect(service.updateWeeklyGoalActions(orgId, 8)).rejects.toThrow();
       await expect(service.updateWeeklyGoalActions(orgId, 2.5)).rejects.toThrow();
+    });
+  });
+
+  describe('updateGuardianSummariesFlag (SPEC-25 RF-6, Decisión 168)', () => {
+    it('actualiza solo guardian_summaries y preserva daily_cap si no se envía', async () => {
+      const mockPrisma = {
+        organization: {
+          findUnique: vi.fn().mockResolvedValue({ id: orgId, name: 'Pilot Org' }),
+        },
+        featureFlag: {
+          findFirst: vi.fn().mockResolvedValue({
+            key: 'guardian_summaries',
+            enabled: false,
+            config: { daily_cap: 40 },
+          }),
+          upsert: vi.fn().mockResolvedValue({
+            key: 'guardian_summaries',
+            enabled: true,
+            config: { daily_cap: 40 },
+          }),
+          findMany: vi.fn().mockResolvedValue([
+            {
+              key: 'games',
+              enabled: true,
+              config: {
+                passing_score: 3.0,
+                retention_days: 30,
+                pending_upload_ttl_days: 7,
+                ungraded_reminder_days: 3,
+              },
+            },
+            { key: 'extra_content', enabled: false, config: {} },
+            { key: 'guardian_summaries', enabled: true, config: { daily_cap: 40 } },
+          ]),
+        },
+      } as unknown as PrismaService;
+
+      const service = new FeatureFlagsService(mockPrisma);
+      const result = await service.updateGuardianSummariesFlag(orgId, true);
+
+      expect(mockPrisma.featureFlag.upsert).toHaveBeenCalledWith({
+        where: {
+          organization_id_key: {
+            organization_id: orgId,
+            key: 'guardian_summaries',
+          },
+        },
+        update: { enabled: true, config: { daily_cap: 40 } },
+        create: {
+          organization_id: orgId,
+          key: 'guardian_summaries',
+          enabled: true,
+          config: { daily_cap: 40 },
+        },
+      });
+      expect(result.flags.guardian_summaries).toBe(true);
+      expect(result.config.guardian_summary_daily_cap).toBe(40);
+      expect(result.config.passing_score).toBe(3.0);
+    });
+
+    it('rechaza dailyCap fuera de 1..60 o no entero', async () => {
+      const service = new FeatureFlagsService({} as PrismaService);
+      await expect(service.updateGuardianSummariesFlag(orgId, true, 0)).rejects.toThrow();
+      await expect(service.updateGuardianSummariesFlag(orgId, true, 61)).rejects.toThrow();
+      await expect(service.updateGuardianSummariesFlag(orgId, true, 30.5)).rejects.toThrow();
     });
   });
 });

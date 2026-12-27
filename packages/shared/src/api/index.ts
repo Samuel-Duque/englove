@@ -14,3 +14,4 @@ export * from './resources';
 export * from './feature-flags';
 export * from './media';
 export * from './portfolio';
+export * from './weekly-summaries';

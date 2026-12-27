@@ -20,6 +20,20 @@ export type AffectedRetryActivity =
       attemptNumber: number;
     };
 
+const bogotaShortDate = new Intl.DateTimeFormat("es-CO", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Bogota",
+});
+
+function formatUnsubscribedDate(iso?: string | null): string {
+  if (!iso) return "";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return bogotaShortDate.format(parsed);
+}
+
 export interface StudentDetailModalsProps {
   student: StudentView;
   isChangeEmailOpen: boolean;
@@ -36,6 +50,8 @@ export interface StudentDetailModalsProps {
   affectedActivities: AffectedRetryActivity[];
   error: string | null;
   showResetConfirm: boolean;
+  isResubscribeModalOpen: boolean;
+  isSavingProfile: boolean;
   onCloseChangeEmail: () => void;
   onSubmitChangeEmail: (e: React.FormEvent) => void;
   onNewEmailChange: (value: string) => void;
@@ -47,6 +63,8 @@ export interface StudentDetailModalsProps {
   onConfirmTransferWithRetryLoss: () => void;
   onConfirmSendPasswordReset: () => void;
   onCancelResetConfirm: () => void;
+  onCloseResubscribeModal: () => void;
+  onConfirmResubscribe: () => void;
 }
 
 export function StudentDetailModals({
@@ -65,6 +83,8 @@ export function StudentDetailModals({
   affectedActivities,
   error,
   showResetConfirm,
+  isResubscribeModalOpen,
+  isSavingProfile,
   onCloseChangeEmail,
   onSubmitChangeEmail,
   onNewEmailChange,
@@ -76,6 +96,8 @@ export function StudentDetailModals({
   onConfirmTransferWithRetryLoss,
   onConfirmSendPasswordReset,
   onCancelResetConfirm,
+  onCloseResubscribeModal,
+  onConfirmResubscribe,
 }: StudentDetailModalsProps) {
   return (
     <>
@@ -310,6 +332,44 @@ export function StudentDetailModals({
         onConfirm={onConfirmSendPasswordReset}
         onCancel={onCancelResetConfirm}
       />
+
+      <AccessibleModal
+        isOpen={isResubscribeModalOpen}
+        onClose={onCloseResubscribeModal}
+        title="Confirmar reactivación del resumen semanal"
+        dialogClassName={styles.criticalDialog}
+        dismissible={!isSavingProfile}
+      >
+        <div className={styles.dialogBody}>
+          <p>
+            El acudiente solicitó dejar de recibir estos correos el{" "}
+            <strong>
+              {formatUnsubscribedDate(student.guardianSummaryUnsubscribedAt) || "—"}
+            </strong>
+            . ¿Confirmas que pidió reactivarlos?
+          </p>
+          <div className={`${styles.actions} ${styles.dialogActions}`}>
+            <button
+              type="button"
+              disabled={isSavingProfile}
+              onClick={onCloseResubscribeModal}
+              className={styles.button}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              data-testid="teacher-student-resubscribe-confirm"
+              disabled={isSavingProfile}
+              onClick={onConfirmResubscribe}
+              className={styles.button}
+              data-tone="primary"
+            >
+              {isSavingProfile ? "Reactivando…" : "Sí, confirmar reactivación"}
+            </button>
+          </div>
+        </div>
+      </AccessibleModal>
     </>
   );
 }

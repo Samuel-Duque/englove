@@ -637,4 +637,29 @@ describe("RF-17: proxy routing and redirect logic", () => {
     );
     expect(studentToAvisos.headers.get("location")).toBeNull();
   });
+
+  it("SPEC-25 RF-8: permite /baja-resumen sin sesión y con sesión activa de alumno o profesora sin redirigir", async () => {
+    const anonRes = await proxy(
+      new NextRequest("http://localhost:3000/baja-resumen?token=abc.def"),
+    );
+    expect(anonRes.headers.get("location")).toBeNull();
+
+    const futureSec = Math.floor(Date.now() / 1000) + 3600;
+    const studentToken = `header.${Buffer.from(JSON.stringify({ role: "student", exp: futureSec })).toString("base64url")}.sig`;
+    const teacherToken = `header.${Buffer.from(JSON.stringify({ role: "teacher", exp: futureSec })).toString("base64url")}.sig`;
+
+    const studentRes = await proxy(
+      new NextRequest("http://localhost:3000/baja-resumen?token=abc.def", {
+        headers: { cookie: `upward_english_local_access_token=${studentToken}` },
+      }),
+    );
+    expect(studentRes.headers.get("location")).toBeNull();
+
+    const teacherRes = await proxy(
+      new NextRequest("http://localhost:3000/baja-resumen?token=abc.def", {
+        headers: { cookie: `upward_english_local_access_token=${teacherToken}` },
+      }),
+    );
+    expect(teacherRes.headers.get("location")).toBeNull();
+  });
 });

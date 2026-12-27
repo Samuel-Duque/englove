@@ -124,6 +124,16 @@ export class StudentGroupTransferService {
           guardian_name: dto.guardianName !== undefined ? dto.guardianName?.trim() || null : undefined,
           guardian_contact:
             dto.guardianContact !== undefined ? dto.guardianContact?.trim() || null : undefined,
+          ...(dto.guardianEmail !== undefined
+            ? {
+                guardian_email:
+                  dto.guardianEmail === null
+                    ? null
+                    : dto.guardianEmail.trim().toLowerCase() || null,
+                guardian_summary_enabled: false,
+                guardian_summary_unsubscribed_at: null,
+              }
+            : {}),
         },
       });
 

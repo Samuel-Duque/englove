@@ -3,7 +3,7 @@ import { MailService } from '../src/mail/mail.service';
 import { renderTemplate, escapeHtml, MailTemplate } from '../src/mail/templates';
 import { ConfigService } from '@nestjs/config';
 
-describe('RF-15: ocho plantillas cumplen contenido y privacidad', () => {
+describe('RF-15: nueve plantillas cumplen contenido y privacidad', () => {
   const allTemplates: MailTemplate[] = [
     'signup-received',
     'signup-existing-account',
@@ -13,10 +13,11 @@ describe('RF-15: ocho plantillas cumplen contenido y privacidad', () => {
     'email-changed',
     'grading-notification',
     'teacher-pending-summary',
+    'guardian-weekly-summary',
   ];
 
-  it('renders all 8 canonical email templates with subject, html, and text in Spanish', () => {
-    expect(allTemplates.length).toBe(8);
+  it('renders all 9 canonical email templates with subject, html, and text in Spanish', () => {
+    expect(allTemplates.length).toBe(9);
 
     for (const t of allTemplates) {
       const rendered = renderTemplate(t, {
@@ -28,6 +29,14 @@ describe('RF-15: ocho plantillas cumplen contenido y privacidad', () => {
         feedbackUrl: 'http://localhost:3000/feedback',
         pendingRequests: 2,
         ungradedActivities: 5,
+        studentName: 'Sofía Gómez',
+        completedCount: 2,
+        completedTitles: ['Unit 1 Listening'],
+        gamesPlayedCount: 3,
+        upcomingPendingCount: 1,
+        upcomingPendingItems: [{ title: 'Unit 2 Reading', dueLabel: '20/12/2026' }],
+        streakWeeks: 4,
+        unsubscribeUrl: 'http://localhost:3000/baja-resumen?token=abc.def',
       });
 
       expect(rendered.subject).toBeTruthy();
@@ -120,6 +129,38 @@ describe('RF-15: ocho plantillas cumplen contenido y privacidad', () => {
     expect(xssApproved.html).not.toContain('<script>alert(1)</script>');
     expect(xssApproved.html).not.toContain('<img src=x');
     expect(xssApproved.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  it('SPEC-25 RF-3: guardian-weekly-summary omite notas/feedback, escapa HTML e incluye enlace de baja', () => {
+    const rendered = renderTemplate('guardian-weekly-summary', {
+      studentName: 'Mateo <script>alert(1)</script>',
+      completedCount: 2,
+      completedTitles: ['Unit 1 <b>Speaking</b>'],
+      gamesPlayedCount: 1,
+      upcomingPendingCount: 1,
+      upcomingPendingItems: [{ title: 'Quiz <img src=x onerror=alert(2)>', dueLabel: '28/12/2026' }],
+      streakWeeks: 3,
+      webBaseUrl: 'https://upwardenglish.app',
+      unsubscribeUrl: 'https://upwardenglish.app/baja-resumen?token=tok123.sig456',
+      score: '4.7',
+      average: '4,2',
+      feedback: 'Muy buen esfuerzo en pronunciación',
+      stars: 5,
+      comment: 'Comentario docente privado',
+    });
+
+    expect(rendered.subject).toBe('Resumen semanal de progreso en Upward English');
+    expect(rendered.html).toContain('Dejar de recibir estos res&uacute;menes');
+    expect(rendered.html).toContain('https://upwardenglish.app/baja-resumen?token=tok123.sig456');
+    expect(rendered.text).toContain('Dejar de recibir estos resúmenes: https://upwardenglish.app/baja-resumen?token=tok123.sig456');
+    expect(rendered.html).not.toContain('<script>');
+    expect(rendered.html).not.toContain('<img src=x');
+    expect(rendered.html).not.toContain('<b>Speaking</b>');
+    for (const forbidden of ['4.7', '4,2', 'Muy buen esfuerzo', 'Comentario docente privado']) {
+      expect(rendered.subject).not.toContain(forbidden);
+      expect(rendered.html).not.toContain(forbidden);
+      expect(rendered.text).not.toContain(forbidden);
+    }
   });
 });
 

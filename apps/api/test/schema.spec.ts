@@ -14,12 +14,13 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
   const migrationContent = fs.readFileSync(migrationPath, 'utf8');
   const prismaServiceContent = fs.readFileSync(prismaServicePath, 'utf8');
 
-  it('RF-7: defines exactly 37 models with 36 tenant models having organization_id and Organization without', () => {
+  it('RF-7: defines exactly 38 models with 37 tenant models having organization_id and Organization without', () => {
     const modelMatches = [...schemaContent.matchAll(/model\s+(\w+)\s*\{([^}]*)\}/g)];
     const modelNames = modelMatches.map((m) => m[1]);
 
-    expect(modelNames.length).toBe(37);
+    expect(modelNames.length).toBe(38);
     expect(modelNames).toContain('Organization');
+    expect(modelNames).toContain('WeeklySummaryDelivery');
     expect(modelNames).toContain('ListeningDetail');
     expect(modelNames).toContain('Unit');
     expect(modelNames).toContain('ActivityMediaAsset');
@@ -483,5 +484,52 @@ describe('RF-7, RF-8, RF-9, ENG-017: tests de esquema y restricciones', () => {
     expect(spec24Migration).toContain(
       'CREATE INDEX "media_assets_organization_id_student_id_is_portfolio_highlight_idx"',
     );
+  });
+
+  it('SPEC-25 RF-1: enum WeeklySummaryDeliveryStatus, 3 columnas opt-in en Student y modelo WeeklySummaryDelivery (38 modelos / 37 tenant)', () => {
+    const spec25MigrationPath = path.resolve(
+      __dirname,
+      '../prisma/migrations/20261227200000_spec25_weekly_summary_deliveries/migration.sql',
+    );
+    const spec25Migration = fs.readFileSync(spec25MigrationPath, 'utf8');
+
+    expect(schemaContent).toMatch(
+      /enum\s+WeeklySummaryDeliveryStatus\s*\{[\s\S]*?\bsent\b[\s\S]*?\bskipped\b[\s\S]*?\bfailed\b[\s\S]*?\}/,
+    );
+
+    const studentBody = schemaContent.match(/model\s+Student\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(studentBody).toMatch(
+      /guardian_email\s+String\?\s+@db\.VarChar\(255\)\s+@map\("guardian_email"\)/,
+    );
+    expect(studentBody).toMatch(
+      /guardian_summary_enabled\s+Boolean\s+@default\(false\)\s+@map\("guardian_summary_enabled"\)/,
+    );
+    expect(studentBody).toMatch(
+      /guardian_summary_unsubscribed_at\s+DateTime\?\s+@db\.Timestamptz\s+@map\("guardian_summary_unsubscribed_at"\)/,
+    );
+
+    const deliveryBody =
+      schemaContent.match(/model\s+WeeklySummaryDelivery\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(deliveryBody).toMatch(/\borganization_id\s+String\s+@db\.Uuid/);
+    expect(deliveryBody).toMatch(/\bstudent_id\s+String\s+@db\.Uuid/);
+    expect(deliveryBody).toMatch(/\biso_week\s+String\s+@db\.VarChar\(10\)/);
+    expect(deliveryBody).toMatch(/\bstatus\s+WeeklySummaryDeliveryStatus\b/);
+    expect(deliveryBody).toMatch(/\bsent_at\s+DateTime\?\s+@db\.Timestamptz/);
+    expect(deliveryBody).toMatch(/organization\s+Organization.*onDelete:\s*Restrict/);
+    expect(deliveryBody).toMatch(/student\s+Student.*onDelete:\s*Cascade/);
+    expect(deliveryBody).toMatch(/@@unique\(\[organization_id,\s*student_id,\s*iso_week\]\)/);
+    expect(deliveryBody).toMatch(/@@index\(\[organization_id,\s*iso_week,\s*status\]\)/);
+    expect(deliveryBody).toMatch(/@@index\(\[organization_id,\s*sent_at\]\)/);
+    expect(deliveryBody).toMatch(/@@map\("weekly_summary_deliveries"\)/);
+
+    expect(spec25Migration).toContain('CREATE TYPE "WeeklySummaryDeliveryStatus" AS ENUM');
+    expect(spec25Migration).toContain('ADD COLUMN "guardian_email" VARCHAR(255)');
+    expect(spec25Migration).toContain('ADD COLUMN "guardian_summary_enabled" BOOLEAN NOT NULL DEFAULT false');
+    expect(spec25Migration).toContain('ADD COLUMN "guardian_summary_unsubscribed_at" TIMESTAMPTZ');
+    expect(spec25Migration).toContain('CREATE TABLE "weekly_summary_deliveries"');
+    expect(spec25Migration).toContain('ON DELETE RESTRICT');
+    expect(spec25Migration).toContain('ON DELETE CASCADE');
+    expect(spec25Migration).toContain(`'guardian_summaries'`);
+    expect(spec25Migration).toContain('ON CONFLICT ("organization_id", "key") DO NOTHING');
   });
 });

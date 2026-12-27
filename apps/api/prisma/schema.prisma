@@ -117,6 +117,12 @@ enum SkillTag {
   grammar
 }
 
+enum WeeklySummaryDeliveryStatus {
+  sent
+  skipped
+  failed
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -158,8 +164,9 @@ model Organization {
   announcement_groups     AnnouncementGroup[]
   announcement_students   AnnouncementStudent[]
   announcement_attachments AnnouncementAttachment[]
-  announcement_reads      AnnouncementRead[]
-  feedback_snippets       FeedbackSnippet[]
+  announcement_reads        AnnouncementRead[]
+  feedback_snippets         FeedbackSnippet[]
+  weekly_summary_deliveries WeeklySummaryDelivery[]
 
   @@map("organizations")
 }
@@ -283,8 +290,11 @@ model Student {
   birth_date           DateTime       @db.Date @map("birth_date")
   age_segment          AgeSegment     @map("age_segment")
   level                Level?
-  guardian_name        String?        @map("guardian_name")
-  guardian_contact     String?        @map("guardian_contact")
+  guardian_name                    String?        @map("guardian_name")
+  guardian_contact                 String?        @map("guardian_contact")
+  guardian_email                   String?        @db.VarChar(255) @map("guardian_email")
+  guardian_summary_enabled         Boolean        @default(false) @map("guardian_summary_enabled")
+  guardian_summary_unsubscribed_at DateTime?      @db.Timestamptz @map("guardian_summary_unsubscribed_at")
   can_switch_interface Boolean        @default(false) @map("can_switch_interface")
   approval_status      ApprovalStatus @default(pending_approval) @map("approval_status")
   created_at           DateTime       @default(now()) @db.Timestamptz
@@ -298,8 +308,9 @@ model Student {
   progress_events ProgressEvent[]
   badge_awards          BadgeAward[]
   audit_logs            AuditLog[]            @relation("AuditLogTargetStudent")
-  announcement_students AnnouncementStudent[]
-  announcement_reads    AnnouncementRead[]
+  announcement_students     AnnouncementStudent[]
+  announcement_reads        AnnouncementRead[]
+  weekly_summary_deliveries WeeklySummaryDelivery[]
 
   @@index([organization_id, approval_status])
   @@map("students")
@@ -954,4 +965,23 @@ model FeedbackSnippet {
   @@index([organization_id, position])
   @@index([created_by])
   @@map("feedback_snippets")
+}
+
+model WeeklySummaryDelivery {
+  id              String                      @id @default(uuid()) @db.Uuid
+  organization_id String                      @db.Uuid
+  student_id      String                      @db.Uuid
+  iso_week        String                      @db.VarChar(10) @map("iso_week")
+  status          WeeklySummaryDeliveryStatus
+  sent_at         DateTime?                   @db.Timestamptz @map("sent_at")
+  created_at      DateTime                    @default(now()) @db.Timestamptz
+  updated_at      DateTime                    @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, student_id, iso_week])
+  @@index([organization_id, iso_week, status])
+  @@index([organization_id, sent_at])
+  @@map("weekly_summary_deliveries")
 }

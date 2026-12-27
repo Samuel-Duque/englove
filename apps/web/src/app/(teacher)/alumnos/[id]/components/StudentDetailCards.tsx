@@ -15,6 +15,20 @@ function isLevel(val: string): val is Level {
   );
 }
 
+const bogotaShortDate = new Intl.DateTimeFormat("es-CO", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Bogota",
+});
+
+function formatUnsubscribedDate(iso?: string | null): string {
+  if (!iso) return "";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return bogotaShortDate.format(parsed);
+}
+
 export interface StudentDetailCardsProps {
   student: StudentView;
   memberships: MembershipView[];
@@ -31,6 +45,9 @@ export interface StudentDetailCardsProps {
   editLevel: Level;
   editGuardianName: string;
   editGuardianContact: string;
+  editGuardianEmail: string;
+  editGuardianSummaryEnabled: boolean;
+  isGlobalSummariesEnabled: boolean;
   selectedDestinationGroup: string;
   onStartEditProfile: () => void;
   onCancelEditProfile: () => void;
@@ -40,6 +57,8 @@ export interface StudentDetailCardsProps {
   onEditLevelChange: (level: Level) => void;
   onEditGuardianNameChange: (value: string) => void;
   onEditGuardianContactChange: (value: string) => void;
+  onEditGuardianEmailChange: (value: string) => void;
+  onEditGuardianSummaryEnabledChange: (enabled: boolean) => void;
   onDestinationGroupChange: (groupId: string) => void;
   onGroupTransfer: () => void;
   onSendPasswordReset: () => void;
@@ -63,6 +82,9 @@ export function StudentDetailCards({
   editLevel,
   editGuardianName,
   editGuardianContact,
+  editGuardianEmail,
+  editGuardianSummaryEnabled,
+  isGlobalSummariesEnabled,
   selectedDestinationGroup,
   onStartEditProfile,
   onCancelEditProfile,
@@ -72,6 +94,8 @@ export function StudentDetailCards({
   onEditLevelChange,
   onEditGuardianNameChange,
   onEditGuardianContactChange,
+  onEditGuardianEmailChange,
+  onEditGuardianSummaryEnabledChange,
   onDestinationGroupChange,
   onGroupTransfer,
   onSendPasswordReset,
@@ -158,7 +182,7 @@ export function StudentDetailCards({
               </div>
               <div className={`${styles.field} ${styles.wide}`}>
                 <label htmlFor="edit-gcontact">
-                  Contacto del acudiente (teléfono o correo)
+                  Contacto del acudiente (teléfono o WhatsApp)
                 </label>
                 <input
                   id="edit-gcontact"
@@ -168,6 +192,56 @@ export function StudentDetailCards({
                   value={editGuardianContact}
                   onChange={(event) => onEditGuardianContactChange(event.target.value)}
                 />
+              </div>
+              <div className={`${styles.field} ${styles.wide}`}>
+                <label htmlFor="edit-gemail">
+                  Correo del acudiente para resumen semanal
+                </label>
+                <input
+                  id="edit-gemail"
+                  type="email"
+                  maxLength={255}
+                  data-testid="teacher-student-guardian-email-input"
+                  className={styles.control}
+                  value={editGuardianEmail}
+                  onChange={(event) => onEditGuardianEmailChange(event.target.value)}
+                />
+              </div>
+              <div className={`${styles.field} ${styles.wide}`}>
+                <label className={styles.checkbox}>
+                  <input
+                    type="checkbox"
+                    data-testid="teacher-student-guardian-summary-toggle"
+                    checked={editGuardianSummaryEnabled}
+                    disabled={
+                      editGuardianEmail.trim().length === 0 ||
+                      student.approvalStatus !== "approved"
+                    }
+                    onChange={(event) =>
+                      onEditGuardianSummaryEnabledChange(event.target.checked)
+                    }
+                  />
+                  <span>Enviar resumen semanal por correo</span>
+                </label>
+                {student.approvalStatus !== "approved" ? (
+                  <p className={styles.muted}>
+                    Aprueba primero la solicitud del estudiante para habilitar el resumen semanal.
+                  </p>
+                ) : editGuardianEmail.trim().length === 0 ? (
+                  <p className={styles.muted}>
+                    Ingresa un correo electrónico válido del acudiente para activar esta opción.
+                  </p>
+                ) : !isGlobalSummariesEnabled ? (
+                  <p className={styles.callout}>
+                    El interruptor global de resúmenes semanales está desactivado en Inicio. No se enviarán correos hasta activarlo.
+                  </p>
+                ) : null}
+                {student.guardianSummaryUnsubscribedAt && (
+                  <p className={styles.callout}>
+                    Dado de baja por acudiente el{" "}
+                    {formatUnsubscribedDate(student.guardianSummaryUnsubscribedAt)}.
+                  </p>
+                )}
               </div>
             </div>
             <div className={styles.actions}>
@@ -190,6 +264,7 @@ export function StudentDetailCards({
             </div>
           </form>
         ) : (
+          <>
           <dl className={styles.details}>
             <div>
               <dt>Nombre completo</dt>
@@ -210,10 +285,37 @@ export function StudentDetailCards({
               <dd>{student.guardianName || "Sin registrar"}</dd>
             </div>
             <div>
-              <dt>Contacto del acudiente</dt>
+              <dt>Contacto del acudiente (teléfono o WhatsApp)</dt>
               <dd>{student.guardianContact || "Sin registrar"}</dd>
             </div>
+            <div>
+              <dt>Correo para resumen semanal</dt>
+              <dd>{student.guardianEmail || "Sin registrar"}</dd>
+            </div>
+            <div>
+              <dt>Resumen semanal</dt>
+              <dd data-testid="teacher-student-guardian-summary-status">
+                {student.guardianSummaryUnsubscribedAt ? (
+                  <span className={styles.badge}>
+                    Dado de baja por acudiente el{" "}
+                    {formatUnsubscribedDate(student.guardianSummaryUnsubscribedAt)}
+                  </span>
+                ) : student.guardianSummaryEnabled ? (
+                  <span className={styles.badge} data-tone="active">
+                    Activado
+                  </span>
+                ) : (
+                  <span className={styles.badge}>Desactivado</span>
+                )}
+              </dd>
+            </div>
           </dl>
+          {!isGlobalSummariesEnabled && (
+            <p className={styles.callout}>
+              Los resúmenes semanales están desactivados globalmente en Inicio. Puedes dejar listo el correo del acudiente desde ahora.
+            </p>
+          )}
+          </>
         )}
       </section>
 

@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -135,7 +136,7 @@ export class StudentsService {
     if (!student) {
       throw new NotFoundException({
         statusCode: 404,
-        code: 'NOT_FOUND',
+        code: 'STUDENT_NOT_FOUND',
         message: 'Alumno no encontrado',
       });
     }
@@ -146,7 +147,9 @@ export class StudentsService {
       dto.level !== undefined ||
       dto.ageSegment !== undefined ||
       dto.guardianName !== undefined ||
-      dto.guardianContact !== undefined;
+      dto.guardianContact !== undefined ||
+      dto.guardianEmail !== undefined ||
+      dto.guardianSummaryEnabled !== undefined;
 
     if (!hasAnyField) {
       throw new BadRequestException({
@@ -203,6 +206,73 @@ export class StudentsService {
       }
     }
 
+    const existingAddress = student.guardian_email
+      ? student.guardian_email.trim().toLowerCase()
+      : null;
+    const normalizedAddressInput =
+      dto.guardianEmail === undefined
+        ? undefined
+        : dto.guardianEmail === null
+          ? null
+          : dto.guardianEmail.trim().toLowerCase() || null;
+    const nextAddress =
+      normalizedAddressInput !== undefined ? normalizedAddressInput : existingAddress;
+    const addressChanged =
+      normalizedAddressInput !== undefined && normalizedAddressInput !== existingAddress;
+
+    let nextSummaryEnabled: boolean | undefined;
+    let nextUnsubscribedAt: Date | null | undefined;
+
+    if (normalizedAddressInput === null) {
+      if (dto.guardianSummaryEnabled === true) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'GUARDIAN_EMAIL_REQUIRED',
+          message:
+            'Ingresa un correo electrónico válido del acudiente antes de activar el resumen semanal.',
+        });
+      }
+      nextSummaryEnabled = false;
+      nextUnsubscribedAt = null;
+    } else if (dto.guardianSummaryEnabled === true) {
+      if (student.approval_status === ApprovalStatus.pending_approval) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'STUDENT_NOT_APPROVED',
+          message: 'El alumno debe estar aprobado antes de activar el resumen semanal.',
+        });
+      }
+      if (!nextAddress) {
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'GUARDIAN_EMAIL_REQUIRED',
+          message:
+            'Ingresa un correo electrónico válido del acudiente antes de activar el resumen semanal.',
+        });
+      }
+      if (
+        student.guardian_summary_unsubscribed_at &&
+        !addressChanged &&
+        dto.confirmResubscribe !== true
+      ) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'GUARDIAN_SUMMARY_UNSUBSCRIBED',
+          message:
+            'El acudiente se dio de baja de este correo. Confirma si deseas volver a activarlo.',
+        });
+      }
+      nextSummaryEnabled = true;
+      nextUnsubscribedAt = null;
+    } else {
+      if (dto.guardianSummaryEnabled === false) {
+        nextSummaryEnabled = false;
+      }
+      if (addressChanged) {
+        nextUnsubscribedAt = null;
+      }
+    }
+
     await this.prisma.$transaction(async (tx) => {
       if (dto.name !== undefined && dto.name.trim() !== '') {
         await tx.user.update({
@@ -221,6 +291,13 @@ export class StudentsService {
           guardian_name: dto.guardianName !== undefined ? dto.guardianName?.trim() || null : undefined,
           guardian_contact:
             dto.guardianContact !== undefined ? dto.guardianContact?.trim() || null : undefined,
+          ...(normalizedAddressInput !== undefined ? { guardian_email: normalizedAddressInput } : {}),
+          ...(nextSummaryEnabled !== undefined
+            ? { guardian_summary_enabled: nextSummaryEnabled }
+            : {}),
+          ...(nextUnsubscribedAt !== undefined
+            ? { guardian_summary_unsubscribed_at: nextUnsubscribedAt }
+            : {}),
         },
       });
     });

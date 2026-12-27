@@ -33,7 +33,7 @@
 | **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **En spec ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) — `Implementada`, Decisión 165)** |
 | **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
 | **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
-| **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **En spec ([`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) — `Borrador`)** |
+| **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **En spec ([`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) — `Aprobada`, Decisión 168)** |
 | **FEAT-14** | Portafolio longitudinal de Speaking y mapa de dominio por 6 habilidades (`skill_tags`) | Seesaw, Khan Academy, Cambridge One | H3 (Fase 2) | Alto | Medio–Alto | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
 
 ---
@@ -353,7 +353,7 @@
 ---
 
 ### FEAT-13 — Resumen semanal opcional por correo a acudientes (*Guardian Summaries*)
-- **Estado:** En spec → [`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) (`Borrador`, Etapa 26, `ENG-300`–`ENG-305`, pendiente cierre de `Q25-01`–`Q25-03` en Ronda 34) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio · **Coste infra:** \$0 *(con cuota blindada Resend Free)*
+- **Estado:** En spec → [`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) (`Aprobada`, Etapa 26, `ENG-300`–`ENG-305`, Decisión 168) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio · **Coste infra:** \$0 *(con cuota blindada Resend Free)*
 - **Referentes:** Google Classroom (*Guardian Summaries*).
 - **Dependencias:** Ninguna obligatoria (reutiliza `MailService` con Resend + `ScheduledJobRun` de `MaintenanceService`).
 - **Problema que resuelve:** Los padres de niños de 7–14 años quieren saber si sus hijos cumplieron sus tareas de inglés sin necesidad de tener usuario propio ni escribirle por WhatsApp a la profesora cada semana.

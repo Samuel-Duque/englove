@@ -24,6 +24,7 @@ import { StatsModule } from './stats/stats.module';
 import { ResourcesModule } from './resources/resources.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { UnitsModule } from './units/units.module';
+import { WeeklySummariesModule } from './weekly-summaries/weekly-summaries.module';
 import { OriginGuard } from './common/guards/origin.guard';
 import { PreAuthRateLimiterGuard, RateLimiterGuard } from './common/rate-limiting/rate-limiter.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -100,6 +101,7 @@ export function sanitizePinoReq<T extends { url?: string; originalUrl?: string; 
     ResourcesModule,
     AnnouncementsModule,
     UnitsModule,
+    WeeklySummariesModule,
   ],
   providers: [
     {

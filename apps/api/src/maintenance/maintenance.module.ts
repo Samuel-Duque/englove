@@ -9,6 +9,7 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { MailModule } from '../mail/mail.module';
 import { AnnouncementsModule } from '../announcements/announcements.module';
+import { WeeklySummariesModule } from '../weekly-summaries/weekly-summaries.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { AnnouncementsModule } from '../announcements/announcements.module';
     DashboardModule,
     MailModule,
     AnnouncementsModule,
+    WeeklySummariesModule,
   ],
   providers: [MaintenanceService],
   exports: [MaintenanceService],

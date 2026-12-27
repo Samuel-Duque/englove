@@ -15,7 +15,8 @@ export type MailTemplate =
   | 'email-change-otp'
   | 'email-changed'
   | 'grading-notification'
-  | 'teacher-pending-summary';
+  | 'teacher-pending-summary'
+  | 'guardian-weekly-summary';
 
 export interface RenderedMail {
   subject: string;
@@ -272,6 +273,192 @@ export function renderTemplate(template: MailTemplate, variables: Record<string,
         <p><a href="${webBaseUrl}/inicio">Ir al panel de control</a></p>
         <p style="color: #666; font-size: 12px;">Upward English — Plataforma de aprendizaje de inglés.</p>
       </body></html>`;
+      return { subject, html, text };
+    }
+
+    case 'guardian-weekly-summary': {
+      // NOTE: Strictly excludes numeric scores, averages, stars, stickers, feedback text or audio (SPEC-25 RF-3, Decision 168)
+      const subject = 'Resumen semanal de progreso en Upward English';
+      const firstName = extractDisplayName(variables.studentName);
+      const webBaseUrl = normalizeWebBaseUrl(variables.webBaseUrl);
+      const rawUnsubscribeUrl = normalizeActionUrl(variables.unsubscribeUrl, webBaseUrl, '/baja-resumen');
+      const unsubscribeUrl = escapeHtml(rawUnsubscribeUrl);
+      const imageUrl = `${webBaseUrl}/email/signup-received-fox.jpg`;
+
+      const completedCount = Math.max(0, Math.floor(Number(variables.completedCount || 0)));
+      const completedTitlesRaw = Array.isArray(variables.completedTitles)
+        ? variables.completedTitles
+        : [];
+      const completedTitles = completedTitlesRaw
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .slice(0, 5)
+        .map((item) => item.trim());
+
+      const gamesPlayedCount = Math.max(0, Math.floor(Number(variables.gamesPlayedCount || 0)));
+
+      const upcomingPendingCount = Math.max(
+        0,
+        Math.floor(Number(variables.upcomingPendingCount || 0)),
+      );
+      const upcomingItemsRaw = Array.isArray(variables.upcomingPendingItems)
+        ? variables.upcomingPendingItems
+        : [];
+      const upcomingPendingItems: Array<{ title: string; dueLabel: string }> = [];
+      for (const rawItem of upcomingItemsRaw) {
+        if (upcomingPendingItems.length >= 5) break;
+        if (typeof rawItem === 'object' && rawItem !== null) {
+          const titleVal = Reflect.get(rawItem, 'title');
+          const dueLabelVal = Reflect.get(rawItem, 'dueLabel');
+          if (typeof titleVal === 'string' && titleVal.trim().length > 0) {
+            upcomingPendingItems.push({
+              title: titleVal.trim(),
+              dueLabel: typeof dueLabelVal === 'string' ? dueLabelVal.trim() : '',
+            });
+          }
+        }
+      }
+
+      const streakWeeks = Math.max(0, Math.floor(Number(variables.streakWeeks || 0)));
+      const heading = firstName
+        ? `Así fue la semana de ${firstName}`
+        : 'Así fue esta semana de práctica';
+
+      const completedLabel =
+        completedCount === 1
+          ? '1 actividad asignada entregada esta semana'
+          : `${completedCount} actividades asignadas entregadas esta semana`;
+
+      const gamesLabel =
+        gamesPlayedCount === 1
+          ? '1 partida de práctica en microjuegos'
+          : `${gamesPlayedCount} partidas de práctica en microjuegos`;
+
+      const pendingLabel =
+        upcomingPendingCount === 1
+          ? '1 entrega pendiente próxima'
+          : `${upcomingPendingCount} entregas pendientes próximas`;
+
+      const streakText =
+        streakWeeks > 0
+          ? streakWeeks === 1
+            ? 'Racha semanal activa: 1 semana de constancia.'
+            : `Racha semanal activa: ${streakWeeks} semanas de constancia.`
+          : 'Racha semanal: aún sin semanas acumuladas; cada actividad cuenta.';
+
+      const textLines: string[] = [
+        heading,
+        '',
+        'Este resumen comparte únicamente cumplimiento y constancia de práctica (sin calificaciones numéricas ni comentarios).',
+        '',
+        `Entregas de la semana: ${completedLabel}.`,
+        ...completedTitles.map((title) => `- ${title}`),
+      ];
+      if (gamesPlayedCount > 0) {
+        textLines.push('', `Práctica adicional: ${gamesLabel}.`);
+      }
+      textLines.push(
+        '',
+        `Próximas entregas: ${pendingLabel}.`,
+        ...upcomingPendingItems.map((item) =>
+          item.dueLabel ? `- ${item.title} (vence: ${item.dueLabel})` : `- ${item.title}`,
+        ),
+        '',
+        streakText,
+        '',
+        `Dejar de recibir estos resúmenes: ${rawUnsubscribeUrl}`,
+      );
+      const text = textLines.join('\n');
+
+      const completedListHtml = completedTitles.length
+        ? `<ul style="margin:8px 0 0 0; padding-left:18px; font-size:14px; line-height:1.5; color:#4A2511;">${completedTitles
+            .map((title) => `<li style="margin:0 0 4px 0;">${escapeHtml(title)}</li>`)
+            .join('')}</ul>`
+        : '';
+
+      const gamesBlockHtml =
+        gamesPlayedCount > 0
+          ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E6F5EA; border:1px solid #86EFAC; border-radius:14px; margin:14px 0;">
+              <tr>
+                <td style="padding:14px 16px;">
+                  <p style="margin:0; font-size:14px; line-height:1.5; color:#166534;">
+                    <strong>Pr&aacute;ctica en microjuegos:</strong> ${escapeHtml(gamesLabel)}.
+                  </p>
+                </td>
+              </tr>
+            </table>`
+          : '';
+
+      const upcomingListHtml = upcomingPendingItems.length
+        ? `<ul style="margin:8px 0 0 0; padding-left:18px; font-size:14px; line-height:1.5; color:#4A2511;">${upcomingPendingItems
+            .map((item) => {
+              const dueSuffix = item.dueLabel
+                ? ` <span style="color:#61361F;">(vence: ${escapeHtml(item.dueLabel)})</span>`
+                : '';
+              return `<li style="margin:0 0 4px 0;">${escapeHtml(item.title)}${dueSuffix}</li>`;
+            })
+            .join('')}</ul>`
+        : '';
+
+      const bodyHtml = `
+        <p style="margin:0 0 16px 0; font-size:15px; line-height:1.6; color:#61361F;">
+          Este mensaje resume &uacute;nicamente el cumplimiento y la constancia semanal de pr&aacute;ctica, sin calificaciones num&eacute;ricas ni comentarios docentes.
+        </p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFF2D6; border:1px solid #E5CBA8; border-radius:14px; margin:14px 0;">
+          <tr>
+            <td style="padding:16px 18px;">
+              <p style="margin:0; font-size:13px; font-weight:800; color:#2B150A; text-transform:uppercase; letter-spacing:0.4px;">
+                Entregas de la semana
+              </p>
+              <p style="margin:6px 0 0 0; font-size:14px; line-height:1.5; color:#4A2511;">
+                ${escapeHtml(completedLabel)}.
+              </p>
+              ${completedListHtml}
+            </td>
+          </tr>
+        </table>
+        ${gamesBlockHtml}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FCF5E6; border:1px solid #E5CBA8; border-radius:14px; margin:14px 0;">
+          <tr>
+            <td style="padding:16px 18px;">
+              <p style="margin:0; font-size:13px; font-weight:800; color:#2B150A; text-transform:uppercase; letter-spacing:0.4px;">
+                Pr&oacute;ximas entregas
+              </p>
+              <p style="margin:6px 0 0 0; font-size:14px; line-height:1.5; color:#4A2511;">
+                ${escapeHtml(pendingLabel)}.
+              </p>
+              ${upcomingListHtml}
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF; border:1px solid #E5CBA8; border-radius:14px; margin:14px 0 18px 0;">
+          <tr>
+            <td style="padding:14px 16px;">
+              <p style="margin:0; font-size:14px; line-height:1.5; color:#2B150A;">
+                ${escapeHtml(streakText)}
+              </p>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:0; font-size:12px; line-height:1.5; color:#61361F; text-align:center;">
+          <a href="${unsubscribeUrl}" style="color:#C6470B; text-decoration:underline; font-weight:700;">Dejar de recibir estos res&uacute;menes</a>
+        </p>`;
+
+      const html = renderEmailLayout({
+        title: subject,
+        preheader: 'Resumen semanal de cumplimiento y constancia de práctica.',
+        badgeText: 'RESUMEN SEMANAL',
+        badgeBgColor: '#FEF3C7',
+        badgeTextColor: '#78350F',
+        badgeBorderColor: '#F59E0B',
+        imageUrl,
+        imageAlt:
+          'El zorro explorador de Upward English te saluda con una carta sellada con una estrella dorada en el campamento',
+        heading,
+        bodyHtml,
+        footerNote:
+          'Recibes este correo porque la profesora activó el resumen semanal para esta cuenta.',
+      });
+
       return { subject, html, text };
     }
 

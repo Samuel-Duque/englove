@@ -146,3 +146,11 @@ export const SkillTag = {
 } as const;
 export type SkillTag = (typeof SkillTag)[keyof typeof SkillTag];
 
+export const WeeklySummaryDeliveryStatus = {
+  sent: 'sent',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+export type WeeklySummaryDeliveryStatus =
+  (typeof WeeklySummaryDeliveryStatus)[keyof typeof WeeklySummaryDeliveryStatus];
+

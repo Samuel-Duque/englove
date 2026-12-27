@@ -362,3 +362,21 @@ Para evaluar comprensión auditiva estilo Cambridge con calificación automátic
 - **Asignación y duplicado:** funciona igual que cualquier actividad evaluable (puedes asignarla desde `/asignaciones/nueva`, clonarla en lote y duplicarla creando una copia independiente de su audio e imágenes). No aparece en **Microjuegos** (`/juegos`).
 - **Revisión y feedback:** la nota automática no se modifica, pero puedes añadir comentario, stickers y nota de voz docente, o conceder un nuevo intento (que reinicia el contador de reproducciones a `0`).
 - **Estadísticas y diagnóstico:** se incluye en promedios, ficha del estudiante y sábana CSV `es-CO`. En `/asignaciones/[id]` encontrarás el bloque **Diagnóstico por pregunta** con aciertos, errores, omisiones y distractor más frecuente.
+
+## 14. Resúmenes semanales opcionales a acudientes (`SPEC-25`)
+
+Puedes habilitar un resumen semanal opcional por correo para las familias que deseen acompañar entregas y constancia sin crear usuario ni contraseña para el acudiente.
+
+### Activar el servicio global en `/inicio`
+
+1. En **Inicio** (`/inicio`), ubica la tarjeta **Resúmenes semanales a acudientes**.
+2. Cambia el interruptor a **Activado** y elige el tope diario de correos (entre `10` y `60`, defecto **`50`** para proteger el cupo gratuito diario de correo).
+3. Pulsa **Guardar configuración**. El envío automático corre cada **viernes a las 5:00 p. m. (`America/Bogota`)**; si hay más suscritos que el tope diario, el sistema continúa automáticamente sábado y domingo a las `10:00 a. m.`.
+
+### Habilitar o desactivar por estudiante en `/alumnos/[id]`
+
+1. Abre la ficha del alumno y pulsa **Editar datos** en **Datos personales y acudiente**.
+2. Registra el **Correo del acudiente para resumen semanal** (independiente del teléfono o WhatsApp de contacto) y activa **Enviar resumen semanal por correo**. También puedes dejar registrado el correo al aprobar una solicitud en `/alumnos` (el envío inicia desactivado).
+3. **Privacidad garantizada:** el correo solo incluye el primer nombre del alumno, cantidad y títulos de actividades asignadas entregadas en la semana, partidas de práctica en microjuegos (si hubo), próximas entregas (próximos 7 días) y estado de racha semanal. **Nunca incluye notas numéricas, promedios, estrellas, comentarios docentes ni audios.**
+4. **Semanas sin actividad ni pendientes:** si un alumno no tuvo entregas, práctica ni pendientes próximos en la semana, no se envía correo esa semana.
+5. **Baja en 1 clic y reactivación:** cada correo incluye el enlace **Dejar de recibir estos resúmenes** (y el botón nativo del cliente de correo). Si un acudiente se da de baja, la ficha muestra la fecha exacta; si vuelves a activar el envío para el mismo correo, el sistema te pedirá confirmar explícitamente que el acudiente solicitó reactivarlo.

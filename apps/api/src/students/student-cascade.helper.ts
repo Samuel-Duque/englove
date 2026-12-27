@@ -23,6 +23,9 @@ export function mapStudentToView(student: {
   approval_status: ApprovalStatus;
   guardian_name: string | null;
   guardian_contact: string | null;
+  guardian_email?: string | null;
+  guardian_summary_enabled?: boolean;
+  guardian_summary_unsubscribed_at?: Date | null;
   user: {
     name: string;
     email: string;
@@ -46,6 +49,11 @@ export function mapStudentToView(student: {
     approvalStatus: student.approval_status,
     guardianName: student.guardian_name,
     guardianContact: student.guardian_contact,
+    guardianEmail: student.guardian_email ?? null,
+    guardianSummaryEnabled: Boolean(student.guardian_summary_enabled),
+    guardianSummaryUnsubscribedAt: student.guardian_summary_unsubscribed_at
+      ? student.guardian_summary_unsubscribed_at.toISOString()
+      : null,
     groupId: activeMembership ? activeMembership.group_id : null,
     lockedUntil: student.user.locked_until ? student.user.locked_until.toISOString() : null,
   };
@@ -284,6 +292,12 @@ export async function executeStudentDeleteCascade(options: {
 
     if ('announcementStudent' in tx && tx.announcementStudent) {
       await tx.announcementStudent.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
+      });
+    }
+
+    if ('weeklySummaryDelivery' in tx && tx.weeklySummaryDelivery) {
+      await tx.weeklySummaryDelivery.deleteMany({
         where: { organization_id: organizationId, student_id: studentId },
       });
     }

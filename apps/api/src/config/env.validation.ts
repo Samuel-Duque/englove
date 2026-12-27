@@ -47,6 +47,8 @@ const baseEnvSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
   GOOGLE_CALLBACK_URL: z.string().optional().default(''),
+  WEEKLY_SUMMARY_SECRET: z.string().optional().default(''),
+  API_PUBLIC_URL: z.string().optional().default(''),
 });
 
 export type ValidatedEnv = z.infer<typeof baseEnvSchema>;

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP,
+  MAX_GUARDIAN_SUMMARY_DAILY_CAP,
+  MIN_GUARDIAN_SUMMARY_DAILY_CAP,
+} from './weekly-summaries';
 
 export const DEFAULT_WEEKLY_GOAL_ACTIONS = 2;
 export const MIN_WEEKLY_GOAL_ACTIONS = 1;
@@ -18,6 +23,7 @@ export const FeatureFlagsResponseSchema = z
         games: z.boolean().optional(),
         extra_content: z.boolean().optional(),
         announcements: z.boolean().optional(),
+        guardian_summaries: z.boolean().optional().default(false),
       })
       .passthrough()
       .optional(),
@@ -34,6 +40,13 @@ export const FeatureFlagsResponseSchema = z
           .max(MAX_WEEKLY_GOAL_ACTIONS)
           .optional()
           .default(DEFAULT_WEEKLY_GOAL_ACTIONS),
+        guardian_summary_daily_cap: z
+          .number()
+          .int()
+          .min(MIN_GUARDIAN_SUMMARY_DAILY_CAP)
+          .max(MAX_GUARDIAN_SUMMARY_DAILY_CAP)
+          .optional()
+          .default(DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP),
       })
       .passthrough()
       .optional(),

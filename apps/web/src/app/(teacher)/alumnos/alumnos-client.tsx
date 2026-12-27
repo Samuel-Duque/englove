@@ -110,6 +110,7 @@ function StudentsManagementContent() {
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [guardianName, setGuardianName] = useState('');
   const [guardianContact, setGuardianContact] = useState('');
+  const [guardianAddress, setGuardianAddress] = useState('');
   const [ageSegment, setAgeSegment] = useState<AgeSegment>(AgeSegment.kids);
   const [rejectConfirmDialog, setRejectConfirmDialog] = useState<{
     isOpen: boolean;
@@ -226,6 +227,7 @@ function StudentsManagementContent() {
       groupId: string;
       guardianName?: string;
       guardianContact?: string;
+      guardianEmail?: string | null;
       ageSegment: AgeSegment;
     }) =>
       apiFetch<StudentView>(`/api/v1/students/${body.studentId}/approve`, {
@@ -235,6 +237,7 @@ function StudentsManagementContent() {
           groupId: body.groupId,
           guardianName: body.guardianName,
           guardianContact: body.guardianContact,
+          guardianEmail: body.guardianEmail,
           ageSegment: body.ageSegment,
         }),
         schema: StudentViewSchema,
@@ -280,6 +283,7 @@ function StudentsManagementContent() {
     setSelectedGroupId('');
     setGuardianName(student.guardianName ?? '');
     setGuardianContact(student.guardianContact ?? '');
+    setGuardianAddress(student.guardianEmail ?? '');
     setAgeSegment(student.ageSegment ?? AgeSegment.kids);
     setActionError(null);
     setApprovalError(null);
@@ -303,6 +307,7 @@ function StudentsManagementContent() {
       groupId: selectedGroupId,
       guardianName: guardianName.trim() || undefined,
       guardianContact: guardianContact.trim() || undefined,
+      guardianEmail: guardianAddress.trim().toLowerCase() || undefined,
       ageSegment,
     });
   };
@@ -922,6 +927,18 @@ function StudentsManagementContent() {
                 />
               </label>
             </div>
+
+            <label htmlFor="approve-guardian-email">
+              Correo del acudiente (resumen semanal, opcional)
+              <input
+                id="approve-guardian-email"
+                type="email"
+                maxLength={255}
+                data-testid="teacher-approve-guardian-email-input"
+                value={guardianAddress}
+                onChange={(e) => setGuardianAddress(e.target.value)}
+              />
+            </label>
 
             <p className={requestStyles.note}>Al aprobar la solicitud, se enviará un correo de bienvenida al alumno.</p>
             {approvalError && (

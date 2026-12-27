@@ -8,6 +8,7 @@ import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PendingSummaryService } from '../dashboard/pending-summary.service';
 import { MailService } from '../mail/mail.service';
 import { AnnouncementAttachmentsService } from '../announcements/announcement-attachments.service';
+import { WeeklySummaryService } from '../weekly-summaries/weekly-summary.service';
 import {
   JobRunStatus,
   AttemptStatus,
@@ -52,6 +53,7 @@ export class MaintenanceService {
     private readonly mailService: MailService,
     @Optional() private readonly observability?: ObservabilityService,
     @Optional() private readonly announcementAttachmentsService?: AnnouncementAttachmentsService,
+    @Optional() private readonly weeklySummaryService?: WeeklySummaryService,
   ) {}
 
   @Cron('0 0 0 * * *', { timeZone: 'America/Bogota' })
@@ -1101,6 +1103,124 @@ export class MaintenanceService {
             where: {
               organization_id: org.id,
               job_key: 'announcement_attachments_cleanup',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.failed, finished_at: new Date() },
+          });
+        }
+      });
+    }
+  }
+
+  @Cron('0 0 17 * * 5', { timeZone: 'America/Bogota' })
+  async handleWeeklySummaryFriday(): Promise<void> {
+    await this.runGuardianWeeklySummary(new Date());
+  }
+
+  @Cron('0 0 10 * * 6,0', { timeZone: 'America/Bogota' })
+  async handleWeeklySummaryWeekend(): Promise<void> {
+    await this.runGuardianWeeklySummary(new Date());
+  }
+
+  /**
+   * SPEC-25 RF-4 (Decisión 168):
+   * Envío escalonado de resúmenes semanales opcionales a acudientes
+   * (viernes 17:00, sábado/domingo 10:00 America/Bogota), respetando daily_cap
+   * e idempotencia estricta vía ScheduledJobRun y WeeklySummaryDelivery.
+   */
+  async runGuardianWeeklySummary(asOfDate?: Date, organizationId?: string): Promise<void> {
+    if (!this.weeklySummaryService || !this.gamificationService) {
+      return;
+    }
+
+    const now = asOfDate || new Date();
+    const isoWeek = this.gamificationService.getBogotaIsoWeekKey(now);
+    const bogotaDay = BOGOTA_DATE_FORMATTER.format(now);
+    const periodKey = `${isoWeek}:${bogotaDay}`;
+
+    const orgs = await this.prisma.organization.findMany({
+      where: organizationId ? { id: organizationId } : undefined,
+    });
+
+    for (const org of orgs) {
+      await TenantContext.run({ organizationId: org.id }, async () => {
+        if (this.featureFlagsService) {
+          try {
+            const config = await this.featureFlagsService.getConfiguration(org.id);
+            if (!config.flags.guardian_summaries) {
+              return;
+            }
+          } catch {
+            return;
+          }
+        }
+
+        const existingJob = await this.prisma.scheduledJobRun.findFirst({
+          where: {
+            organization_id: org.id,
+            job_key: 'guardian_weekly_summary',
+            period_key: periodKey,
+          },
+        });
+
+        if (existingJob) {
+          if (existingJob.status === JobRunStatus.done) {
+            return;
+          }
+          const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+          if (existingJob.status === JobRunStatus.running && existingJob.started_at > oneHourAgo) {
+            return;
+          }
+          await this.prisma.scheduledJobRun.update({
+            where: { id: existingJob.id, organization_id: org.id },
+            data: { status: JobRunStatus.running, started_at: now },
+          });
+        } else {
+          try {
+            await this.prisma.scheduledJobRun.create({
+              data: {
+                organization_id: org.id,
+                job_key: 'guardian_weekly_summary',
+                period_key: periodKey,
+                status: JobRunStatus.running,
+                started_at: now,
+              },
+            });
+          } catch (createErr: unknown) {
+            if (getErrorCode(createErr) === 'P2002') {
+              return;
+            }
+            throw createErr;
+          }
+        }
+
+        try {
+          const result = await this.weeklySummaryService!.processOrganizationWeeklySummaries(
+            org.id,
+            now,
+          );
+          const nextStatus = result.failed > 0 ? JobRunStatus.failed : JobRunStatus.done;
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'guardian_weekly_summary',
+              period_key: periodKey,
+            },
+            data: { status: nextStatus, finished_at: new Date() },
+          });
+        } catch (err: unknown) {
+          this.logger.error(
+            `[MaintenanceService:guardian_weekly_summary] Error para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          this.observability?.captureOperationalAlert(
+            'maintenance',
+            'guardian_weekly_summary_failed',
+            { organizationId: org.id, periodKey },
+          );
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'guardian_weekly_summary',
               period_key: periodKey,
             },
             data: { status: JobRunStatus.failed, finished_at: new Date() },

@@ -41,6 +41,11 @@ jobs:
           MINIO_ROOT_USER: minioadmin
           MINIO_ROOT_PASSWORD: minioadmin
         ports: ['127.0.0.1:9000:9000']
+      mailpit: &mailpit
+        image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+        ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+        env:
+          MP_MAX_MESSAGES: '500'
     env:
       DATABASE_URL: &ci-database postgresql://postgres:postgres@127.0.0.1:5433/upward_english_ci
       MIGRATION_DATABASE_URL: *ci-database
@@ -98,6 +103,8 @@ jobs:
       - name: Migrar exclusivamente la base efímera de pruebas
         run: pnpm db:migrate
       - run: pnpm build
+      - name: Verificar disponibilidad de Mailpit
+        run: curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-max-time 45 --max-time 5 http://127.0.0.1:8025/api/v1/messages >/dev/null
       - name: Ejecutar las pruebas sin reutilizar resultados de otra base
         run: pnpm test
       - run: node --test scripts/*.test.mjs
@@ -152,6 +159,7 @@ jobs:
     services:
       postgres: *postgres
       minio: *minio
+      mailpit: *mailpit
     env:
       APP_ENV: local
       DATABASE_URL: *ci-database

@@ -129,10 +129,39 @@ export function validateEnvironment(config: Record<string, unknown>): ValidatedE
     }
   }
 
+  const weeklySummarySecret = env.WEEKLY_SUMMARY_SECRET.trim();
+  if (weeklySummarySecret.length > 0 && weeklySummarySecret.length < 32) {
+    throw new Error(
+      'Configuración de entorno inválida. Variables afectadas: WEEKLY_SUMMARY_SECRET',
+    );
+  }
+
+  const apiPublicUrl = env.API_PUBLIC_URL.trim();
+  if (apiPublicUrl.length > 0) {
+    let validApiPublicUrl = false;
+    try {
+      const parsed = new URL(apiPublicUrl);
+      const allowedProtocol =
+        env.APP_ENV === AppEnv.local
+          ? parsed.protocol === 'http:' || parsed.protocol === 'https:'
+          : parsed.protocol === 'https:';
+      validApiPublicUrl = allowedProtocol && parsed.hostname.trim().length > 0;
+    } catch {
+      // Invalid URL format handled below without exposing value
+    }
+    if (!validApiPublicUrl) {
+      throw new Error(
+        'Configuración de entorno inválida. Variables afectadas: API_PUBLIC_URL',
+      );
+    }
+  }
+
   return {
     ...env,
     GOOGLE_CLIENT_ID: googleClientId,
     GOOGLE_CLIENT_SECRET: googleClientSecret,
     GOOGLE_CALLBACK_URL: googleCallbackUrl,
+    WEEKLY_SUMMARY_SECRET: weeklySummarySecret,
+    API_PUBLIC_URL: apiPublicUrl,
   };
 }

@@ -165,7 +165,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
         pathname === "/contenido-extra" ||
         pathname.startsWith("/contenido-extra/") ||
         pathname === "/anuncios" ||
-        pathname.startsWith("/anuncios/");
+        pathname.startsWith("/anuncios/") ||
+        pathname === "/contenidos" ||
+        pathname.startsWith("/contenidos/");
       if (isTeacherRoute) {
         return withSecurityHeaders(NextResponse.redirect(new URL("/inicio", request.url)));
       }

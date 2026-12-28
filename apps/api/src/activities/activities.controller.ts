@@ -13,9 +13,11 @@ import {
   ParseUUIDPipe,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import { AttemptsService } from '../attempts/attempts.service';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
@@ -50,6 +52,7 @@ export class ActivitiesController {
   constructor(
     private readonly activitiesService: ActivitiesService,
     private readonly attemptsService: AttemptsService,
+    @Optional() private readonly rateLimiterService?: RateLimiterService,
   ) {}
 
   @Post(':id/attempts')
@@ -131,6 +134,7 @@ export class ActivitiesController {
     @Param('id', uuidPipe) id: string,
     @Body() dto: ConvertGameMechanicDto,
   ): Promise<ConvertGameMechanicResponse> {
+    this.rateLimiterService?.check(`activity-convert:${user.id}`, 20, 60 * 1000);
     return this.activitiesService.convertGameMechanic(user.organizationId, user.id, id, dto);
   }
 

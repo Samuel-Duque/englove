@@ -1023,7 +1023,7 @@ export class AnnouncementsService {
     const student = await this.prisma.student.findFirst({
       where: {
         organization_id: organizationId,
-        OR: [{ user_id: userId }, { id: userId }],
+        user_id: userId,
       },
       select: {
         id: true,

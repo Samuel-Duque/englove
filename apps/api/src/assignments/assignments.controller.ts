@@ -18,6 +18,7 @@ import {
 import { AssignmentsService } from './assignments.service';
 import { AssignmentItemAnalysisService } from './assignment-item-analysis.service';
 import { AttemptsService } from '../attempts/attempts.service';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
@@ -51,6 +52,8 @@ export class AssignmentsController {
     private readonly attemptsService?: AttemptsService,
     @Optional()
     private readonly itemAnalysisService?: AssignmentItemAnalysisService,
+    @Optional()
+    private readonly rateLimiterService?: RateLimiterService,
   ) {}
 
   @Post(':id/attempts')
@@ -85,6 +88,7 @@ export class AssignmentsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CloneAssignmentsBatchDto,
   ): Promise<CloneAssignmentsBatchResponse> {
+    this.rateLimiterService?.check(`assignment-clone-batch:${user.id}`, 20, 60 * 1000);
     return this.assignmentsService.cloneBatch(user.organizationId, dto);
   }
 

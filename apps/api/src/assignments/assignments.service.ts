@@ -521,6 +521,22 @@ export class AssignmentsService {
         );
       }
 
+      const activityById = new Map(
+        shiftedPlan.map((entry) => [entry.src.activity_id, entry.src.activity]),
+      );
+
+      const createdEntities = await tx.assignment.createManyAndReturn({
+        data: shiftedPlan.map((entry) => ({
+          organization_id: organizationId,
+          activity_id: entry.src.activity_id,
+          group_id: dto.targetGroupId,
+          opens_at: entry.newOpensAt,
+          due_at: entry.newDueAt,
+          cancelled_at: null,
+          historical_student_count: null,
+        })),
+      });
+
       const createdRows: Array<{
         id: string;
         group_id: string;
@@ -533,19 +549,10 @@ export class AssignmentsService {
         activity: (typeof orderedSources)[number]['activity'];
       }> = [];
 
-      for (const entry of shiftedPlan) {
-        const created = await tx.assignment.create({
-          data: {
-            organization_id: organizationId,
-            activity_id: entry.src.activity_id,
-            group_id: dto.targetGroupId,
-            opens_at: entry.newOpensAt,
-            due_at: entry.newDueAt,
-            cancelled_at: null,
-            historical_student_count: null,
-          },
-        });
-        createdRows.push({ ...created, activity: entry.src.activity });
+      for (const created of createdEntities) {
+        const activity = activityById.get(created.activity_id);
+        if (!activity) continue;
+        createdRows.push({ ...created, activity });
       }
 
       const obligatedCounts = await this.computeObligatedStudentCounts(

@@ -98,18 +98,18 @@ export function GroupToolkitTab({ groupId, groupName, isActive }: GroupToolkitTa
   useEffect(() => {
     if (!timerRunning) return;
     const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setTimerRunning(false);
-          setTimerFinished(true);
-          playSound('timeout', soundEnabledRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [timerRunning]);
+
+  useEffect(() => {
+    if (timerRunning && secondsLeft === 0) {
+      setTimerRunning(false);
+      setTimerFinished(true);
+      playSound('timeout', soundEnabledRef.current);
+    }
+  }, [timerRunning, secondsLeft]);
 
   useEffect(() => {
     if (!isProjecting) return;

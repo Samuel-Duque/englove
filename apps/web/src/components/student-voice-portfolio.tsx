@@ -56,7 +56,6 @@ function StudentPortfolioAudioCard({
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isUnmountedRef = useRef(false);
   const convertRetriesRef = useRef(0);
-  const pauseSelfRef = useRef<() => void>(() => {});
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [urlExpiresAtMs, setUrlExpiresAtMs] = useState(0);
@@ -85,8 +84,7 @@ function StudentPortfolioAudioCard({
 
   useEffect(() => {
     isUnmountedRef.current = false;
-    pauseSelfRef.current = stopPlayback;
-    const unregister = registerActiveAudioPlayer(() => pauseSelfRef.current());
+    const unregister = registerActiveAudioPlayer(stopPlayback);
     return () => {
       isUnmountedRef.current = true;
       unregister();
@@ -97,7 +95,7 @@ function StudentPortfolioAudioCard({
 
   const startPlaybackWithUrl = useCallback(
     async (url: string) => {
-      notifyAudioPlayerStarting(() => pauseSelfRef.current());
+      notifyAudioPlayerStarting(stopPlayback);
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.src !== url) {

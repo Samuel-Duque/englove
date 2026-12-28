@@ -43,6 +43,7 @@ const BOGOTA_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
 @Injectable()
 export class MaintenanceService {
   private readonly logger = new Logger(MaintenanceService.name);
+  private readonly MAINTENANCE_BATCH_LIMIT = 200;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -201,6 +202,7 @@ export class MaintenanceService {
               assignment: true,
               previous_attempt: true,
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const att of inProgressAttempts) {
@@ -252,6 +254,7 @@ export class MaintenanceService {
                 { status: MediaAssetStatus.pending_upload, created_at: { lt: pendingUploadCutoff } },
               ],
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const media of mediaToPurge) {
@@ -283,6 +286,7 @@ export class MaintenanceService {
                 },
               ],
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const asset of gameMediaToPurge) {
@@ -624,6 +628,7 @@ export class MaintenanceService {
                   },
                 ],
               },
+              take: this.MAINTENANCE_BATCH_LIMIT,
             });
 
             for (const media of mediaToPurge) {
@@ -684,6 +689,7 @@ export class MaintenanceService {
                   },
                 ],
               },
+              take: this.MAINTENANCE_BATCH_LIMIT,
             });
 
             for (const audio of reviewAudiosToPurge) {
@@ -737,6 +743,7 @@ export class MaintenanceService {
                   },
                 ],
               },
+              take: this.MAINTENANCE_BATCH_LIMIT,
             });
 
             for (const audio of activityAudiosToPurge) {
@@ -1059,6 +1066,7 @@ export class MaintenanceService {
                   },
                 ],
               },
+              take: this.MAINTENANCE_BATCH_LIMIT,
             });
 
             for (const asset of toPurge) {
@@ -1079,10 +1087,14 @@ export class MaintenanceService {
                 this.logger.error(
                   `[MaintenanceService:announcement_attachments_cleanup] Fallo al borrar adjunto ${asset.id} de R2: ${getErrorMessage(err)}`,
                 );
-                await this.prisma.announcementAttachment.update({
-                  where: { id: asset.id, organization_id: org.id },
-                  data: { status: MediaAssetStatus.pending_delete },
-                });
+                try {
+                  await this.prisma.announcementAttachment.update({
+                    where: { id: asset.id, organization_id: org.id },
+                    data: { status: MediaAssetStatus.pending_delete },
+                  });
+                } catch {
+                  // Ignore secondary failure updating to pending_delete
+                }
               }
             }
           }

@@ -1,9 +1,11 @@
+import { timingSafeEqual } from 'node:crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ActivityType,
   ApprovalStatus,
   AttemptStatus,
+  ProgressEventType,
   WeeklySummaryDeliveryStatus,
   type WeeklySummaryUnsubscribeResponse,
 } from '@upward-english/shared';
@@ -301,6 +303,244 @@ export class WeeklySummaryService {
     };
   }
 
+  private async buildWeeklySummariesBatch(
+    organizationId: string,
+    candidates: Array<{
+      id: string;
+      user: { name: string };
+      memberships: Array<{ group_id: string }>;
+    }>,
+    now: Date,
+  ): Promise<Map<string, StudentWeeklySummaryData>> {
+    const result = new Map<string, StudentWeeklySummaryData>();
+    if (candidates.length === 0) {
+      return result;
+    }
+
+    const { weekKey: isoWeek, startUtc } = this.gamificationService.getBogotaIsoWeekBounds(now);
+    const nextSevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const candidateIds = candidates.map((c) => c.id);
+    const activeGroupIds = Array.from(
+      new Set(
+        candidates
+          .map((c) => c.memberships[0]?.group_id ?? null)
+          .filter((gid): gid is string => typeof gid === 'string'),
+      ),
+    );
+
+    const [completedAttempts, gameAttempts, candidateAssignments, progressEvents] =
+      await Promise.all([
+        this.prisma.attempt.findMany({
+          where: {
+            organization_id: organizationId,
+            student_id: { in: candidateIds },
+            assignment_id: { not: null },
+            status: { in: [AttemptStatus.graded, AttemptStatus.pending_review] },
+            finished_at: { gte: startUtc, lte: now },
+            assignment: {
+              organization_id: organizationId,
+              cancelled_at: null,
+              activity: {
+                organization_id: organizationId,
+                type: { not: ActivityType.game },
+              },
+            },
+          },
+          select: {
+            student_id: true,
+            assignment_id: true,
+            finished_at: true,
+            assignment: {
+              select: {
+                activity: { select: { title: true } },
+              },
+            },
+          },
+          orderBy: [{ finished_at: 'desc' }, { id: 'asc' }],
+        }),
+        this.prisma.attempt.findMany({
+          where: {
+            organization_id: organizationId,
+            student_id: { in: candidateIds },
+            status: AttemptStatus.graded,
+            finished_at: { gte: startUtc, lte: now },
+            OR: [
+              {
+                activity: {
+                  organization_id: organizationId,
+                  type: ActivityType.game,
+                },
+              },
+              {
+                assignment: {
+                  organization_id: organizationId,
+                  activity: {
+                    organization_id: organizationId,
+                    type: ActivityType.game,
+                  },
+                },
+              },
+            ],
+          },
+          select: { student_id: true },
+        }),
+        activeGroupIds.length > 0
+          ? this.prisma.assignment.findMany({
+              where: {
+                organization_id: organizationId,
+                group_id: { in: activeGroupIds },
+                cancelled_at: null,
+                opens_at: { lte: nextSevenDays },
+                due_at: { gte: startUtc, lte: nextSevenDays },
+                activity: {
+                  organization_id: organizationId,
+                  type: { not: ActivityType.game },
+                },
+              },
+              select: {
+                id: true,
+                group_id: true,
+                due_at: true,
+                activity: { select: { title: true } },
+              },
+              orderBy: [{ due_at: 'asc' }, { id: 'asc' }],
+            })
+          : Promise.resolve<
+              Array<{
+                id: string;
+                group_id: string;
+                due_at: Date;
+                activity: { title: string };
+              }>
+            >([]),
+        this.prisma.progressEvent.findMany({
+          where: {
+            organization_id: organizationId,
+            student_id: { in: candidateIds },
+            type: {
+              in: [ProgressEventType.attempt_completed, ProgressEventType.audio_submitted],
+            },
+          },
+          select: {
+            student_id: true,
+            occurred_at: true,
+          },
+          orderBy: { occurred_at: 'asc' },
+        }),
+      ]);
+
+    const submittedByStudent = new Map<string, Set<string>>();
+    if (candidateAssignments.length > 0) {
+      const candidateAssignmentIds = candidateAssignments.map((a) => a.id);
+      const submittedAttempts = await this.prisma.attempt.findMany({
+        where: {
+          organization_id: organizationId,
+          student_id: { in: candidateIds },
+          assignment_id: { in: candidateAssignmentIds },
+          status: { in: [AttemptStatus.graded, AttemptStatus.pending_review] },
+        },
+        select: {
+          student_id: true,
+          assignment_id: true,
+        },
+      });
+      for (const att of submittedAttempts) {
+        if (!att.assignment_id) continue;
+        let set = submittedByStudent.get(att.student_id);
+        if (!set) {
+          set = new Set<string>();
+          submittedByStudent.set(att.student_id, set);
+        }
+        set.add(att.assignment_id);
+      }
+    }
+
+    const completedByStudent = new Map<string, { seen: Set<string>; titles: string[] }>();
+    for (const att of completedAttempts) {
+      if (!att.assignment_id) continue;
+      let bucket = completedByStudent.get(att.student_id);
+      if (!bucket) {
+        bucket = { seen: new Set<string>(), titles: [] };
+        completedByStudent.set(att.student_id, bucket);
+      }
+      if (bucket.seen.has(att.assignment_id)) continue;
+      bucket.seen.add(att.assignment_id);
+      const title = att.assignment?.activity?.title?.trim();
+      if (title) {
+        bucket.titles.push(title);
+      }
+    }
+
+    const gamesCountByStudent = new Map<string, number>();
+    for (const ga of gameAttempts) {
+      gamesCountByStudent.set(ga.student_id, (gamesCountByStudent.get(ga.student_id) ?? 0) + 1);
+    }
+
+    const assignmentsByGroup = new Map<
+      string,
+      Array<{ id: string; group_id: string; due_at: Date; activity: { title: string } }>
+    >();
+    for (const assignment of candidateAssignments) {
+      let list = assignmentsByGroup.get(assignment.group_id);
+      if (!list) {
+        list = [];
+        assignmentsByGroup.set(assignment.group_id, list);
+      }
+      list.push(assignment);
+    }
+
+    const eventsByStudent = new Map<string, Array<{ occurred_at: Date }>>();
+    for (const ev of progressEvents) {
+      let list = eventsByStudent.get(ev.student_id);
+      if (!list) {
+        list = [];
+        eventsByStudent.set(ev.student_id, list);
+      }
+      list.push({ occurred_at: ev.occurred_at });
+    }
+
+    for (const candidate of candidates) {
+      const completed = completedByStudent.get(candidate.id);
+      const gamesPlayedCount = gamesCountByStudent.get(candidate.id) ?? 0;
+      const activeGroupId = candidate.memberships[0]?.group_id ?? null;
+
+      let upcomingPendingCount = 0;
+      const upcomingPendingItems: Array<{ title: string; dueLabel: string }> = [];
+      if (activeGroupId) {
+        const groupAssignments = assignmentsByGroup.get(activeGroupId) ?? [];
+        const submittedSet = submittedByStudent.get(candidate.id);
+        const pendingAssignments = groupAssignments.filter(
+          (assignment) => !submittedSet?.has(assignment.id),
+        );
+        upcomingPendingCount = pendingAssignments.length;
+        for (const assignment of pendingAssignments.slice(0, 5)) {
+          upcomingPendingItems.push({
+            title: assignment.activity.title,
+            dueLabel: BOGOTA_SHORT_DATE_FORMATTER.format(assignment.due_at),
+          });
+        }
+      }
+
+      const streak = this.gamificationService.calculateStreakFromEvents(
+        eventsByStudent.get(candidate.id) ?? [],
+        now,
+      );
+
+      result.set(candidate.id, {
+        isoWeek,
+        studentName: candidate.user.name,
+        completedCount: completed?.seen.size ?? 0,
+        completedTitles: completed ? completed.titles.slice(0, 5) : [],
+        gamesPlayedCount,
+        upcomingPendingCount,
+        upcomingPendingItems,
+        streakWeeks: streak.weeks,
+      });
+    }
+
+    return result;
+  }
+
   async processOrganizationWeeklySummaries(
     organizationId: string,
     now: Date = new Date(),
@@ -362,9 +602,22 @@ export class WeeklySummaryService {
       select: {
         id: true,
         guardian_email: true,
+        user: { select: { name: true } },
+        memberships: {
+          where: { left_at: null, organization_id: organizationId },
+          select: { group_id: true },
+          take: 1,
+        },
       },
       orderBy: [{ id: 'asc' }],
+      take: Math.max(remainingCap * 3, 100),
     });
+
+    const summariesByStudent = await this.buildWeeklySummariesBatch(
+      organizationId,
+      candidates,
+      now,
+    );
 
     let sent = 0;
     let skipped = 0;
@@ -376,110 +629,117 @@ export class WeeklySummaryService {
       const recipient = candidate.guardian_email?.trim().toLowerCase();
       if (!recipient) continue;
 
-      const summary = await this.buildStudentWeeklySummary(organizationId, candidate.id, now);
-      if (!summary) continue;
+      try {
+        const summary = summariesByStudent.get(candidate.id) ?? null;
+        if (!summary) continue;
 
-      if (
-        summary.completedCount === 0 &&
-        summary.gamesPlayedCount === 0 &&
-        summary.upcomingPendingCount === 0
-      ) {
-        await this.prisma.weeklySummaryDelivery.upsert({
-          where: {
-            organization_id_student_id_iso_week: {
+        if (
+          summary.completedCount === 0 &&
+          summary.gamesPlayedCount === 0 &&
+          summary.upcomingPendingCount === 0
+        ) {
+          await this.prisma.weeklySummaryDelivery.upsert({
+            where: {
+              organization_id_student_id_iso_week: {
+                organization_id: organizationId,
+                student_id: candidate.id,
+                iso_week: isoWeek,
+              },
+            },
+            create: {
               organization_id: organizationId,
               student_id: candidate.id,
               iso_week: isoWeek,
+              status: WeeklySummaryDeliveryStatus.skipped,
+              sent_at: null,
             },
+            update: {
+              status: WeeklySummaryDeliveryStatus.skipped,
+              sent_at: null,
+            },
+          });
+          skipped++;
+          continue;
+        }
+
+        const { webUrl, oneClickUrl } = this.createUnsubscribeUrl({
+          organizationId,
+          studentId: candidate.id,
+          guardianEmail: recipient,
+          now,
+        });
+
+        const mailRes = await this.mailService.sendMail({
+          template: 'guardian-weekly-summary',
+          to: recipient,
+          variables: {
+            studentName: summary.studentName,
+            completedCount: summary.completedCount,
+            completedTitles: summary.completedTitles,
+            gamesPlayedCount: summary.gamesPlayedCount,
+            upcomingPendingCount: summary.upcomingPendingCount,
+            upcomingPendingItems: summary.upcomingPendingItems,
+            streakWeeks: summary.streakWeeks,
+            webBaseUrl: this.webBaseUrl,
+            unsubscribeUrl: webUrl,
           },
-          create: {
-            organization_id: organizationId,
-            student_id: candidate.id,
-            iso_week: isoWeek,
-            status: WeeklySummaryDeliveryStatus.skipped,
-            sent_at: null,
-          },
-          update: {
-            status: WeeklySummaryDeliveryStatus.skipped,
-            sent_at: null,
+          idempotencyKey: `guardian-summary:${organizationId}:${candidate.id}:${isoWeek}`,
+          headers: {
+            'List-Unsubscribe': `<${oneClickUrl}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
           },
         });
-        skipped++;
-        continue;
-      }
 
-      const { webUrl, oneClickUrl } = this.createUnsubscribeUrl({
-        organizationId,
-        studentId: candidate.id,
-        guardianEmail: recipient,
-        now,
-      });
-
-      const mailRes = await this.mailService.sendMail({
-        template: 'guardian-weekly-summary',
-        to: recipient,
-        variables: {
-          studentName: summary.studentName,
-          completedCount: summary.completedCount,
-          completedTitles: summary.completedTitles,
-          gamesPlayedCount: summary.gamesPlayedCount,
-          upcomingPendingCount: summary.upcomingPendingCount,
-          upcomingPendingItems: summary.upcomingPendingItems,
-          streakWeeks: summary.streakWeeks,
-          webBaseUrl: this.webBaseUrl,
-          unsubscribeUrl: webUrl,
-        },
-        idempotencyKey: `guardian-summary:${organizationId}:${candidate.id}:${isoWeek}`,
-        headers: {
-          'List-Unsubscribe': `<${oneClickUrl}>`,
-          'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-        },
-      });
-
-      if (mailRes.status === 'accepted' || mailRes.status === 'logged') {
-        await this.prisma.weeklySummaryDelivery.upsert({
-          where: {
-            organization_id_student_id_iso_week: {
+        if (mailRes.status === 'accepted' || mailRes.status === 'logged') {
+          await this.prisma.weeklySummaryDelivery.upsert({
+            where: {
+              organization_id_student_id_iso_week: {
+                organization_id: organizationId,
+                student_id: candidate.id,
+                iso_week: isoWeek,
+              },
+            },
+            create: {
               organization_id: organizationId,
               student_id: candidate.id,
               iso_week: isoWeek,
+              status: WeeklySummaryDeliveryStatus.sent,
+              sent_at: now,
             },
-          },
-          create: {
-            organization_id: organizationId,
-            student_id: candidate.id,
-            iso_week: isoWeek,
-            status: WeeklySummaryDeliveryStatus.sent,
-            sent_at: now,
-          },
-          update: {
-            status: WeeklySummaryDeliveryStatus.sent,
-            sent_at: now,
-          },
-        });
-        sent++;
-        remainingCap--;
-      } else {
-        await this.prisma.weeklySummaryDelivery.upsert({
-          where: {
-            organization_id_student_id_iso_week: {
+            update: {
+              status: WeeklySummaryDeliveryStatus.sent,
+              sent_at: now,
+            },
+          });
+          sent++;
+          remainingCap--;
+        } else {
+          await this.prisma.weeklySummaryDelivery.upsert({
+            where: {
+              organization_id_student_id_iso_week: {
+                organization_id: organizationId,
+                student_id: candidate.id,
+                iso_week: isoWeek,
+              },
+            },
+            create: {
               organization_id: organizationId,
               student_id: candidate.id,
               iso_week: isoWeek,
+              status: WeeklySummaryDeliveryStatus.failed,
+              sent_at: null,
             },
-          },
-          create: {
-            organization_id: organizationId,
-            student_id: candidate.id,
-            iso_week: isoWeek,
-            status: WeeklySummaryDeliveryStatus.failed,
-            sent_at: null,
-          },
-          update: {
-            status: WeeklySummaryDeliveryStatus.failed,
-            sent_at: null,
-          },
-        });
+            update: {
+              status: WeeklySummaryDeliveryStatus.failed,
+              sent_at: null,
+            },
+          });
+          failed++;
+        }
+      } catch {
+        this.logger.warn(
+          `[WeeklySummaryService] error procesando resumen org=${organizationId} student=${candidate.id} isoWeek=${isoWeek}`,
+        );
         failed++;
       }
     }
@@ -528,7 +788,9 @@ export class WeeklySummaryService {
         return;
       }
 
-      if (hashEmailPrefix(student.guardian_email) !== verified.e) {
+      const actualHash = Buffer.from(hashEmailPrefix(student.guardian_email), 'utf8');
+      const expectedHash = Buffer.from(verified.e, 'utf8');
+      if (actualHash.length !== expectedHash.length || !timingSafeEqual(actualHash, expectedHash)) {
         return;
       }
 

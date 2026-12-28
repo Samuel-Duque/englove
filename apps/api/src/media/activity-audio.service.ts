@@ -43,6 +43,7 @@ import {
   closeReadStreamSafely,
   deleteStorageObjectWithStaging,
   downloadObjectToTempFile,
+  extractConfirmedHashPrefix,
   isS3NotFoundError,
   toConvertedKey,
   unlinkFileSilently,
@@ -329,6 +330,9 @@ export class ActivityAudioService implements OnModuleInit {
     }
 
     if (actualSize > ACTIVITY_AUDIO_MAX_BYTES) {
+      await deleteStorageObjectWithStaging(this.s3Client, this.bucketName, asset.key).catch(
+        () => undefined,
+      );
       await this.prisma.activityAudioAsset.update({
         where: { id: asset.id, organization_id: organizationId },
         data: { status: MediaAssetStatus.pending_delete },
@@ -362,17 +366,28 @@ export class ActivityAudioService implements OnModuleInit {
     }
 
     const durationSeconds = Math.round(probeResult.duration);
-    await this.prisma.activityAudioAsset.update({
-      where: { id: asset.id, organization_id: organizationId },
-      data: {
-        status: MediaAssetStatus.ready,
-        key: probeResult.confirmedKey,
-        mime_type: probeResult.confirmedMimeType,
-        size_bytes: BigInt(probeResult.byteLength),
-        duration_seconds: durationSeconds,
-        requires_transcode: probeResult.requiresTranscode,
-      },
-    });
+    try {
+      await this.prisma.activityAudioAsset.update({
+        where: { id: asset.id, organization_id: organizationId },
+        data: {
+          status: MediaAssetStatus.ready,
+          key: probeResult.confirmedKey,
+          mime_type: probeResult.confirmedMimeType,
+          size_bytes: BigInt(probeResult.byteLength),
+          duration_seconds: durationSeconds,
+          requires_transcode: probeResult.requiresTranscode,
+        },
+      });
+    } catch (err: unknown) {
+      if (probeResult.confirmedKey !== asset.key) {
+        await deleteStorageObjectWithStaging(
+          this.s3Client,
+          this.bucketName,
+          probeResult.confirmedKey,
+        ).catch(() => undefined);
+      }
+      throw err;
+    }
 
     if (probeResult.confirmedKey !== asset.key) {
       await deleteStorageObjectWithStaging(this.s3Client, this.bucketName, asset.key).catch(
@@ -413,6 +428,14 @@ export class ActivityAudioService implements OnModuleInit {
       return;
     }
 
+    if (asset.transcode_attempts >= 3) {
+      await this.prisma.activityAudioAsset.update({
+        where: { id: asset.id, organization_id: asset.organization_id },
+        data: { transcode_failed_at: new Date() },
+      });
+      return;
+    }
+
     const attempts = asset.transcode_attempts + 1;
     await this.prisma.activityAudioAsset.update({
       where: { id: asset.id, organization_id: asset.organization_id },
@@ -429,7 +452,7 @@ export class ActivityAudioService implements OnModuleInit {
         throw new Error('ffmpeg binary not available');
       }
 
-      await downloadObjectToTempFile({
+      const downloadedSha256 = await downloadObjectToTempFile({
         s3Client: this.s3Client,
         bucketName: this.bucketName,
         key: asset.key,
@@ -437,6 +460,15 @@ export class ActivityAudioService implements OnModuleInit {
         maxBytes: ACTIVITY_AUDIO_MAX_BYTES,
         maxBytesMessage: 'El archivo de audio supera el tamaño máximo de 5 MB.',
       });
+
+      const expectedPrefix = extractConfirmedHashPrefix(asset.key);
+      if (expectedPrefix && !downloadedSha256.startsWith(expectedPrefix)) {
+        await this.prisma.activityAudioAsset.update({
+          where: { id: asset.id, organization_id: asset.organization_id },
+          data: { status: MediaAssetStatus.pending_delete },
+        });
+        throw new Error('Confirmed activity audio digest mismatch before transcode');
+      }
 
       await runFfmpegAudioTranscode(rawLocalPath, convertedLocalPath);
 

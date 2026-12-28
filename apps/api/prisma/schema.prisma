@@ -770,6 +770,7 @@ model ActivityAudioAsset {
 
   @@index([organization_id, activity_id])
   @@index([organization_id, status, created_at])
+  @@index([status, created_at])
   @@index([uploaded_by])
   @@map("activity_audio_assets")
 }

@@ -68,6 +68,7 @@ export function ActivityAudioPlayer({
 }: ActivityAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activePlayRunRef = useRef(false);
+  const mountedRef = useRef(true);
   const [url, setUrl] = useState<string | null>(initialUrl ?? null);
   const [duration, setDuration] = useState<number | null>(durationSeconds ?? null);
   const [converted, setConverted] = useState<boolean>(isConverted);
@@ -138,6 +139,7 @@ export function ActivityAudioPlayer({
       const data = await apiFetch(endpoint, {
         schema: ActivityAudioPlaybackUrlResponseSchema,
       });
+      if (!mountedRef.current) return null;
       setUrl(data.url);
       setConverted(data.isConverted);
       setFailed(data.transcodeFailed);
@@ -146,6 +148,7 @@ export function ActivityAudioPlayer({
       }
       return data.url;
     } catch (err: unknown) {
+      if (!mountedRef.current) return null;
       if (err instanceof ApiError && err.code === 'AUDIO_MAX_PLAYS_REACHED') {
         setLimitLocked(true);
         setErrorMessage(
@@ -157,9 +160,18 @@ export function ActivityAudioPlayer({
       setErrorMessage('No pudimos cargar el audio en este momento. Intenta de nuevo.');
       return null;
     } finally {
-      setIsRefreshing(false);
+      if (mountedRef.current) {
+        setIsRefreshing(false);
+      }
     }
   }, [assetId, attemptId, previewMode, onMaxPlaysReached]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (converted || failed || retryCount >= MAX_PREPARING_RETRIES) return;

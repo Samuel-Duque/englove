@@ -49,7 +49,6 @@ function PortfolioItemCard({
   onMutated: (message: string) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const pauseSelfRef = useRef<() => void>(() => {});
   const [noteDraft, setNoteDraft] = useState(item.note ?? '');
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [expiresAtMs, setExpiresAtMs] = useState(0);
@@ -72,8 +71,7 @@ function PortfolioItemCard({
   }, []);
 
   useEffect(() => {
-    pauseSelfRef.current = stopAudio;
-    const unregister = registerActiveAudioPlayer(() => pauseSelfRef.current());
+    const unregister = registerActiveAudioPlayer(stopAudio);
     return () => {
       unregister();
       stopAudio();
@@ -152,7 +150,7 @@ function PortfolioItemCard({
     }
 
     if (!el || !urlToPlay) return;
-    notifyAudioPlayerStarting(() => pauseSelfRef.current());
+    notifyAudioPlayerStarting(stopAudio);
     if (el.src !== urlToPlay) {
       el.src = urlToPlay;
       el.load();

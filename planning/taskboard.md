@@ -15,7 +15,7 @@ La promoción de `2112e2e` (PR #13 en `master`) a staging quedó [confirmada el 
 - Al mover una tarea, actualizar el resumen y la fecha del encabezado. Si cierra un pendiente de CONTEXT §15, actualizar CONTEXT en el mismo cambio. Si cierra la última `ENG` de una spec, actualizar el estado de la spec en `specs/README.md`.
 - Las etapas se numeran igual que el orden de construcción de CONTEXT §12. La Etapa 0 agrupa lo que debe pasar antes del primer código (SPEC-00, SPEC-01, repositorio) y la preparación que puede avanzar en paralelo sin bloquear (cuentas, dominio, tokens, observación).
 - **Secuencia de etapas (decisión 65):** las tareas `ENG` de la Etapa 1 no pasan a `En curso` hasta que SPEC-01 esté Aprobada; las de la Etapa 2, hasta que SPEC-02 esté Aprobada y estén en `Hecho` las dependencias técnicas de la Etapa 1 (ENG-011 a ENG-015 y ENG-019). Estar en `Por hacer` no autoriza a empezar.
-- Terminología (decisión 66): "tipo de actividad" = uno de los cinco valores de `ActivityType`; "mecánica de juego" = una de las cinco variantes de `game`.
+- Terminología (decisiones 66 y 166): "tipo de actividad" = uno de los seis valores de `ActivityType`; "mecánica de juego" = una de las cinco variantes de `game`.
 - Ninguna tarea de este tablero puede construir algo de CONTEXT §2.4. Si aparece, se retira y se propone en CONTEXT §14.
 - **Etapa 12 (decisión 127):** sus tareas se numeran después de la Etapa 11 pero se ejecutan antes de cerrarla; ENG-137 y ENG-138 dependen de ENG-161. Ninguna tarea de la Etapa 12 (`ENG-143`, `ENG-150` a `ENG-162`) pasa a `En curso` hasta que `SPEC-11` esté Aprobada; sus preguntas Q-01 a Q-08 de CONTEXT §15 están todas decididas (decisiones 130 a 137). Una tarea de corrección no pasa a `Hecho` sin su prueba de regresión (decisión 129; pbp §3).
 
@@ -203,7 +203,7 @@ Ninguna tarea bloqueada. Las tres que lo estaban (ENG-103, ENG-133, ENG-134) se 
 | ENG-193 | HUD unificado (`GameHud`: barra de progreso y combo `Racha ×N` en `memory`/`timed_choice` sin filtrar claves en composición), mascota zorro SVG reactiva (`GameFoxMascot`) en Kids, estética arcade limpia en Teens y actualización audiovisual de las 5 mecánicas y `ActivityPreviewModal` (RF-8, RF-9) | 2026-12-16 |
 | ENG-194 | Controles multimedia en `GameEditor` (`Solo texto` / `Icono` / `Imagen` R2 con redimensionado cliente anti-EXIF y preservación estricta de UUIDs) y renderizado accesible de iconos e imágenes con fallback `onError` en las 5 mecánicas (RF-9, RF-10) | 2026-12-16 |
 | ENG-195 | Cierre de `SPEC-14`: pruebas unitarias/integración (PostgreSQL 18 + MinIO real), Playwright E2E + `axe` WCAG 2.2 AA (5 mecánicas Kids/Teens + `GameEditor`), `prefers-reduced-motion`, Worker `< 3 MB` gzip, `check-guardrails.mjs` 0 errores y sincronización de `manual-profesora.md`, `architecture-overview.md` y skill `upward-english-kids-ux` (RF-11) | 2026-12-16 |
-| SPEC-15 | Redactar y aprobar [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) — Diseño visual Kids para el panel docente (decisiones 157 y 158; `Q-01` a `Q-06` y [bocetos de 15 pantallas](./bocetos-spec-15-panel-docente.md) aprobados por el líder) | 2026-12-17 |
+| SPEC-15 | Redactar y aprobar [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) — Diseño visual Kids para el panel docente (decisiones 157 y 158; `Q-01` a `Q-06` y bocetos de 15 pantallas aprobados por el líder, conservados en Git) | 2026-12-17 |
 | ENG-200 | Sistema de tokens compartidos Kids (`data-teacher-theme="kids"`) en `TeacherShell`, navegación, banners PWA/offline, `TeacherEditorial`, `ErrorState`, `AccessibleModal` y `:focus-visible` `#1d4ed8` | 2026-12-17 |
 | ENG-201 | Adaptación visual Kids de `/inicio` y `/contenido-extra` con `FoxExplorerIllustration` en hero y estados vacíos | 2026-12-17 |
 | ENG-202 | Adaptación visual Kids de `/actividades`, `/actividades/nueva`, `/actividades/[id]`, `GameVisualPicker` y aislamiento Kids/Teens (`#1f1916`) en `ActivityPreviewModal` | 2026-12-17 |
@@ -404,7 +404,7 @@ Compuerta SDD cumplida: [SPEC-14](../specs/SPEC-14-experiencia-audiovisual-y-mul
 
 ### Etapa 16 — Diseño visual Kids para el panel docente (`SPEC-15`, decisiones 157 y 158)
 
-Compuerta SDD cumplida: [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) se encuentra **Implementada** (2026-12-17, decisiones 157 y 158 que cierran `Q-01` a `Q-06` y aprueban [`planning/bocetos-spec-15-panel-docente.md`](./bocetos-spec-15-panel-docente.md); `ENG-200` a `ENG-206` en `Hecho`, pendiente validación manual en dispositivos reales con la profesora para `Verificada`).
+Compuerta SDD cumplida: [`SPEC-15`](../specs/SPEC-15-diseno-visual-kids-panel-docente.md) se encuentra **Implementada** (2026-12-17, decisiones 157 y 158 que cierran `Q-01` a `Q-06` y aprueban los bocetos de 15 pantallas conservados en Git; `ENG-200` a `ENG-206` en `Hecho`, pendiente validación manual en dispositivos reales con la profesora para `Verificada`).
 
 | ID      | Tarea | Prioridad | Depende de | Spec | Estado |
 | ------- | ----- | --------- | ---------- | ---- | ------ |

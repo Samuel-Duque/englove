@@ -64,7 +64,7 @@ Regla de conflicto: manda el documento de arriba. Una spec no puede contradecir 
 Una spec **es**:
 
 - Un documento Markdown en `specs/`, con identificador `SPEC-NN`, que describe una capacidad de punta a punta: comportamiento observable, contrato de API, cambios de datos, interfaz, seguridad y criterios de aceptación verificables.
-- Escrita en español, con identificadores técnicos en inglés (CONTEXT §16). Usa "tipo de actividad" solo para los cinco valores de `ActivityType` y "mecánica de juego" solo para los cinco de `GameMechanic` (decisión 66).
+- Escrita en español, con identificadores técnicos en inglés (CONTEXT §16). Usa "tipo de actividad" solo para los seis valores de `ActivityType` y "mecánica de juego" solo para los cinco de `GameMechanic` (decisiones 66 y 166).
 - Lo bastante concreta para que dos implementaciones independientes produzcan el mismo comportamiento observable.
 - Lo bastante corta para leerse en menos de 20 minutos (con tolerancia operativa de hasta 25 minutos para especificaciones de capacidad consolidadas con tablas extensas de contratos o pruebas; hasta 35 minutos para especificaciones transversales de remediación y calidad como SPEC-11). Si excede la tolerancia, se divide con sufijo (por ejemplo, SPEC-05a, SPEC-05b).
 
@@ -103,7 +103,10 @@ specs/
 ├── SPEC-19-feedback-por-nota-de-voz-docente.md    # Etapa 20: Feedback por nota de voz docente (Implementada)
 ├── SPEC-20-revision-agil-y-diagnostico-por-item.md # Etapa 21: Revisión ágil y diagnóstico por ítem (Implementada)
 ├── SPEC-21-productividad-microjuegos-repaso-y-toolkit.md # Etapa 22: Productividad de microjuegos, repaso inteligente y toolkit en vivo (Implementada)
-└── SPEC-22-apoyo-multimedia-actividades-y-calendario.md  # Etapa 23: Apoyo multimedia en actividades y calendario de entregas (Implementada)
+├── SPEC-22-apoyo-multimedia-actividades-y-calendario.md  # Etapa 23: Apoyo multimedia en actividades y calendario de entregas (Implementada)
+├── SPEC-23-actividad-listening.md                        # Etapa 24: Tipo de actividad Listening dedicado (Implementada)
+├── SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md    # Etapa 25: Mapa de dominio por habilidades y portafolio de voz (Implementada)
+└── SPEC-25-resumenes-semanales-a-acudientes.md           # Etapa 26: Resúmenes semanales opcionales por correo a acudientes (Implementada)
 ```
 
 - La numeración sigue las etapas de `pbp-development.md`. Si una etapa necesita más de una spec, se usa un sufijo: `SPEC-05a`, `SPEC-05b`.
@@ -247,6 +250,9 @@ Las specs se escriben **una etapa por delante** de la implementación, no todas 
 | SPEC-20 Revisión ágil y diagnóstico por ítem | Al cerrar SPEC-19 (Ronda 29, decisión 163) | Etapa 21 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-250`–`ENG-256` en `Hecho`, pendiente validación manual en dispositivos reales) |
 | SPEC-21 Productividad de microjuegos, repaso inteligente y toolkit en vivo | Al cerrar SPEC-20 (Ronda 30, decisión 164) | Etapa 22 | Ninguno abierto; `Implementada` (2026-12-25, `ENG-260`–`ENG-266` en `Hecho`, pendiente validación manual en dispositivos reales) |
 | SPEC-22 Apoyo multimedia en actividades y calendario de entregas | Al cerrar SPEC-21 (Ronda 31, decisión 165) | Etapa 23 | Ninguno abierto; `Implementada` (2026-12-26, `ENG-270`–`ENG-276` en `Hecho`, pendiente validación manual en dispositivos reales) |
+| SPEC-23 Tipo de actividad Listening dedicado | Al cerrar SPEC-22 (Ronda 31, decisión 166) | Etapa 24 | Ninguno abierto; `Implementada` (2026-12-26, `ENG-280`–`ENG-285` en `Hecho`, pendiente validación manual en dispositivos reales Safari iOS y Android Chrome) |
+| SPEC-24 Mapa de dominio por habilidades y portafolio de voz | Al cerrar SPEC-23 (Ronda 32, decisión 167) | Etapa 25 | Ninguno abierto; `Implementada` (2026-12-27, `ENG-290`–`ENG-295` en `Hecho`, pendiente validación manual en dispositivos reales Safari iOS y Android Chrome) |
+| SPEC-25 Resúmenes semanales opcionales por correo a acudientes | Al cerrar SPEC-24 (Ronda 34, decisión 168) | Etapa 26 | Ninguno abierto; `Implementada` (2026-12-27, `ENG-300`–`ENG-305` en `Hecho`, pendiente validación manual en correo real y dispositivos reales) |
 
 **La aprobación es la compuerta de inicio (Decidido, CONTEXT §14, decisión 65).** "Debe estar Aprobada antes de" es literal: la Etapa 1 empieza cuando SPEC-01 está Aprobada, y la Etapa 2 cuando SPEC-02 está Aprobada y las dependencias técnicas de la Etapa 1 están entregadas. La Etapa 0 no corre en paralelo con las Etapas 1 y 2 en lo que respecta a esas dependencias; solo la preparación que no las bloquea (cuentas, dominio, repositorio, tokens de diseño, observación con niños) puede solaparse. Lo mismo vale para el resto: redactar la spec de la etapa N+1 durante la etapa N no autoriza a empezar su código.
 

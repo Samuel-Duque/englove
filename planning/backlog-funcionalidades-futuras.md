@@ -2,7 +2,9 @@
 
 > **Propósito:** Banco vivo de ideas y funcionalidades inspiradas en referentes educativos tipo Classroom (**Google Classroom**, **Canvas LMS**, **Seesaw**, **ClassDojo**, **Khan Academy**, **Ellii**, **Wordwall**, **Quizizz/Blooket** y **Duolingo for Schools**) para expandir, priorizar e implementar **paulatinamente** en Upward English.
 >
-> **Última actualización:** 2026-12-25 (auditoría técnica integral, expansión y verificación de las **13 iniciativas evolutivas `FEAT-02` a `FEAT-14`** contra el código real tras la implementación de [`SPEC-16 — Avisos de clase`](../specs/SPEC-16-avisos-de-clase.md), Decisión 159; vinculada al [Plan Maestro SDD de Implementación y Evaluación](./plan-maestro-sdd-backlog-evolutivo.md)).
+> **Última actualización:** 2026-12-27 (las **14 iniciativas `FEAT-01` a `FEAT-14`** se encuentran **100 % implementadas** en `SPEC-16` a `SPEC-25`; el plan maestro de ejecución ya cumplió su función y se conserva en Git).
+>
+> **Propuestas diferidas aún pendientes de redacción o decisión:** (1) expansiones de `FEAT-01` / `SPEC-16b` (borradores/programación de avisos, archivado y vínculo opcional de avisos y `ExternalResource` a una `Unit`); (2) `FEAT-07` v2 (análisis por ítem para microjuegos); (3) `FEAT-08` Opción B (cambio de mecánica en vivo sin clonar, solo si se requiere); (4) integración del emblema de marca `public/brand/upward-english-logo*.png` en sustitución de `UpwardCompassEmblem`; (5) 5.ª skill propia `upward-english-activity-type`; y (6) elementos de Fase 2 / escalado `B3-07`.
 
 ---
 
@@ -22,19 +24,19 @@
 | ID | Funcionalidad | Referentes | Horizonte | Impacto | Esfuerzo | Coste infra | Estado actual |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **FEAT-01** | Avisos de clase (texto, enlaces, imágenes, PDFs y seguimiento de lectura) | Google Classroom (*Stream* + *Material*) | H1 | Alto | Medio | \$0 | **Implementada ([`SPEC-16`](../specs/SPEC-16-avisos-de-clase.md) — `ENG-210`–`216` en `Hecho`, pendiente validación manual)** |
-| **FEAT-02** | Unidades / Temas (*Topics / Modules*) para organizar el currículo | Google Classroom, Canvas | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) — `En revisión`)** |
+| **FEAT-02** | Unidades / Temas (*Topics / Modules*) para organizar el currículo | Google Classroom, Canvas | H1 | Muy alto | Medio | \$0 | **Implementada ([`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) — `ENG-230`–`236` en `Hecho`, pendiente validación manual)** |
 | **FEAT-03** | Sábana de calificaciones (*Gradebook Matrix*) por grupo + Exportar CSV | Google Classroom, Khan Academy | H1 | Muy alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual y Excel `es-CO`)** |
 | **FEAT-04** | Vista de Grupo como "Aula completa" con sub-pestañas | Google Classroom, Canvas | H1 | Alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-17`](../specs/SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) — `ENG-220`–`225` en `Hecho`, pendiente validación manual)** |
-| **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **En spec ([`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) — `Borrador`)** |
-| **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
-| **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **En spec ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `Aprobada`, Decisión 163)** |
-| **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
-| **FEAT-09** | Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`) | Ellii, Cambridge One, Seesaw | H2 | Muy alto | Medio (`09a`) / Medio–Alto (`09b`) | \$0 | **`09a` implementada ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md), Decisión 165) · `09b` en spec ([`SPEC-23`](../specs/SPEC-23-actividad-listening.md) — `Aprobada`, Decisión 166)** |
-| **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **En spec ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) — `Implementada`, Decisión 165)** |
-| **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
-| **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **En spec ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `Aprobada`, Decisión 164)** |
-| **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **En spec ([`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) — `Aprobada`, Decisión 168)** |
-| **FEAT-14** | Portafolio longitudinal de Speaking y mapa de dominio por 6 habilidades (`skill_tags`) | Seesaw, Khan Academy, Cambridge One | H3 (Fase 2) | Alto | Medio–Alto | \$0 | **`En refinamiento`** *(auditada 2026-12-25)* |
+| **FEAT-05** | Feedback por nota de voz de la profesora en `/revision` | Seesaw, Ellii, Canvas SpeedGrader | H1 | Muy alto | Medio | \$0 | **Implementada ([`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) — `ENG-240`–`246` en `Hecho`, pendiente validación Safari iOS/Android)** |
+| **FEAT-06** | Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable | Canvas, Google Classroom | H1 | Alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `ENG-250`–`256` en `Hecho`, pendiente validación manual)** |
+| **FEAT-07** | Análisis por ítem ("Preguntas donde más falló el grupo") | Quizizz, Kahoot! | H1 | Alto | Bajo | \$0 | **Implementada ([`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) — `ENG-250`–`256` en `Hecho`, pendiente validación manual)** |
+| **FEAT-08** | Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado) | Wordwall | H2 | Muy alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `ENG-260`–`266` en `Hecho`, pendiente validación manual)** |
+| **FEAT-09** | Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`) | Ellii, Cambridge One, Seesaw | H2 | Muy alto | Medio (`09a`) / Medio–Alto (`09b`) | \$0 | **Implementada (`09a` en [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) y `09b` en [`SPEC-23`](../specs/SPEC-23-actividad-listening.md); pendiente validación Safari iOS/Android)** |
+| **FEAT-10** | Calendario / Agenda de entregas y clonado atómico de asignaciones en lote | Google Classroom, Canvas | H2 | Medio–Alto | Medio | \$0 | **Implementada ([`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) — `ENG-270`–`276` en `Hecho`, pendiente validación manual)** |
+| **FEAT-11** | Práctica inteligente ("Repasa tus errores") y meta semanal suave | Khan Academy, Duolingo for Schools | H2 | Medio–Alto | Bajo–Medio | \$0 | **Implementada ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `ENG-260`–`266` en `Hecho`, pendiente validación manual)** |
+| **FEAT-12** | Toolkit de clase en vivo para la profesora (ruleta, parejas, temporizador, consigna) | ClassDojo | H2 | Medio–Alto | Muy bajo | \$0 | **Implementada ([`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) — `ENG-260`–`266` en `Hecho`, pendiente validación manual)** |
+| **FEAT-13** | Resumen semanal opcional por correo a acudientes (*Guardian Summaries*) | Google Classroom | H3 (Fase 2) | Alto | Medio | \$0 *(con cuota blindada Resend Free)* | **Implementada ([`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) — `ENG-300`–`305` en `Hecho`, pendiente validación correo real)** |
+| **FEAT-14** | Portafolio longitudinal de Speaking y mapa de dominio por 6 habilidades (`skill_tags`) | Seesaw, Khan Academy, Cambridge One | H3 (Fase 2) | Alto | Medio–Alto | \$0 | **Implementada ([`SPEC-24`](../specs/SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) — `ENG-290`–`295` en `Hecho`, pendiente validación Safari iOS/Android)** |
 
 ---
 
@@ -52,7 +54,7 @@
 ---
 
 ### FEAT-02 — Unidades / Temas (*Topics / Modules*) para organizar el currículo
-- **Estado:** En spec → [`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) (`En revisión`, Etapa 19, `ENG-230`–`ENG-236`, Decisión 161) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-18`](../specs/SPEC-18-unidades-curriculares.md) (`Implementada`, Etapa 19, `ENG-230`–`ENG-236` en `Hecho`, Decisión 161; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (*Topics* en *Classwork*), Canvas (*Modules*).
 - **Dependencias:** Ninguna obligatoria (habilita filtro opcional por unidad en `FEAT-03` y futura vinculación en `FEAT-01`/`SPEC-16b` y `ExternalResource`).
 - **Problema que resuelve:** Con el crecimiento del catálogo (30–100+ actividades y asignaciones), filtrar solo por nivel `A1`–`B2` y tipo produce listas largas y planas. Tanto la profesora como los alumnos piensan en unidades temáticas (*Unit 1: Greetings & Family*, *Unit 2: Daily Routines*, *Unit 3: Past Simple*).
@@ -148,7 +150,7 @@
 ---
 
 ### FEAT-05 — Feedback por nota de voz de la profesora en `/revision`
-- **Estado:** En spec → [`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) (`Borrador`, Etapa 20, `ENG-240`–`ENG-246`, pendiente cierre de `Q19-01`–`Q19-04` en Ronda 28) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-19`](../specs/SPEC-19-feedback-por-nota-de-voz-docente.md) (`Implementada`, Etapa 20, `ENG-240`–`ENG-246` en `Hecho`, Decisión 162; pendiente validación manual Safari iOS y Android Chrome para `Verificada`) · **Horizonte:** H1 · **Impacto:** Muy alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Seesaw, Ellii, Canvas SpeedGrader.
 - **Dependencias:** Ninguna obligatoria (comparte la misma cola serial única de `ffmpeg` con `MediaService` y prepara la tubería de reproducción de audio en portal alumno que también aprovechará `FEAT-09`).
 - **Problema que resuelve:** En la enseñanza de inglés (sobre todo al revisar `speaking`), corregir pronunciación o entonación solo por texto limita mucho el aprendizaje. Un audio de 15–45 segundos de la profesora modelando la frase correcta y felicitando al alumno es mucho más cercano y pedagógico.
@@ -183,7 +185,7 @@
 ---
 
 ### FEAT-06 — Revisión ágil tipo *SpeedGrader*, banco de frases rápidas y rúbrica clicable
-- **Estado:** En spec → [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) (`Aprobada`, Etapa 21, `ENG-250`–`ENG-256`, Decisión 163) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) (`Implementada`, Etapa 21, `ENG-250`–`ENG-256` en `Hecho`, Decisión 163; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
 - **Referentes:** Canvas *SpeedGrader*, Google Classroom (*Comment Bank* + *Rubrics*).
 - **Dependencias:** Se construye sobre `/revision` (`SPEC-07` + `SPEC-15`) y convive limpiamente con `FEAT-05` (nota de voz docente).
 - **Problema que resuelve:** Revisar decenas de entregas abiertas o de voz manualmente toma tiempo y lleva a escribir comentarios muy similares una y otra vez.
@@ -208,7 +210,7 @@
 ---
 
 ### FEAT-07 — Análisis por ítem ("Preguntas donde más falló el grupo")
-- **Estado:** En spec → [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) (`Aprobada`, Etapa 21, `ENG-250`–`ENG-256`, Decisión 163) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-20`](../specs/SPEC-20-revision-agil-y-diagnostico-por-item.md) (`Implementada`, Etapa 21, `ENG-250`–`ENG-256` en `Hecho`, Decisión 163; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H1 · **Impacto:** Alto · **Esfuerzo:** Bajo · **Coste infra:** \$0
 - **Referentes:** Quizizz Reports, Kahoot! Difficult Questions.
 - **Dependencias:** Ninguna (0 migraciones Prisma; encaja muy bien en la misma spec de evaluación docente que `FEAT-06`).
 - **Problema que resuelve:** Un promedio grupal de `3,4` en un `fill_blank` o `exam` no revela qué tema gramatical o vocabulario concreto confundió a los estudiantes.
@@ -230,7 +232,7 @@
 ---
 
 ### FEAT-08 — Reutilización de contenido entre microjuegos (cambio de mecánica vía borrador clonado)
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio (Opción A) · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Implementada`, Etapa 22, `ENG-260`–`ENG-266` en `Hecho`, Decisión 164; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Bajo–Medio (Opción A) · **Coste infra:** \$0
 - **Referentes:** Wordwall (*Switch Template*), Quizlet.
 - **Dependencias:** Ninguna (aprovecha directamente `ActivityMediaService.prepareClonedGameMediaAssets()` y `GAME_ICON_CATALOG` de `SPEC-14`).
 - **Problema que resuelve:** Crear 3 microjuegos distintos (`match`, `memory`, `timed_choice`) sobre el mismo tema (*Animals*, *Irregular Verbs*) obliga hoy a ingresar las mismas palabras, traducciones e imágenes 3 veces.
@@ -258,7 +260,7 @@
 ---
 
 ### FEAT-09 — Apoyo multimedia (imagen + audio docente) en actividades no-juego (`09a`) y tipo `listening` dedicado (`09b`)
-- **Estado:** `09a` implementada → [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`Implementada`, Etapa 23, `ENG-270`–`ENG-276`, Decisión 165) · `09b` en spec → [`SPEC-23`](../specs/SPEC-23-actividad-listening.md) (`Aprobada`, Etapa 24, `ENG-280`–`ENG-285`, Decisión 166) · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Medio (`09a`) / Medio–Alto (`09b`) · **Coste infra:** \$0
+- **Estado:** Implementada → `09a` en [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`ENG-270`–`ENG-276`, Decisión 165) y `09b` en [`SPEC-23`](../specs/SPEC-23-actividad-listening.md) (`ENG-280`–`ENG-285`, Decisión 166); pendiente validación manual Safari iOS y Android Chrome para `Verificada` · **Horizonte:** H2 · **Impacto:** Muy alto · **Esfuerzo:** Medio (`09a`) / Medio–Alto (`09b`) · **Coste infra:** \$0
 - **Referentes:** Ellii, Cambridge One, Seesaw.
 - **Dependencias:** Se beneficia directamente de la cola serial compartida de `ffmpeg` y el patrón de reproductor accesible en portal alumno definidos en `FEAT-05`.
 - **Problema que resuelve:** Upward English cubre lectura, escritura y habla (`fill_blank`, `open_question`, `speaking`, `exam`), pero falta el cuarto pilar del MCER: **Listening** (escuchar un audio grabado o subido por la profesora y responder). Además, en `SPEC-14` las imágenes propias R2 se habilitaron solo para `game`, quedando pendientes en los otros 4 tipos.
@@ -289,7 +291,7 @@
 ---
 
 ### FEAT-10 — Calendario / Agenda de entregas y clonado atómico de asignaciones en lote
-- **Estado:** En spec → [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`Implementada`, Etapa 23, `ENG-270`–`ENG-276`, Decisión 165) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-22`](../specs/SPEC-22-apoyo-multimedia-actividades-y-calendario.md) (`Implementada`, Etapa 23, `ENG-270`–`ENG-276` en `Hecho`, Decisión 165; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Medio · **Coste infra:** \$0
 - **Referentes:** Google Classroom (*Calendar* + *Reuse*), Canvas (*Calendar*).
 - **Dependencias:** Ninguna (0 migraciones Prisma; reutiliza los advisory locks de `AssignmentsService` de `SPEC-04`).
 - **Problema que resuelve:** Sin vista de calendario es difícil detectar semanas sobrecargadas de tareas para un grupo. Y al abrir un nuevo grupo del mismo nivel, re-asignar 15 actividades una por una es tedioso.
@@ -311,7 +313,7 @@
 ---
 
 ### FEAT-11 — Práctica inteligente ("Repasa tus errores") y meta semanal suave
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Implementada`, Etapa 22, `ENG-260`–`ENG-266` en `Hecho`, Decisión 164; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Bajo–Medio · **Coste infra:** \$0
 - **Referentes:** Khan Academy (*Bonus / Try again*), Duolingo for Schools.
 - **Dependencias:** Ninguna (0 migraciones Prisma; reutiliza `GameRenderer` en modo simulación local y `CorrectionFeedback` de `SPEC-12`).
 - **Problema que resuelve:** Al equivocarse en 2 de 8 tarjetas de un microjuego, el alumno hoy debe repetir todo el juego completo para repasar justo esas 2 palabras. Y en `/progreso`, algunos niños se motivan mejor con una meta semanal corta y alcanzable.
@@ -332,7 +334,7 @@
 ---
 
 ### FEAT-12 — Toolkit de clase en vivo para la profesora
-- **Estado:** En spec → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Aprobada`, Etapa 22, `ENG-260`–`ENG-266`, Decisión 164) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Muy bajo · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-21`](../specs/SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) (`Implementada`, Etapa 22, `ENG-260`–`ENG-266` en `Hecho`, Decisión 164; pendiente validación manual en dispositivos reales para `Verificada`) · **Horizonte:** H2 · **Impacto:** Medio–Alto · **Esfuerzo:** Muy bajo · **Coste infra:** \$0
 - **Referentes:** ClassDojo *Toolkit*.
 - **Dependencias:** Ninguna (100 % frontend; encaja como pestaña «Herramientas» en `/grupos/[id]` de `FEAT-04`).
 - **Problema que resuelve:** Durante la clase presencial o virtual (Zoom/Meet), la profesora abre herramientas externas para elegir al azar quién participa, armar parejas o proyectar un cronómetro.
@@ -353,7 +355,7 @@
 ---
 
 ### FEAT-13 — Resumen semanal opcional por correo a acudientes (*Guardian Summaries*)
-- **Estado:** En spec → [`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) (`Aprobada`, Etapa 26, `ENG-300`–`ENG-305`, Decisión 168) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio · **Coste infra:** \$0 *(con cuota blindada Resend Free)*
+- **Estado:** Implementada → [`SPEC-25`](../specs/SPEC-25-resumenes-semanales-a-acudientes.md) (`Implementada`, Etapa 26, `ENG-300`–`ENG-305` en `Hecho`, Decisión 168; pendiente validación manual en correo real para `Verificada`) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio · **Coste infra:** \$0 *(con cuota blindada Resend Free)*
 - **Referentes:** Google Classroom (*Guardian Summaries*).
 - **Dependencias:** Ninguna obligatoria (reutiliza `MailService` con Resend + `ScheduledJobRun` de `MaintenanceService`).
 - **Problema que resuelve:** Los padres de niños de 7–14 años quieren saber si sus hijos cumplieron sus tareas de inglés sin necesidad de tener usuario propio ni escribirle por WhatsApp a la profesora cada semana.
@@ -373,7 +375,7 @@
 ---
 
 ### FEAT-14 — Portafolio longitudinal de Speaking y mapa de dominio por 6 habilidades (`skill_tags`)
-- **Estado:** En spec → [`SPEC-24`](../specs/SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) (`Aprobada`, Etapa 25, `ENG-290`–`ENG-295`, Decisión 167) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio–Alto · **Coste infra:** \$0
+- **Estado:** Implementada → [`SPEC-24`](../specs/SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) (`Implementada`, Etapa 25, `ENG-290`–`ENG-295` en `Hecho`, Decisión 167; pendiente validación manual Safari iOS y Android Chrome para `Verificada`) · **Horizonte:** H3 (Fase 2) · **Impacto:** Alto · **Esfuerzo:** Medio–Alto · **Coste infra:** \$0
 - **Referentes:** Seesaw (*Portfolios*), Khan Academy (*Mastery*), Cambridge One.
 - **Dependencias:** Aprovecha el reproductor accesible para alumnos y patrón anti-IDOR de `FEAT-05` (y `FEAT-09a` si se etiquetan actividades de Listening).
 - **Problema que resuelve:** Al cabo de 6 meses de clases, es valiosísimo demostrarle a la familia y al propio niño cuánto mejoró su pronunciación y qué habilidades del inglés domina mejor.
@@ -403,7 +405,7 @@
 
 ## 4. Ruta maestra SDD de implementación integral (todas las iniciativas `FEAT-02`–`FEAT-14`)
 
-El plan operativo detallado de redacción, decisiones previas, tareas `ENG-220`–`ENG-305`, compuertas de evaluación técnica/pedagógica y verificación en dispositivos reales vive en [**`planning/plan-maestro-sdd-backlog-evolutivo.md`**](./plan-maestro-sdd-backlog-evolutivo.md). Resumen de las **5 Olas / 9 Specs** (`SPEC-17` a `SPEC-25`):
+El plan maestro de ejecución y evaluación de las **5 Olas / 9 Specs** (`SPEC-17` a `SPEC-25`, `ENG-220`–`ENG-305`) se ejecutó completamente y se conserva en el historial de Git. Resumen de las **5 Olas / 9 Specs** (`SPEC-17` a `SPEC-25`):
 
 | Ola | Etapa | Spec SDD | Fichas incluidas | Tareas reservadas | Migración Prisma | Valor principal que desbloquea |
 | :---: | :---: | :---: | :--- | :---: | :---: | :--- |

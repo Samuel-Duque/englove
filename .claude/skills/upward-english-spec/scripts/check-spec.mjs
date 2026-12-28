@@ -38,7 +38,7 @@ const RED_FLAGS = [
   [/Review\.(score|graded_at)\b/, 'la nota vive solo en Attempt.score y Attempt.graded_at', 'decisión 72'],
   [/max_attempts/, 'un intento por asignación más habilitación; no existe max_attempts', 'decisión 25'],
   [/extendUntil/, 'el plazo del nuevo intento es Attempt.retry_extend_until', 'decisión 61'],
-  [/tipos? de ítem|cuatro tipos/i, 'terminología: cinco tipos de actividad y cinco mecánicas de juego', 'decisión 66'],
+  [/tipos? de ítem|cuatro tipos/i, 'terminología: seis tipos de actividad y cinco mecánicas de juego', 'decisión 66'],
 ];
 
 function fatal(msg) {

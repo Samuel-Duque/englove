@@ -1,6 +1,6 @@
 # Upward English — Manual de la profesora
 
-**DOC-06 · Actualizado al 25 de diciembre de 2026 (`SPEC-12`, `SPEC-14`, `SPEC-16`, `SPEC-17` y `SPEC-18`).**
+**DOC-06 · Actualizado al 27 de diciembre de 2026 (`SPEC-12` a `SPEC-25`).**
 
 Esta guía describe el panel actual. Los nombres en **negrita** son los que encontrarás en pantalla. Empieza por una actividad sencilla; después puedes consultar cada sección cuando la necesites. Las descripciones sustituyen las capturas y usan ejemplos ficticios.
 
@@ -325,7 +325,7 @@ Dentro de cualquier grupo (`/grupos/[id]`) encontrarás la pestaña **Herramient
 - **Temporizador:** accesos rápidos de `1`, `2`, `5` y `10` minutos o duración personalizada (`1–60` min) con aviso sonoro opcional.
 - **Consigna proyectable:** muestra una instrucción breve (texto plano, hasta `500` caracteres) en pantalla completa de alto contraste, con opción de incluir el temporizador activo. Pulsa **Salir de proyección** o `Escape` para volver.
 
-## 12. Apoyo multimedia en actividades asignables y calendario de entregas (`SPEC-22`)
+## 13. Apoyo multimedia en actividades asignables y calendario de entregas (`SPEC-22`)
 
 ### Imagen y audio docente en actividades evaluables
 
@@ -344,7 +344,7 @@ En **Asignaciones** (`/asignaciones`):
 2. Usa **Clonar a otro grupo** para copiar entre `1` y `25` asignaciones no canceladas de un grupo origen hacia otro grupo activo conservando las duraciones relativas. La vista previa avisa antes de confirmar si alguna tarea quedaría vencida o ya está activa en el grupo destino.
 3. En **Inicio** (`/inicio`), tus estudiantes ven automáticamente el bloque compacto **Esta semana** cuando tienen entregas abiertas o próximas en los siguientes 7 días.
 
-## 13. Actividades de comprensión auditiva (Listening) (`SPEC-23`)
+## 14. Actividades de comprensión auditiva (Listening) (`SPEC-23`)
 
 Para evaluar comprensión auditiva estilo Cambridge con calificación automática en escala **0,0–5,0**, crea una actividad eligiendo la tarjeta **Comprensión auditiva (Listening)** en `/actividades/nueva`.
 
@@ -363,7 +363,7 @@ Para evaluar comprensión auditiva estilo Cambridge con calificación automátic
 - **Revisión y feedback:** la nota automática no se modifica, pero puedes añadir comentario, stickers y nota de voz docente, o conceder un nuevo intento (que reinicia el contador de reproducciones a `0`).
 - **Estadísticas y diagnóstico:** se incluye en promedios, ficha del estudiante y sábana CSV `es-CO`. En `/asignaciones/[id]` encontrarás el bloque **Diagnóstico por pregunta** con aciertos, errores, omisiones y distractor más frecuente.
 
-## 14. Resúmenes semanales opcionales a acudientes (`SPEC-25`)
+## 15. Resúmenes semanales opcionales a acudientes (`SPEC-25`)
 
 Puedes habilitar un resumen semanal opcional por correo para las familias que deseen acompañar entregas y constancia sin crear usuario ni contraseña para el acudiente.
 

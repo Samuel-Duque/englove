@@ -40,7 +40,7 @@
 
 ## Especificaciones planificadas (sin redactar)
 
-- Ninguna pendiente de redacción dentro del [Plan Maestro SDD del backlog evolutivo](../planning/plan-maestro-sdd-backlog-evolutivo.md) (`SPEC-17` a `SPEC-25` redactadas e implementadas; `SPEC-13` a `SPEC-25` permanecen `Implementada` pendientes de validación manual en dispositivos reales, Excel `es-CO` para `SPEC-17` y correo real para `SPEC-25`).
+- Ninguna pendiente de redacción dentro del backlog evolutivo (`SPEC-17` a `SPEC-25` redactadas e implementadas; plan maestro cerrado y conservado en Git). `SPEC-13` a `SPEC-25` permanecen `Implementada` pendientes de validación manual en dispositivos reales, Excel `es-CO` para `SPEC-17` y correo real para `SPEC-25`. Ver propuestas diferidas en [`planning/backlog-funcionalidades-futuras.md`](../planning/backlog-funcionalidades-futuras.md).
 
 [SPEC-11](./SPEC-11-calidad-y-correcciones.md) es una spec de remediación (CONTEXT §14, decisiones 127 a 137) **Verificada** el 2026-11-08: corrige los hallazgos de `AUDITORIA.md` y de `testing-issues/` y no añade funcionalidades, salvo la excepción única de la decisión 137 (ranking de juegos y panel «Práctica en juegos»). Incorpora las decisiones 130 a 137 (microjuegos abiertos a todos sin `Assignment`, pérdida avisada del nuevo intento al cambiar de grupo, estrellas de práctica, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, descarte de intentos de juego de prueba y ranking de juegos), define en su §4.5 los RF de `SPEC-08` que cambian por la decisión 137 y recoge en su §11 las propuestas técnicas y consideraciones de remediación. La totalidad de sus tareas `ENG` y `DOC` se encuentra implementada y verificada.
 

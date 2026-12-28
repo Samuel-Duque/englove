@@ -58,7 +58,7 @@ El repositorio cuenta con skills públicas instaladas en `.agents/skills/`. Su i
 
 **Fuentes que debe leer:**
 - `planning/sdd-process.md` §5 (plantilla de 12 secciones), §6 (ciclo de vida), §9 (reglas para agentes) y §10 (anti-patrones).
-- `.agents/CONTEXT.md` §14 (decisiones 1–92), §2.4 (fuera de alcance del piloto), §15 (pendientes) y §16 (convenciones).
+- `.agents/CONTEXT.md` §14 (decisiones 1–168), §2.4 (fuera de alcance del piloto), §15 (pendientes) y §16 (convenciones).
 - `planning/architecture-overview.md` §1, §3.8, §4, §6, §8 y §11 (topología y stack decididos).
 
 **Comportamiento esperado:**
@@ -132,7 +132,7 @@ El repositorio cuenta con skills públicas instaladas en `.agents/skills/`. Su i
 **Qué haría:** guiar el recorrido de desarrollo completo para añadir o modificar un tipo de actividad pedagógica o una mecánica de juego.
 
 **Contexto del dominio:**
-- Tipos de actividad: `fill_blank`, `open_question`, `speaking`, `game`, `exam`.
+- Tipos de actividad (`ActivityType`, decisiones 66 y 166): `fill_blank`, `open_question`, `speaking`, `game`, `exam`, `listening`.
 - Mecánicas de `game`: `match`, `order_words`, `drag_drop`, `memory`, `timed_choice`.
 - Eje central de datos: `Activity` (plantilla) → `Assignment` (a un grupo) → `Attempt` (intento del alumno).
 - Cada tipo tiene tabla de detalle 1:1, con `organization_id` directo y columnas separadas para `config` y `answer_key`.

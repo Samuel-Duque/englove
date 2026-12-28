@@ -712,6 +712,12 @@ body:has(.student-shell-teens) [data-pwa-update-banner] [data-pwa-update-action]
 }
 
 /* Responsive Teens Navigation */
+@media (1081px <= width <= 1360px) {
+  .teens-header .student-header-inner { padding-inline: 16px; gap: 10px; }
+  .teens-header .student-links { gap: 4px; }
+  .teens-header .teens-nav-link { padding-inline: 10px; font-size: 0.875rem; }
+}
+
 @media (681px <= width <= 1080px) {
   .teens-header .student-header-inner { padding-inline: 12px; gap: 6px; }
   .teens-header .student-header-start { min-width: 0; gap: 6px; }

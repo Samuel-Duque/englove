@@ -177,7 +177,7 @@ test.describe('SPEC-21: Productividad de microjuegos, repaso inteligente y toolk
     );
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/actividades', { waitUntil: 'networkidle' });
+    await page.goto('/actividades');
 
     const convertTriggers = page.getByTestId('teacher-game-convert-trigger');
     await expect(convertTriggers).toHaveCount(1);
@@ -284,7 +284,7 @@ test.describe('SPEC-21: Productividad de microjuegos, repaso inteligente y toolk
     );
 
     const apiRequestsAfterOpen: string[] = [];
-    await page.goto(`/actividad/${ATTEMPT_ID}`, { waitUntil: 'networkidle' });
+    await page.goto(`/actividad/${ATTEMPT_ID}`);
     await expect(page.getByTestId('student-game-review-errors-btn')).toBeVisible();
 
     page.on('request', (req) => {
@@ -376,7 +376,7 @@ test.describe('SPEC-21: Productividad de microjuegos, repaso inteligente y toolk
     );
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/inicio', { waitUntil: 'networkidle' });
+    await page.goto('/inicio');
     await expect(page.getByTestId('teacher-weekly-goal-select')).toBeVisible();
     await page.getByTestId('teacher-weekly-goal-select').selectOption('4');
     await page.getByTestId('teacher-weekly-goal-save').click();

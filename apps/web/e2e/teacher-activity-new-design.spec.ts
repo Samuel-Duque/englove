@@ -21,7 +21,13 @@ test.beforeEach(async ({ context, page }) => {
 for (const [width, height] of [[1440, 900], [1280, 800], [820, 1080], [390, 844], [320, 640]] as const) {
   test(`Nueva actividad: diseño responsive y WCAG 2.2 AA a ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/actividades/nueva');
+    let unitsLoaded = false;
+  await page.route('**/api/v1/units**', async (route) => {
+    unitsLoaded = true;
+    await route.fulfill({ json: { items: [], total: 0 } });
+  });
+  await page.goto('/actividades/nueva');
+  await expect.poll(() => unitsLoaded).toBe(true);
 
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Nueva actividad' })).toBeVisible();
@@ -37,7 +43,13 @@ for (const [width, height] of [[1440, 900], [1280, 800], [820, 1080], [390, 844]
 }
 
 test('Nueva actividad: 5 tipos, 5 mecánicas, examen al 100 %, validación speaking y preview de juego sin red', async ({ page }) => {
+  let unitsLoaded = false;
+  await page.route('**/api/v1/units**', async (route) => {
+    unitsLoaded = true;
+    await route.fulfill({ json: { items: [], total: 0 } });
+  });
   await page.goto('/actividades/nueva');
+  await expect.poll(() => unitsLoaded).toBe(true);
 
   // 1. Validar los 5 ActivityType como tarjetas radio sin JSON crudo
   for (const label of [/Completar espacios/i, /Pregunta abierta/i, /Expresión oral/i, /Microjuego/i, /Examen/i]) {
@@ -134,7 +146,13 @@ test('Nueva actividad: guardar borrador y publicar directamente desde creación'
     await route.fulfill({ json: { ...createdDraft, status: publishedCount > 0 ? 'published' : 'draft' } });
   });
 
+  let unitsLoaded = false;
+  await page.route('**/api/v1/units**', async (route) => {
+    unitsLoaded = true;
+    await route.fulfill({ json: { items: [], total: 0 } });
+  });
   await page.goto('/actividades/nueva');
+  await expect.poll(() => unitsLoaded).toBe(true);
   await page.getByLabel('Título de la actividad *').fill('Daily Routines Fill Blank');
   await page.getByRole('button', { name: 'Publicar actividad' }).click();
 

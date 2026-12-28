@@ -231,7 +231,7 @@ test.describe('SPEC-21: Productividad de microjuegos, repaso inteligente y toolk
     );
 
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/progreso', { waitUntil: 'networkidle' });
+    await page.goto('/progreso');
     await expect(page.getByTestId('student-progress-weekly-goal')).toBeVisible();
     await expect(page.getByTestId('student-progress-weekly-goal-bar')).toHaveAttribute('role', 'progressbar');
     await expect(page.getByText('Tu meta de esta semana: 1 de 3 misiones o juegos')).toBeVisible();

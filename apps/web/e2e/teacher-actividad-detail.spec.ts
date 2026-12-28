@@ -313,11 +313,12 @@ test('Detalle de actividad: microjuego bloquea mecánica y su vista previa no ha
     },
   };
 
-  let previewNetworkCalls = 0;
+  let unitsLoaded = false;
+  const previewNetworkUrls: string[] = [];
   let trackingPreview = false;
   await page.route('**/api/v1/**', async (route) => {
     const url = route.request().url();
-    if (trackingPreview) previewNetworkCalls += 1;
+    if (trackingPreview) previewNetworkUrls.push(url);
     if (url.includes('/api/v1/auth/session')) {
       await route.fulfill({
         json: {
@@ -331,11 +332,17 @@ test('Detalle de actividad: microjuego bloquea mecánica y su vista previa no ha
       await route.fulfill({ json: gameActivity });
       return;
     }
+    if (url.includes('/api/v1/units')) {
+      unitsLoaded = true;
+      await route.fulfill({ json: { items: [], total: 0 } });
+      return;
+    }
     await route.continue();
   });
 
   await page.goto('/actividades/act-game-detail');
   await expect(page.getByLabel('Mecánica del microjuego (no modificable tras creación)')).toBeDisabled();
+  await expect.poll(() => unitsLoaded).toBe(true);
   trackingPreview = true;
   await page.getByRole('button', { name: 'Previsualizar' }).click();
 
@@ -349,5 +356,5 @@ test('Detalle de actividad: microjuego bloquea mecánica y su vista previa no ha
   await expect(dialog.getByRole('button', { name: 'Teens' })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Cerrar previsualización' }).click();
   await expect(dialog).not.toBeVisible();
-  expect(previewNetworkCalls).toBe(0);
+  expect(previewNetworkUrls).toEqual([]);
 });

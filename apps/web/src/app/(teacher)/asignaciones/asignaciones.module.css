@@ -128,8 +128,13 @@
 }
 
 .calendarCellMuted {
-  opacity: 0.6;
-  background: #f8f5ef;
+  background: #f3efe7;
+  border-color: #dfd3c0;
+}
+
+.calendarCellMuted .calendarDayNum,
+.calendarCellMuted .calendarDayMobileLabel {
+  color: #6b4e3d;
 }
 
 .calendarCellToday {

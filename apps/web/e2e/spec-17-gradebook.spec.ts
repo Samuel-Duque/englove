@@ -496,9 +496,12 @@ test.describe('SPEC-17: Aula de grupo y sábana de calificaciones (WCAG 2.2 AA)'
     await expect(page.getByRole('status')).toContainText('calificaciones-kids-a1-exploradores-2026-12-25.csv');
     expect(hits.exportRequests.some((u) => u.includes('format=excel_es'))).toBe(true);
 
-    // Tecla End -> Avisos
+    // Tecla End -> Herramientas (última pestaña tras SPEC-21)
     await page.getByTestId('teacher-group-tab-calificaciones').focus();
     await page.keyboard.press('End');
+    await expect(page.getByTestId('teacher-group-tab-herramientas')).toHaveAttribute('aria-selected', 'true');
+    // Tecla ArrowLeft -> Avisos
+    await page.keyboard.press('ArrowLeft');
     await expect(page.getByTestId('teacher-group-tab-avisos')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Traer cuaderno')).toBeVisible();
     await expect(page.getByText('Leído por 1 de 1')).toBeVisible();

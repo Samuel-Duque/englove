@@ -169,7 +169,7 @@ for (const [width, height] of [
     );
     await expect(main.getByRole('link', { name: 'Ir a revisión' })).toHaveAttribute(
       'href',
-      '/revision',
+      '/revision?assignmentId=asg-plan07-1',
     );
 
     await expect(main.getByRole('link', { name: 'Lucas Díaz' })).toHaveAttribute(

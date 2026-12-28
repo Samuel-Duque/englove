@@ -32,7 +32,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [820, 1080], [390, 844]
     await expect(main.getByRole('link', { name: 'Revisar solicitudes' })).toHaveAttribute('href', '/alumnos/solicitudes');
     await expect(main.getByRole('link', { name: 'Ir a revisión' })).toHaveAttribute('href', '/revision');
     await expect(main.getByText(/más de 5 días/)).toBeVisible();
-    await expect(main.getByRole('row', { name: /Exploradores.*8/ }).getByRole('link')).toHaveAttribute('href', '/grupos/group-home');
+    await expect(main.getByRole('row', { name: /Exploradores.*8/ }).getByRole('link', { name: 'Ver grupo: Exploradores' })).toHaveAttribute('href', '/grupos/group-home');
 
     if (width < 1024) {
       const menu = page.getByRole('button', { name: 'Menú docente' });

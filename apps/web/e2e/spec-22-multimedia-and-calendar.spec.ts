@@ -26,8 +26,18 @@ test.describe('SPEC-22 RF-10: Apoyo multimedia y calendario de entregas', () => 
     await addSessionCookie(context, 'mock-teacher-token', baseURL);
 
     let clonePayload: unknown = null;
-    const futureOpen = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
-    const futureDue = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    // Fecha determinista en la semana siguiente (hora Bogotá) para que el paso "semana siguiente" siempre muestre el evento
+    const bogotaToday = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const [bYear, bMonth, bDay] = bogotaToday.split('-').map(Number);
+    const todayUtc = new Date(Date.UTC(bYear, bMonth - 1, bDay, 17, 0, 0));
+    const offsetFromMonday = (todayUtc.getUTCDay() + 6) % 7;
+    const futureOpen = new Date(todayUtc.getTime() + (7 - offsetFromMonday + 2) * 24 * 60 * 60 * 1000).toISOString();
+    const futureDue = new Date(todayUtc.getTime() + (7 - offsetFromMonday + 4) * 24 * 60 * 60 * 1000).toISOString();
 
     await page.route(/\/api\/v1\/(?:me|auth\/session|auth\/refresh)$/, (route) =>
       route.fulfill({

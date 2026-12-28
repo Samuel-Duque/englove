@@ -33,8 +33,7 @@ test.describe('SPEC-22 RF-10: Apoyo multimedia y calendario de entregas', () => 
       month: '2-digit',
       day: '2-digit',
     }).format(new Date());
-    const [bYear, bMonth, bDay] = bogotaToday.split('-').map(Number);
-    const todayUtc = new Date(Date.UTC(bYear, bMonth - 1, bDay, 17, 0, 0));
+    const todayUtc = new Date(`${bogotaToday}T17:00:00.000Z`);
     const offsetFromMonday = (todayUtc.getUTCDay() + 6) % 7;
     const futureOpen = new Date(todayUtc.getTime() + (7 - offsetFromMonday + 2) * 24 * 60 * 60 * 1000).toISOString();
     const futureDue = new Date(todayUtc.getTime() + (7 - offsetFromMonday + 4) * 24 * 60 * 60 * 1000).toISOString();

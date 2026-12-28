@@ -191,6 +191,7 @@ describeIfPostgres('SPEC-20 (PostgreSQL 18 real): frases rápidas, rúbrica clic
       await prisma.student.deleteMany({ where: { organization_id: { in: orgIds } } });
       await prisma.group.deleteMany({ where: { organization_id: { in: orgIds } } });
       await prisma.featureFlag.deleteMany({ where: { organization_id: { in: orgIds } } });
+      await prisma.scheduledJobRun.deleteMany({ where: { organization_id: { in: orgIds } } });
       await prisma.user.deleteMany({ where: { organization_id: { in: orgIds } } });
       await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });
     });

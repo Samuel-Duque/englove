@@ -5,14 +5,14 @@
 | Estado | Implementada |
 | Etapa | Etapa 16 — Diseño visual Kids para el panel docente |
 | Tareas | ENG-200 a ENG-206 |
-| Referencias | CONTEXT §2.4, §3, §5.1–§5.2, §6, §8, §10, §11.2, §14 (decisiones 15, 16, 20, 34, 51, 58, 82, 107, 122, 128, 133, 141, 143, 149, 150, 155, 157, 158), §16–§17 · architecture §3.1–§3.3, §3.6–§3.8, §10.3, §11.3, §12, §14.11 · SPEC-01, SPEC-03, SPEC-04, SPEC-07, SPEC-08, SPEC-09, SPEC-10, SPEC-11, SPEC-14 · `planning/bocetos-spec-15-panel-docente.md` |
+| Referencias | CONTEXT §2.4, §3, §5.1–§5.2, §6, §8, §10, §11.2, §14 (decisiones 15, 16, 20, 34, 51, 58, 82, 107, 122, 128, 133, 141, 143, 149, 150, 155, 157, 158), §16–§17 · architecture §3.1–§3.3, §3.6–§3.8, §10.3, §11.3, §12, §14.11 · SPEC-01, SPEC-03, SPEC-04, SPEC-07, SPEC-08, SPEC-09, SPEC-10, SPEC-11, SPEC-14 · bocetos aprobados (conservados en Git) |
 | Aprobada por / fecha | Líder del proyecto · 2026-12-17 |
 
 ## 1. Contexto y objetivo
 
 El portal del estudiante Kids (7–10 años) usa un lenguaje visual cálido y táctil —lienzo crema con trama de puntos, tarjetas redondeadas con bordes firmes y sombras duras desplazadas, divisores discontinuos y pastillas expresivas— mientras que el panel de la profesora (`TeacherShell` y sus 15 pantallas interactivas) mantiene el estilo editorial neutro definido inicialmente en [CONTEXT §8](../.agents/CONTEXT.md) y [architecture §3.3](../planning/architecture-overview.md).
 
-Esta especificación materializa la **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) para adaptar el panel docente completo al sistema visual Kids, haciéndolo más cálido, dinámico e interactivo sin sacrificar legibilidad ni velocidad en computador ([CONTEXT §3](../.agents/CONTEXT.md)). El cambio es estrictamente visual en `apps/web`: conserva el 100 % de la arquitectura de pantallas, rutas, grupos de navegación, flujos, `data-testid`, conformidad WCAG 2.2 AA (decisión 133), aislamiento Kids/Teens en `ActivityPreviewModal` (`SPEC-14`) y presupuesto de Cloudflare Workers Free (`<= 3 MB` gzip, decisiones 149 y 150). Los bocetos de las 15 pantallas viven en [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md).
+Esta especificación materializa la **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) para adaptar el panel docente completo al sistema visual Kids, haciéndolo más cálido, dinámico e interactivo sin sacrificar legibilidad ni velocidad en computador ([CONTEXT §3](../.agents/CONTEXT.md)). El cambio es estrictamente visual en `apps/web`: conserva el 100 % de la arquitectura de pantallas, rutas, grupos de navegación, flujos, `data-testid`, conformidad WCAG 2.2 AA (decisión 133), aislamiento Kids/Teens en `ActivityPreviewModal` (`SPEC-14`) y presupuesto de Cloudflare Workers Free (`<= 3 MB` gzip, decisiones 149 y 150). Los bocetos de las 15 pantallas fueron aprobados y se conservan en Git.
 
 ## 2. Alcance
 
@@ -122,7 +122,7 @@ No aplica — no se crean ni alteran tablas, columnas, enums ni migraciones en `
 
 ## 7. Interfaz
 
-Se conservan los 2 grupos de navegación en `TeacherNav` (`Docencia`: Inicio, Actividades, Asignaciones, Revisión; `Gestión y seguimiento`: Alumnos, Grupos, Estadísticas, Contenido extra — `<= 2` clics desde `/inicio`), prioridad de computador con soporte táctil y los bocetos detallados en [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md).
+Se conservan los 2 grupos de navegación en `TeacherNav` (`Docencia`: Inicio, Actividades, Asignaciones, Revisión; `Gestión y seguimiento`: Alumnos, Grupos, Estadísticas, Contenido extra — `<= 2` clics desde `/inicio`), prioridad de computador con soporte táctil y los bocetos detallados aprobados (conservados en Git).
 
 ### 7.1 Las 15 pantallas docentes interactivas
 
@@ -187,11 +187,11 @@ Pruebas automatizadas con prefijo `SPEC-15 RF-n:`:
 
 ### Conflictos resueltos por Decisión 157 y sub-decisiones cerradas por Decisión 158
 
-La **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) aprueba la adaptación visual Kids del panel docente y sustituye las cláusulas de tema exclusivamente neutro en [CONTEXT §8](../.agents/CONTEXT.md), [architecture §3.1 y §3.3](../planning/architecture-overview.md), [SPEC-03 §7](./SPEC-03-gestor-de-contenidos.md) y [SPEC-04 §7](./SPEC-04-asignacion.md). Mediante la **Decisión 158** (Ronda 25, 2026-12-17), el líder del proyecto aceptó las propuestas `Q-01` a `Q-06` y aprobó los 15 bocetos de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md), sin preguntas bloqueantes ni pendientes `P-n` abiertos:
+La **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md)) aprueba la adaptación visual Kids del panel docente y sustituye las cláusulas de tema exclusivamente neutro en [CONTEXT §8](../.agents/CONTEXT.md), [architecture §3.1 y §3.3](../planning/architecture-overview.md), [SPEC-03 §7](./SPEC-03-gestor-de-contenidos.md) y [SPEC-04 §7](./SPEC-04-asignacion.md). Mediante la **Decisión 158** (Ronda 25, 2026-12-17), el líder del proyecto aceptó las propuestas `Q-01` a `Q-06` y aprobó los 15 bocetos (conservados en Git), sin preguntas bloqueantes ni pendientes `P-n` abiertos:
 
 | # | Pregunta | Resolución vigente | Responsable | Estado | Bloquea |
 | --- | --- | --- | --- | --- | --- |
-| Q-01 | Aprobación de los 15 bocetos visuales de [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md) bajo la macro-decisión ya aprobada (`Decisión 157`) | Aprobar los 15 bocetos visuales preservando el 100 % de pantallas, navegación, flujos y `data-testid` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
+| Q-01 | Aprobación de los 15 bocetos visuales (conservados en Git) bajo la macro-decisión ya aprobada (`Decisión 157`) | Aprobar los 15 bocetos visuales preservando el 100 % de pantallas, navegación, flujos y `data-testid` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
 | Q-02 | Alcance de animaciones en `(teacher)`: CSS/Tailwind puro vs. `motion/react` | CSS/Tailwind puro (`<= 250 ms`, desactivado con `prefers-reduced-motion`, cero crecimiento JS y sin tocar `SPEC-14 RF-6`) | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
 | Q-03 | Mascota (`FoxExplorerIllustration`/`GameFoxMascot`), sonido (`sound.ts`) y confeti (`confetti.ts`) en `(teacher)` (Decisiones 107 y 155) | `FoxExplorerIllustration` discreta en hero `/inicio` y estados vacíos (`aria-hidden="true"`, oculta `<= 680 px`, nunca en tablas ni inspector); sonido/confeti desactivados por defecto (sin interferir con `/revision`) y sin TTS | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
 | Q-04 | Tono de textos en `ErrorState`, `PwaUpdateBanner`, `TeacherOfflineStatusBanner` y estados vacíos (`architecture §3.6/§3.7`, `SPEC-01 §7`, `SPEC-09 §7`) | Estilo visual Kids manteniendo intacto el copy docente directo en español de Colombia y `resolveUserSegment()` | Líder del proyecto | Resuelta (Decisión 158, 2026-12-17) | — |
@@ -202,6 +202,6 @@ La **Decisión 157** (Ronda 25, 2026-12-17, [CONTEXT §14](../.agents/CONTEXT.md
 
 | Fecha | Cambio | Motivo |
 | --- | --- | --- |
-| 2026-12-17 | Creación del borrador inicial de `SPEC-15`: 10 RF trazados a `ENG-200`–`ENG-206`, reglas de densidad y aislamiento técnico, 15 pantallas interactivas y 4 redirecciones, plan de pruebas y preguntas `Q-01`–`Q-06` bajo Decisión 157 | Redacción de `SPEC-15` (Etapa 16 — Diseño visual Kids para el panel docente) para revisión y aprobación del líder junto con `planning/bocetos-spec-15-panel-docente.md` |
-| 2026-12-17 | Cierre de `Q-01`–`Q-06` y aprobación de los 15 bocetos de `planning/bocetos-spec-15-panel-docente.md` (Decisión 158); `SPEC-15` pasa a `Aprobada` | Confirmación del líder del proyecto habilitando la implementación de `ENG-200` a `ENG-206` |
+| 2026-12-17 | Creación del borrador inicial de `SPEC-15`: 10 RF trazados a `ENG-200`–`ENG-206`, reglas de densidad y aislamiento técnico, 15 pantallas interactivas y 4 redirecciones, plan de pruebas y preguntas `Q-01`–`Q-06` bajo Decisión 157 | Redacción de `SPEC-15` (Etapa 16 — Diseño visual Kids para el panel docente) para revisión y aprobación del líder junto con los bocetos de 15 pantallas (conservados en Git) |
+| 2026-12-17 | Cierre de `Q-01`–`Q-06` y aprobación de los 15 bocetos (conservados en Git) (Decisión 158); `SPEC-15` pasa a `Aprobada` | Confirmación del líder del proyecto habilitando la implementación de `ENG-200` a `ENG-206` |
 | 2026-12-17 | Implementación completa de `ENG-200` a `ENG-206`; `SPEC-15` pasa a `Implementada` (`apps/web` Vitest 402/402, `packages/shared` 82/82, Playwright E2E + `axe` WCAG 2.2 AA 118/118, Worker `0.822 MB` gzip, `lint` y `typecheck` 0 errores, `guardrails` 0 errores, `check:e2e-quality` 0 violaciones) | Entrega integral de la Etapa 16; pendiente validación manual en dispositivos reales con la profesora para `Verificada` |

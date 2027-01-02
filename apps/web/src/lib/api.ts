@@ -42,7 +42,8 @@ export async function apiFetch<T>(
   options: ApiFetchOptions<T> = {},
   isRetry: boolean = false,
 ): Promise<T> {
-  if (isLogoutPending() && !path.startsWith("/api/v1/auth/")) {
+  const isPublicApiRoute = path.startsWith("/api/v1/public/");
+  if (isLogoutPending() && !path.startsWith("/api/v1/auth/") && !isPublicApiRoute) {
     throw new ApiError(
       401,
       "LOGOUT_PENDING",
@@ -69,7 +70,7 @@ export async function apiFetch<T>(
     credentials: "include",
   });
 
-  if (isLogoutPending() && !path.startsWith("/api/v1/auth/")) {
+  if (isLogoutPending() && !path.startsWith("/api/v1/auth/") && !isPublicApiRoute) {
     throw new ApiError(401, "LOGOUT_PENDING", "Cierre de sesión pendiente.");
   }
 

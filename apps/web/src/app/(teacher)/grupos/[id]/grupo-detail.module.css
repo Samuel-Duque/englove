@@ -1,6 +1,7 @@
 .page {
   --group-target: 42px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 20px;
   color: var(--ink-primary);
@@ -130,6 +131,8 @@
 
 .card {
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
   border: 2.5px solid var(--border-brand);
   border-radius: var(--radius-card);
   background: var(--surface-card);
@@ -407,3 +410,143 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   }
 }
+
+.tablistScroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.tablist {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: max-content;
+  padding: 5px;
+  border: 2.5px solid var(--border-brand);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  box-shadow: 3px 3px 0 var(--border-brand);
+}
+
+.tabButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 8px 18px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabButton:hover {
+  background: var(--surface-card);
+  color: var(--ink-primary);
+}
+
+.tabButton[aria-selected='true'] {
+  background: var(--accent-primary);
+  border-color: var(--border-brand);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--border-brand);
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 16px;
+}
+
+.panelBody {
+  padding: 0 16px 16px;
+}
+
+.panelTableWrap {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.panelTableWrap table {
+  min-width: 48rem;
+}
+
+.panelTableWrap thead th {
+  white-space: nowrap;
+}
+
+.announcementList {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.announcementCard {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--surface-callout);
+}
+
+.announcementMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.announcementDate {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.announcementTitle {
+  margin: 0;
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.announcementBody {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.announcementFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.announcementReads {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+

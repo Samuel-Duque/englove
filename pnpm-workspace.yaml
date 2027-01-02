@@ -20,6 +20,9 @@ overrides:
   'esbuild@>=0.27.3 <0.28.1': '>=0.28.1'
   # GHSA-rfgr-cjwv-66j6 (2026-12-16): ReDoS en semver < 7.8.6 vía jsonwebtoken / sharp / typescript-eslint.
   'semver@>=7.0.0 <7.8.6': '>=7.8.6'
+  # Auditoría 2026-12-27: GHSA-f763-mv98-7rv9 (mysql2 <= 3.24.6 vía prisma) y GHSA-42h4/67qx/qx47/f3vc/5pwf/pvqx (domutils <= 4.0.2 vía resend).
+  'mysql2@<=3.24.6': '>=3.24.7'
+  'domutils@<=4.0.2': '>=4.0.3'
 
 allowBuilds:
   '@prisma/engines': true

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ActivityMediaSupportSchema, validateNonGameMediaLimits } from './media-support';
 
 const FillBlankOptionSchema = z.object({
   id: z.string().uuid(),
@@ -43,6 +44,7 @@ export const FillBlankItemSchema = z
       .max(1000)
       .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
       .optional(),
+    media: ActivityMediaSupportSchema.optional(),
   })
   .superRefine((val, ctx) => {
     const blankIds = new Set(val.blanks.map((b) => b.id));
@@ -79,10 +81,15 @@ export const FillBlankItemSchema = z
 
 export type FillBlankItem = z.infer<typeof FillBlankItemSchema>;
 
-export const FillBlankConfigSchema = z.object({
-  instructions: z.string().trim().max(2000).optional(),
-  items: z.array(FillBlankItemSchema).min(1).max(100),
-});
+export const FillBlankConfigSchema = z
+  .object({
+    instructions: z.string().trim().max(2000).optional(),
+    media: ActivityMediaSupportSchema.optional(),
+    items: z.array(FillBlankItemSchema).min(1).max(100),
+  })
+  .superRefine((val, ctx) => {
+    validateNonGameMediaLimits(val, ctx);
+  });
 
 export type FillBlankConfig = z.infer<typeof FillBlankConfigSchema>;
 

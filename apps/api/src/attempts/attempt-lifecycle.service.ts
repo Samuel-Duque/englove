@@ -19,6 +19,7 @@ import {
   toPublicConfig,
 } from '@upward-english/shared';
 import {
+  ActivityEntityLike,
   buildRuntimeView,
   computeAttemptDeadlines,
   generateAttemptToken,
@@ -26,6 +27,7 @@ import {
   hasUnconsumedRetryOrInProgressForAssignment,
   mapAttemptView,
   resolveClosedExplanations,
+  resolveClosedTranscript,
 } from './attempts-helpers';
 
 @Injectable()
@@ -83,6 +85,7 @@ export class AttemptLifecycleService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
       },
@@ -168,6 +171,7 @@ export class AttemptLifecycleService {
                   speaking_detail: assignment.activity.type === ActivityType.speaking,
                   game_detail: assignment.activity.type === ActivityType.game,
                   exam_detail: assignment.activity.type === ActivityType.exam,
+                  listening_detail: assignment.activity.type === ActivityType.listening,
                 },
               })
             : undefined;
@@ -306,21 +310,10 @@ export class AttemptLifecycleService {
       completeUntil,
     );
 
-    const activityForView =
-      lockedActivity.type === ActivityType.game &&
-      lockedActivity.game_detail &&
-      this.activityMediaService
-        ? {
-            ...lockedActivity,
-            game_detail: {
-              ...lockedActivity.game_detail,
-              config: await this.activityMediaService.hydrateGameConfig(
-                organizationId,
-                lockedActivity.game_detail.config,
-              ),
-            },
-          }
-        : lockedActivity;
+    const activityForView = await this.hydrateActivityForRuntime(
+      organizationId,
+      lockedActivity,
+    );
 
     return buildRuntimeView(
       attempt,
@@ -550,6 +543,7 @@ export class AttemptLifecycleService {
             speaking_detail: true,
             game_detail: true,
             exam_detail: true,
+            listening_detail: true,
           },
         },
         assignment: {
@@ -561,6 +555,7 @@ export class AttemptLifecycleService {
                 speaking_detail: true,
                 game_detail: true,
                 exam_detail: true,
+                listening_detail: true,
               },
             },
           },
@@ -618,11 +613,14 @@ export class AttemptLifecycleService {
     }
 
     let explanations: Record<string, string> | undefined;
+    let transcript: string | undefined;
     if (
       attempt.status === AttemptStatus.graded &&
       attempt.assignment_id &&
       attempt.assignment &&
-      (activity.type === ActivityType.fill_blank || activity.type === ActivityType.exam)
+      (activity.type === ActivityType.fill_blank ||
+        activity.type === ActivityType.exam ||
+        activity.type === ActivityType.listening)
     ) {
       const hasPending = await hasUnconsumedRetryOrInProgressForAssignment(
         this.prisma,
@@ -638,21 +636,19 @@ export class AttemptLifecycleService {
         completeUntil,
         hasUnconsumedRetryOrInProgress: hasPending,
       });
+      transcript = resolveClosedTranscript({
+        activity,
+        attemptStatus: attempt.status,
+        assignment: attempt.assignment,
+        completeUntil,
+        hasUnconsumedRetryOrInProgress: hasPending,
+      });
     }
 
-    const activityForView =
-      activity.type === ActivityType.game && activity.game_detail && this.activityMediaService
-        ? {
-            ...activity,
-            game_detail: {
-              ...activity.game_detail,
-              config: await this.activityMediaService.hydrateGameConfig(
-                organizationId,
-                activity.game_detail.config,
-              ),
-            },
-          }
-        : activity;
+    const activityForView = await this.hydrateActivityForRuntime(
+      organizationId,
+      activity,
+    );
 
     return buildRuntimeView(
       attempt,
@@ -664,6 +660,94 @@ export class AttemptLifecycleService {
       token,
       gameAnswerKey,
       explanations,
+      transcript,
     );
+  }
+
+  private async hydrateActivityForRuntime<T extends ActivityEntityLike>(
+    organizationId: string,
+    activity: T,
+  ): Promise<T> {
+    if (!this.activityMediaService) return activity;
+    if (activity.type === ActivityType.game && activity.game_detail) {
+      return {
+        ...activity,
+        game_detail: {
+          ...activity.game_detail,
+          config: await this.activityMediaService.hydrateGameConfig(
+            organizationId,
+            activity.game_detail.config,
+          ),
+        },
+      };
+    }
+    if (typeof this.activityMediaService.hydrateActivityConfig !== 'function') {
+      return activity;
+    }
+    if (activity.type === ActivityType.fill_blank && activity.fill_blank_detail) {
+      return {
+        ...activity,
+        fill_blank_detail: {
+          ...activity.fill_blank_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.fill_blank_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.open_question && activity.open_question_detail) {
+      return {
+        ...activity,
+        open_question_detail: {
+          ...activity.open_question_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.open_question_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.speaking && activity.speaking_detail?.media) {
+      const hydrated = await this.activityMediaService.hydrateActivityConfig(organizationId, {
+        media: activity.speaking_detail.media,
+      });
+      const hydratedMedia =
+        typeof hydrated === 'object' && hydrated !== null && 'media' in hydrated
+          ? hydrated.media
+          : activity.speaking_detail.media;
+      return {
+        ...activity,
+        speaking_detail: {
+          ...activity.speaking_detail,
+          media: hydratedMedia,
+        },
+      };
+    }
+    if (activity.type === ActivityType.exam && activity.exam_detail) {
+      return {
+        ...activity,
+        exam_detail: {
+          ...activity.exam_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.exam_detail.config,
+          ),
+        },
+      };
+    }
+    if (activity.type === ActivityType.listening && activity.listening_detail) {
+      return {
+        ...activity,
+        listening_detail: {
+          ...activity.listening_detail,
+          config: await this.activityMediaService.hydrateActivityConfig(
+            organizationId,
+            activity.listening_detail.config,
+          ),
+        },
+      };
+    }
+    return activity;
   }
 }

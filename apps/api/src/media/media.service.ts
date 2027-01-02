@@ -3,7 +3,6 @@ import {
   Logger,
   Optional,
   OnModuleInit,
-  OnModuleDestroy,
   NotFoundException,
   ConflictException,
   BadRequestException,
@@ -46,31 +45,35 @@ import {
 } from './media-storage.helper';
 import { ProbeDurationResult, executeProbeDuration } from './media-probe.helper';
 import { checkFfmpegBinaryAvailable, runFfmpegAudioTranscode } from './media-transcode.helper';
+import { SerialAudioTranscodeQueue } from './serial-audio-transcode.queue';
 
 export type { ProbeDurationResult };
 export { resolveRawAudioExtension };
 
 @Injectable()
-export class MediaService implements OnModuleInit, OnModuleDestroy {
+export class MediaService implements OnModuleInit {
   private readonly logger = new Logger(MediaService.name);
   private readonly s3Client: S3Client;
   private readonly bucketName: string;
-  private readonly transcodeQueue: string[] = [];
-  private isProcessingQueue = false;
-  private isShuttingDown = false;
-  private activeProbes = 0;
-  private readonly maxConcurrentProbes = 2;
-  private readonly probeWaitQueue: Array<() => void> = [];
-  private readonly retryTimers = new Set<ReturnType<typeof setTimeout>>();
-  private totalTranscodeFailures = 0;
-  private consecutiveTranscodeFailures = 0;
+  private readonly serialQueue: SerialAudioTranscodeQueue;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly jwtService?: JwtService,
     @Optional() private readonly observability?: ObservabilityService,
+    @Optional() serialQueue?: SerialAudioTranscodeQueue,
   ) {
+    this.serialQueue = serialQueue ?? new SerialAudioTranscodeQueue(this.observability);
+    this.serialQueue.registerHandler('media_asset', {
+      transcode: (assetId) => this.transcodeAsset(assetId),
+      readRetryState: (assetId) =>
+        // guardrails-ignore G-A11: consulta de intentos de transcodificación por ID interno de asset
+        this.prisma.mediaAsset.findUnique({
+          where: { id: assetId },
+          select: { transcode_attempts: true, transcode_failed_at: true },
+        }),
+    });
     this.observability?.registerMediaMetricsProvider(() => this.getQueueMetrics());
     const accountId = this.configService.get<string>('R2_ACCOUNT_ID') || 'mock-account';
     const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID') || 'mock-key';
@@ -107,8 +110,35 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       for (const asset of pendingConversions) {
         this.enqueueTranscode(asset.id);
       }
-      if (pendingConversions.length > 0) {
-        this.logger.log(`Recuperación de arranque: ${pendingConversions.length} conversiones encoladas`);
+
+      let recoveredReviewAudio = 0;
+      if (typeof this.prisma.reviewAudioAsset?.findMany === 'function') {
+        // guardrails-ignore G-A06: recuperacion de arranque entre organizaciones en instancia unica
+        const pendingReviewAudios = await TenantContext.runBypass(() =>
+          // guardrails-ignore G-A06: consulta global limitada a pendientes bajo bypass del worker de recuperación
+          this.prisma.reviewAudioAsset.findMany({
+            where: {
+              status: MediaAssetStatus.ready,
+              converted_key: null,
+              transcode_failed_at: null,
+              transcode_attempts: { lt: 3 },
+            },
+            orderBy: { created_at: 'asc' },
+            take: 50,
+          }),
+        );
+
+        for (const asset of pendingReviewAudios) {
+          this.serialQueue.enqueue('review_audio_asset', asset.id);
+        }
+        recoveredReviewAudio = pendingReviewAudios.length;
+      }
+
+      const totalRecovered = pendingConversions.length + recoveredReviewAudio;
+      if (totalRecovered > 0) {
+        this.logger.log(
+          `Recuperación de arranque: ${totalRecovered} conversiones encoladas (media=${pendingConversions.length}, reviewAudio=${recoveredReviewAudio})`,
+        );
       }
     } catch {
       this.logger.error('No se pudieron recuperar las conversiones de audio pendientes al arrancar');
@@ -116,29 +146,11 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
-    this.isShuttingDown = true;
-    for (const timer of this.retryTimers) {
-      clearTimeout(timer);
-    }
-    this.retryTimers.clear();
+    this.serialQueue.onModuleDestroy();
   }
 
-  getQueueMetrics(): {
-    queuedCount: number;
-    isProcessing: boolean;
-    activeProbes: number;
-    maxConcurrentProbes: number;
-    totalTranscodeFailures: number;
-    consecutiveTranscodeFailures: number;
-  } {
-    return {
-      queuedCount: this.transcodeQueue.length,
-      isProcessing: this.isProcessingQueue,
-      activeProbes: this.activeProbes,
-      maxConcurrentProbes: this.maxConcurrentProbes,
-      totalTranscodeFailures: this.totalTranscodeFailures,
-      consecutiveTranscodeFailures: this.consecutiveTranscodeFailures,
-    };
+  getQueueMetrics() {
+    return this.serialQueue.getMetrics();
   }
 
   verifyAttemptToken(
@@ -715,102 +727,29 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
     return this.buildMediaUrlResponse(organizationId, mediaId, true);
   }
 
+  async signInlinePlaybackUrl(
+    key: string,
+    expiresSeconds = 300,
+  ): Promise<{ url: string; expiresIn: number; expiresAt: string }> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: key,
+      ResponseContentDisposition: 'inline',
+    });
+    const url = await getSignedUrl(this.s3Client, command, { expiresIn: expiresSeconds });
+    return {
+      url,
+      expiresIn: expiresSeconds,
+      expiresAt: new Date(Date.now() + expiresSeconds * 1000).toISOString(),
+    };
+  }
+
   async deleteFile(key: string): Promise<void> {
     return deleteStorageObjectWithStaging(this.s3Client, this.bucketName, key);
   }
 
   private enqueueTranscode(assetId: string): void {
-    if (!this.transcodeQueue.includes(assetId)) {
-      this.transcodeQueue.push(assetId);
-    }
-    this.processQueue();
-  }
-
-  private async processQueue(): Promise<void> {
-    if (this.isProcessingQueue || this.isShuttingDown) return;
-    this.isProcessingQueue = true;
-
-    try {
-      while (this.transcodeQueue.length > 0 && !this.isShuttingDown) {
-        const assetId = this.transcodeQueue.shift();
-        if (!assetId) continue;
-
-        try {
-          // guardrails-ignore G-A06: procesamiento serial de transcodificación en background worker sin contexto HTTP
-          await TenantContext.runBypass(() => this.transcodeAsset(assetId));
-          this.consecutiveTranscodeFailures = 0;
-          this.observability?.resetAlertCounter('media', 'transcode_consecutive_failures');
-        } catch {
-          this.totalTranscodeFailures += 1;
-          this.consecutiveTranscodeFailures += 1;
-          this.logger.error(`Error transcodificando asset ${assetId}`);
-          this.observability?.captureOperationalAlert(
-            'media',
-            'transcode_consecutive_failures',
-            { assetId, totalTranscodeFailures: this.totalTranscodeFailures },
-            3,
-          );
-          try {
-            // guardrails-ignore G-A06: reintento del worker serial con ID interno, fuera del contexto HTTP
-            const current = await TenantContext.runBypass(() =>
-              // guardrails-ignore G-A11: consulta de intentos de transcodificación por ID interno de asset
-              this.prisma.mediaAsset.findUnique({
-                where: { id: assetId },
-                select: { transcode_attempts: true, transcode_failed_at: true },
-              }),
-            );
-            if (
-              current &&
-              current.transcode_attempts < 3 &&
-              !current.transcode_failed_at &&
-              !this.isShuttingDown
-            ) {
-              const backoffMs = current.transcode_attempts <= 1 ? 2_000 : 5_000;
-              await this.waitForRetryBackoff(backoffMs);
-              if (!this.isShuttingDown) {
-                this.transcodeQueue.push(assetId);
-              }
-            }
-          } catch {
-            this.logger.error(
-              `No se pudo comprobar el reintento de transcodificación del asset ${assetId}`,
-            );
-          }
-        }
-      }
-    } finally {
-      this.isProcessingQueue = false;
-    }
-  }
-
-  private waitForRetryBackoff(delayMs: number): Promise<void> {
-    if (delayMs <= 0 || this.isShuttingDown) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      const timer = setTimeout(() => {
-        this.retryTimers.delete(timer);
-        resolve();
-      }, delayMs);
-      this.retryTimers.add(timer);
-    });
-  }
-
-  private async acquireProbeSlot(): Promise<void> {
-    if (this.activeProbes < this.maxConcurrentProbes) {
-      this.activeProbes += 1;
-      return;
-    }
-    await new Promise<void>((resolve) => {
-      this.probeWaitQueue.push(() => {
-        this.activeProbes += 1;
-        resolve();
-      });
-    });
-  }
-
-  private releaseProbeSlot(): void {
-    this.activeProbes = Math.max(0, this.activeProbes - 1);
-    const next = this.probeWaitQueue.shift();
-    if (next) next();
+    this.serialQueue.enqueue('media_asset', assetId);
   }
 
   private async transcodeAsset(assetId: string): Promise<void> {
@@ -930,16 +869,13 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async probeDuration(key: string, _sizeBytes?: number): Promise<ProbeDurationResult> {
-    await this.acquireProbeSlot();
-    try {
-      return await executeProbeDuration({
+    return this.serialQueue.runWithProbeSlot(() =>
+      executeProbeDuration({
         s3Client: this.s3Client,
         bucketName: this.bucketName,
         key,
         logger: this.logger,
-      });
-    } finally {
-      this.releaseProbeSlot();
-    }
+      }),
+    );
   }
 }

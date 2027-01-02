@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { ActivityStatus, ActivityType, Level, AssignmentAvailability } from '../enums';
+import { ASSIGNMENT_CLONE_BATCH_MAX } from '../activities/media-support';
+import { UnitRefSchema } from './units';
 
 const AssignmentActivitySummarySchema = z.object({
   id: z.string(),
@@ -8,6 +10,7 @@ const AssignmentActivitySummarySchema = z.object({
   level: z.nativeEnum(Level),
   version: z.number().int().optional().default(1),
   status: z.nativeEnum(ActivityStatus).optional().default(ActivityStatus.published),
+  unit: UnitRefSchema.nullable().optional().default(null),
 });
 
 const AssignmentGroupSummarySchema = z.object({
@@ -26,6 +29,7 @@ export const AssignmentViewSchema = z.object({
     level: Level.A1,
     version: 1,
     status: ActivityStatus.published,
+    unit: null,
   }),
   group: AssignmentGroupSummarySchema.optional().default({
     id: '',
@@ -73,6 +77,30 @@ export const AssignmentListResponseSchema = z.object({
 });
 
 export type AssignmentListResponse = z.infer<typeof AssignmentListResponseSchema>;
+
+export const CloneAssignmentsBatchRequestSchema = z.object({
+  sourceAssignmentIds: z
+    .array(z.string().uuid('Cada asignación debe ser un UUID v4 válido'))
+    .min(1, 'Selecciona al menos una asignación')
+    .max(
+      ASSIGNMENT_CLONE_BATCH_MAX,
+      `Puedes clonar máximo ${ASSIGNMENT_CLONE_BATCH_MAX} asignaciones por lote`,
+    )
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Cada asignación puede aparecer una sola vez en el lote',
+    }),
+  targetGroupId: z.string().uuid('El grupo destino debe ser un UUID v4 válido'),
+  anchorOpensAt: z.string().min(1, 'Indica la fecha de inicio para el grupo destino'),
+});
+
+export type CloneAssignmentsBatchRequest = z.infer<typeof CloneAssignmentsBatchRequestSchema>;
+
+export const CloneAssignmentsBatchResponseSchema = z.object({
+  items: z.array(AssignmentViewSchema),
+  count: z.number().int().nonnegative(),
+});
+
+export type CloneAssignmentsBatchResponse = z.infer<typeof CloneAssignmentsBatchResponseSchema>;
 
 export function deriveAssignmentAvailability(
   now: Date,

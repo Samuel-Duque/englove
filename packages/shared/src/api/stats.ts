@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityType, AgeSegment, GameMechanic, Level } from '../enums';
+import { SkillMasteryItemSchema } from './portfolio';
 
 const ScoreTrendDirectionSchema = z.enum(['up', 'down', 'stable', 'none']);
 export type ScoreTrendDirection = z.infer<typeof ScoreTrendDirectionSchema>;
@@ -339,6 +340,7 @@ export const StudentStatsResponseSchema = z.object({
     offlineUndeliveredAttempts: z.array(StudentOfflineUndeliveredAttemptSchema).optional().default([]),
   }),
   gamesPractice: GamesPracticeSummarySchema.optional(),
+  skillMastery: z.array(SkillMasteryItemSchema).optional().default([]),
 });
 
 export type StudentStatsResponse = z.infer<typeof StudentStatsResponseSchema>;

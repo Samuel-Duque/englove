@@ -52,6 +52,7 @@ function makeGameCard(index: number, bestScore: number | null, bestStars: number
     lastPlayedAt: bestScore === null ? null : '2026-11-20T12:00:00.000Z',
     status: bestScore === null ? 'not_started' : 'completed',
     inProgressAttemptId: null,
+    unit: null,
   };
 }
 

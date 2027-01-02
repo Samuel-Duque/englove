@@ -147,6 +147,40 @@ export async function seedDev() {
     },
   });
 
+  await prisma.featureFlag.upsert({
+    where: {
+      organization_id_key: {
+        organization_id: org.id,
+        key: 'announcements',
+      },
+    },
+    update: { enabled: true },
+    create: {
+      organization_id: org.id,
+      key: 'announcements',
+      enabled: true,
+      config: {},
+    },
+  });
+
+  await prisma.featureFlag.upsert({
+    where: {
+      organization_id_key: {
+        organization_id: org.id,
+        key: 'guardian_summaries',
+      },
+    },
+    update: {},
+    create: {
+      organization_id: org.id,
+      key: 'guardian_summaries',
+      enabled: false,
+      config: {
+        daily_cap: 50,
+      },
+    },
+  });
+
   const studentHash = await argon2.hash('Estudiante2026!', {
     type: argon2.argon2id,
   });

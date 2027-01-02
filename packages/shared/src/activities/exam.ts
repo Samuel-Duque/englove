@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FillBlankBlankSchema } from './fill-blank';
+import { ActivityMediaSupportSchema, validateNonGameMediaLimits } from './media-support';
 
 // Exportado para soporte de pruebas unitarias
 export const ExamItemSchema = z
@@ -19,6 +20,7 @@ export const ExamItemSchema = z
       .max(1000)
       .refine((v) => !/<[^>]*>/.test(v), { message: 'El texto no puede contener HTML' })
       .optional(),
+    media: ActivityMediaSupportSchema.optional(),
   })
   .superRefine((val, ctx) => {
     const blankIds = new Set(val.blanks.map((b) => b.id));
@@ -53,18 +55,28 @@ export const ExamItemSchema = z
     }
   });
 
-export const ExamConfigSchema = z.object({
-  instructions: z.string().trim().max(2000).optional(),
-  items: z.array(ExamItemSchema).max(100),
-});
+export const ExamConfigSchema = z
+  .object({
+    instructions: z.string().trim().max(2000).optional(),
+    media: ActivityMediaSupportSchema.optional(),
+    items: z.array(ExamItemSchema).max(100),
+  })
+  .superRefine((val, ctx) => {
+    validateNonGameMediaLimits(val, ctx);
+  });
 
 export type ExamConfig = z.infer<typeof ExamConfigSchema>;
 
 // Exportado para soporte de pruebas unitarias
-export const ExamPublishConfigSchema = z.object({
-  instructions: z.string().trim().max(2000).optional(),
-  items: z.array(ExamItemSchema).min(2).max(100),
-});
+export const ExamPublishConfigSchema = z
+  .object({
+    instructions: z.string().trim().max(2000).optional(),
+    media: ActivityMediaSupportSchema.optional(),
+    items: z.array(ExamItemSchema).min(2).max(100),
+  })
+  .superRefine((val, ctx) => {
+    validateNonGameMediaLimits(val, ctx);
+  });
 
 export const ExamAnswerKeySchema = z.object({
   items: z.record(z.string().uuid(), z.record(z.string().uuid(), z.string().uuid())),

@@ -15,6 +15,8 @@ import {
   FillBlankConfig,
   FillBlankConfigSchema,
   ExamConfigSchema,
+  ListeningConfigSchema,
+  LISTENING_AUDIO_PLAY_ITEM_ID,
   SpeakingConfigSchema,
   OpenQuestionConfigSchema,
   GameAnswers,
@@ -53,6 +55,8 @@ import {
 import { CompletionReceiptView, OfflineReceiptView } from './runner/AttemptReceiptView';
 import { ExamRunnerSection, FillBlankRunnerSection } from './runner/FillBlankExamRunner';
 import { OpenQuestionRunnerSection, SpeakingRunnerSection } from './runner/OpenQuestionSpeakingRunner';
+import { ListeningRunner } from './runner/ListeningRunner';
+import { parseActivityMediaSupport } from '../../../../components/activity-media-block';
 import styles from './actividad.module.css';
 import teensStyles from './actividad-teens.module.css';
 
@@ -65,6 +69,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
   const queryClient = useQueryClient();
 
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [audioPlayCount, setAudioPlayCount] = useState(0);
   const [completion, setCompletion] = useState<CompletionView | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -216,6 +221,9 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       setSoundEnabled(ageSegment === 'kids');
     }
     setAnswers((prev) => (Object.keys(prev).length === 0 ? data.answers || {} : prev));
+    if (typeof data.audioPlayCount === 'number' && data.audioPlayCount >= 0) {
+      setAudioPlayCount(data.audioPlayCount);
+    }
     if (data.mediaId) setMediaId(data.mediaId);
     if (hasPendingAnswers) setSaveStatus('local');
     if (data.attempt.status === AttemptStatus.in_progress) {
@@ -231,6 +239,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           attempt: data.attempt,
           correction: data.correction ?? null,
           explanations: data.explanations,
+          transcript: data.transcript,
           newBadges: [],
         },
       );
@@ -295,6 +304,40 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
     setAnswers((prev) => ({ ...prev, [itemId]: value }));
     sendEvent(itemId, value);
   };
+
+  const handleListeningPlayStart = useCallback(async () => {
+    const nextPlayNumber = audioPlayCount + 1;
+    setAudioPlayCount(nextPlayNumber);
+    const token = runtime?.attemptToken;
+    if (!token) return;
+    const clientEventId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `evt-play-${Date.now()}-${Math.random()}`;
+    try {
+      const res = await apiFetch<{ acceptedEventIds: string[]; audioPlayCount?: number }>(
+        `/api/v1/attempts/${attemptId}/events`,
+        {
+          method: 'POST',
+          headers: { 'x-attempt-token': token },
+          body: JSON.stringify({
+            events: [
+              {
+                clientEventId,
+                itemId: LISTENING_AUDIO_PLAY_ITEM_ID,
+                answer: { playNumber: nextPlayNumber },
+              },
+            ],
+          }),
+        },
+      );
+      if (typeof res.audioPlayCount === 'number' && res.audioPlayCount >= 0) {
+        setAudioPlayCount(res.audioPlayCount);
+      }
+    } catch {
+      // Fallo de red transitorio: mantenemos el conteo optimista en pantalla sin bloquear respuestas
+    }
+  }, [attemptId, audioPlayCount, runtime?.attemptToken]);
 
   const retryFailedAnswers = () => {
     for (const itemId of failedItemIdsRef.current) {
@@ -555,6 +598,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
                 attempt: compData.attempt,
                 correction: compData.correction,
                 explanations: compData.explanations,
+                transcript: compData.transcript,
                 answers,
               },
               savedRec: null,
@@ -797,6 +841,7 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         answers={Object.keys(answers).length > 0 ? answers : runtime.answers}
         isKids={isKids}
         isGame={isGame}
+        soundEnabled={soundEnabled}
         returnHref={returnHref}
         onPlayAgain={handlePlayAgain}
         isPlayAgainPending={playAgainMutation.isPending}
@@ -812,6 +857,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
       : null;
   const parsedExam = ExamConfigSchema.safeParse(activity.config);
   const examConfig = parsedExam.success ? parsedExam.data : null;
+  const parsedListening = ListeningConfigSchema.safeParse(activity.config);
+  const listeningConfig = parsedListening.success ? parsedListening.data : null;
   const parsedSpeaking = SpeakingConfigSchema.safeParse(activity.config);
   const speakingConfig = parsedSpeaking.success ? parsedSpeaking.data : null;
   const openQItems = getOpenQuestionItems(activity.config, activity.id);
@@ -823,6 +870,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         return Boolean(fbConfig?.items && fbConfig.items.length > 0);
       case ActivityType.exam:
         return Boolean(examConfig?.items && examConfig.items.length > 0);
+      case ActivityType.listening:
+        return Boolean(listeningConfig?.questions && listeningConfig.questions.length > 0);
       case ActivityType.open_question:
         return parsedOpenQ.success || openQItems.length > 0;
       case ActivityType.speaking:
@@ -992,6 +1041,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             instructions={
               typeof fbConfig.instructions === 'string' ? fbConfig.instructions : undefined
             }
+            headerMedia={parseActivityMediaSupport(fbConfig.media)}
+            attemptId={attemptId}
             items={fbConfig.items}
             answers={answers}
             isKids={isKids}
@@ -1003,6 +1054,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
         {activity.type === ActivityType.exam && examConfig?.items && (
           <ExamRunnerSection
             instructions={examConfig.instructions}
+            headerMedia={parseActivityMediaSupport(examConfig.media)}
+            attemptId={attemptId}
             items={examConfig.items}
             answers={answers}
             isKids={isKids}
@@ -1011,9 +1064,33 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
           />
         )}
 
+        {activity.type === ActivityType.listening && listeningConfig && (
+          <ListeningRunner
+            config={listeningConfig}
+            answers={answers}
+            attemptId={attemptId}
+            isKids={isKids}
+            isFinished={isFinished}
+            audioPlayCount={audioPlayCount}
+            onPlayStart={handleListeningPlayStart}
+            onMaxPlaysReached={() => {
+              if (typeof listeningConfig.maxPlays === 'number') {
+                setAudioPlayCount(listeningConfig.maxPlays);
+              }
+            }}
+            onAnswerChange={handleAnswerChange}
+          />
+        )}
+
         {activity.type === ActivityType.open_question && (
           <OpenQuestionRunnerSection
             instructions={openQInstructions}
+            headerMedia={
+              typeof activity.config === 'object' && activity.config !== null && 'media' in activity.config
+                ? parseActivityMediaSupport(activity.config.media)
+                : null
+            }
+            attemptId={attemptId}
             items={openQItems}
             answers={answers}
             isKids={isKids}
@@ -1027,6 +1104,8 @@ export function ActividadRunner({ attemptId }: ActividadRunnerProps) {
             prompt={speakingConfig.prompt}
             rubric={speakingConfig.rubric}
             exampleUrl={speakingConfig.exampleUrl}
+            headerMedia={parseActivityMediaSupport(speakingConfig.media)}
+            attemptId={attemptId}
             isKids={isKids}
             isFinished={isFinished}
             isRecording={isRecording}

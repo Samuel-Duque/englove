@@ -6,6 +6,7 @@ export const ACTIVITY_TYPE_LABELS: Record<ActivityType, string> = {
   [ActivityType.speaking]: 'Expresión oral (Speaking)',
   [ActivityType.game]: 'Microjuego',
   [ActivityType.exam]: 'Examen',
+  [ActivityType.listening]: 'Comprensión auditiva (Listening)',
 };
 
 export function getActivityTypeLabel(type: string): string {
@@ -20,6 +21,8 @@ export function getActivityTypeLabel(type: string): string {
       return ACTIVITY_TYPE_LABELS[ActivityType.game];
     case ActivityType.exam:
       return ACTIVITY_TYPE_LABELS[ActivityType.exam];
+    case ActivityType.listening:
+      return ACTIVITY_TYPE_LABELS[ActivityType.listening];
     default:
       return 'Actividad';
   }

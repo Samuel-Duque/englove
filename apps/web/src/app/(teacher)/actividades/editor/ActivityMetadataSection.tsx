@@ -2,7 +2,16 @@
 
 import React from 'react';
 import { Lock } from 'lucide-react';
-import { ActivityType, Level } from '@upward-english/shared';
+import {
+  ActivityType,
+  Level,
+  SKILL_TAG_DISPLAY_LABELS,
+  SKILL_TAGS,
+  ACTIVITY_MAX_SKILL_TAGS,
+  type SkillTag,
+  type UnitRef,
+  type UnitView,
+} from '@upward-english/shared';
 import {
   GameMechanicType,
   activityTypeOptions,
@@ -22,10 +31,17 @@ interface ActivityMetadataSectionProps {
   onTitleChange: (nextTitle: string) => void;
   level: Level;
   onLevelChange: (nextLevel: Level) => void;
+  unitId: string | null;
+  onUnitChange: (nextUnitId: string | null) => void;
+  unitOptions: UnitView[];
+  initialUnit?: UnitRef | null;
+  unitClearedNotice?: string | null;
   expectedDuration: string;
   onExpectedDurationChange: (next: string) => void;
   minPlausible: string;
   onMinPlausibleChange: (next: string) => void;
+  skillTags: SkillTag[];
+  onSkillTagsChange: (next: SkillTag[]) => void;
 }
 
 export function ActivityMetadataSection({
@@ -38,11 +54,27 @@ export function ActivityMetadataSection({
   onTitleChange,
   level,
   onLevelChange,
+  unitId,
+  onUnitChange,
+  unitOptions,
+  initialUnit = null,
+  unitClearedNotice = null,
   expectedDuration,
   onExpectedDurationChange,
   minPlausible,
   onMinPlausibleChange,
+  skillTags,
+  onSkillTagsChange,
 }: ActivityMetadataSectionProps) {
+  const handleToggleSkill = (skill: SkillTag) => {
+    if (skillTags.includes(skill)) {
+      onSkillTagsChange(skillTags.filter((item) => item !== skill));
+      return;
+    }
+    if (skillTags.length >= ACTIVITY_MAX_SKILL_TAGS) return;
+    onSkillTagsChange([...skillTags, skill]);
+  };
+  const maxSkillsReached = skillTags.length >= ACTIVITY_MAX_SKILL_TAGS;
   return (
     <>
       {!isEditing && (
@@ -59,6 +91,7 @@ export function ActivityMetadataSection({
                   <label
                     key={option.value}
                     className={styles.typeCard}
+                    data-testid={`teacher-activity-type-${option.value}`}
                     data-selected={selected ? 'true' : undefined}
                   >
                     <input
@@ -146,7 +179,7 @@ export function ActivityMetadataSection({
               <div className={styles.gridTwo}>
                 <div className={styles.field}>
                   <label htmlFor="activity-level" className={styles.label}>
-                    Nivel pedagógico *
+                    Nivel MCER *
                   </label>
                   <select
                     id="activity-level"
@@ -187,11 +220,49 @@ export function ActivityMetadataSection({
                     </option>
                     <option value={ActivityType.game}>Microjuego (Game)</option>
                     <option value={ActivityType.exam}>Examen (Exam)</option>
+                    <option value={ActivityType.listening}>
+                      Comprensión auditiva (Listening)
+                    </option>
                   </select>
                   <p className={styles.helperText}>
                     <Lock size={14} strokeWidth={1.75} aria-hidden="true" />
                     El tipo de actividad no puede cambiarse después de creada.
                   </p>
+                </div>
+              </div>
+
+              <div className={styles.gridTwo}>
+                <div className={styles.field}>
+                  <label htmlFor="activity-unit" className={styles.label}>
+                    Unidad (opcional)
+                  </label>
+                  <select
+                    id="activity-unit"
+                    data-testid="teacher-activity-unit-select"
+                    value={unitId ?? ''}
+                    onChange={(e) => onUnitChange(e.target.value || null)}
+                    className={styles.select}
+                  >
+                    <option value="">Sin unidad</option>
+                    {unitOptions.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.title}
+                      </option>
+                    ))}
+                    {initialUnit &&
+                      initialUnit.archivedAt !== null &&
+                      unitId === initialUnit.id &&
+                      !unitOptions.some((u) => u.id === initialUnit.id) && (
+                        <option value={initialUnit.id}>
+                          {initialUnit.title} (Archivada)
+                        </option>
+                      )}
+                  </select>
+                  {unitClearedNotice && (
+                    <p role="status" className={styles.helperText}>
+                      {unitClearedNotice}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -295,6 +366,39 @@ export function ActivityMetadataSection({
 
               <div className={styles.gridTwo}>
                 <div className={styles.field}>
+                  <label htmlFor="activity-unit" className={styles.label}>
+                    Unidad (opcional)
+                  </label>
+                  <select
+                    id="activity-unit"
+                    data-testid="teacher-activity-unit-select"
+                    value={unitId ?? ''}
+                    onChange={(e) => onUnitChange(e.target.value || null)}
+                    className={styles.select}
+                  >
+                    <option value="">Sin unidad</option>
+                    {unitOptions.map((unit) => (
+                      <option key={unit.id} value={unit.id}>
+                        {unit.title}
+                      </option>
+                    ))}
+                    {initialUnit &&
+                      initialUnit.archivedAt !== null &&
+                      unitId === initialUnit.id &&
+                      !unitOptions.some((u) => u.id === initialUnit.id) && (
+                        <option value={initialUnit.id}>
+                          {initialUnit.title} (Archivada)
+                        </option>
+                      )}
+                  </select>
+                  {unitClearedNotice && (
+                    <p role="status" className={styles.helperText}>
+                      {unitClearedNotice}
+                    </p>
+                  )}
+                </div>
+
+                <div className={styles.field}>
                   <label htmlFor="min-duration" className={styles.labelCompact}>
                     Mínimo plausible (segundos, opcional)
                   </label>
@@ -318,6 +422,43 @@ export function ActivityMetadataSection({
               </div>
             </>
           )}
+
+          <fieldset
+            className={styles.skillTagsFieldset}
+            data-testid="teacher-activity-skill-tags"
+          >
+            <legend className={styles.skillTagsLegend}>
+              Habilidades trabajadas (opcional, máx. {ACTIVITY_MAX_SKILL_TAGS})
+              <span className={`${styles.skillTagsCounter} ${styles.tabular}`}>
+                {skillTags.length}/{ACTIVITY_MAX_SKILL_TAGS}
+              </span>
+            </legend>
+            <div className={styles.skillTagsGrid}>
+              {SKILL_TAGS.map((skill) => {
+                const selected = skillTags.includes(skill);
+                const disabled = !selected && maxSkillsReached;
+                return (
+                  <button
+                    key={skill}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={disabled}
+                    data-testid={`teacher-activity-skill-tag-${skill}`}
+                    data-selected={selected ? 'true' : undefined}
+                    onClick={() => handleToggleSkill(skill)}
+                    className={styles.skillTagButton}
+                  >
+                    {SKILL_TAG_DISPLAY_LABELS[skill]}
+                  </button>
+                );
+              })}
+            </div>
+            {maxSkillsReached && (
+              <p className={styles.helperText} role="status">
+                Máximo {ACTIVITY_MAX_SKILL_TAGS} habilidades por actividad.
+              </p>
+            )}
+          </fieldset>
         </div>
       </section>
     </>

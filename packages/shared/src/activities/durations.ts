@@ -67,6 +67,20 @@ export function resolveActivityDurations(
       defaultMinPlausible = 3 * itemCount;
       break;
     }
+
+    case ActivityType.listening: {
+      const questions =
+        typeof config === 'object' &&
+        config !== null &&
+        'questions' in config &&
+        Array.isArray(config.questions)
+          ? config.questions
+          : undefined;
+      const qCount = questions ? Math.max(1, questions.length) : 1;
+      defaultExpected = 60 + 30 * qCount;
+      defaultMinPlausible = Math.min(defaultExpected, 5 + 2 * qCount);
+      break;
+    }
   }
 
   const expected =

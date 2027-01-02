@@ -39,6 +39,7 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn(),
     refresh: vi.fn(),
   }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import { GrupoDetailClient } from '../src/app/(teacher)/grupos/[id]/grupo-detail-client';
@@ -96,6 +97,7 @@ const ASSIGNMENT_VIEW: AssignmentView = {
     level: Level.A2,
     version: 1,
     status: ActivityStatus.published,
+    unit: null,
   },
   group: {
     id: GROUP_ID,
@@ -153,6 +155,7 @@ const GRADED_REVIEWS_WITH_105: ReviewListResponse = {
       },
       review: null,
       mediaAsset: null,
+      studentPortfolioCount: 0,
     },
   ],
   total: 1,

@@ -13,6 +13,8 @@ import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-use
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
 import { Role } from '@upward-english/shared';
 import { UpdateExtraContentDto } from './dto/update-extra-content.dto';
+import { UpdateWeeklyGoalDto } from './dto/update-weekly-goal.dto';
+import { UpdateGuardianSummariesDto } from './dto/update-guardian-summaries.dto';
 
 @Controller('feature-flags')
 @Roles(Role.teacher, Role.student)
@@ -38,6 +40,46 @@ export class FeatureFlagsController {
     return this.featureFlagsService.updateExtraContentFlag(
       user.organizationId,
       dto.enabled,
+    );
+  }
+
+  @Patch('announcements')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async updateAnnouncements(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateExtraContentDto,
+  ): Promise<{ key: 'announcements'; enabled: boolean }> {
+    return this.featureFlagsService.updateAnnouncementsFlag(
+      user.organizationId,
+      dto.enabled,
+    );
+  }
+
+  @Patch('weekly-goal')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async updateWeeklyGoal(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateWeeklyGoalDto,
+  ): Promise<OrganizationConfiguration> {
+    return this.featureFlagsService.updateWeeklyGoalActions(
+      user.organizationId,
+      dto.weeklyGoalActions,
+    );
+  }
+
+  @Patch('guardian_summaries')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async updateGuardianSummaries(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateGuardianSummariesDto,
+  ): Promise<OrganizationConfiguration> {
+    return this.featureFlagsService.updateGuardianSummariesFlag(
+      user.organizationId,
+      dto.enabled,
+      dto.dailyCap,
     );
   }
 }

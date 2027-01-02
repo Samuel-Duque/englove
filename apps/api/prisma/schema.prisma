@@ -31,6 +31,7 @@ enum ActivityType {
   speaking
   game
   exam
+  listening
 }
 
 enum ActivityStatus {
@@ -89,6 +90,39 @@ enum OAuthProvider {
   google
 }
 
+enum AnnouncementTargetScope {
+  all
+  targeted
+}
+
+enum AnnouncementAttachmentKind {
+  image
+  pdf
+}
+
+enum FeedbackSnippetCategory {
+  encouragement
+  pronunciation
+  grammar
+  vocabulary
+  general
+}
+
+enum SkillTag {
+  listening
+  speaking
+  reading
+  writing
+  vocabulary
+  grammar
+}
+
+enum WeeklySummaryDeliveryStatus {
+  sent
+  skipped
+  failed
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -104,24 +138,35 @@ model Organization {
   students            Student[]
   groups              Group[]
   memberships         GroupMembership[]
+  units               Unit[]
   activities          Activity[]
   fill_blank_details  FillBlankDetail[]
   open_q_details      OpenQuestionDetail[]
   speaking_details    SpeakingDetail[]
   game_details        GameDetail[]
   exam_details        ExamDetail[]
+  listening_details   ListeningDetail[]
   assignments         Assignment[]
   attempts            Attempt[]
   reviews             Review[]
+  review_audio_assets ReviewAudioAsset[]
   progress_events     ProgressEvent[]
   badge_rules         BadgeRule[]
   badge_awards        BadgeAward[]
   media_assets          MediaAsset[]
   activity_media_assets ActivityMediaAsset[]
+  activity_audio_assets ActivityAudioAsset[]
   audit_logs            AuditLog[]
   job_runs            ScheduledJobRun[]
-  external_resources  ExternalResource[]
-  feature_flags       FeatureFlag[]
+  external_resources      ExternalResource[]
+  feature_flags           FeatureFlag[]
+  announcements           Announcement[]
+  announcement_groups     AnnouncementGroup[]
+  announcement_students   AnnouncementStudent[]
+  announcement_attachments AnnouncementAttachment[]
+  announcement_reads        AnnouncementRead[]
+  feedback_snippets         FeedbackSnippet[]
+  weekly_summary_deliveries WeeklySummaryDelivery[]
 
   @@map("organizations")
 }
@@ -146,12 +191,18 @@ model User {
   oauth_accounts         UserOAuthAccount[]
   password_reset_tokens  PasswordResetToken[]
   email_change_requests  EmailChangeRequest[]
+  units                  Unit[]               @relation("UnitCreator")
   activities             Activity[]           @relation("ActivityCreator")
   reviews                Review[]             @relation("ReviewAuthor")
+  review_audio_assets    ReviewAudioAsset[]   @relation("ReviewAudioUploader")
   retries_granted        Attempt[]            @relation("AttemptRetryGrantor")
   audit_logs            AuditLog[]           @relation("AuditLogActor")
-  activity_media_assets ActivityMediaAsset[] @relation("ActivityMediaUploader")
-  external_resources    ExternalResource[]   @relation("ExternalResourceCreator")
+  activity_media_assets    ActivityMediaAsset[]     @relation("ActivityMediaUploader")
+  activity_audio_assets    ActivityAudioAsset[]     @relation("ActivityAudioUploader")
+  external_resources       ExternalResource[]       @relation("ExternalResourceCreator")
+  announcements            Announcement[]           @relation("AnnouncementCreator")
+  announcement_attachments AnnouncementAttachment[] @relation("AnnouncementAttachmentUploader")
+  feedback_snippets        FeedbackSnippet[]        @relation("FeedbackSnippetCreator")
 
   @@index([organization_id, role])
   @@map("users")
@@ -239,8 +290,11 @@ model Student {
   birth_date           DateTime       @db.Date @map("birth_date")
   age_segment          AgeSegment     @map("age_segment")
   level                Level?
-  guardian_name        String?        @map("guardian_name")
-  guardian_contact     String?        @map("guardian_contact")
+  guardian_name                    String?        @map("guardian_name")
+  guardian_contact                 String?        @map("guardian_contact")
+  guardian_email                   String?        @db.VarChar(255) @map("guardian_email")
+  guardian_summary_enabled         Boolean        @default(false) @map("guardian_summary_enabled")
+  guardian_summary_unsubscribed_at DateTime?      @db.Timestamptz @map("guardian_summary_unsubscribed_at")
   can_switch_interface Boolean        @default(false) @map("can_switch_interface")
   approval_status      ApprovalStatus @default(pending_approval) @map("approval_status")
   created_at           DateTime       @default(now()) @db.Timestamptz
@@ -252,8 +306,11 @@ model Student {
   attempts        Attempt[]
   media_assets    MediaAsset[]
   progress_events ProgressEvent[]
-  badge_awards    BadgeAward[]
-  audit_logs      AuditLog[]        @relation("AuditLogTargetStudent")
+  badge_awards          BadgeAward[]
+  audit_logs            AuditLog[]            @relation("AuditLogTargetStudent")
+  announcement_students     AnnouncementStudent[]
+  announcement_reads        AnnouncementRead[]
+  weekly_summary_deliveries WeeklySummaryDelivery[]
 
   @@index([organization_id, approval_status])
   @@map("students")
@@ -267,9 +324,10 @@ model Group {
   created_at      DateTime  @default(now()) @db.Timestamptz
   updated_at      DateTime  @updatedAt @db.Timestamptz
 
-  organization Organization      @relation(fields: [organization_id], references: [id], onDelete: Restrict)
-  memberships  GroupMembership[]
-  assignments  Assignment[]
+  organization        Organization        @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  memberships         GroupMembership[]
+  assignments         Assignment[]
+  announcement_groups AnnouncementGroup[]
 
   @@index([organization_id, archived_at])
   @@map("groups")
@@ -295,9 +353,31 @@ model GroupMembership {
   @@map("group_memberships")
 }
 
+model Unit {
+  id              String    @id @default(uuid()) @db.Uuid
+  organization_id String    @db.Uuid
+  level           Level
+  title           String    @db.VarChar(100)
+  description     String?   @db.VarChar(300)
+  position        Int       @default(0)
+  archived_at     DateTime? @db.Timestamptz @map("archived_at")
+  created_by      String    @db.Uuid @map("created_by")
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator      User         @relation("UnitCreator", fields: [created_by], references: [id], onDelete: Restrict)
+  activities   Activity[]
+
+  @@index([organization_id, level, archived_at, position])
+  @@index([created_by])
+  @@map("units")
+}
+
 model Activity {
   id                        String         @id @default(uuid()) @db.Uuid
   organization_id           String         @db.Uuid
+  unit_id                   String?        @db.Uuid @map("unit_id")
   type                      ActivityType
   level                     Level
   title                     String
@@ -307,11 +387,13 @@ model Activity {
   expected_duration_seconds Int?           @map("expected_duration_seconds")
   // guardrails-ignore G-C06: min_plausible_seconds es el umbral de duracion plausible de actividad (decision 79), no la herramienta Plausible
   min_plausible_seconds     Int?           @map("min_plausible_seconds")
+  skill_tags                SkillTag[]     @default([]) @map("skill_tags")
   created_by                String         @db.Uuid @map("created_by")
   created_at                DateTime       @default(now()) @db.Timestamptz
   updated_at                DateTime       @updatedAt @db.Timestamptz
 
   organization         Organization        @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  unit                 Unit?               @relation(fields: [unit_id], references: [id], onDelete: SetNull)
   creator              User                @relation("ActivityCreator", fields: [created_by], references: [id], onDelete: Restrict)
   parent               Activity?           @relation("ActivityVersion", fields: [parent_id], references: [id], onDelete: Restrict)
   children             Activity[]          @relation("ActivityVersion")
@@ -320,11 +402,14 @@ model Activity {
   speaking_detail      SpeakingDetail?
   game_detail          GameDetail?
   exam_detail          ExamDetail?
+  listening_detail     ListeningDetail?
   assignments           Assignment[]
   attempts              Attempt[]
   activity_media_assets ActivityMediaAsset[]
+  activity_audio_assets ActivityAudioAsset[]
 
   @@index([organization_id, level, type, status])
+  @@index([organization_id, unit_id])
   @@index([parent_id])
   @@index([created_by])
   @@map("activities")
@@ -365,9 +450,11 @@ model SpeakingDetail {
   activity_id          String   @unique @db.Uuid
   prompt               String
   example_url          String?  @map("example_url")
+  media                Json?    @map("media")
   min_duration_seconds Int      @default(2) @map("min_duration_seconds")
   max_duration_seconds Int      @default(120) @map("max_duration_seconds")
   rubric                 String?  @db.Text
+  structured_rubric      Json?    @map("structured_rubric")
   show_rubric_to_student Boolean  @default(false) @map("show_rubric_to_student")
   created_at             DateTime @default(now()) @db.Timestamptz
   updated_at           DateTime @updatedAt @db.Timestamptz
@@ -407,6 +494,22 @@ model ExamDetail {
   activity     Activity     @relation(fields: [activity_id], references: [id], onDelete: Cascade)
 
   @@map("exam_details")
+}
+
+model ListeningDetail {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  activity_id     String   @unique @db.Uuid
+  config          Json
+  answer_key      Json     @map("answer_key")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  activity     Activity     @relation(fields: [activity_id], references: [id], onDelete: Cascade)
+
+  @@index([organization_id, activity_id])
+  @@map("listening_details")
 }
 
 model Assignment {
@@ -462,6 +565,7 @@ model Attempt {
   retry_grantor    User?           @relation("AttemptRetryGrantor", fields: [retry_granted_by], references: [id], onDelete: Restrict)
   review           Review?
   media_assets     MediaAsset[]
+  review_audio_assets ReviewAudioAsset[]
   progress_events  ProgressEvent[]
 
   @@unique([assignment_id, student_id, attempt_number])
@@ -480,15 +584,48 @@ model Review {
   reviewer_id     String   @db.Uuid
   comment         String?
   stickers        String[] @default([])
+  rubric_selections Json?  @map("rubric_selections")
   created_at      DateTime @default(now()) @db.Timestamptz
   updated_at      DateTime @updatedAt @db.Timestamptz
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
   reviewer     User         @relation("ReviewAuthor", fields: [reviewer_id], references: [id], onDelete: Restrict)
+  audio_asset  ReviewAudioAsset?
 
   @@index([reviewer_id])
   @@map("reviews")
+}
+
+model ReviewAudioAsset {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organization_id     String           @db.Uuid
+  review_id           String?          @unique @db.Uuid @map("review_id")
+  attempt_id          String           @db.Uuid @map("attempt_id")
+  uploaded_by         String           @db.Uuid @map("uploaded_by")
+  key                 String           @unique
+  converted_key       String?          @map("converted_key")
+  mime_type           String           @map("mime_type")
+  duration_seconds    Int?             @map("duration_seconds")
+  size_bytes          BigInt           @map("size_bytes")
+  status              MediaAssetStatus @default(pending_upload)
+  transcode_attempts  Int              @default(0) @map("transcode_attempts")
+  transcode_failed_at DateTime?        @db.Timestamptz @map("transcode_failed_at")
+  retention_until     DateTime?        @db.Timestamptz @map("retention_until")
+  deleted_at          DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at          DateTime         @default(now()) @db.Timestamptz
+  updated_at          DateTime         @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  review       Review?      @relation(fields: [review_id], references: [id], onDelete: SetNull)
+  attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  uploader     User         @relation("ReviewAudioUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+
+  @@index([organization_id, attempt_id])
+  @@index([status, created_at])
+  @@index([retention_until])
+  @@index([uploaded_by])
+  @@map("review_audio_assets")
 }
 
 model ProgressEvent {
@@ -564,10 +701,13 @@ model MediaAsset {
   status               MediaAssetStatus @default(pending_upload)
   transcode_attempts   Int              @default(0) @map("transcode_attempts")
   transcode_failed_at  DateTime?        @db.Timestamptz @map("transcode_failed_at")
-  retention_until      DateTime?        @db.Timestamptz @map("retention_until")
-  deleted_at           DateTime?        @db.Timestamptz @map("deleted_at")
-  created_at           DateTime         @default(now()) @db.Timestamptz
-  updated_at           DateTime         @updatedAt @db.Timestamptz
+  retention_until        DateTime?        @db.Timestamptz @map("retention_until")
+  is_portfolio_highlight Boolean          @default(false) @map("is_portfolio_highlight")
+  portfolio_pinned_at    DateTime?        @db.Timestamptz @map("portfolio_pinned_at")
+  portfolio_note         String?          @db.VarChar(300) @map("portfolio_note")
+  deleted_at             DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at             DateTime         @default(now()) @db.Timestamptz
+  updated_at             DateTime         @updatedAt @db.Timestamptz
 
   organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
   attempt      Attempt      @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
@@ -575,6 +715,7 @@ model MediaAsset {
 
   @@index([attempt_id])
   @@index([student_id])
+  @@index([organization_id, student_id, is_portfolio_highlight])
   @@index([status, created_at])
   @@index([retention_until])
   @@map("media_assets")
@@ -603,6 +744,35 @@ model ActivityMediaAsset {
   @@index([organization_id, status, created_at])
   @@index([uploaded_by])
   @@map("activity_media_assets")
+}
+
+model ActivityAudioAsset {
+  id                  String           @id @default(uuid()) @db.Uuid
+  organization_id     String           @db.Uuid
+  uploaded_by         String           @db.Uuid @map("uploaded_by")
+  activity_id         String?          @db.Uuid @map("activity_id")
+  key                 String           @unique
+  converted_key       String?          @map("converted_key")
+  mime_type           String           @map("mime_type")
+  duration_seconds    Int?             @map("duration_seconds")
+  size_bytes          BigInt           @map("size_bytes")
+  status              MediaAssetStatus @default(pending_upload)
+  requires_transcode  Boolean          @default(true) @map("requires_transcode")
+  transcode_attempts  Int              @default(0) @map("transcode_attempts")
+  transcode_failed_at DateTime?        @db.Timestamptz @map("transcode_failed_at")
+  deleted_at          DateTime?        @db.Timestamptz @map("deleted_at")
+  created_at          DateTime         @default(now()) @db.Timestamptz
+  updated_at          DateTime         @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  uploader     User         @relation("ActivityAudioUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+  activity     Activity?    @relation(fields: [activity_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, activity_id])
+  @@index([organization_id, status, created_at])
+  @@index([status, created_at])
+  @@index([uploaded_by])
+  @@map("activity_audio_assets")
 }
 
 model AuditLog {
@@ -672,4 +842,147 @@ model FeatureFlag {
 
   @@unique([organization_id, key])
   @@map("feature_flags")
+}
+
+model Announcement {
+  id              String                  @id @default(uuid()) @db.Uuid
+  organization_id String                  @db.Uuid
+  created_by      String                  @db.Uuid @map("created_by")
+  title           String?
+  body            String                  @db.Text
+  target_scope    AnnouncementTargetScope @map("target_scope")
+  links           Json                    @default("[]")
+  is_pinned       Boolean                 @default(false) @map("is_pinned")
+  pinned_at       DateTime?               @db.Timestamptz @map("pinned_at")
+  edited_at       DateTime?               @db.Timestamptz @map("edited_at")
+  created_at      DateTime                @default(now()) @db.Timestamptz
+  updated_at      DateTime                @updatedAt @db.Timestamptz
+
+  organization    Organization             @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator         User                     @relation("AnnouncementCreator", fields: [created_by], references: [id], onDelete: Restrict)
+  target_groups   AnnouncementGroup[]
+  target_students AnnouncementStudent[]
+  attachments     AnnouncementAttachment[]
+  reads           AnnouncementRead[]
+
+  @@index([organization_id, is_pinned, pinned_at, created_at])
+  @@index([organization_id, target_scope, created_at])
+  @@index([created_by])
+  @@map("announcements")
+}
+
+model AnnouncementGroup {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  group_id        String   @db.Uuid @map("group_id")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  group        Group        @relation(fields: [group_id], references: [id], onDelete: Restrict)
+
+  @@unique([announcement_id, group_id])
+  @@index([organization_id, group_id])
+  @@map("announcement_groups")
+}
+
+model AnnouncementStudent {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  student_id      String   @db.Uuid @map("student_id")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([announcement_id, student_id])
+  @@index([organization_id, student_id])
+  @@map("announcement_students")
+}
+
+model AnnouncementAttachment {
+  id                String                     @id @default(uuid()) @db.Uuid
+  organization_id   String                     @db.Uuid
+  uploaded_by       String                     @db.Uuid @map("uploaded_by")
+  announcement_id   String?                    @db.Uuid @map("announcement_id")
+  kind              AnnouncementAttachmentKind
+  original_filename String                     @map("original_filename")
+  key               String                     @unique
+  mime_type         String                     @map("mime_type")
+  size_bytes        BigInt                     @map("size_bytes")
+  width             Int?
+  height            Int?
+  status            MediaAssetStatus           @default(pending_upload)
+  deleted_at        DateTime?                  @db.Timestamptz @map("deleted_at")
+  created_at        DateTime                   @default(now()) @db.Timestamptz
+  updated_at        DateTime                   @updatedAt @db.Timestamptz
+
+  organization Organization  @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  uploader     User          @relation("AnnouncementAttachmentUploader", fields: [uploaded_by], references: [id], onDelete: Restrict)
+  announcement Announcement? @relation(fields: [announcement_id], references: [id], onDelete: SetNull)
+
+  @@index([organization_id, announcement_id])
+  @@index([organization_id, status, created_at])
+  @@index([uploaded_by])
+  @@map("announcement_attachments")
+}
+
+model AnnouncementRead {
+  id              String   @id @default(uuid()) @db.Uuid
+  organization_id String   @db.Uuid
+  announcement_id String   @db.Uuid @map("announcement_id")
+  student_id      String   @db.Uuid @map("student_id")
+  read_at         DateTime @default(now()) @db.Timestamptz @map("read_at")
+  created_at      DateTime @default(now()) @db.Timestamptz
+  updated_at      DateTime @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([announcement_id, student_id])
+  @@index([organization_id, student_id, read_at])
+  @@map("announcement_reads")
+}
+
+model FeedbackSnippet {
+  id              String                  @id @default(uuid()) @db.Uuid
+  organization_id String                  @db.Uuid
+  category        FeedbackSnippetCategory
+  text            String                  @db.VarChar(300)
+  position        Int                     @default(0)
+  created_by      String                  @db.Uuid @map("created_by")
+  created_at      DateTime                @default(now()) @db.Timestamptz
+  updated_at      DateTime                @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  creator      User         @relation("FeedbackSnippetCreator", fields: [created_by], references: [id], onDelete: Restrict)
+
+  @@index([organization_id, position])
+  @@index([created_by])
+  @@map("feedback_snippets")
+}
+
+model WeeklySummaryDelivery {
+  id              String                      @id @default(uuid()) @db.Uuid
+  organization_id String                      @db.Uuid
+  student_id      String                      @db.Uuid
+  iso_week        String                      @db.VarChar(10) @map("iso_week")
+  status          WeeklySummaryDeliveryStatus
+  sent_at         DateTime?                   @db.Timestamptz @map("sent_at")
+  created_at      DateTime                    @default(now()) @db.Timestamptz
+  updated_at      DateTime                    @updatedAt @db.Timestamptz
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Restrict)
+  student      Student      @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([organization_id, student_id, iso_week])
+  @@index([organization_id, iso_week, status])
+  @@index([organization_id, sent_at])
+  @@map("weekly_summary_deliveries")
 }

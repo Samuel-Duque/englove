@@ -9,12 +9,17 @@ import {
   scoreToGameStars,
   type StudentProgressView,
   type AssignmentCard,
+  type StudentAnnouncementView,
   type StudentGameCard,
+  type UnitProgressSummary,
 } from '@upward-english/shared';
 import { ArrowRight, Check, Compass, Flag, Gamepad2, MessageCircle, Play, RotateCcw, Shield, Star } from 'lucide-react';
 import { FoxExplorerIllustration } from '../../components/fox-explorer-illustration';
 import { ListenButton } from '../../components/listen-button';
 import { ErrorState } from '../../components/error-state';
+import { StudentHomeAnnouncements } from '../../components/student-home-announcements';
+import { StudentUnitProgress } from '../../components/student-unit-progress';
+import { StudentWeekAgenda } from '../../components/student-week-agenda';
 import { apiFetch } from '../../lib/api';
 import { fetchSharedFeatureFlags } from '../../lib/feature-flags-client';
 import styles from './kids-inicio.module.css';
@@ -36,7 +41,10 @@ const filters: Record<AssignmentFilter, { label: string; matches: (card: Assignm
   pending: { label: 'Por hacer', matches: (card) => card.canStart || card.canContinue },
   completed: {
     label: 'Entregadas',
-    matches: (card) => card.latestAttempt?.status === 'graded' || card.latestAttempt?.status === 'pending_review',
+    matches: (card) =>
+      !card.canStart &&
+      !card.canContinue &&
+      (card.latestAttempt?.status === 'graded' || card.latestAttempt?.status === 'pending_review'),
   },
 };
 
@@ -115,6 +123,11 @@ function MissionCard({ card, position, startingCardId, onStart }: {
         <div className={styles.cardHeading}>
           <div>
             <h3 lang="en">{card.activity.title}</h3>
+            {card.activity.unit && (
+              <span className={styles.unitBadge} data-testid="student-card-unit-badge">
+                <span lang="en">{card.activity.unit.title}</span>
+              </span>
+            )}
             {hasDeadline && <p>Fecha límite <time dateTime={due.toISOString()}>{dateFormat.format(due)}</time></p>}
           </div>
           <ListenButton text={card.activity.title} />
@@ -237,6 +250,7 @@ export function KidsInicio({
   name,
   level,
   cards,
+  unitProgress = [],
   activeFilter,
   setFilter,
   startingCardId,
@@ -251,11 +265,13 @@ export function KidsInicio({
   onRetryGames,
   startingGameId = null,
   onStartGame,
+  announcements = [],
 }: {
   userId: string;
   name: string;
   level?: string | null;
   cards: AssignmentCard[];
+  unitProgress?: UnitProgressSummary[];
   activeFilter: AssignmentFilter;
   setFilter: (filter: AssignmentFilter) => void;
   startingCardId: string | null;
@@ -270,6 +286,7 @@ export function KidsInicio({
   onRetryGames?: () => void;
   startingGameId?: string | null;
   onStartGame?: (game: StudentGameCard) => void;
+  announcements?: StudentAnnouncementView[];
 }) {
   const { data: features } = useQuery({
     queryKey: ['feature-flags'],
@@ -301,6 +318,17 @@ export function KidsInicio({
         </section>
         <WeeklyLog userId={userId} />
       </div>
+
+      <StudentHomeAnnouncements variant="kids" items={announcements} />
+
+      {!isLoading && !hasError && (
+        <StudentWeekAgenda
+          variant="kids"
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       <section aria-labelledby="route-title">
         <h2 id="route-title" className={styles.sectionTitle}>Mis Misiones</h2>
@@ -347,6 +375,16 @@ export function KidsInicio({
           </>
         )}
       </section>
+
+      {!isLoading && !hasError && (
+        <StudentUnitProgress
+          variant="kids"
+          unitProgress={unitProgress}
+          cards={cards}
+          startingCardId={startingCardId}
+          onStart={onStart}
+        />
+      )}
 
       {gamesEnabled && (
         <section className={styles.microgamesSection} aria-labelledby="kids-microgames-title">

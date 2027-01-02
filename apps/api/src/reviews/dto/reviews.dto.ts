@@ -12,14 +12,28 @@ import {
   Max,
   MaxLength,
   ArrayMaxSize,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ActivityType, STICKER_CODES, StickerCode } from '@upward-english/shared';
+
+export class RubricSelectionDto {
+  @IsString()
+  criterionId!: string;
+
+  @IsString()
+  levelId!: string;
+}
 
 export class ReviewQueryDto {
   @IsOptional()
   @IsUUID('4')
   groupId?: string;
+
+  @IsOptional()
+  @IsUUID('4')
+  assignmentId?: string;
 
   @IsOptional()
   @IsEnum(ActivityType)
@@ -71,6 +85,29 @@ export class SubmitReviewDto {
   @IsOptional()
   @IsString()
   retryExtendUntil?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
+  @IsUUID('4')
+  teacherAudioAssetId?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RubricSelectionDto)
+  rubricSelections?: RubricSelectionDto[] | null;
+}
+
+export class ReviewAudioUploadUrlDto {
+  @IsString()
+  @MaxLength(120)
+  mimeType!: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  sizeBytes!: number;
 }
 
 export class GrantRetryDto {

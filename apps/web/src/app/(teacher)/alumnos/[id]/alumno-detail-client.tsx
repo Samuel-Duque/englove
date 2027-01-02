@@ -10,6 +10,8 @@ import {
   GroupListResponseSchema,
   MembershipListResponse,
   MembershipListResponseSchema,
+  FeatureFlagsResponse,
+  FeatureFlagsResponseSchema,
   Level,
   MessageResponse,
   MessageResponseSchema,
@@ -100,9 +102,20 @@ export function AlumnoDetailClient({ id }: { id: string }) {
       }),
   });
 
+  const featureFlagsQuery = useQuery({
+    queryKey: ["teacher", "feature-flags"],
+    queryFn: () =>
+      apiFetch<FeatureFlagsResponse>("/api/v1/feature-flags", {
+        schema: FeatureFlagsResponseSchema,
+      }),
+  });
+
   const student = studentQuery.data ?? null;
   const memberships = membershipsQuery.data?.items ?? [];
   const activeGroups = groupsQuery.data?.items ?? [];
+  const isGlobalSummariesEnabled = Boolean(
+    featureFlagsQuery.data?.flags?.guardian_summaries,
+  );
 
   const isLoading =
     studentQuery.isLoading ||
@@ -122,6 +135,14 @@ export function AlumnoDetailClient({ id }: { id: string }) {
   const [editLevel, setEditLevel] = useState<Level>(Level.A1);
   const [editGuardianName, setEditGuardianName] = useState("");
   const [editGuardianContact, setEditGuardianContact] = useState("");
+  const [editGuardianEmail, setEditGuardianEmail] = useState("");
+  const [editGuardianSummaryEnabled, setEditGuardianSummaryEnabled] =
+    useState(false);
+  const [isResubscribeModalOpen, setIsResubscribeModalOpen] = useState(false);
+  const [pendingProfilePayload, setPendingProfilePayload] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
 
   const [isChangeEmailOpen, setIsChangeEmailOpen] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -148,6 +169,8 @@ export function AlumnoDetailClient({ id }: { id: string }) {
       setEditLevel(data.level ?? Level.A1);
       setEditGuardianName(data.guardianName ?? "");
       setEditGuardianContact(data.guardianContact ?? "");
+      setEditGuardianEmail(data.guardianEmail ?? "");
+      setEditGuardianSummaryEnabled(Boolean(data.guardianSummaryEnabled));
     }
 
     if (data.groupId && syncedGroupIdRef.current !== data.groupId) {
@@ -266,14 +289,27 @@ export function AlumnoDetailClient({ id }: { id: string }) {
       queryClient.setQueryData(["teacher", "student", id], updated);
       void queryClient.invalidateQueries({ queryKey: ["teacher", "students"] });
       setIsEditingProfile(false);
+      setIsResubscribeModalOpen(false);
+      setPendingProfilePayload(null);
       setSuccess("Ficha del alumno actualizada.");
     },
-    onError: (err: unknown) => {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "No se pudo guardar la información del alumno",
-      );
+    onError: (err: unknown, variables) => {
+      if (err instanceof ApiError) {
+        if (err.code === "GUARDIAN_SUMMARY_UNSUBSCRIBED") {
+          setPendingProfilePayload(variables);
+          setIsResubscribeModalOpen(true);
+          return;
+        }
+        if (err.code === "GUARDIAN_EMAIL_REQUIRED") {
+          setError(
+            "Ingresa un correo electrónico válido del acudiente antes de activar el resumen semanal.",
+          );
+          return;
+        }
+        setError(err.message);
+        return;
+      }
+      setError("No se pudo guardar la información del alumno");
     },
   });
   const isSavingProfile = saveProfileMutation.isPending;
@@ -283,17 +319,43 @@ export function AlumnoDetailClient({ id }: { id: string }) {
     setError(null);
     setSuccess(null);
 
+    const normalizedAddress = editGuardianEmail.trim().toLowerCase();
+    const existingAddress = (student?.guardianEmail ?? "").trim().toLowerCase();
+    const isSameAddress =
+      normalizedAddress.length > 0 && normalizedAddress === existingAddress;
     const payload: Record<string, unknown> = {
       name: editName.trim(),
       birthDate: editBirthDate || undefined,
       guardianName: editGuardianName.trim() || undefined,
       guardianContact: editGuardianContact.trim() || undefined,
+      guardianEmail: normalizedAddress.length > 0 ? normalizedAddress : null,
+      guardianSummaryEnabled:
+        normalizedAddress.length > 0 ? editGuardianSummaryEnabled : false,
     };
     if (student?.approvalStatus === "approved") {
       payload.level = editLevel;
     }
 
+    if (
+      editGuardianSummaryEnabled &&
+      student?.guardianSummaryUnsubscribedAt &&
+      isSameAddress
+    ) {
+      setPendingProfilePayload(payload);
+      setIsResubscribeModalOpen(true);
+      return;
+    }
+
     saveProfileMutation.mutate(payload);
+  };
+
+  const handleConfirmResubscribe = () => {
+    if (!pendingProfilePayload) return;
+    setError(null);
+    saveProfileMutation.mutate({
+      ...pendingProfilePayload,
+      confirmResubscribe: true,
+    });
   };
 
   const resetPasswordMutation = useMutation({
@@ -477,6 +539,9 @@ export function AlumnoDetailClient({ id }: { id: string }) {
         editLevel={editLevel}
         editGuardianName={editGuardianName}
         editGuardianContact={editGuardianContact}
+        editGuardianEmail={editGuardianEmail}
+        editGuardianSummaryEnabled={editGuardianSummaryEnabled}
+        isGlobalSummariesEnabled={isGlobalSummariesEnabled}
         selectedDestinationGroup={selectedDestinationGroup}
         onStartEditProfile={() => setIsEditingProfile(true)}
         onCancelEditProfile={() => setIsEditingProfile(false)}
@@ -486,6 +551,13 @@ export function AlumnoDetailClient({ id }: { id: string }) {
         onEditLevelChange={setEditLevel}
         onEditGuardianNameChange={setEditGuardianName}
         onEditGuardianContactChange={setEditGuardianContact}
+        onEditGuardianEmailChange={(val) => {
+          setEditGuardianEmail(val);
+          if (val.trim().length === 0) {
+            setEditGuardianSummaryEnabled(false);
+          }
+        }}
+        onEditGuardianSummaryEnabledChange={setEditGuardianSummaryEnabled}
         onDestinationGroupChange={setSelectedDestinationGroup}
         onGroupTransfer={() => handleGroupTransfer(false)}
         onSendPasswordReset={() => setShowResetConfirm(true)}
@@ -518,6 +590,8 @@ export function AlumnoDetailClient({ id }: { id: string }) {
         affectedActivities={affectedActivities}
         error={error}
         showResetConfirm={showResetConfirm}
+        isResubscribeModalOpen={isResubscribeModalOpen}
+        isSavingProfile={isSavingProfile}
         onCloseChangeEmail={() => setIsChangeEmailOpen(false)}
         onSubmitChangeEmail={handleChangeEmail}
         onNewEmailChange={setNewEmail}
@@ -529,6 +603,11 @@ export function AlumnoDetailClient({ id }: { id: string }) {
         onConfirmTransferWithRetryLoss={() => handleGroupTransfer(true)}
         onConfirmSendPasswordReset={handleConfirmSendPasswordReset}
         onCancelResetConfirm={() => setShowResetConfirm(false)}
+        onCloseResubscribeModal={() => {
+          setIsResubscribeModalOpen(false);
+          setPendingProfilePayload(null);
+        }}
+        onConfirmResubscribe={handleConfirmResubscribe}
       />
     </div>
   );

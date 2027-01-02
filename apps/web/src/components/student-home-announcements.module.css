@@ -1,0 +1,136 @@
+.block {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.kids {
+  border: 2.5px solid var(--border-strong);
+  background: var(--surface-1);
+  box-shadow: 4px 4px var(--border-strong);
+}
+
+.teens {
+  border: 1.5px solid var(--border-rest);
+  background: var(--surface-1);
+  box-shadow: 0 2px 8px rgb(43 21 10 / 5%);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 1.15rem/1.2 var(--font-upward-display), sans-serif;
+  color: var(--ink-1);
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-decoration: none;
+  color: #872e06;
+  background: var(--surface-soft-orange, #ffe6cc);
+  border: 1.5px solid var(--border-strong, #4a2511);
+}
+
+.teens .viewAll {
+  color: var(--tint-orange-ink, #872e06);
+  background: var(--tint-orange-bg, #ffe6cc);
+  border: 1.5px solid var(--border-rest, #cbb499);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.itemLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: var(--ink-1);
+  background: var(--surface-2);
+  border: 1.5px solid transparent;
+}
+
+.itemLink:hover {
+  border-color: var(--border-strong, #4a2511);
+}
+
+.itemContent {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.itemTitle {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+
+.itemMeta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.newBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #b9251d;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.pinBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft-yellow, #fff0b3);
+  color: #543200;
+  font-size: 0.72rem;
+  font-weight: 800;
+}

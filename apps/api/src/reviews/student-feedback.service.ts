@@ -7,11 +7,15 @@ import {
   StudentFeedbackItemView,
   StudentFeedbackListResponse,
 } from '@upward-english/shared';
-import { mapToStudentFeedbackAttempt } from './reviews-mapper.helper';
+import {
+  extractActivityStructuredRubric,
+  mapToStudentFeedbackAttempt,
+} from './reviews-mapper.helper';
 import {
   computeAttemptDeadlines,
   evaluateUnconsumedRetryOrInProgress,
   resolveClosedExplanations,
+  resolveClosedTranscript,
 } from '../attempts/attempts-helpers';
 
 interface AssignmentAttemptStatusRow {
@@ -74,6 +78,7 @@ export class StudentFeedbackService {
         level: import('@upward-english/shared').Level;
         fill_blank_detail?: { config: unknown } | null;
         exam_detail?: { config: unknown } | null;
+        listening_detail?: { config: unknown } | null;
       };
     },
     latest: {
@@ -91,10 +96,14 @@ export class StudentFeedbackService {
     },
     attemptsByAssignment: Map<string, AssignmentAttemptStatusRow[]>,
     now: Date,
-  ): Record<string, string> | undefined {
+  ): { explanations?: Record<string, string>; transcript?: string } {
     const activityType = assignment.activity.type;
-    if (activityType !== ActivityType.fill_blank && activityType !== ActivityType.exam) {
-      return undefined;
+    if (
+      activityType !== ActivityType.fill_blank &&
+      activityType !== ActivityType.exam &&
+      activityType !== ActivityType.listening
+    ) {
+      return {};
     }
 
     const { completeUntil } = computeAttemptDeadlines({
@@ -107,7 +116,7 @@ export class StudentFeedbackService {
     });
 
     if (now <= completeUntil) {
-      return undefined;
+      return {};
     }
 
     const hasPending = evaluateUnconsumedRetryOrInProgress(
@@ -115,7 +124,7 @@ export class StudentFeedbackService {
       { id: latest.id, retry_granted_at: latest.retry_granted_at },
     );
 
-    return resolveClosedExplanations({
+    const explanations = resolveClosedExplanations({
       activity: assignment.activity,
       attemptStatus: latest.status,
       assignment,
@@ -123,6 +132,19 @@ export class StudentFeedbackService {
       hasUnconsumedRetryOrInProgress: hasPending,
       now,
     });
+    const transcript = resolveClosedTranscript({
+      activity: assignment.activity,
+      attemptStatus: latest.status,
+      assignment,
+      completeUntil,
+      hasUnconsumedRetryOrInProgress: hasPending,
+      now,
+    });
+
+    return {
+      ...(explanations ? { explanations } : {}),
+      ...(transcript ? { transcript } : {}),
+    };
   }
 
   async getStudentFeedback(
@@ -149,12 +171,23 @@ export class StudentFeedbackService {
               include: {
                 fill_blank_detail: { select: { config: true } },
                 exam_detail: { select: { config: true } },
+                listening_detail: { select: { config: true } },
+                open_question_detail: { select: { config: true } },
+                speaking_detail: {
+                  select: {
+                    prompt: true,
+                    min_duration_seconds: true,
+                    max_duration_seconds: true,
+                    structured_rubric: true,
+                    show_rubric_to_student: true,
+                  },
+                },
               },
             },
           },
         },
         previous_attempt: { select: { retry_extend_until: true } },
-        review: true,
+        review: { include: { audio_asset: true } },
         next_attempt: true,
       },
     });
@@ -173,7 +206,11 @@ export class StudentFeedbackService {
       const latest = attempts[attempts.length - 1];
       if (!latest || !latest.assignment) continue;
       const activityType = latest.assignment.activity.type;
-      if (activityType !== ActivityType.fill_blank && activityType !== ActivityType.exam) {
+      if (
+        activityType !== ActivityType.fill_blank &&
+        activityType !== ActivityType.exam &&
+        activityType !== ActivityType.listening
+      ) {
         continue;
       }
       const { completeUntil } = computeAttemptDeadlines({
@@ -209,10 +246,11 @@ export class StudentFeedbackService {
         now <= (latest.retry_extend_until ?? assignment.due_at);
 
       const effectiveDueAt = (latest.retry_extend_until ?? assignment.due_at).toISOString();
+      const rubricInfo = extractActivityStructuredRubric(assignment.activity);
       const mappedAttempts: StudentFeedbackAttemptView[] = attempts.map((a) =>
-        mapToStudentFeedbackAttempt(a),
+        mapToStudentFeedbackAttempt(a, rubricInfo),
       );
-      const explanations = this.resolveFeedbackExplanationsFromMap(
+      const { explanations, transcript } = this.resolveFeedbackExplanationsFromMap(
         assignment,
         latest,
         attemptsByAssignment,
@@ -223,10 +261,11 @@ export class StudentFeedbackService {
         assignmentId: assignment.id,
         activityTitle: assignment.activity.title,
         activityType: assignment.activity.type,
-        latestAttempt: mapToStudentFeedbackAttempt(latest),
+        latestAttempt: mapToStudentFeedbackAttempt(latest, rubricInfo),
         hasAvailableRetry,
         effectiveDueAt,
         ...(explanations ? { explanations } : {}),
+        ...(transcript ? { transcript } : {}),
         attempts: mappedAttempts,
       });
     }
@@ -260,12 +299,23 @@ export class StudentFeedbackService {
               include: {
                 fill_blank_detail: { select: { config: true } },
                 exam_detail: { select: { config: true } },
+                listening_detail: { select: { config: true } },
+                open_question_detail: { select: { config: true } },
+                speaking_detail: {
+                  select: {
+                    prompt: true,
+                    min_duration_seconds: true,
+                    max_duration_seconds: true,
+                    structured_rubric: true,
+                    show_rubric_to_student: true,
+                  },
+                },
               },
             },
           },
         },
         previous_attempt: { select: { retry_extend_until: true } },
-        review: true,
+        review: { include: { audio_asset: true } },
         next_attempt: true,
       },
     });
@@ -298,7 +348,8 @@ export class StudentFeedbackService {
     const effectiveDueAt = (latest.retry_extend_until ?? assignment.due_at).toISOString();
     const isClosedCandidate =
       (assignment.activity.type === ActivityType.fill_blank ||
-        assignment.activity.type === ActivityType.exam) &&
+        assignment.activity.type === ActivityType.exam ||
+        assignment.activity.type === ActivityType.listening) &&
       now >
         computeAttemptDeadlines({
           ...latest,
@@ -311,22 +362,25 @@ export class StudentFeedbackService {
     const attemptsByAssignment = isClosedCandidate
       ? await this.loadAttemptsByAssignment(organizationId, studentId, [assignment.id])
       : new Map<string, AssignmentAttemptStatusRow[]>();
-    const explanations = this.resolveFeedbackExplanationsFromMap(
+    const { explanations, transcript } = this.resolveFeedbackExplanationsFromMap(
       assignment,
       latest,
       attemptsByAssignment,
       now,
     );
 
+    const rubricInfo = extractActivityStructuredRubric(assignment.activity);
+
     return {
       assignmentId: assignment.id,
       activityTitle: assignment.activity.title,
       activityType: assignment.activity.type,
-      latestAttempt: mapToStudentFeedbackAttempt(latest),
+      latestAttempt: mapToStudentFeedbackAttempt(latest, rubricInfo),
       hasAvailableRetry,
       effectiveDueAt,
       ...(explanations ? { explanations } : {}),
-      attempts: gradedAttempts.map((a) => mapToStudentFeedbackAttempt(a)),
+      ...(transcript ? { transcript } : {}),
+      attempts: gradedAttempts.map((a) => mapToStudentFeedbackAttempt(a, rubricInfo)),
     };
   }
 }

@@ -26,6 +26,7 @@ export const ActivityType = {
   speaking: 'speaking',
   game: 'game',
   exam: 'exam',
+  listening: 'listening',
 } as const;
 export type ActivityType = (typeof ActivityType)[keyof typeof ActivityType];
 
@@ -110,4 +111,46 @@ export const OAuthProvider = {
   google: 'google',
 } as const;
 export type OAuthProvider = (typeof OAuthProvider)[keyof typeof OAuthProvider];
+
+export const AnnouncementTargetScope = {
+  all: 'all',
+  targeted: 'targeted',
+} as const;
+export type AnnouncementTargetScope =
+  (typeof AnnouncementTargetScope)[keyof typeof AnnouncementTargetScope];
+
+export const AnnouncementAttachmentKind = {
+  image: 'image',
+  pdf: 'pdf',
+} as const;
+export type AnnouncementAttachmentKind =
+  (typeof AnnouncementAttachmentKind)[keyof typeof AnnouncementAttachmentKind];
+
+export const FeedbackSnippetCategory = {
+  encouragement: 'encouragement',
+  pronunciation: 'pronunciation',
+  grammar: 'grammar',
+  vocabulary: 'vocabulary',
+  general: 'general',
+} as const;
+export type FeedbackSnippetCategory =
+  (typeof FeedbackSnippetCategory)[keyof typeof FeedbackSnippetCategory];
+
+export const SkillTag = {
+  listening: 'listening',
+  speaking: 'speaking',
+  reading: 'reading',
+  writing: 'writing',
+  vocabulary: 'vocabulary',
+  grammar: 'grammar',
+} as const;
+export type SkillTag = (typeof SkillTag)[keyof typeof SkillTag];
+
+export const WeeklySummaryDeliveryStatus = {
+  sent: 'sent',
+  skipped: 'skipped',
+  failed: 'failed',
+} as const;
+export type WeeklySummaryDeliveryStatus =
+  (typeof WeeklySummaryDeliveryStatus)[keyof typeof WeeklySummaryDeliveryStatus];
 

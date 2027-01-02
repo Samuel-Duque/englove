@@ -87,6 +87,16 @@ export function GroupsTab({
             </button>
           </div>
         </div>
+
+        {effectiveGroupId && (
+          <Link
+            href={`/grupos/${encodeURIComponent(effectiveGroupId)}?tab=calificaciones`}
+            className={styles.gradebookLink}
+            data-testid="stats-group-open-gradebook"
+          >
+            Abrir sábana de calificaciones
+          </Link>
+        )}
       </section>
 
       {groupData && (

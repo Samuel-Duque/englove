@@ -2,7 +2,9 @@
 
 import React from 'react';
 import { Plus, Scale, Trash2 } from 'lucide-react';
+import type { ActivityMediaSupport } from '@upward-english/shared';
 import { formatBlankPrompt } from '../../../../lib/blank-prompt';
+import { ActivityMediaSupportPicker } from './ActivityMediaSupportPicker';
 import { FormSentenceItem } from './types';
 import styles from '../activity-editor.module.css';
 
@@ -32,6 +34,12 @@ export interface FillBlankExamEditorProps {
   onOptionTextChange: (itemIdx: number, blankIdx: number, optIdx: number, text: string) => void;
   onCorrectOptionChange: (itemIdx: number, blankIdx: number, optId: string) => void;
   onExplanationChange?: (itemIdx: number, explanation: string) => void;
+  activityId?: string;
+  headerMedia?: ActivityMediaSupport;
+  onHeaderMediaChange?: (next: ActivityMediaSupport | undefined) => void;
+  onItemMediaChange?: (itemIdx: number, next: ActivityMediaSupport | undefined) => void;
+  totalImagesCount?: number;
+  totalAudiosCount?: number;
 }
 
 export function FillBlankExamEditor({
@@ -56,6 +64,12 @@ export function FillBlankExamEditor({
   onOptionTextChange,
   onCorrectOptionChange,
   onExplanationChange,
+  activityId,
+  headerMedia,
+  onHeaderMediaChange,
+  onItemMediaChange,
+  totalImagesCount = 0,
+  totalAudiosCount = 0,
 }: FillBlankExamEditorProps) {
   const prefix = isExam ? 'exam' : 'fb';
 
@@ -79,6 +93,19 @@ export function FillBlankExamEditor({
           className={styles.input}
         />
       </div>
+
+      {onHeaderMediaChange && (
+        <ActivityMediaSupportPicker
+          idPrefix={`${prefix}-header`}
+          label="Apoyo multimedia de la actividad (opcional)"
+          activityId={activityId}
+          value={headerMedia}
+          onChange={onHeaderMediaChange}
+          totalImagesCount={totalImagesCount}
+          totalAudiosCount={totalAudiosCount}
+          showGlobalCounter={true}
+        />
+      )}
 
       {isExam ? (
         <div className={styles.examWeightBar}>
@@ -312,6 +339,18 @@ export function FillBlankExamEditor({
               </div>
             ))}
           </div>
+
+          {onItemMediaChange && (
+            <ActivityMediaSupportPicker
+              idPrefix={`${prefix}-item-${idx}`}
+              label={`Apoyo multimedia para oración ${idx + 1} (opcional)`}
+              activityId={activityId}
+              value={item.media}
+              onChange={(next) => onItemMediaChange(idx, next)}
+              totalImagesCount={totalImagesCount}
+              totalAudiosCount={totalAudiosCount}
+            />
+          )}
 
           {onExplanationChange && (
             <div className={styles.field}>

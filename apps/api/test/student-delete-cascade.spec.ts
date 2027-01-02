@@ -292,7 +292,7 @@ describe('SPEC-05: Baja atómica de estudiante (Decisión 103, Q-04, ENG-070)', 
           student_id: studentId,
           status: { not: 'deleted' },
         }),
-        data: { status: 'pending_delete' },
+        data: { status: 'pending_delete', is_portfolio_highlight: false },
       }),
     );
     expect(mockPrisma.mediaAsset.update).toHaveBeenCalledWith(
@@ -343,7 +343,7 @@ describe('SPEC-05: Baja atómica de estudiante (Decisión 103, Q-04, ENG-070)', 
         student_id: studentId,
         status: { not: 'deleted' },
       },
-      data: { status: 'pending_delete' },
+      data: { status: 'pending_delete', is_portfolio_highlight: false },
     });
     expect(mockMediaService.deleteFile).toHaveBeenCalledTimes(1);
     expect(mockMediaService.deleteFile).toHaveBeenCalledWith(

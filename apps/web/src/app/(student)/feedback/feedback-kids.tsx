@@ -3,8 +3,9 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronDown, Square, Star, Volume2 } from 'lucide-react';
-import type { StudentFeedbackItemView } from '@upward-english/shared';
+import { ActivityType, type StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
+import { FeedbackAudioPlayer } from '../../../components/feedback-audio-player';
 import { AccessibleModal } from '../../../components/ui/modal';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './feedback-kids.module.css';
@@ -70,6 +71,17 @@ export function FeedbackKids({
   const canListen = useSyncExternalStore(subscribeToVoices, hasSpeechVoices, () => false);
   const playback = useRef<SpeechSynthesisUtterance | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [audioPauseSignal, setAudioPauseSignal] = useState(0);
+
+  const stopSpeech = () => {
+    if (playback.current) {
+      playback.current = null;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setPlayingId(null);
+  };
 
   useEffect(() => () => {
     if (playback.current) {
@@ -86,6 +98,9 @@ export function FeedbackKids({
       setPlayingId(null);
       return;
     }
+
+    // Pause any active teacher voice note before starting TTS
+    setAudioPauseSignal((prev) => prev + 1);
 
     const utterance = new SpeechSynthesisUtterance(comment);
     utterance.lang = 'es-CO';
@@ -130,10 +145,11 @@ export function FeedbackKids({
       )}
 
       {items.map((item) => {
-        const { assignmentId, latestAttempt, attempts, explanations } = item;
+        const { assignmentId, latestAttempt, attempts, explanations, transcript } = item;
         const explanationEntries = explanations
           ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
           : [];
+        const trimmedTranscript = transcript?.trim() || '';
         const comment = latestAttempt.comment;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
@@ -180,6 +196,16 @@ export function FeedbackKids({
                 <p className={styles.kind}>Sin comentario personalizado para esta entrega.</p>
               )}
 
+              {latestAttempt.teacherAudio && (
+                <FeedbackAudioPlayer
+                  attemptId={latestAttempt.id}
+                  teacherAudio={latestAttempt.teacherAudio}
+                  variant="kids"
+                  pauseSignal={audioPauseSignal}
+                  onPlaybackStart={stopSpeech}
+                />
+              )}
+
               {latestAttempt.stickers.length > 0 && (
                 <div>
                   <p><strong>Stickers recibidos</strong></p>
@@ -194,18 +220,67 @@ export function FeedbackKids({
                 </div>
               )}
 
+              {latestAttempt.rubricBreakdown && latestAttempt.rubricBreakdown.length > 0 && (
+                <div
+                  className={styles.rubricBreakdownBox}
+                  data-testid="student-feedback-rubric-breakdown"
+                >
+                  <p><strong>Cómo te fue en cada parte</strong></p>
+                  <ul className={styles.rubricBreakdownList} role="list">
+                    {latestAttempt.rubricBreakdown.map((entry) => (
+                      <li
+                        key={entry.criterionId}
+                        className={styles.rubricBreakdownItem}
+                        data-testid="student-feedback-rubric-criterion"
+                      >
+                        <div className={styles.rubricBreakdownHeader}>
+                          <strong>{entry.criterionTitle}</strong>
+                          <span className={styles.rubricBreakdownBadge}>{entry.levelLabel}</span>
+                        </div>
+                        {entry.levelDescription && (
+                          <p className={styles.rubricBreakdownDesc}>{entry.levelDescription}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {explanationEntries.length > 0 && (
                 <div className={styles.explanationsBox}>
                   <p><strong>¿Por qué? · Explicación de respuestas</strong></p>
                   <ul className={styles.explanationsList} role="list">
                     {explanationEntries.map(([exItemId, exText], exIdx) => (
                       <li key={exItemId}>
-                        {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                        {explanationEntries.length > 1 ? (
+                          <strong>
+                            {item.activityType === ActivityType.listening ? 'Pregunta' : 'Oración'}{' '}
+                            {exIdx + 1}:{' '}
+                          </strong>
+                        ) : null}
                         {exText}
                       </li>
                     ))}
                   </ul>
                 </div>
+              )}
+
+              {trimmedTranscript && (
+                <details className={styles.explanationsBox}>
+                  <summary
+                    data-testid="student-listening-transcript-toggle"
+                    className="cursor-pointer font-bold min-h-12 flex items-center"
+                  >
+                    Ver transcripción del audio
+                  </summary>
+                  <p
+                    data-testid="student-listening-transcript-content"
+                    lang="en"
+                    className="mt-2 whitespace-pre-wrap"
+                  >
+                    {trimmedTranscript}
+                  </p>
+                </details>
               )}
 
               {item.hasAvailableRetry && (
@@ -252,6 +327,29 @@ export function FeedbackKids({
                             <Stars count={attempt.stars} />
                           </p>
                           {attempt.comment && <p className={styles.commentText}>{attempt.comment}</p>}
+                          {attempt.rubricBreakdown && attempt.rubricBreakdown.length > 0 && (
+                            <ul className={styles.rubricBreakdownList} role="list">
+                              {attempt.rubricBreakdown.map((entry) => (
+                                <li key={entry.criterionId} className={styles.rubricBreakdownItem}>
+                                  <div className={styles.rubricBreakdownHeader}>
+                                    <strong>{entry.criterionTitle}</strong>
+                                    <span className={styles.rubricBreakdownBadge}>
+                                      {entry.levelLabel}
+                                    </span>
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {attempt.teacherAudio && (
+                            <FeedbackAudioPlayer
+                              attemptId={attempt.id}
+                              teacherAudio={attempt.teacherAudio}
+                              variant="kids"
+                              pauseSignal={audioPauseSignal}
+                              onPlaybackStart={stopSpeech}
+                            />
+                          )}
                         </li>
                       );
                     })}

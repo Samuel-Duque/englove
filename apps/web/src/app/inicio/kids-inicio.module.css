@@ -109,6 +109,7 @@
 .strip[data-activity="fill_blank"] { background: var(--surface-soft-orange); color: #872e06; }
 .strip[data-activity="open_question"] { background: var(--surface-soft-yellow); color: #543200; }
 .strip[data-activity="exam"] { background: var(--surface-soft-exam); color: #6b2809; }
+.strip[data-activity="listening"] { background: #e8f3ff; color: #163d6b; }
 .cardBody { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
 .cardHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
 .cardHeading h3 { font: 700 1.22rem/1.2 var(--font-upward-display), sans-serif; margin-bottom: 4px; }
@@ -232,4 +233,20 @@
   border-radius: var(--radius-btn);
   background: var(--surface-2);
   border: 1.5px solid var(--border-soft);
+}
+
+.unitBadge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.25rem 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-control, #9a7b5c);
+  background: var(--surface-2, #fff4d6);
+  color: var(--ink-primary, #2b150a);
+  font-size: 0.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }

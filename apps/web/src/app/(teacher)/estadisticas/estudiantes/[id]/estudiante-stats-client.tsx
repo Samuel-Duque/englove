@@ -13,6 +13,8 @@ import {
 import { apiFetch, ApiError } from "../../../../../lib/api";
 import { POLLING_INTERVAL_MS } from "../../../../../lib/query-client";
 import { ACTIVITY_TYPE_LABELS as activityLabels } from "../../../../../lib/activity-labels";
+import { SkillMasterySection } from "./SkillMasterySection";
+import { TeacherVoicePortfolioSection } from "./TeacherVoicePortfolioSection";
 import styles from "./estudiante-stats.module.css";
 
 const weekStatuses = {
@@ -330,6 +332,7 @@ export function EstudianteStatsClient({ studentId }: { studentId: string }) {
             </option>
             <option value="speaking">{activityLabels.speaking}</option>
             <option value="exam">{activityLabels.exam}</option>
+            <option value="listening">{activityLabels.listening}</option>
           </select>
         </div>
         <div>
@@ -530,7 +533,14 @@ export function EstudianteStatsClient({ studentId }: { studentId: string }) {
                 )}
               </div>
             )}
+
+            <SkillMasterySection
+              skillMastery={data?.skillMastery ?? []}
+              passingScore={performance.passingScore}
+            />
           </section>
+
+          <TeacherVoicePortfolioSection studentId={studentId} />
 
           <section
             className={styles.section}

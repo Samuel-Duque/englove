@@ -4,6 +4,8 @@ import {
   FillBlankAnswerKey,
   ExamConfig,
   ExamAnswerKey,
+  ListeningConfig,
+  ListeningAnswerKey,
   GameConfig,
   GameAnswerKey,
   GameMechanic,
@@ -201,6 +203,48 @@ export class ScoringService {
       durationSeconds < minPlausibleSeconds
     ) {
       // guardrails-ignore G-C06: flag de negocio implausible_duration segun SPEC-05 RF-10
+      flags.push('implausible_duration');
+    }
+
+    return { score, fraction, correction, flags };
+  }
+
+  /**
+   * Calculates score for listening activity (SPEC-23 RF-4, Decisión 166).
+   * Equal weight per question; omitted questions receive 0 and stay in denominator.
+   */
+  calculateListening(
+    config: ListeningConfig,
+    answerKey: ListeningAnswerKey,
+    userAnswers: Record<string, unknown> = {},
+    durationSeconds?: number,
+    minPlausibleSeconds?: number,
+  ): ScoreCalculationResult {
+    const correction: Record<string, { correct: boolean }> = {};
+    const flags: string[] = [];
+
+    const totalQuestions = config.questions.length;
+    let correctQuestions = 0;
+
+    for (const question of config.questions) {
+      const expected = answerKey.questions[question.id];
+      const submitted = typeof userAnswers[question.id] === 'string' ? userAnswers[question.id] : undefined;
+      const isCorrect = submitted !== undefined && expected !== undefined && submitted === expected;
+      if (isCorrect) {
+        correctQuestions += 1;
+      }
+      correction[question.id] = { correct: Boolean(isCorrect) };
+    }
+
+    const fraction = totalQuestions > 0 ? correctQuestions / totalQuestions : 0;
+    const score = this.fractionToScore(fraction);
+
+    if (
+      durationSeconds !== undefined &&
+      minPlausibleSeconds !== undefined &&
+      durationSeconds < minPlausibleSeconds
+    ) {
+      // guardrails-ignore G-C06: flag de negocio implausible_duration segun SPEC-05 RF-10 y SPEC-23 RF-4
       flags.push('implausible_duration');
     }
 

@@ -13,9 +13,11 @@ import {
   ParseUUIDPipe,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
 import { AttemptsService } from '../attempts/attempts.service';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
@@ -23,11 +25,13 @@ import {
   CreateActivityDto,
   UpdateActivityDto,
   ActivityQueryDto,
+  ConvertGameMechanicDto,
 } from './dto/activities.dto';
 import {
   Role,
   ActivityEditor,
   ActivityListResponse,
+  ConvertGameMechanicResponse,
   RuntimeView,
 } from '@upward-english/shared';
 
@@ -48,6 +52,7 @@ export class ActivitiesController {
   constructor(
     private readonly activitiesService: ActivitiesService,
     private readonly attemptsService: AttemptsService,
+    @Optional() private readonly rateLimiterService?: RateLimiterService,
   ) {}
 
   @Post(':id/attempts')
@@ -120,6 +125,17 @@ export class ActivitiesController {
     @Param('id', uuidPipe) id: string,
   ): Promise<ActivityEditor> {
     return this.activitiesService.duplicateActivity(user.organizationId, user.id, id);
+  }
+
+  @Post(':id/convert-mechanic')
+  @HttpCode(HttpStatus.CREATED)
+  async convertGameMechanic(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+    @Body() dto: ConvertGameMechanicDto,
+  ): Promise<ConvertGameMechanicResponse> {
+    this.rateLimiterService?.check(`activity-convert:${user.id}`, 20, 60 * 1000);
+    return this.activitiesService.convertGameMechanic(user.organizationId, user.id, id, dto);
   }
 
   @Post(':id/archive')

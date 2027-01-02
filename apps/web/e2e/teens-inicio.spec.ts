@@ -279,8 +279,8 @@ test('Plan 0 y Plan 1 Teens: base compartida, /inicio responsive, estados, naveg
   const filterGroup = main.getByRole('group', { name: 'Filtrar actividades' });
   await filterGroup.getByRole('button', { name: /Por hacer \(3\)/ }).click();
   await expect(main.locator('article')).toHaveCount(3);
-  await filterGroup.getByRole('button', { name: /Entregadas \(2\)/ }).click();
-  await expect(main.locator('article')).toHaveCount(2);
+  await filterGroup.getByRole('button', { name: /Entregadas \(1\)/ }).click();
+  await expect(main.locator('article')).toHaveCount(1);
   await filterGroup.getByRole('button', { name: /Todas \(4\)/ }).click();
   await expect(main.locator('article')).toHaveCount(4);
 

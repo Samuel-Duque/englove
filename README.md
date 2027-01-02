@@ -170,7 +170,7 @@ upward-english/
 │ ├── architecture-overview.md# Especificación técnica exhaustiva de la arquitectura del sistema
 │ ├── sdd-process.md # Manual del proceso Spec-Driven Development
 │ └── taskboard.md # Tablero de tareas del proyecto
-├── specs/ # Especificaciones formales por capacidad (SPEC-01 a SPEC-12 Verificadas; SPEC-13 y SPEC-14 Implementadas)
+├── specs/ # Especificaciones formales por capacidad (SPEC-01 a SPEC-12 Verificadas; SPEC-13 a SPEC-25 Implementadas)
 ├── tooling/ # Configuraciones transversales compartidas (tsconfig, eslint, prettier)
 ├── docker-compose.yml # Configuración de contenedores locales (PostgreSQL 18, MinIO S3 y Mailpit SMTP)
 ├── package.json # Scripts globales y dependencias de la raíz del monorepo
@@ -342,9 +342,9 @@ Para conocer en detalle el proceso y las especificaciones activas:
 - [Índice formal de especificaciones](./specs/README.md)
 - [Tablero de control de tareas](./planning/taskboard.md)
 
-### Estado del proyecto al 16 de diciembre de 2026
+### Estado del proyecto al 27 de diciembre de 2026
 
-Las doce primeras especificaciones (`SPEC-01` a `SPEC-12`) figuran como `Verificada` y todas las etapas del piloto (1–12, incluido el Hito H4 de lanzamiento) y la Etapa 13 (`SPEC-12`) quedaron cerradas. La plataforma opera en **`https://upwardenglish.app`** con contenido inicial (`ENG-135`) y alumnos reales (`ENG-139`). En `work/desarrollo` quedaron además implementadas [`SPEC-13`](./specs/SPEC-13-inicio-de-sesion-con-google.md) (Google OAuth + PKCE) y [`SPEC-14`](./specs/SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) (experiencia audiovisual y multimedia de microjuegos) en estado `Implementada`, junto con la corrección `PROP-S11-02` en `SPEC-04`; quedan pendientes el texto definitivo de **Términos y Condiciones** (`apps/web/src/app/(public)/terminos/page.tsx`) y las validaciones manuales en producción/dispositivos reales para promover `SPEC-13` y `SPEC-14` a `Verificada`.
+Las doce primeras especificaciones (`SPEC-01` a `SPEC-12`) figuran como `Verificada` y todas las etapas del piloto (1–12, incluido el Hito H4 de lanzamiento) y las etapas post-lanzamiento 13–26 (`ENG-170` a `ENG-305`, `241/241` tareas en `Hecho`) están implementadas. La plataforma opera en **`https://upwardenglish.app`** con contenido inicial (`ENG-135`), alumnos reales (`ENG-139`), **6 tipos de actividad** (`fill_blank`, `open_question`, `speaking`, `game`, `exam`, `listening`) y **38 modelos Prisma** (`37` tablas de tenant + `Organization`). En `work/desarrollo` figuran en estado `Implementada` las especificaciones [`SPEC-13`](./specs/SPEC-13-inicio-de-sesion-con-google.md) a [`SPEC-25`](./specs/SPEC-25-resumenes-semanales-a-acudientes.md), pendientes de validación manual en dispositivos reales (Safari iOS / Android Chrome), Excel `es-CO` (`SPEC-17`), correo real (`SPEC-25`), activación de credenciales Google OAuth (`SPEC-13`) y texto definitivo de **Términos y Condiciones** (`apps/web/src/app/(public)/terminos/page.tsx`).
 
 | Versión / Rama | Evidencia |
 | --- | --- |

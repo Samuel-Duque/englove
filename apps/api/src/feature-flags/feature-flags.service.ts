@@ -1,4 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP,
+  DEFAULT_WEEKLY_GOAL_ACTIONS,
+  MAX_GUARDIAN_SUMMARY_DAILY_CAP,
+  MAX_WEEKLY_GOAL_ACTIONS,
+  MIN_GUARDIAN_SUMMARY_DAILY_CAP,
+  MIN_WEEKLY_GOAL_ACTIONS,
+} from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 export class ConfigurationError extends Error {
@@ -11,6 +19,8 @@ export class ConfigurationError extends Error {
 export interface OrganizationFlags {
   games: boolean;
   extra_content: boolean;
+  announcements: boolean;
+  guardian_summaries: boolean;
 }
 
 export interface OrganizationParameters {
@@ -18,6 +28,8 @@ export interface OrganizationParameters {
   retention_days: number;
   pending_upload_ttl_days: number;
   ungraded_reminder_days: number;
+  weekly_goal_actions: number;
+  guardian_summary_daily_cap: number;
 }
 
 export interface OrganizationConfiguration {
@@ -58,6 +70,8 @@ export class FeatureFlagsService {
 
     const gamesRow = flags.find((f) => f.key === 'games');
     const extraContentRow = flags.find((f) => f.key === 'extra_content');
+    const announcementsRow = flags.find((f) => f.key === 'announcements');
+    const weeklySummariesRow = flags.find((f) => f.key === 'guardian_summaries');
 
     if (!gamesRow || !extraContentRow) {
       throw new ConfigurationError(
@@ -89,16 +103,41 @@ export class FeatureFlagsService {
       throw new ConfigurationError(`Parámetros organizacionales inválidos en games.config`);
     }
 
+    const rawWeeklyGoal = gamesConfig.weekly_goal_actions;
+    const weeklyGoalActions =
+      typeof rawWeeklyGoal === 'number' &&
+      Number.isInteger(rawWeeklyGoal) &&
+      rawWeeklyGoal >= MIN_WEEKLY_GOAL_ACTIONS &&
+      rawWeeklyGoal <= MAX_WEEKLY_GOAL_ACTIONS
+        ? rawWeeklyGoal
+        : DEFAULT_WEEKLY_GOAL_ACTIONS;
+
+    const rawDailyCap =
+      weeklySummariesRow && isRecord(weeklySummariesRow.config)
+        ? weeklySummariesRow.config.daily_cap
+        : undefined;
+    const guardianSummaryDailyCap =
+      typeof rawDailyCap === 'number' &&
+      Number.isInteger(rawDailyCap) &&
+      rawDailyCap >= MIN_GUARDIAN_SUMMARY_DAILY_CAP &&
+      rawDailyCap <= MAX_GUARDIAN_SUMMARY_DAILY_CAP
+        ? rawDailyCap
+        : DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP;
+
     return {
       flags: {
         games: Boolean(gamesRow.enabled),
         extra_content: Boolean(extraContentRow.enabled),
+        announcements: announcementsRow ? Boolean(announcementsRow.enabled) : true,
+        guardian_summaries: weeklySummariesRow ? Boolean(weeklySummariesRow.enabled) : false,
       },
       config: {
         passing_score: passingScore,
         retention_days: retentionDays,
         pending_upload_ttl_days: pendingUploadTtlDays,
         ungraded_reminder_days: ungradedReminderDays,
+        weekly_goal_actions: weeklyGoalActions,
+        guardian_summary_daily_cap: guardianSummaryDailyCap,
       },
     };
   }
@@ -147,6 +186,196 @@ export class FeatureFlagsService {
         key: 'extra_content',
         enabled,
         config: {},
+      },
+    });
+
+    return this.getConfiguration(organizationId);
+  }
+
+  /**
+   * Conmuta el feature flag announcements para una organización (SPEC-16 RF-11, decisión 159).
+   */
+  async updateAnnouncementsFlag(
+    organizationId: string,
+    enabled: boolean,
+  ): Promise<{ key: 'announcements'; enabled: boolean }> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    await this.prisma.featureFlag.upsert({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'announcements',
+        },
+      },
+      update: {
+        enabled,
+      },
+      create: {
+        organization_id: organizationId,
+        key: 'announcements',
+        enabled,
+        config: {},
+      },
+    });
+
+    return { key: 'announcements', enabled };
+  }
+
+  /**
+   * Actualiza exclusivamente weekly_goal_actions dentro de games.config (SPEC-21 RF-3, decisión 164).
+   * Preserva games.enabled y los 4 parámetros canónicos intactos.
+   */
+  async updateWeeklyGoalActions(
+    organizationId: string,
+    weeklyGoalActions: number,
+  ): Promise<OrganizationConfiguration> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    if (
+      typeof weeklyGoalActions !== 'number' ||
+      !Number.isInteger(weeklyGoalActions) ||
+      weeklyGoalActions < MIN_WEEKLY_GOAL_ACTIONS ||
+      weeklyGoalActions > MAX_WEEKLY_GOAL_ACTIONS
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `La meta semanal debe ser un número entero entre ${MIN_WEEKLY_GOAL_ACTIONS} y ${MAX_WEEKLY_GOAL_ACTIONS}`,
+      });
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    const gamesRow = await this.prisma.featureFlag.findFirst({
+      where: {
+        organization_id: organizationId,
+        key: 'games',
+      },
+    });
+
+    if (!gamesRow || !isRecord(gamesRow.config)) {
+      throw new ConfigurationError(
+        `Configuración incompleta para organización ${organizationId}: fila games inválida`,
+      );
+    }
+
+    const nextConfig: Record<string, string | number | boolean | null> = {};
+    for (const [k, v] of Object.entries(gamesRow.config)) {
+      if (
+        typeof v === 'string' ||
+        typeof v === 'number' ||
+        typeof v === 'boolean' ||
+        v === null
+      ) {
+        nextConfig[k] = v;
+      }
+    }
+    nextConfig.weekly_goal_actions = weeklyGoalActions;
+
+    await this.prisma.featureFlag.update({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'games',
+        },
+      },
+      data: {
+        config: nextConfig,
+      },
+    });
+
+    return this.getConfiguration(organizationId);
+  }
+
+  /**
+   * Actualiza el flag global guardian_summaries y su daily_cap (SPEC-25 RF-6, Decisión 168).
+   * Preserva el resto de filas y parámetros organizacionales intactos.
+   */
+  async updateGuardianSummariesFlag(
+    organizationId: string,
+    enabled: boolean,
+    dailyCap?: number,
+  ): Promise<OrganizationConfiguration> {
+    if (!organizationId) {
+      throw new ConfigurationError('organizationId is required');
+    }
+
+    if (
+      dailyCap !== undefined &&
+      (typeof dailyCap !== 'number' ||
+        !Number.isInteger(dailyCap) ||
+        dailyCap < MIN_GUARDIAN_SUMMARY_DAILY_CAP ||
+        dailyCap > MAX_GUARDIAN_SUMMARY_DAILY_CAP)
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `El tope diario debe ser un número entero entre ${MIN_GUARDIAN_SUMMARY_DAILY_CAP} y ${MAX_GUARDIAN_SUMMARY_DAILY_CAP}`,
+      });
+    }
+
+    const org = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+    });
+
+    if (!org) {
+      throw new ConfigurationError(`Organization not found: ${organizationId}`);
+    }
+
+    const existingRow = await this.prisma.featureFlag.findFirst({
+      where: {
+        organization_id: organizationId,
+        key: 'guardian_summaries',
+      },
+    });
+
+    const existingCap =
+      existingRow && isRecord(existingRow.config) ? existingRow.config.daily_cap : undefined;
+    const nextDailyCap =
+      dailyCap !== undefined
+        ? dailyCap
+        : typeof existingCap === 'number' &&
+            Number.isInteger(existingCap) &&
+            existingCap >= MIN_GUARDIAN_SUMMARY_DAILY_CAP &&
+            existingCap <= MAX_GUARDIAN_SUMMARY_DAILY_CAP
+          ? existingCap
+          : DEFAULT_GUARDIAN_SUMMARY_DAILY_CAP;
+
+    await this.prisma.featureFlag.upsert({
+      where: {
+        organization_id_key: {
+          organization_id: organizationId,
+          key: 'guardian_summaries',
+        },
+      },
+      update: {
+        enabled,
+        config: { daily_cap: nextDailyCap },
+      },
+      create: {
+        organization_id: organizationId,
+        key: 'guardian_summaries',
+        enabled,
+        config: { daily_cap: nextDailyCap },
       },
     });
 

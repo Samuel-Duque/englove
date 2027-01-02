@@ -87,6 +87,8 @@ export function NuevaAsignacionClient() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const preselectedActivityId = searchParams.get('activityId')?.trim().toLowerCase() ?? '';
+  const preselectedGroupId = searchParams.get('groupId')?.trim() ?? '';
+  const preselectedGroupAppliedRef = useRef(false);
 
   const activitiesQuery = useQuery({
     queryKey: PUBLISHED_ACTIVITIES_ALL_QUERY_KEY,
@@ -169,6 +171,17 @@ export function NuevaAsignacionClient() {
   const [dueEdited, setDueEdited] = useState<boolean>(false);
   const [politeAnnouncement, setPoliteAnnouncement] = useState<string>('');
   const errorAlertRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (preselectedGroupAppliedRef.current || !preselectedGroupId || !groupsQuery.isSuccess) {
+      return;
+    }
+    preselectedGroupAppliedRef.current = true;
+    const match = (groupsQuery.data?.items ?? []).find((g) => g.id === preselectedGroupId);
+    if (match) {
+      setSelectedGroupIds((prev) => (prev.includes(match.id) ? prev : [...prev, match.id]));
+    }
+  }, [preselectedGroupId, groupsQuery.isSuccess, groupsQuery.data]);
 
   const showError = (msg: string) => {
     setFormError(msg);
@@ -523,9 +536,9 @@ export function NuevaAsignacionClient() {
       <aside className={styles.callout} aria-label="Regla de microjuegos">
         <Info size={18} strokeWidth={1.75} className={styles.calloutIcon} aria-hidden="true" />
         <p className={styles.calloutText}>
-          Solo aparecen los 4 tipos evaluables (Completar espacios, Pregunta abierta,
-          Expresión oral y Examen). Los <strong>microjuegos</strong> no aparecen aquí
-          porque al publicarse quedan abiertos 24/7 para práctica autónoma.
+          Solo aparecen los 5 tipos evaluables (Completar espacios, Pregunta abierta,
+          Expresión oral, Examen y Comprensión auditiva). Los <strong>microjuegos</strong> no
+          aparecen aquí porque al publicarse quedan abiertos 24/7 para práctica autónoma.
         </p>
       </aside>
 
@@ -633,6 +646,7 @@ export function NuevaAsignacionClient() {
                   <option value={ActivityType.open_question}>Pregunta abierta</option>
                   <option value={ActivityType.speaking}>Expresión oral (Speaking)</option>
                   <option value={ActivityType.exam}>Examen</option>
+                  <option value={ActivityType.listening}>Comprensión auditiva (Listening)</option>
                 </select>
               </div>
             </div>

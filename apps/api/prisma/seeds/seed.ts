@@ -1,5 +1,6 @@
 import { Role } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { DEFAULT_FEEDBACK_SNIPPETS } from '@upward-english/shared';
 import { getPrisma } from './client';
 
 export async function seedMinimal() {
@@ -84,6 +85,40 @@ export async function seedMinimal() {
     },
   });
 
+  await prisma.featureFlag.upsert({
+    where: {
+      organization_id_key: {
+        organization_id: org.id,
+        key: 'announcements',
+      },
+    },
+    update: {},
+    create: {
+      organization_id: org.id,
+      key: 'announcements',
+      enabled: true,
+      config: {},
+    },
+  });
+
+  await prisma.featureFlag.upsert({
+    where: {
+      organization_id_key: {
+        organization_id: org.id,
+        key: 'guardian_summaries',
+      },
+    },
+    update: {},
+    create: {
+      organization_id: org.id,
+      key: 'guardian_summaries',
+      enabled: false,
+      config: {
+        daily_cap: 50,
+      },
+    },
+  });
+
   // Badge rules (canonical initial rules: RF-17, ENG-068)
   const initialBadgeRules = [
     {
@@ -148,6 +183,24 @@ export async function seedMinimal() {
         rule: bRule.rule,
         active: true,
       },
+    });
+  }
+
+  // SPEC-20 RF-2 / Decisión 163: banco inicial idempotente de 8 frases rápidas (DEC-PED-04)
+  // Solo se insertan si la organización aún tiene 0 frases registradas.
+  const existingSnippetsCount = await prisma.feedbackSnippet.count({
+    where: { organization_id: org.id },
+  });
+
+  if (existingSnippetsCount === 0) {
+    await prisma.feedbackSnippet.createMany({
+      data: DEFAULT_FEEDBACK_SNIPPETS.map((snippet, index) => ({
+        organization_id: org.id,
+        category: snippet.category,
+        text: snippet.text,
+        position: index,
+        created_by: teacher.id,
+      })),
     });
   }
 

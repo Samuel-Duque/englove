@@ -107,6 +107,86 @@
   overflow-wrap: anywhere;
 }
 
+.skillTagsFieldset {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border: 2px dashed var(--border-dashed);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  min-width: 0;
+}
+
+.skillTagsLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.skillTagsCounter {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.skillTagsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skillTagButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-brand);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+@media (pointer: coarse) {
+  .skillTagButton {
+    min-height: 48px;
+  }
+}
+
+.skillTagButton:hover:not(:disabled) {
+  background: var(--accent-primary-soft);
+}
+
+.skillTagButton[data-selected='true'],
+.skillTagButton[data-selected='true']:hover:not(:disabled) {
+  background: var(--accent-primary);
+  border-color: var(--border-strong);
+  color: #ffffff;
+}
+
+.skillTagButton[data-selected='true']:hover:not(:disabled) {
+  background: var(--accent-primary-hover);
+}
+
+.skillTagButton:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
 /* Cabecera editorial */
 .headerBlock {
   display: grid;
@@ -843,6 +923,41 @@
 .inlineAccentButton:hover:not(:disabled) {
   background: var(--accent-primary-soft);
   border-color: var(--accent-primary);
+}
+
+.rubricToggleActive,
+.rubricToggleInactive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--compact-height);
+  padding: 6px 14px;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-upward-display), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.rubricToggleActive {
+  border: 2px solid var(--accent-primary);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
+  box-shadow: 0 2px 0 var(--accent-primary);
+}
+
+.rubricToggleInactive {
+  border: 1px solid var(--border-control);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+}
+
+.rubricToggleInactive:hover:not(:disabled) {
+  background: var(--bg-canvas);
+  border-color: var(--border-brand);
+  color: var(--ink-primary);
 }
 
 .inlineDangerButton,

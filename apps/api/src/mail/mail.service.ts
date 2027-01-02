@@ -10,6 +10,7 @@ export interface SendMailOptions {
   to: string;
   variables: Record<string, unknown>;
   idempotencyKey?: string;
+  headers?: Record<string, string>;
 }
 
 export type MailDeliveryStatus = 'logged' | 'accepted' | 'skipped' | 'failed';
@@ -41,6 +42,10 @@ export class MailService {
     }
   }
 
+  private sanitizeHeaderLine(value: string): string {
+    return value.replace(/[\r\n]+/g, ' ').trim();
+  }
+
   private sendSmtpLocal(params: {
     from: string;
     to: string;
@@ -49,6 +54,7 @@ export class MailService {
     text: string;
     template: string;
     idempotencyKey?: string;
+    headers?: Record<string, string>;
   }): Promise<SendMailResult> {
     return new Promise((resolve) => {
       const socket = net.createConnection({ host: this.smtpHost, port: this.smtpPort });
@@ -114,11 +120,22 @@ export class MailService {
           const sanitizedSubject = params.subject.replace(/[\r\n]+/g, ' ').trim();
           const encodedSubject = `=?UTF-8?B?${Buffer.from(sanitizedSubject, 'utf8').toString('base64')}?=`;
           const dotStuff = (body: string) => body.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
+          const customHeaderLines: string[] = [];
+          if (params.headers) {
+            for (const [headerName, headerValue] of Object.entries(params.headers)) {
+              const safeName = this.sanitizeHeaderLine(headerName).replace(/:/g, '');
+              const safeValue = this.sanitizeHeaderLine(headerValue);
+              if (safeName.length > 0 && safeValue.length > 0) {
+                customHeaderLines.push(`${safeName}: ${safeValue}`);
+              }
+            }
+          }
           const raw = [
             `From: ${params.from}`,
             `To: ${params.to}`,
             `Subject: ${encodedSubject}`,
             `Message-ID: ${msgId}`,
+            ...customHeaderLines,
             'MIME-Version: 1.0',
             `Content-Type: multipart/alternative; boundary="${boundary}"`,
             '',
@@ -157,7 +174,7 @@ export class MailService {
   }
 
   async sendMail(options: SendMailOptions): Promise<SendMailResult> {
-    const { template, to, variables, idempotencyKey } = options;
+    const { template, to, variables, idempotencyKey, headers } = options;
 
     // Special case for teacher pending summary: if zero pendings, skip delivery (RF-16)
     if (template === 'teacher-pending-summary') {
@@ -180,10 +197,22 @@ export class MailService {
         text,
         template,
         idempotencyKey,
+        headers,
       });
     }
 
     try {
+      const sanitizedHeaders: Record<string, string> = {};
+      if (headers) {
+        for (const [name, value] of Object.entries(headers)) {
+          const safeName = this.sanitizeHeaderLine(name).replace(/:/g, '');
+          const safeValue = this.sanitizeHeaderLine(value);
+          if (safeName.length > 0 && safeValue.length > 0) {
+            sanitizedHeaders[safeName] = safeValue;
+          }
+        }
+      }
+
       const res = await this.resendClient.emails.send(
         {
           from: this.mailFrom,
@@ -191,6 +220,7 @@ export class MailService {
           subject,
           html,
           text,
+          ...(Object.keys(sanitizedHeaders).length > 0 ? { headers: sanitizedHeaders } : {}),
         },
         idempotencyKey ? { idempotencyKey } : undefined,
       );

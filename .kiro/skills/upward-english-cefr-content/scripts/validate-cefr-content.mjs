@@ -144,6 +144,11 @@ function collectDetailedZodIssues(shared, type, config, answerKey, isPublishing)
     pushZod('config', shared.OpenQuestionConfigSchema.safeParse(config));
   } else if (type === shared.ActivityType.speaking) {
     pushZod('config', shared.SpeakingConfigSchema.safeParse(config));
+  } else if (type === shared.ActivityType.listening) {
+    pushZod('config', shared.ListeningConfigSchema.safeParse(config));
+    if (answerKey !== undefined && answerKey !== null) {
+      pushZod('answerKey', shared.ListeningAnswerKeySchema.safeParse(answerKey));
+    }
   } else if (type === shared.ActivityType.game) {
     pushZod('config', shared.GameConfigSchema.safeParse(config));
     if (answerKey !== undefined && answerKey !== null) {
@@ -443,6 +448,41 @@ function runPedagogicalChecks(shared, itemWrapper) {
     }
   }
 
+  if (type === shared.ActivityType.listening) {
+    const questions = Array.isArray(config.questions) ? config.questions : [];
+    if (targetSegment === 'kids' && questions.length > 6) {
+      warnings.push(
+        `D1/Edad: ${questions.length} preguntas de listening para Kids puede sobrecargar la atención auditiva (recomendado 3–6).`,
+      );
+    }
+    if (config.maxPlays !== undefined && config.maxPlays !== null) {
+      if (targetSegment === 'kids' && typeof config.maxPlays === 'number' && config.maxPlays < 2) {
+        warnings.push(
+          'D1/Edad: maxPlays=1 en Kids A1–A2 puede generar ansiedad; considera 2–3 o null (ilimitadas).',
+        );
+      }
+    }
+    if (config.showTranscriptAfterClose === true && (!config.transcript || !String(config.transcript).trim())) {
+      warnings.push(
+        'D1: showTranscriptAfterClose=true pero transcript está vacío; agrega la transcripción o desactiva el indicador.',
+      );
+    }
+    questions.forEach((q, idx) => {
+      if (!isRecord(q)) return;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      if (q.kind === 'multiple_choice' && (level === 'B1' || level === 'B2') && opts.length < 3) {
+        warnings.push(
+          `D2: listening questions[${idx}] tiene ${opts.length} opciones en ${level} (recomendado 3–4).`,
+        );
+      }
+      if (!q.explanation || typeof q.explanation !== 'string' || !q.explanation.trim()) {
+        warnings.push(
+          `D5: listening questions[${idx}] no tiene explanation («¿Por qué?») para la revelación posterior al cierre.`,
+        );
+      }
+    });
+  }
+
   return { blocking, warnings };
 }
 
@@ -577,6 +617,15 @@ async function main() {
         ) {
           publicLeakCheckOk = false;
           contractErrors.push('G-C04: toPublicConfig expuso answerKey en una actividad calificada.');
+        }
+        if (
+          act.type === shared.ActivityType.listening &&
+          ('transcript' in publicView || 'showTranscriptAfterClose' in publicView)
+        ) {
+          publicLeakCheckOk = false;
+          contractErrors.push(
+            'SPEC-23 RF-1: toPublicConfig expuso transcript o showTranscriptAfterClose en un intento activo de listening.',
+          );
         }
       } catch (err) {
         const mainMsg = err instanceof Error ? err.message : String(err);

@@ -53,7 +53,7 @@ Para preparar muestras docentes (como `ENG-135` en la Sesión 09) o seeds verifi
 ## 2. Reglas comunes de `CreateActivityDto` y UUIDs
 
 - **`title`**: string obligatorio, **`1..100` caracteres** (`@MinLength(1) @MaxLength(100)`). Recomendación para `/juegos` (`DEC-PED-06`): incluir prefijo o pista de nivel/tema (p. ej. `"A1 · Pet Pairs"` o `"B1 · Phrasal Verbs Sprint"`) porque `/juegos` muestra todos los juegos publicados sin filtro de nivel (`DEC 130`).
-- **`type`**: `"fill_blank" | "open_question" | "speaking" | "game" | "exam"`.
+- **`type`**: `"fill_blank" | "open_question" | "speaking" | "game" | "exam" | "listening"`.
 - **`level`**: `"A1" | "A2" | "B1" | "B2"`.
 - **`expectedDurationSeconds` y `minPlausibleSeconds`**: enteros positivos opcionales (`>= 1`), siempre cumpliendo **`minPlausibleSeconds <= expectedDurationSeconds`** (`resolveActivityDurations`). Si un intento dura menos que `minPlausibleSeconds`, el servidor marca `implausible_duration`.
 - **UUIDs estrictos:** todos los identificadores de ítems, huecos, opciones, oraciones, tokens, objetos, destinos, tarjetas y preguntas usan `z.string().uuid()` (formato estándar `xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx`, hex `0-9a-f`). **Nunca** uses IDs como `"item-1"`, `"b1"`, `"opt-a"` o hex con letras `g-z`: Zod los rechaza de inmediato.
@@ -119,6 +119,15 @@ Para preparar muestras docentes (como `ENG-135` en la Sesión 09) o seeds verifi
   - `exampleUrl?`: URL **`https://...`** válida o **omitido** (no usar `http://`, rutas relativas ni URLs ficticias inválidas; si aún no hay archivo subido en R2, omite `exampleUrl` y deja `teacherGuide.audioModelScript` para que la profesora lo grabe).
   - `minDurationSeconds`: literal **`2`** (cualquier otro número falla `z.literal(2)`).
   - `maxDurationSeconds`: entero **`2..300`** (default `120`; ajustar por nivel: A1 `45–60`, A2 `60–90`, B1 `90–150`, B2 `150–180`).
+
+### 3.5 `listening` (`SPEC-23`, Decisión 166)
+- **`config`** (`ListeningConfigSchema`):
+  - `instructions?`: string (`<= 2000`, sin HTML).
+  - `media?`: `{ audioAssetId?: UUID, imageAssetId?: UUID, imageAlt?: string(<= 200) }`. **`audioAssetId` obligatorio para publicar** (`LISTENING_AUDIO_REQUIRED`); máximo `1` audio y `10` imágenes distintas sumando cabecera y preguntas.
+  - `maxPlays?`: entero `1..10` o `null` (ilimitadas por defecto).
+  - `transcript?`: string (`<= 5000`, sin HTML) + `showTranscriptAfterClose?`: boolean (defecto `false`). Ambos se omiten en `toPublicConfig()`.
+  - `questions`: array (`1..30`) de `{ id: UUID, kind: 'multiple_choice' | 'true_false', prompt: string(1..1000), options: [{ id: UUID, text: string(1..300) }], explanation?: string(<= 1000), media?: { imageAssetId?: UUID, imageAlt?: string } }`. En `true_false` exactamente `2` opciones; en `multiple_choice` `2..6` opciones con textos únicos.
+- **`answerKey`** (`ListeningAnswerKeySchema`, **obligatoria**): `{ "questions": { "<questionId>": "<optionId>" } }` biyectivo.
 
 ---
 

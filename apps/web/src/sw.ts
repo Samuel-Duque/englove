@@ -34,6 +34,8 @@ const serwist: Serwist = new Serwist({
         url.pathname.startsWith("/api/") ||
         url.hostname.includes("r2.cloudflarestorage.com") ||
         url.pathname.includes("/media/") ||
+        url.pathname.includes("/review-audio/") ||
+        url.pathname.includes("/announcement-attachments/") ||
         url.searchParams.has("X-Amz-Signature") ||
         url.searchParams.has("X-Amz-Algorithm"),
       handler: new NetworkOnly(),
@@ -95,6 +97,7 @@ const serwist: Serwist = new Serwist({
         !url.pathname.startsWith("/api/") &&
         !url.hostname.includes("r2.cloudflarestorage.com") &&
         !url.pathname.includes("/media/") &&
+        !url.pathname.includes("/announcement-attachments/") &&
         !url.searchParams.has("X-Amz-Signature") &&
         !url.searchParams.has("X-Amz-Algorithm"),
       handler: new StaleWhileRevalidate({

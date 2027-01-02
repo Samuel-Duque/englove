@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, ChartNoAxesColumn, ClipboardList, FileCheck, House, LibraryBig, LogOut, Menu, Users, UsersRound, X } from 'lucide-react';
+import { BookOpen, ChartNoAxesColumn, ClipboardList, FileCheck, House, LibraryBig, LogOut, Megaphone, Menu, Users, UsersRound, X } from 'lucide-react';
 import { logoutSharedDevice } from '../lib/auth-hygiene';
 import { UpwardCompassEmblem } from './landing/brand-emblem';
 import styles from './teacher-portal.module.css';
@@ -13,6 +13,7 @@ export const teacherDestinations = [
   { label: 'Actividades', href: '/actividades', icon: BookOpen, description: 'Consulta y organiza el catálogo de actividades.' },
   { label: 'Asignaciones', href: '/asignaciones', icon: ClipboardList, description: 'Programa tareas y consulta sus entregas.' },
   { label: 'Revisión', href: '/revision', icon: FileCheck, description: 'Revisa respuestas y califica entregas.' },
+  { label: 'Avisos', href: '/anuncios', icon: Megaphone, description: 'Publica avisos, enlaces y material para tus clases.' },
   { label: 'Alumnos', href: '/alumnos', icon: Users, description: 'Gestiona alumnos y solicitudes de registro.' },
   { label: 'Grupos', href: '/grupos', icon: UsersRound, description: 'Organiza tus grupos y sus integrantes.' },
   { label: 'Estadísticas', href: '/estadisticas', icon: ChartNoAxesColumn, description: 'Consulta el rendimiento y la constancia.' },
@@ -20,8 +21,8 @@ export const teacherDestinations = [
 ];
 
 const navGroups = [
-  { label: 'Docencia', items: teacherDestinations.slice(0, 4) },
-  { label: 'Gestión y seguimiento', items: teacherDestinations.slice(4) },
+  { label: 'Docencia', items: teacherDestinations.slice(0, 5) },
+  { label: 'Gestión y seguimiento', items: teacherDestinations.slice(5) },
 ];
 
 const childLabels: Readonly<Record<string, string>> = {

@@ -2,7 +2,12 @@
 
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { StudentProgressView, StudentProgressViewSchema } from '@upward-english/shared';
+import {
+  StudentPortfolioResponse,
+  StudentPortfolioResponseSchema,
+  StudentProgressView,
+  StudentProgressViewSchema,
+} from '@upward-english/shared';
 import { apiFetch } from '../../../lib/api';
 import { fetchSharedProfile } from '../../../lib/auth-session';
 import { useStudentTheme } from '../../../lib/use-student-theme';
@@ -25,6 +30,14 @@ export function ProgresoClient() {
       }),
   });
 
+  const portfolioQuery = useQuery({
+    queryKey: ['student', 'portfolio'],
+    queryFn: () =>
+      apiFetch<StudentPortfolioResponse>('/api/v1/me/portfolio', {
+        schema: StudentPortfolioResponseSchema,
+      }),
+  });
+
   const handleRetry = () => {
     if (!profileQuery.data) {
       void profileQuery.refetch();
@@ -37,7 +50,15 @@ export function ProgresoClient() {
     if (queryError || !progress) {
       return <ProgresoKidsError onRetry={handleRetry} />;
     }
-    return <ProgresoKids progress={progress} />;
+    return (
+      <ProgresoKids
+        progress={progress}
+        portfolio={portfolioQuery.data}
+        isPortfolioLoading={portfolioQuery.isPending}
+        isPortfolioError={portfolioQuery.isError}
+        onRetryPortfolio={() => void portfolioQuery.refetch()}
+      />
+    );
   }
 
   if (isLoading || (isFetching && !progress)) return <ProgresoTeensLoading />;
@@ -45,5 +66,13 @@ export function ProgresoClient() {
     return <ProgresoTeensError onRetry={handleRetry} />;
   }
 
-  return <ProgresoTeens progress={progress} />;
+  return (
+    <ProgresoTeens
+      progress={progress}
+      portfolio={portfolioQuery.data}
+      isPortfolioLoading={portfolioQuery.isPending}
+      isPortfolioError={portfolioQuery.isError}
+      onRetryPortfolio={() => void portfolioQuery.refetch()}
+    />
+  );
 }

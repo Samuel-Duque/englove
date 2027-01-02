@@ -361,8 +361,10 @@ test('Revisión docente: Speaking fallback, audio borrado, límite 3 stickers, i
     page.getByText(/La asignación ya cerró\. Si no defines una nueva fecha límite/),
   ).toBeHidden();
 
-  // Segundo intento con audio eliminado tras 30 días
+  // Segundo intento con audio eliminado tras 30 días (confirma descarte de cambios sin guardar)
   await page.getByRole('button', { name: /Speaking: My Favorite Animal/i }).click();
+  await expect(page.getByTestId('teacher-review-dirty-modal')).toBeVisible();
+  await page.getByRole('button', { name: 'Descartar y salir' }).click();
   await expect(
     page.getByText(/El audio cumplió los 30 días de retención tras la calificación/),
   ).toBeVisible();

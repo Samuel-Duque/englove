@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   NotFoundException,
   ConflictException,
   PayloadTooLargeException,
@@ -19,16 +20,25 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import {
   ACTIVITY_IMAGE_MAX_BYTES,
+  ActivityAudioHydrationInfo,
   ActivityImageConfirmResponse,
   ActivityImageUploadUrlResponse,
   MediaAssetStatus,
+  extractActivityMediaAssetIds,
   extractGameImageAssetIds,
+  hydrateActivityMediaUrls,
   hydrateGameImageUrls,
+  remapActivityMediaAssetIds,
   remapGameImageAssetIds,
+  stripActivityMediaUrls,
   stripGameImageUrls,
 } from '@upward-english/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityImageUploadUrlDto } from './dto/media.dto';
+import {
+  ActivityAudioService,
+  PreparedClonedActivityAudioRow,
+} from './activity-audio.service';
 import { deleteStorageObjectWithStaging, isS3NotFoundError } from './media-storage.helper';
 import { probeImageHeader, readHeadBytesFromS3 } from './image-probe.helper';
 
@@ -60,6 +70,14 @@ export interface PreparedClonedGameMedia {
   copiedKeys: string[];
 }
 
+export interface PreparedClonedNonGameMedia {
+  remappedConfig: unknown;
+  imageAssetsToCreate: PreparedClonedAssetRow[];
+  audioAssetsToCreate: PreparedClonedActivityAudioRow[];
+  copiedKeys: string[];
+  audioIdsToEnqueue: string[];
+}
+
 function resolveImageExtension(mimeType: string): string {
   switch (mimeType.toLowerCase()) {
     case 'image/png':
@@ -80,6 +98,7 @@ export class ActivityMediaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    @Optional() private readonly activityAudioService?: ActivityAudioService,
   ) {
     const accountId = this.configService.get<string>('R2_ACCOUNT_ID') || 'mock-account';
     const accessKeyId = this.configService.get<string>('R2_ACCESS_KEY_ID') || 'mock-key';
@@ -333,6 +352,160 @@ export class ActivityMediaService {
     );
 
     return hydrateGameImageUrls(config, urlMap);
+  }
+
+  async hydrateActivityConfig(organizationId: string, config: unknown): Promise<unknown> {
+    const { imageAssetIds, audioAssetIds } = extractActivityMediaAssetIds(config);
+    if (imageAssetIds.length === 0 && audioAssetIds.length === 0) {
+      return stripActivityMediaUrls(config);
+    }
+
+    const imageUrlMap = new Map<string, string>();
+    const imagePromise =
+      imageAssetIds.length > 0 && this.prisma.activityMediaAsset
+        ? this.prisma.activityMediaAsset
+            .findMany({
+              where: {
+                organization_id: organizationId,
+                id: { in: imageAssetIds },
+                status: MediaAssetStatus.ready,
+              },
+              select: { id: true, key: true, mime_type: true },
+            })
+            .then(async (assets) => {
+              await Promise.all(
+                assets.map(async (asset) => {
+                  try {
+                    const url = await this.signReadUrl(
+                      asset.key,
+                      READ_URL_EXPIRES_SECONDS,
+                      asset.mime_type,
+                    );
+                    imageUrlMap.set(asset.id, url);
+                  } catch {
+                    this.logger.warn(
+                      `[ActivityMediaService] No se pudo firmar lectura imagen assetId=${asset.id} orgId=${organizationId}`,
+                    );
+                  }
+                }),
+              );
+            })
+        : Promise.resolve();
+
+    const audioPromise =
+      audioAssetIds.length > 0 && this.activityAudioService
+        ? this.activityAudioService.buildHydrationMap(organizationId, audioAssetIds)
+        : Promise.resolve(new Map<string, ActivityAudioHydrationInfo>());
+
+    const [, audioInfoMap] = await Promise.all([imagePromise, audioPromise]);
+    return hydrateActivityMediaUrls(config, imageUrlMap, audioInfoMap);
+  }
+
+  async prepareClonedNonGameMediaAssets(
+    organizationId: string,
+    userId: string,
+    targetActivityId: string,
+    config: unknown,
+  ): Promise<PreparedClonedNonGameMedia> {
+    const baseConfig = stripActivityMediaUrls(config);
+    const { imageAssetIds, audioAssetIds } = extractActivityMediaAssetIds(baseConfig);
+    if (imageAssetIds.length === 0 && audioAssetIds.length === 0) {
+      return {
+        remappedConfig: baseConfig,
+        imageAssetsToCreate: [],
+        audioAssetsToCreate: [],
+        copiedKeys: [],
+        audioIdsToEnqueue: [],
+      };
+    }
+
+    const imageIdMap = new Map<string, string>();
+    const imageAssetsToCreate: PreparedClonedAssetRow[] = [];
+    const copiedKeys: string[] = [];
+
+    try {
+      if (imageAssetIds.length > 0 && this.prisma.activityMediaAsset) {
+        const sourceImages = await this.prisma.activityMediaAsset.findMany({
+          where: {
+            organization_id: organizationId,
+            id: { in: imageAssetIds },
+            status: MediaAssetStatus.ready,
+          },
+        });
+
+        for (let i = 0; i < sourceImages.length; i += MAX_CLONE_COPY_CONCURRENCY) {
+          const batch = sourceImages.slice(i, i + MAX_CLONE_COPY_CONCURRENCY);
+          await Promise.all(
+            batch.map(async (source) => {
+              const newAssetId = randomUUID();
+              const ext = resolveImageExtension(source.mime_type);
+              const newKey = `org/${organizationId}/activity-images/${newAssetId}.${ext}`;
+
+              await this.s3Client.send(
+                new CopyObjectCommand({
+                  Bucket: this.bucketName,
+                  CopySource: encodeURI(`${this.bucketName}/${source.key}`),
+                  Key: newKey,
+                  ContentType: source.mime_type,
+                  MetadataDirective: 'REPLACE',
+                }),
+              );
+              copiedKeys.push(newKey);
+
+              imageAssetsToCreate.push({
+                id: newAssetId,
+                organization_id: organizationId,
+                uploaded_by: userId,
+                activity_id: targetActivityId,
+                key: newKey,
+                mime_type: source.mime_type,
+                size_bytes: source.size_bytes,
+                width: source.width,
+                height: source.height,
+                status: MediaAssetStatus.ready,
+              });
+
+              imageIdMap.set(source.id, newAssetId);
+            }),
+          );
+        }
+      }
+
+      const audioClone =
+        audioAssetIds.length > 0 && this.activityAudioService
+          ? await this.activityAudioService.prepareClonedActivityAudioAssets(
+              organizationId,
+              userId,
+              targetActivityId,
+              audioAssetIds,
+            )
+          : {
+              idMap: new Map<string, string>(),
+              assetsToCreate: [],
+              copiedKeys: [],
+              assetIdsToEnqueue: [],
+            };
+
+      copiedKeys.push(...audioClone.copiedKeys);
+
+      return {
+        remappedConfig: remapActivityMediaAssetIds(baseConfig, imageIdMap, audioClone.idMap),
+        imageAssetsToCreate,
+        audioAssetsToCreate: audioClone.assetsToCreate,
+        copiedKeys,
+        audioIdsToEnqueue: audioClone.assetIdsToEnqueue,
+      };
+    } catch (err: unknown) {
+      await this.cleanupKeys(copiedKeys);
+      throw err;
+    }
+  }
+
+  enqueueClonedActivityAudios(audioIds: string[]): void {
+    if (!this.activityAudioService || audioIds.length === 0) return;
+    for (const id of audioIds) {
+      this.activityAudioService.enqueueTranscode(id);
+    }
   }
 
   async prepareClonedGameMediaAssets(

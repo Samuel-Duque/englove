@@ -34,7 +34,7 @@ for (const width of [320, 390, 768, 1280]) {
     const logout = page.getByRole('button', { name: 'Cerrar sesión', exact: true });
     await expect(logout).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    for (const label of ['Inicio', 'Actividades', 'Asignaciones', 'Revisión', 'Estadísticas', 'Grupos', 'Alumnos', 'Contenido extra']) {
+    for (const label of ['Inicio', 'Actividades', 'Asignaciones', 'Revisión', 'Avisos', 'Estadísticas', 'Grupos', 'Alumnos', 'Contenido extra']) {
       const link = page.getByRole('navigation').getByRole('link', { name: label, exact: true }).filter({ visible: true });
       await expect(link).toBeVisible();
       const bounds = await link.boundingBox();

@@ -219,6 +219,8 @@ export function isPublicAppRoute(pathname: string): boolean {
     pathname === "/offline" ||
     pathname === "/terminos" ||
     pathname.startsWith("/terminos/") ||
+    pathname === "/baja-resumen" ||
+    pathname.startsWith("/baja-resumen/") ||
     pathname === "/login" ||
     pathname.startsWith("/login/") ||
     pathname === "/registro" ||

@@ -23,6 +23,9 @@ export function mapStudentToView(student: {
   approval_status: ApprovalStatus;
   guardian_name: string | null;
   guardian_contact: string | null;
+  guardian_email?: string | null;
+  guardian_summary_enabled?: boolean;
+  guardian_summary_unsubscribed_at?: Date | null;
   user: {
     name: string;
     email: string;
@@ -46,6 +49,11 @@ export function mapStudentToView(student: {
     approvalStatus: student.approval_status,
     guardianName: student.guardian_name,
     guardianContact: student.guardian_contact,
+    guardianEmail: student.guardian_email ?? null,
+    guardianSummaryEnabled: Boolean(student.guardian_summary_enabled),
+    guardianSummaryUnsubscribedAt: student.guardian_summary_unsubscribed_at
+      ? student.guardian_summary_unsubscribed_at.toISOString()
+      : null,
     groupId: activeMembership ? activeMembership.group_id : null,
     lockedUntil: student.user.locked_until ? student.user.locked_until.toISOString() : null,
   };
@@ -109,12 +117,39 @@ export async function executeStudentDeleteCascade(options: {
     }
   }
 
-  // Step 2: Mark media pending_delete before R2 deletion
+  const attemptIds = student.attempts.map((a) => a.id);
+
+  // Step 2: Mark media and review audio assets pending_delete before R2 deletion (incl. portfolio highlights, SPEC-24 RF-6)
   if (student.media_assets.length > 0 && typeof prisma.mediaAsset?.updateMany === 'function') {
     await prisma.mediaAsset.updateMany({
       where: {
         organization_id: organizationId,
         student_id: studentId,
+        status: { not: MediaAssetStatus.deleted },
+      },
+      data: { status: MediaAssetStatus.pending_delete, is_portfolio_highlight: false },
+    });
+  }
+
+  const reviewAudioAssets =
+    attemptIds.length > 0 && typeof prisma.reviewAudioAsset?.findMany === 'function'
+      ? await prisma.reviewAudioAsset.findMany({
+          where: {
+            organization_id: organizationId,
+            attempt_id: { in: attemptIds },
+          },
+          select: { id: true, key: true, converted_key: true, status: true },
+        })
+      : [];
+
+  if (
+    reviewAudioAssets.length > 0 &&
+    typeof prisma.reviewAudioAsset?.updateMany === 'function'
+  ) {
+    await prisma.reviewAudioAsset.updateMany({
+      where: {
+        organization_id: organizationId,
+        attempt_id: { in: attemptIds },
         status: { not: MediaAssetStatus.deleted },
       },
       data: { status: MediaAssetStatus.pending_delete },
@@ -148,10 +183,35 @@ export async function executeStudentDeleteCascade(options: {
         throw err;
       }
     }
+
+    let deletedReviewAudioCount = 0;
+    for (const audio of reviewAudioAssets) {
+      if (audio.status === MediaAssetStatus.deleted) {
+        deletedReviewAudioCount++;
+        continue;
+      }
+      try {
+        await mediaService.deleteFile(audio.key);
+        if (audio.converted_key) {
+          await mediaService.deleteFile(audio.converted_key);
+        }
+        if (typeof prisma.reviewAudioAsset?.update === 'function') {
+          await prisma.reviewAudioAsset.update({
+            where: { id: audio.id, organization_id: organizationId },
+            data: { status: MediaAssetStatus.deleted, deleted_at: new Date() },
+          });
+        }
+        deletedReviewAudioCount++;
+      } catch (err: unknown) {
+        logger.warn(
+          `Borrado R2 de notas de voz incompleto en baja de alumno (${deletedReviewAudioCount}/${reviewAudioAssets.length} eliminados; assetId=${audio.id})`,
+        );
+        throw err;
+      }
+    }
   }
 
   // Step 3: Relational database cascade in transaction
-  const attemptIds = student.attempts.map((a) => a.id);
 
   await prisma.$transaction(async (tx) => {
     const logs = await tx.auditLog.findMany({
@@ -176,6 +236,11 @@ export async function executeStudentDeleteCascade(options: {
     }
 
     if (attemptIds.length > 0) {
+      if ('reviewAudioAsset' in tx && tx.reviewAudioAsset) {
+        await tx.reviewAudioAsset.deleteMany({
+          where: { organization_id: organizationId, attempt_id: { in: attemptIds } },
+        });
+      }
       await tx.review.deleteMany({
         where: { organization_id: organizationId, attempt_id: { in: attemptIds } },
       });
@@ -216,6 +281,24 @@ export async function executeStudentDeleteCascade(options: {
     if ('userOAuthAccount' in tx && tx.userOAuthAccount) {
       await tx.userOAuthAccount.deleteMany({
         where: { organization_id: organizationId, user_id: student.user_id },
+      });
+    }
+
+    if ('announcementRead' in tx && tx.announcementRead) {
+      await tx.announcementRead.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
+      });
+    }
+
+    if ('announcementStudent' in tx && tx.announcementStudent) {
+      await tx.announcementStudent.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
+      });
+    }
+
+    if ('weeklySummaryDelivery' in tx && tx.weeklySummaryDelivery) {
+      await tx.weeklySummaryDelivery.deleteMany({
+        where: { organization_id: organizationId, student_id: studentId },
       });
     }
 

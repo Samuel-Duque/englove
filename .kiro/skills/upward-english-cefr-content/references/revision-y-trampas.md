@@ -27,6 +27,9 @@ Un JSON puede pasar `validateActivityPayload` al 100 % y aun así ser injusto pa
 7. **Consignas abiertas sin andamiaje ni rúbrica observable (`open_question` / `speaking`, `D1` / `D5`):**
    - *Fallo:* `"Write about social media"` con `rubric: "Grammar and vocabulary"`, o `"Talk about your past"` con `maxDurationSeconds: 300` para un niño de 8 años.
    - *Corrección:* especifica número de ideas/palabras, conectores o tiempos esperados, tope realista de grabación y `rubric` desglosada sobre `5,0` puntos.
+8. **Listening con audio sin `explanation`, `maxPlays` punitivo o transcript filtrado (`listening`, `D1` / `D4` / `D5`):**
+   - *Fallo:* `maxPlays: 1` para Kids A1, `showTranscriptAfterClose: true` sin `transcript`, o intentar publicar sin `media.audioAssetId` (`422 LISTENING_AUDIO_REQUIRED`).
+   - *Corrección:* usa `maxPlays: null` o `2–3` en Kids, incluye `explanation` por pregunta para feedback tras cierre definitivo y valida que `toPublicConfig()` omita `answerKey`, `explanation`, `transcript` y `showTranscriptAfterClose`.
 
 ## 2. Defectos del repositorio y decisiones docentes a tener en cuenta
 

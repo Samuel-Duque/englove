@@ -6,9 +6,12 @@ import {
   ExternalLink,
   Gamepad2,
   Home,
+  Megaphone,
   MessageSquare,
   TrendingUp,
 } from "lucide-react";
+import { StudentAnnouncementUnreadCountResponseSchema } from "@upward-english/shared";
+import { apiFetch } from "../lib/api";
 import { UpwardCompassEmblem } from "./landing/brand-emblem";
 import { useQuery } from "@tanstack/react-query";
 import { ConfirmDialog } from "./ui/modal";
@@ -32,6 +35,7 @@ interface StudentNavProps {
   level?: string | null;
   gamesEnabled?: boolean;
   extraContentEnabled?: boolean;
+  announcementsEnabled?: boolean;
 }
 
 export function StudentNav({
@@ -40,6 +44,7 @@ export function StudentNav({
   level,
   gamesEnabled,
   extraContentEnabled,
+  announcementsEnabled,
 }: StudentNavProps) {
   const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -52,7 +57,9 @@ export function StudentNav({
   );
 
   const shouldFetchFlags =
-    (gamesEnabled === undefined || extraContentEnabled === undefined) &&
+    (gamesEnabled === undefined ||
+      extraContentEnabled === undefined ||
+      announcementsEnabled === undefined) &&
     !logoutPending &&
     !isPublicAppRoute(pathname ?? "/");
   const featureFlagsQuery = useQuery({
@@ -66,14 +73,41 @@ export function StudentNav({
   const extraContentOn =
     extraContentEnabled ??
     Boolean(featureFlagsQuery.data?.flags?.extra_content);
+  const announcementsOn =
+    announcementsEnabled ??
+    Boolean(featureFlagsQuery.data?.flags?.announcements);
+
+  const unreadQuery = useQuery({
+    queryKey: ["student", "announcements", "unread-count"],
+    queryFn: () =>
+      apiFetch("/api/v1/me/announcements/unread-count", {
+        schema: StudentAnnouncementUnreadCountResponseSchema,
+      }),
+    enabled: announcementsOn && !logoutPending && !isPublicAppRoute(pathname ?? "/"),
+    retry: false,
+  });
+  const unreadCount = announcementsOn ? (unreadQuery.data?.unreadCount ?? 0) : 0;
 
   const navItems = [
-    { label: "Inicio", href: "/inicio", icon: "🏠", TeensIcon: Home, ariaLabel: undefined },
+    { label: "Inicio", href: "/inicio", icon: "🏠", TeensIcon: Home, ariaLabel: undefined, testId: undefined, badge: 0 },
     ...(gamesOn
-      ? [{ label: "Microjuegos", href: "/juegos", icon: "🎮", TeensIcon: Gamepad2, ariaLabel: undefined }]
+      ? [{ label: "Microjuegos", href: "/juegos", icon: "🎮", TeensIcon: Gamepad2, ariaLabel: undefined, testId: undefined, badge: 0 }]
       : []),
-    { label: "Progreso", href: "/progreso", icon: "⭐", TeensIcon: TrendingUp, ariaLabel: undefined },
-    { label: "Feedback", href: "/feedback", icon: "💬", TeensIcon: MessageSquare, ariaLabel: undefined },
+    ...(announcementsOn
+      ? [
+          {
+            label: "Avisos",
+            href: "/avisos",
+            icon: "📢",
+            TeensIcon: Megaphone,
+            ariaLabel: undefined,
+            testId: "student-nav-announcements",
+            badge: unreadCount,
+          },
+        ]
+      : []),
+    { label: "Progreso", href: "/progreso", icon: "⭐", TeensIcon: TrendingUp, ariaLabel: undefined, testId: undefined, badge: 0 },
+    { label: "Feedback", href: "/feedback", icon: "💬", TeensIcon: MessageSquare, ariaLabel: undefined, testId: undefined, badge: 0 },
     ...(extraContentOn
       ? [
           {
@@ -82,6 +116,8 @@ export function StudentNav({
             icon: "🔗",
             TeensIcon: ExternalLink,
             ariaLabel: "Contenido extra",
+            testId: undefined,
+            badge: 0,
           },
         ]
       : []),
@@ -167,9 +203,10 @@ export function StudentNav({
                   <Link
                     key={item.href}
                     href={item.href}
+                    data-testid={item.testId}
                     aria-label={item.ariaLabel}
                     aria-current={isCurrent ? "page" : isActive ? "location" : undefined}
-                    className={`flex items-center justify-center min-h-[48px] min-w-[48px] gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 ${
+                    className={`relative flex items-center justify-center min-h-[48px] min-w-[48px] gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus:ring-2 ${
                       isKids ? "kids-nav-link" : "teens-nav-link"
                     }`}
                   >
@@ -185,6 +222,15 @@ export function StudentNav({
                       />
                     )}
                     <span>{item.label}</span>
+                    {item.badge > 0 && (
+                      <span
+                        data-testid="student-announcements-unread-badge"
+                        className="student-nav-badge"
+                      >
+                        {item.badge > 99 ? "99+" : item.badge}
+                        <span className="sr-only"> sin leer</span>
+                      </span>
+                    )}
                   </Link>
                 );
               })}

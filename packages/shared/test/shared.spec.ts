@@ -17,11 +17,12 @@ import {
 import { toPublicConfig } from '../src/activities/registry';
 
 describe('RF-13: enums coinciden y DTOs no aceptan timestamps ni score del alumno', () => {
-  it('ActivityType contains exactly the 5 activity types', () => {
+  it('ActivityType contains exactly the 6 activity types (Decision 166)', () => {
     expect(Object.values(ActivityType).sort()).toEqual([
       'exam',
       'fill_blank',
       'game',
+      'listening',
       'open_question',
       'speaking',
     ]);

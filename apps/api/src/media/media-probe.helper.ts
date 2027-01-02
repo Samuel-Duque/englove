@@ -28,13 +28,29 @@ export interface ProbeDurationResult {
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
-function assertValidAudioHeader(tempFile: string): void {
-  if (!fs.existsSync(tempFile) || fs.statSync(tempFile).size === 0) {
-    throw new UnprocessableEntityException({
+type InvalidFormatErrorCode = 'AUDIO_IMPLAUSIBLE_DURATION' | 'INVALID_MEDIA_FORMAT';
+
+function buildInvalidFormatError(invalidFormatCode: InvalidFormatErrorCode): UnprocessableEntityException {
+  if (invalidFormatCode === 'INVALID_MEDIA_FORMAT') {
+    return new UnprocessableEntityException({
       statusCode: 422,
-      code: 'AUDIO_IMPLAUSIBLE_DURATION',
-      message: 'Graba al menos 2 segundos',
+      code: 'INVALID_MEDIA_FORMAT',
+      message: 'El formato de la nota de voz no es válido',
     });
+  }
+  return new UnprocessableEntityException({
+    statusCode: 422,
+    code: 'AUDIO_IMPLAUSIBLE_DURATION',
+    message: 'Graba al menos 2 segundos',
+  });
+}
+
+function assertValidAudioHeader(
+  tempFile: string,
+  invalidFormatCode: InvalidFormatErrorCode = 'AUDIO_IMPLAUSIBLE_DURATION',
+): void {
+  if (!fs.existsSync(tempFile) || fs.statSync(tempFile).size === 0) {
+    throw buildInvalidFormatError(invalidFormatCode);
   }
 
   const fd = fs.openSync(tempFile, 'r');
@@ -43,11 +59,7 @@ function assertValidAudioHeader(tempFile: string): void {
   fs.closeSync(fd);
 
   if (bytesRead < 4) {
-    throw new UnprocessableEntityException({
-      statusCode: 422,
-      code: 'AUDIO_IMPLAUSIBLE_DURATION',
-      message: 'Graba al menos 2 segundos',
-    });
+    throw buildInvalidFormatError(invalidFormatCode);
   }
 
   const isEbml =
@@ -63,11 +75,7 @@ function assertValidAudioHeader(tempFile: string): void {
   const isFtyp = bytesRead >= 8 && headerBuffer.subarray(4, 8).toString('ascii') === 'ftyp';
 
   if (!isEbml && !isOgg && !isFtyp) {
-    throw new UnprocessableEntityException({
-      statusCode: 422,
-      code: 'AUDIO_IMPLAUSIBLE_DURATION',
-      message: 'Graba al menos 2 segundos',
-    });
+    throw buildInvalidFormatError(invalidFormatCode);
   }
 }
 
@@ -193,8 +201,12 @@ export async function executeProbeDuration(options: {
   bucketName: string;
   key: string;
   logger: Logger;
+  maxBytes?: number;
+  maxBytesMessage?: string;
+  invalidFormatCode?: InvalidFormatErrorCode;
 }): Promise<ProbeDurationResult> {
   const tempFile = path.join(os.tmpdir(), `probe_${randomUUID()}.tmp`);
+  const invalidFormatCode = options.invalidFormatCode ?? 'AUDIO_IMPLAUSIBLE_DURATION';
 
   try {
     const sha256Hex = await downloadObjectToTempFile({
@@ -202,10 +214,11 @@ export async function executeProbeDuration(options: {
       bucketName: options.bucketName,
       key: options.key,
       destPath: tempFile,
-      maxBytes: MAX_AUDIO_BYTES,
+      maxBytes: options.maxBytes ?? MAX_AUDIO_BYTES,
+      maxBytesMessage: options.maxBytesMessage,
     });
 
-    assertValidAudioHeader(tempFile);
+    assertValidAudioHeader(tempFile, invalidFormatCode);
     const duration = await measureAudioDurationWithFfprobe(tempFile);
 
     if (duration >= 2) {
@@ -266,13 +279,9 @@ export async function executeProbeDuration(options: {
       });
     }
     options.logger.warn(
-      `ffprobe no pudo medir duración del asset (${errMessage}). Rechazando con AUDIO_IMPLAUSIBLE_DURATION`,
+      `ffprobe no pudo medir duración del asset (${errMessage}). Rechazando con ${invalidFormatCode}`,
     );
-    throw new UnprocessableEntityException({
-      statusCode: 422,
-      code: 'AUDIO_IMPLAUSIBLE_DURATION',
-      message: 'Graba al menos 2 segundos',
-    });
+    throw buildInvalidFormatError(invalidFormatCode);
   } finally {
     unlinkFileSilently(tempFile);
   }

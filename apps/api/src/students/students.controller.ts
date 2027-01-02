@@ -10,11 +10,14 @@ import {
   Query,
   HttpCode,
   HttpStatus,
+  Optional,
   UseInterceptors,
   ParseUUIDPipe,
   BadRequestException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { StudentsService } from './students.service';
+import { PortfolioService } from '../media/portfolio.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
@@ -30,6 +33,7 @@ import {
   Role,
   StudentView,
   StudentListResponse,
+  StudentPortfolioResponse,
   MembershipListResponse,
   MessageResponse,
 } from '@upward-english/shared';
@@ -48,7 +52,10 @@ const uuidPipe = new ParseUUIDPipe({
 @Roles(Role.teacher)
 @UseInterceptors(NoCacheInterceptor)
 export class StudentsController {
-  constructor(private readonly studentsService: StudentsService) {}
+  constructor(
+    private readonly studentsService: StudentsService,
+    @Optional() private readonly portfolioService?: PortfolioService,
+  ) {}
 
   @Get('requests')
   @HttpCode(HttpStatus.OK)
@@ -131,6 +138,22 @@ export class StudentsController {
     @Param('id', uuidPipe) id: string,
   ): Promise<MessageResponse> {
     return this.studentsService.resetPasswordInitiatedByTeacher(user.organizationId, id);
+  }
+
+  @Get(':id/portfolio')
+  @HttpCode(HttpStatus.OK)
+  async getStudentPortfolio(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<StudentPortfolioResponse> {
+    if (!this.portfolioService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'MEDIA_SERVICE_UNAVAILABLE',
+        message: 'Servicio de portafolio de voz no disponible',
+      });
+    }
+    return this.portfolioService.getTeacherStudentPortfolio(user.organizationId, id);
   }
 
   @Get(':id/memberships')

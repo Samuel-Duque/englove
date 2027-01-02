@@ -7,6 +7,9 @@ import { Role } from '@upward-english/shared';
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { AuthenticatedUser } from '../src/common/decorators/current-user.decorator';
 
+import { RateLimiterService } from '../src/common/rate-limiting/rate-limiter.service';
+import type { Response } from 'express';
+
 describe('SPEC-08: StatsController & RBAC Security (ENG-101, ENG-102)', () => {
   const orgId = '11111111-1111-4111-8111-111111111111';
   const teacherUser: AuthenticatedUser = {
@@ -34,6 +37,12 @@ describe('SPEC-08: StatsController & RBAC Security (ENG-101, ENG-102)', () => {
     mockStatsService = {
       getOverview: vi.fn().mockResolvedValue({ period: {}, organizationSummary: {} }),
       getGroupStats: vi.fn().mockResolvedValue({ group: {}, students: [] }),
+      getGroupGradebook: vi.fn().mockResolvedValue({ group: {}, assignments: [], students: [] }),
+      exportGroupGradebookCsv: vi.fn().mockResolvedValue({
+        filename: 'calificaciones-grupo-2026-12-25.csv',
+        content: '\uFEFFAlumno\r\n',
+        format: 'excel_es',
+      }),
       getLeaderboard: vi.fn().mockResolvedValue({ entries: [] }),
       getGamesLeaderboard: vi.fn().mockResolvedValue({ period: {}, topGames: [], entries: [] }),
       getStudentStats: vi.fn().mockResolvedValue({ student: {}, performance: {}, consistency: {} }),
@@ -68,6 +77,13 @@ describe('SPEC-08: StatsController & RBAC Security (ENG-101, ENG-102)', () => {
     it('RF-12 (ENG-162): estudiante recibe 403 Forbidden al intentar acceder a games-leaderboard', () => {
       const context = createMockContext(studentUser, controller.getGamesLeaderboard);
       expect(() => rolesGuard.canActivate(context)).toThrow(ForbiddenException);
+    });
+
+    it('SPEC-17 RF-6: estudiante recibe 403 Forbidden al intentar acceder a gradebook y gradebook/export', () => {
+      const gradebookCtx = createMockContext(studentUser, controller.getGroupGradebook);
+      expect(() => rolesGuard.canActivate(gradebookCtx)).toThrow(ForbiddenException);
+      const exportCtx = createMockContext(studentUser, controller.exportGroupGradebook);
+      expect(() => rolesGuard.canActivate(exportCtx)).toThrow(ForbiddenException);
     });
 
     it('profesora tiene acceso permitido a todos los endpoints de estadísticas', () => {
@@ -106,6 +122,49 @@ describe('SPEC-08: StatsController & RBAC Security (ENG-101, ENG-102)', () => {
       const studentId = '33333333-3333-4333-8333-333333333333';
       await controller.getStudentStats(teacherUser, studentId, {});
       expect(mockStatsService.getStudentStats).toHaveBeenCalledWith(orgId, studentId, {});
+    });
+
+    it('SPEC-17 RF-2/RF-5: delega getGroupGradebook y exportGroupGradebook con headers no-store y rate limit 20/min', async () => {
+      const groupId = '22222222-2222-4222-8222-222222222222';
+      await controller.getGroupGradebook(teacherUser, groupId, { includeFormerMembers: true });
+      expect(mockStatsService.getGroupGradebook).toHaveBeenCalledWith(orgId, groupId, {
+        includeFormerMembers: true,
+      });
+
+      const rateLimiter = new RateLimiterService();
+      const limitedController = new StatsController(
+        mockStatsService as unknown as StatsService,
+        rateLimiter,
+      );
+      const setHeader = vi.fn();
+      const res = { setHeader } as unknown as Response;
+      try {
+        const csv = await limitedController.exportGroupGradebook(
+          teacherUser,
+          groupId,
+          { format: 'excel_es' },
+          res,
+        );
+        expect(csv).toBe('\uFEFFAlumno\r\n');
+        expect(setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv; charset=utf-8');
+        expect(setHeader).toHaveBeenCalledWith(
+          'Content-Disposition',
+          'attachment; filename="calificaciones-grupo-2026-12-25.csv"',
+        );
+        expect(setHeader).toHaveBeenCalledWith(
+          'Cache-Control',
+          'no-store, no-cache, must-revalidate',
+        );
+
+        for (let i = 1; i < 20; i++) {
+          await limitedController.exportGroupGradebook(teacherUser, groupId, {}, res);
+        }
+        await expect(
+          limitedController.exportGroupGradebook(teacherUser, groupId, {}, res),
+        ).rejects.toMatchObject({ status: 429 });
+      } finally {
+        rateLimiter.onModuleDestroy();
+      }
     });
   });
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityType, AttemptStatus, Level, Role, AgeSegment, GameMechanic } from '../enums';
+import { UnitProgressSummarySchema, UnitRefSchema } from './units';
 
 const AttemptViewSchema = z.object({
   id: z.string(),
@@ -44,6 +45,7 @@ const StudentGameCardSchema = z.object({
   lastPlayedAt: z.string().nullable().optional(),
   status: z.enum(['not_started', 'in_progress', 'completed']).default('not_started'),
   inProgressAttemptId: z.string().nullable().optional(),
+  unit: UnitRefSchema.nullable().optional().default(null),
 });
 
 export type StudentGameCard = z.infer<typeof StudentGameCardSchema>;
@@ -70,6 +72,8 @@ export const RuntimeViewSchema = z.object({
   mediaId: z.string().nullable().optional(),
   correction: z.record(z.string(), z.unknown()).nullable().optional(),
   explanations: z.record(z.string(), z.string()).optional(),
+  transcript: z.string().optional(),
+  audioPlayCount: z.number().int().nonnegative().optional(),
   attemptToken: z.string().nullable().optional(),
 });
 
@@ -91,6 +95,7 @@ export interface CompletionView {
   attempt: AttemptView;
   correction: Record<string, unknown> | null;
   explanations?: Record<string, string>;
+  transcript?: string;
   newBadges: BadgeAwardView[];
 }
 
@@ -103,6 +108,7 @@ const AssignmentCardSchema = z.object({
     level: z.nativeEnum(Level),
     version: z.number().int().optional(),
     mechanic: z.nativeEnum(GameMechanic).optional(),
+    unit: UnitRefSchema.nullable().optional().default(null),
   }),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor en respuesta de intento
   opensAt: z.string().default(''),
@@ -125,6 +131,7 @@ export const AssignmentCardListResponseSchema = z.object({
   total: z.number().int().optional().default(0),
   offset: z.number().int().optional(),
   limit: z.number().int().optional(),
+  unitProgress: z.array(UnitProgressSummarySchema).optional().default([]),
 });
 
 export type AssignmentCardListResponse = z.infer<typeof AssignmentCardListResponseSchema>;
@@ -138,6 +145,15 @@ const StudentProgressActivityItemSchema = z.object({
   score: z.number().nullable().optional().default(0),
   stars: z.number().int().optional().default(0),
 });
+
+export const WeeklyGoalProgressSchema = z.object({
+  target: z.number().int().min(1).max(7),
+  completedThisWeek: z.number().int().nonnegative(),
+  achieved: z.boolean(),
+  weekKey: z.string(),
+});
+
+export type WeeklyGoalProgress = z.infer<typeof WeeklyGoalProgressSchema>;
 
 export const StudentProgressViewSchema = z.object({
   activities: z.array(StudentProgressActivityItemSchema).default([]),
@@ -167,6 +183,7 @@ export const StudentProgressViewSchema = z.object({
       activeWeeksSinceForgivenessUsed: 0,
       periodKey: null,
     }),
+  weeklyGoal: WeeklyGoalProgressSchema.optional(),
 });
 
 export type StudentProgressView = z.infer<typeof StudentProgressViewSchema>;

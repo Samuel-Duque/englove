@@ -76,7 +76,7 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       { id: 'asset-startup' },
       { id: 'asset-startup' },
     ]);
-    service['isProcessingQueue'] = true;
+    service['serialQueue']['isProcessing'] = true;
     await service.onModuleInit();
     expect(recovered).toHaveBeenCalledWith({
       where: {
@@ -88,7 +88,9 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       orderBy: { created_at: 'asc' },
       take: 50,
     });
-    expect(service['transcodeQueue']).toEqual(['asset-startup']);
+    expect(service['serialQueue'].getQueuedJobsSnapshot()).toEqual([
+      { kind: 'media_asset', assetId: 'asset-startup' },
+    ]);
   });
 
   it('AUD-01 informa una recuperación fallida sin filtrar el error del proveedor', async () => {
@@ -111,14 +113,14 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       .mockRejectedValueOnce(new Error('transitorio'))
       .mockResolvedValue(undefined);
     service['transcodeAsset'] = attempt;
-    service['transcodeQueue'].push('asset-retry');
-    const queuePromise = service['processQueue']();
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-retry' });
+    const queuePromise = service['serialQueue'].processQueue();
     await vi.runAllTimersAsync();
     await queuePromise;
     expect(retry).toHaveBeenCalledOnce();
     expect(attempt).toHaveBeenCalledTimes(2);
-    expect(service['transcodeQueue']).toEqual([]);
-    expect(service['isProcessingQueue']).toBe(false);
+    expect(service['serialQueue'].getQueuedJobsSnapshot()).toEqual([]);
+    expect(service['serialQueue']['isProcessing']).toBe(false);
   });
 
   it('AUD-02 no reencola un asset agotado o con fallback definitivo', async () => {
@@ -129,11 +131,11 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
     });
     const attempt = vi.fn().mockRejectedValue(new Error('definitivo'));
     service['transcodeAsset'] = attempt;
-    service['transcodeQueue'].push('asset-exhausted');
-    await service['processQueue']();
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-exhausted' });
+    await service['serialQueue'].processQueue();
     expect(retry).toHaveBeenCalledOnce();
     expect(attempt).toHaveBeenCalledOnce();
-    expect(service['transcodeQueue']).toEqual([]);
+    expect(service['serialQueue'].getQueuedJobsSnapshot()).toEqual([]);
   });
 
   it('AUD-02 limita a tres intentos reales y conserva raw con fallback definitivo', async () => {
@@ -171,31 +173,34 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       .spyOn(service['s3Client'], 'send')
       .mockRejectedValue(new Error('S3 transitorio'));
     const remove = vi.spyOn(service, 'deleteFile');
-    service['transcodeQueue'].push('asset-three');
-    const firstRun = service['processQueue']();
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-three' });
+    const firstRun = service['serialQueue'].processQueue();
     await vi.runAllTimersAsync();
     await firstRun;
     expect(attempts).toBe(3);
     expect(failedAt).toBeInstanceOf(Date);
     expect(send).toHaveBeenCalledTimes(3);
     expect(remove).not.toHaveBeenCalled();
-    service['transcodeQueue'].push('asset-three');
-    await service['processQueue']();
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-three' });
+    await service['serialQueue'].processQueue();
     expect(attempts).toBe(3);
     expect(send).toHaveBeenCalledTimes(3);
   });
 
   it('AUD-02 informa el fallo de lectura del reintento y libera la cola', async () => {
-    const { service, retry, errors } = createService();
+    const { service, retry } = createService();
+    const queueErrors = vi
+      .spyOn(service['serialQueue']['logger'], 'error')
+      .mockImplementation(() => {});
     retry.mockRejectedValue(new Error('provider secret'));
     service['transcodeAsset'] = vi
       .fn()
       .mockRejectedValue(new Error('transitorio'));
-    service['transcodeQueue'].push('asset-unavailable');
-    await service['processQueue']();
-    expect(errors).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(errors.mock.calls)).not.toContain('provider secret');
-    expect(service['isProcessingQueue']).toBe(false);
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-unavailable' });
+    await service['serialQueue'].processQueue();
+    expect(queueErrors).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(queueErrors.mock.calls)).not.toContain('provider secret');
+    expect(service['serialQueue']['isProcessing']).toBe(false);
   });
 
   it('AUD-03 propaga errores S3 en local y permite reintentar el borrado', async () => {
@@ -258,7 +263,7 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
     vi.useFakeTimers();
     const { service, retry } = createService();
     const backoffSpy = vi.spyOn(
-      service as unknown as { waitForRetryBackoff: (ms: number) => Promise<void> },
+      service['serialQueue'] as unknown as { waitForRetryBackoff: (ms: number) => Promise<void> },
       'waitForRetryBackoff',
     );
     retry
@@ -267,8 +272,8 @@ describe('AUD-01/02: cola de audio con autorización tenant real', () => {
       .mockResolvedValueOnce({ transcode_attempts: 3, transcode_failed_at: new Date() });
 
     service['transcodeAsset'] = vi.fn().mockRejectedValue(new Error('transitorio'));
-    service['transcodeQueue'].push('asset-backoff');
-    const queuePromise = service['processQueue']();
+    service['serialQueue']['queue'].push({ kind: 'media_asset', assetId: 'asset-backoff' });
+    const queuePromise = service['serialQueue'].processQueue();
     await vi.runAllTimersAsync();
     await queuePromise;
 

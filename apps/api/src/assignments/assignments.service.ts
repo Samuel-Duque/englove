@@ -7,19 +7,25 @@ import {
 } from '@nestjs/common';
 import { ApprovalStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { UNIT_REF_SELECT, toUnitRef } from '../units/unit-ref.helper';
 import {
+  ASSIGNMENT_CLONE_BATCH_MAX,
   ActivityStatus,
   AssignmentAvailability,
   AssignmentListResponse,
   AssignmentView,
+  CloneAssignmentsBatchResponse,
   CreateAssignmentResponse,
   deriveAssignmentAvailability,
 } from '@upward-english/shared';
 import {
   AssignmentQueryDto,
+  CloneAssignmentsBatchDto,
   CreateAssignmentDto,
   isValidIsoWithTimezone,
 } from './dto/assignments.dto';
+
+const MAX_CALENDAR_WINDOW_MS = 180 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AssignmentsService {
@@ -159,6 +165,11 @@ export class AssignmentsService {
         where: {
           id: dto.activityId,
           organization_id: organizationId,
+        },
+        include: {
+          unit: {
+            select: UNIT_REF_SELECT,
+          },
         },
       });
 
@@ -304,6 +315,7 @@ export class AssignmentsService {
             level: activity.level,
             version: activity.version,
             status: activity.status,
+            unit: toUnitRef(activity.unit),
           },
           group: {
             id: grp.id,
@@ -330,12 +342,308 @@ export class AssignmentsService {
     });
   }
 
+  async cloneBatch(
+    organizationId: string,
+    dto: CloneAssignmentsBatchDto,
+  ): Promise<CloneAssignmentsBatchResponse> {
+    if (!isValidIsoWithTimezone(dto.anchorOpensAt)) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Revisa la fecha y hora de inicio para el grupo destino',
+      });
+    }
+
+    if (
+      !Array.isArray(dto.sourceAssignmentIds) ||
+      dto.sourceAssignmentIds.length === 0 ||
+      dto.sourceAssignmentIds.length > ASSIGNMENT_CLONE_BATCH_MAX
+    ) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `Selecciona entre 1 y ${ASSIGNMENT_CLONE_BATCH_MAX} asignaciones`,
+      });
+    }
+
+    if (new Set(dto.sourceAssignmentIds).size !== dto.sourceAssignmentIds.length) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Selecciona cada asignación una sola vez',
+      });
+    }
+
+    const anchorOpensAt = new Date(dto.anchorOpensAt);
+
+    return await this.prisma.$transaction(async (tx) => {
+      const targetGroup = await tx.group.findFirst({
+        where: {
+          id: dto.targetGroupId,
+          organization_id: organizationId,
+        },
+      });
+
+      if (!targetGroup) {
+        throw new NotFoundException({
+          statusCode: 404,
+          code: 'NOT_FOUND',
+          message: 'No encontramos el grupo destino',
+        });
+      }
+
+      if (targetGroup.archived_at !== null) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            code: 'GROUP_ARCHIVED',
+            message: 'El grupo destino está archivado. Elige un grupo activo',
+          },
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      const sourceRows = await tx.assignment.findMany({
+        where: {
+          organization_id: organizationId,
+          id: { in: dto.sourceAssignmentIds },
+        },
+        include: {
+          activity: {
+            include: {
+              unit: { select: UNIT_REF_SELECT },
+            },
+          },
+        },
+      });
+
+      if (sourceRows.length !== dto.sourceAssignmentIds.length) {
+        throw new NotFoundException({
+          statusCode: 404,
+          code: 'NOT_FOUND',
+          message: 'No encontramos una o más de las asignaciones seleccionadas',
+        });
+      }
+
+      const sourceById = new Map(sourceRows.map((row) => [row.id, row]));
+      const orderedSources = dto.sourceAssignmentIds.map((id) => sourceById.get(id)!);
+
+      const seenActivityIds = new Set<string>();
+      for (const src of orderedSources) {
+        if (seenActivityIds.has(src.activity_id)) {
+          throw new BadRequestException({
+            statusCode: 400,
+            code: 'VALIDATION_ERROR',
+            message: 'El lote contiene dos asignaciones de la misma actividad',
+          });
+        }
+        seenActivityIds.add(src.activity_id);
+
+        if (src.activity.type === 'game') {
+          throw new HttpException(
+            {
+              statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+              code: 'GAME_ASSIGNMENT_NOT_ALLOWED',
+              message: 'Los microjuegos están abiertos a todos los alumnos y no se asignan a grupos',
+            },
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+
+        if (src.activity.status !== ActivityStatus.published) {
+          throw new HttpException(
+            {
+              statusCode: HttpStatus.CONFLICT,
+              code: 'ACTIVITY_NOT_ASSIGNABLE',
+              message: 'Solo puedes clonar asignaciones cuyas actividades sigan publicadas',
+            },
+            HttpStatus.CONFLICT,
+          );
+        }
+      }
+
+      const now = new Date();
+      const minOpensAtMs = Math.min(...orderedSources.map((src) => src.opens_at.getTime()));
+      const shiftedPlan = orderedSources.map((src) => {
+        const offsetFromFirstMs = src.opens_at.getTime() - minOpensAtMs;
+        const durationMs = src.due_at.getTime() - src.opens_at.getTime();
+        const newOpensAt = new Date(anchorOpensAt.getTime() + offsetFromFirstMs);
+        const newDueAt = new Date(newOpensAt.getTime() + durationMs);
+        return { src, newOpensAt, newDueAt };
+      });
+
+      const hasExpiredOrInvalid = shiftedPlan.some(
+        (entry) =>
+          entry.newOpensAt.getTime() >= entry.newDueAt.getTime() ||
+          entry.newDueAt.getTime() <= now.getTime(),
+      );
+      if (hasExpiredOrInvalid) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+            code: 'ASSIGNMENT_CLONE_DATES_EXPIRED',
+            message:
+              'Con la fecha elegida, una o más tareas quedarían ya vencidas. Elige una fecha de inicio más reciente.',
+          },
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
+
+      // Deterministic lock acquisition order prevents deadlocks across concurrent clone batches
+      const sortedActivityIds = Array.from(seenActivityIds).sort();
+      for (const actId of sortedActivityIds) {
+        if ('$executeRaw' in tx && typeof tx.$executeRaw === 'function') {
+          const lockKey = `assign:${organizationId}:${actId}:${dto.targetGroupId}`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(('x' || substr(md5(${lockKey}), 1, 16))::bit(64)::bigint)`;
+        }
+      }
+
+      const activeConflicts = await tx.assignment.findMany({
+        where: {
+          organization_id: organizationId,
+          group_id: dto.targetGroupId,
+          activity_id: { in: sortedActivityIds },
+          cancelled_at: null,
+          due_at: { gte: now },
+        },
+        select: { id: true, activity_id: true },
+      });
+
+      if (activeConflicts.length > 0) {
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.CONFLICT,
+            code: 'ASSIGNMENT_ALREADY_ACTIVE',
+            message:
+              'Una o más actividades ya tienen una asignación activa en el grupo destino',
+          },
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      const activityById = new Map(
+        shiftedPlan.map((entry) => [entry.src.activity_id, entry.src.activity]),
+      );
+
+      const createdEntities = await tx.assignment.createManyAndReturn({
+        data: shiftedPlan.map((entry) => ({
+          organization_id: organizationId,
+          activity_id: entry.src.activity_id,
+          group_id: dto.targetGroupId,
+          opens_at: entry.newOpensAt,
+          due_at: entry.newDueAt,
+          cancelled_at: null,
+          historical_student_count: null,
+        })),
+      });
+
+      const createdRows: Array<{
+        id: string;
+        group_id: string;
+        opens_at: Date;
+        due_at: Date;
+        cancelled_at: Date | null;
+        historical_student_count: number | null;
+        created_at: Date;
+        updated_at: Date;
+        activity: (typeof orderedSources)[number]['activity'];
+      }> = [];
+
+      for (const created of createdEntities) {
+        const activity = activityById.get(created.activity_id);
+        if (!activity) continue;
+        createdRows.push({ ...created, activity });
+      }
+
+      const obligatedCounts = await this.computeObligatedStudentCounts(
+        tx,
+        organizationId,
+        createdRows,
+        now,
+      );
+
+      const items: AssignmentView[] = createdRows.map((created) => ({
+        id: created.id,
+        activity: {
+          id: created.activity.id,
+          title: created.activity.title,
+          type: created.activity.type,
+          level: created.activity.level,
+          version: created.activity.version,
+          status: created.activity.status,
+          unit: toUnitRef(created.activity.unit),
+        },
+        group: {
+          id: targetGroup.id,
+          name: targetGroup.name,
+          archivedAt: null,
+        },
+        opensAt: created.opens_at.toISOString(),
+        dueAt: created.due_at.toISOString(),
+        cancelledAt: null,
+        historicalStudentCount: null,
+        obligatedStudentCount: obligatedCounts.get(created.id) ?? 0,
+        availability: deriveAssignmentAvailability(now, created.opens_at, created.due_at, null),
+        createdAt: created.created_at.toISOString(),
+        updatedAt: created.updated_at.toISOString(),
+      }));
+
+      return { items, count: items.length };
+    });
+  }
+
   async listAssignments(
     organizationId: string,
     query: AssignmentQueryDto,
   ): Promise<AssignmentListResponse> {
+    const hasFrom = query.from !== undefined;
+    const hasTo = query.to !== undefined;
+    if (hasFrom !== hasTo) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Debes enviar tanto from como to para consultar el calendario',
+      });
+    }
+
+    let windowFrom: Date | null = null;
+    let windowTo: Date | null = null;
+    if (hasFrom && hasTo && query.from && query.to) {
+      if (!isValidIsoWithTimezone(query.from) || !isValidIsoWithTimezone(query.to)) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: 'Revisa el rango de fechas del calendario',
+        });
+      }
+      windowFrom = new Date(query.from);
+      windowTo = new Date(query.to);
+      if (windowFrom.getTime() > windowTo.getTime()) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: 'La fecha inicial no puede ser posterior a la fecha final',
+        });
+      }
+      if (windowTo.getTime() - windowFrom.getTime() > MAX_CALENDAR_WINDOW_MS) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: 'La ventana del calendario no puede superar 180 días',
+        });
+      }
+    }
+
+    const hasWindow = windowFrom !== null && windowTo !== null;
     const offset = query.offset ?? 0;
-    const limit = query.limit ?? 20;
+    const limit = query.limit ?? (hasWindow ? 200 : 20);
+    if (!hasWindow && limit > 100) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'El límite máximo sin rango de fechas es 100',
+      });
+    }
 
     if (query.groupId) {
       const group = await this.prisma.group.findFirst({
@@ -354,12 +662,16 @@ export class AssignmentsService {
     }
 
     const now = new Date();
-    const where: Record<string, unknown> = {
-      organization_id: organizationId,
-    };
+    const where: Record<string, unknown> = {};
 
     if (query.groupId) {
       where.group_id = query.groupId;
+    }
+
+    if (query.unitId === 'none') {
+      where.activity = { unit_id: null };
+    } else if (query.unitId) {
+      where.activity = { unit_id: query.unitId };
     }
 
     if (query.availability) {
@@ -383,6 +695,10 @@ export class AssignmentsService {
       }
     }
 
+    if (windowFrom && windowTo) {
+      where.AND = [{ opens_at: { lte: windowTo }, due_at: { gte: windowFrom } }];
+    }
+
     const [total, rows] = await Promise.all([
       this.prisma.assignment.count({
         where: {
@@ -395,7 +711,9 @@ export class AssignmentsService {
           organization_id: organizationId,
           ...where,
         },
-        orderBy: [{ due_at: 'desc' }, { id: 'asc' }],
+        orderBy: hasWindow
+          ? [{ due_at: 'asc' }, { opens_at: 'asc' }, { id: 'asc' }]
+          : [{ due_at: 'desc' }, { id: 'asc' }],
         skip: offset,
         take: limit,
         include: {
@@ -407,6 +725,9 @@ export class AssignmentsService {
               level: true,
               version: true,
               status: true,
+              unit: {
+                select: UNIT_REF_SELECT,
+              },
             },
           },
           group: {
@@ -436,6 +757,7 @@ export class AssignmentsService {
         level: r.activity.level,
         version: r.activity.version,
         status: r.activity.status,
+        unit: toUnitRef(r.activity.unit),
       },
       group: {
         id: r.group.id,
@@ -480,6 +802,9 @@ export class AssignmentsService {
             level: true,
             version: true,
             status: true,
+            unit: {
+              select: UNIT_REF_SELECT,
+            },
           },
         },
         group: {
@@ -517,6 +842,7 @@ export class AssignmentsService {
         level: row.activity.level,
         version: row.activity.version,
         status: row.activity.status,
+        unit: toUnitRef(row.activity.unit),
       },
       group: {
         id: row.group.id,
@@ -554,6 +880,9 @@ export class AssignmentsService {
             level: true,
             version: true,
             status: true,
+            unit: {
+              select: UNIT_REF_SELECT,
+            },
           },
         },
         group: {
@@ -623,6 +952,7 @@ export class AssignmentsService {
         level: row.activity.level,
         version: row.activity.version,
         status: row.activity.status,
+        unit: toUnitRef(row.activity.unit),
       },
       group: {
         id: row.group.id,

@@ -1,10 +1,80 @@
 import {
   ACTIVITY_IMAGE_MAX_PER_ACTIVITY,
+  ActivityMediaSupport,
+  ActivityMediaSupportSchema,
   ActivityType,
   Level,
+  StructuredRubric,
+  StructuredRubricSchema,
   extractGameImageAssetIds,
   isGameIconKey,
 } from '@upward-english/shared';
+
+export function parseMediaSupport(raw: unknown): ActivityMediaSupport | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const parsed = ActivityMediaSupportSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const data = parsed.data;
+  if (!data.imageAssetId && !data.audioAssetId) return undefined;
+  return data;
+}
+
+export function parseInitialHeaderMedia(cfg: unknown): ActivityMediaSupport | undefined {
+  const rec = asRecord(cfg);
+  if (!rec) return undefined;
+  return parseMediaSupport(rec['media']);
+}
+
+function serializeMediaSupport(
+  media: ActivityMediaSupport | undefined,
+  forPreview: boolean,
+): ActivityMediaSupport | undefined {
+  if (!media || (!media.imageAssetId && !media.audioAssetId)) return undefined;
+  const out: ActivityMediaSupport = {};
+  if (media.imageAssetId) {
+    out.imageAssetId = media.imageAssetId;
+    if (media.imageAlt?.trim()) {
+      out.imageAlt = media.imageAlt.trim();
+    }
+    if (forPreview && media.imageUrl) {
+      out.imageUrl = media.imageUrl;
+    }
+  }
+  if (media.audioAssetId) {
+    out.audioAssetId = media.audioAssetId;
+    if (forPreview) {
+      if (media.audioUrl) out.audioUrl = media.audioUrl;
+      if (media.audioDurationSeconds !== undefined) {
+        out.audioDurationSeconds = media.audioDurationSeconds;
+      }
+      if (media.audioIsConverted !== undefined) {
+        out.audioIsConverted = media.audioIsConverted;
+      }
+      if (media.audioTranscodeFailed !== undefined) {
+        out.audioTranscodeFailed = media.audioTranscodeFailed;
+      }
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function countNonGameActivityMedia(
+  headerMedia: ActivityMediaSupport | undefined,
+  items: ReadonlyArray<{ media?: ActivityMediaSupport }>,
+): { images: number; audios: number } {
+  const imageIds = new Set<string>();
+  const audioIds = new Set<string>();
+  const collect = (m: ActivityMediaSupport | undefined) => {
+    if (!m) return;
+    if (m.imageAssetId) imageIds.add(m.imageAssetId);
+    if (m.audioAssetId) audioIds.add(m.audioAssetId);
+  };
+  collect(headerMedia);
+  for (const item of items) {
+    collect(item.media);
+  }
+  return { images: imageIds.size, audios: audioIds.size };
+}
 import {
   DragObjectItem,
   DragTargetItem,
@@ -12,6 +82,7 @@ import {
   FormOption,
   FormSentenceItem,
   GameMechanicType,
+  ListeningFormQuestion,
   MatchPairItem,
   MemoryPairItem,
   OqQuestionItem,
@@ -274,6 +345,7 @@ function parseBlankSentenceItems(
       kind === 'exam' ? (typeof item['weight'] === 'number' ? String(item['weight']) : '50') : undefined;
     const explanation =
       typeof item['explanation'] === 'string' ? item['explanation'] : '';
+    const media = parseMediaSupport(item['media']);
 
     const blanks: FormBlank[] = [];
     const itemSol = akItems[itemId] ? asRecord(akItems[itemId]) : null;
@@ -339,6 +411,7 @@ function parseBlankSentenceItems(
       blanks,
       ...(weight !== undefined ? { weight } : {}),
       ...(explanation ? { explanation } : {}),
+      ...(media ? { media } : {}),
     });
   }
 
@@ -504,7 +577,10 @@ function validateAndBuildSentenceBlanks(
   return { itemId, promptWithMarkers, blanksPayload, itemAnswers };
 }
 
-export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
+export function buildFillBlankPayloadItems(
+  fbItems: FormSentenceItem[],
+  forPreview = false,
+): {
   items: Array<{
     id: string;
     prompt: string;
@@ -513,6 +589,7 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
       options: Array<{ id: string; text: string }>;
     }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -525,17 +602,20 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
   for (const [idx, item] of fbItems.entries()) {
     const built = validateAndBuildSentenceBlanks(item, idx);
     const trimmedExplanation = item.explanation?.trim() || '';
+    const serializedMedia = serializeMediaSupport(item.media, forPreview);
     itemsPayload.push({
       id: built.itemId,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
       ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
+      ...(serializedMedia ? { media: serializedMedia } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -543,7 +623,10 @@ export function buildFillBlankPayloadItems(fbItems: FormSentenceItem[]): {
   return { items: itemsPayload, answerKeyItems };
 }
 
-export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
+export function buildExamPayloadItems(
+  examItems: FormSentenceItem[],
+  forPreview = false,
+): {
   items: Array<{
     id: string;
     weight: number;
@@ -553,6 +636,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
       options: Array<{ id: string; text: string }>;
     }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }>;
   answerKeyItems: Record<string, Record<string, string>>;
 } {
@@ -566,6 +650,7 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
     prompt: string;
     blanks: Array<{ id: string; options: Array<{ id: string; text: string }> }>;
     explanation?: string;
+    media?: ActivityMediaSupport;
   }> = [];
   const answerKeyItems: Record<string, Record<string, string>> = {};
 
@@ -573,12 +658,14 @@ export function buildExamPayloadItems(examItems: FormSentenceItem[]): {
     const built = validateAndBuildSentenceBlanks(item, idx);
     const parsedWeight = parseFloat(item.weight || '0');
     const trimmedExplanation = item.explanation?.trim() || '';
+    const serializedMedia = serializeMediaSupport(item.media, forPreview);
     itemsPayload.push({
       id: built.itemId,
       weight: parsedWeight,
       prompt: built.promptWithMarkers,
       blanks: built.blanksPayload,
       ...(trimmedExplanation ? { explanation: trimmedExplanation } : {}),
+      ...(serializedMedia ? { media: serializedMedia } : {}),
     });
     answerKeyItems[built.itemId] = built.itemAnswers;
   }
@@ -856,12 +943,16 @@ export function parseInitialOqQuestions(initialCfg: unknown): OqQuestionItem[] {
   if (isRecord(initialCfg) && Array.isArray(initialCfg.items)) {
     const items = initialCfg.items.filter(isRecord);
     if (items.length > 0) {
-      return items.map((it) => ({
-        id: typeof it.id === 'string' ? it.id : generateUuid(),
-        prompt: typeof it.prompt === 'string' ? it.prompt : '',
-        rubric: typeof it.rubric === 'string' ? it.rubric : '',
-        maxLength: it.maxLength ? String(it.maxLength) : '2000',
-      }));
+      return items.map((it) => {
+        const media = parseMediaSupport(it.media);
+        return {
+          id: typeof it.id === 'string' ? it.id : generateUuid(),
+          prompt: typeof it.prompt === 'string' ? it.prompt : '',
+          rubric: typeof it.rubric === 'string' ? it.rubric : '',
+          maxLength: it.maxLength ? String(it.maxLength) : '2000',
+          ...(media ? { media } : {}),
+        };
+      });
     }
   }
   return [
@@ -882,6 +973,12 @@ export function parseInitialShowRubricToStudent(cfg: unknown): boolean {
   return isRecord(cfg) && cfg['showRubricToStudent'] === true;
 }
 
+export function parseInitialStructuredRubric(cfg: unknown): StructuredRubric | null {
+  if (!isRecord(cfg) || !cfg['structuredRubric']) return null;
+  const parsed = StructuredRubricSchema.safeParse(cfg['structuredRubric']);
+  return parsed.success ? parsed.data : null;
+}
+
 export interface BuildPayloadInput {
   title: string;
   type: ActivityType;
@@ -889,16 +986,24 @@ export interface BuildPayloadInput {
   expectedDuration: string;
   minPlausible: string;
   fbInstructions: string;
+  headerMedia?: ActivityMediaSupport;
   fbItems: FormSentenceItem[];
   examItems: FormSentenceItem[];
   oqInstructions: string;
   oqQuestions: OqQuestionItem[];
+  oqStructuredRubric?: StructuredRubric | null;
   oqShowRubricToStudent?: boolean;
   spPrompt: string;
   spExampleUrl: string;
   spMaxDuration: string;
   spRubric?: string;
+  spStructuredRubric?: StructuredRubric | null;
   spShowRubricToStudent?: boolean;
+  listeningInstructions?: string;
+  listeningMaxPlays?: string;
+  listeningTranscript?: string;
+  listeningShowTranscriptAfterClose?: boolean;
+  listeningQuestions?: ListeningFormQuestion[];
   gameMechanic: GameMechanicType;
   gameInstructions?: string;
   orderWordsSentences: OrderWordsSentenceItem[];
@@ -1187,10 +1292,17 @@ export function buildActivityPayload(
   let config: unknown;
   let answerKey: unknown = null;
 
+  const forPreview = Boolean(options?.forPreview);
+  const serializedHeaderMedia = serializeMediaSupport(input.headerMedia, forPreview);
+
   if (input.type === ActivityType.fill_blank) {
-    const { items: itemsPayload, answerKeyItems } = buildFillBlankPayloadItems(input.fbItems);
+    const { items: itemsPayload, answerKeyItems } = buildFillBlankPayloadItems(
+      input.fbItems,
+      forPreview,
+    );
     config = {
       instructions: input.fbInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       items: itemsPayload,
     };
     answerKey = { items: answerKeyItems };
@@ -1210,13 +1322,19 @@ export function buildActivityPayload(
     }
     config = {
       instructions: input.oqInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       showRubricToStudent: Boolean(input.oqShowRubricToStudent),
-      items: input.oqQuestions.map((q) => ({
-        id: q.id || generateUuid(),
-        prompt: q.prompt.trim(),
-        rubric: q.rubric.trim() || undefined,
-        maxLength: q.maxLength ? parseInt(q.maxLength, 10) : 2000,
-      })),
+      ...(input.oqStructuredRubric ? { structuredRubric: input.oqStructuredRubric } : { structuredRubric: null }),
+      items: input.oqQuestions.map((q) => {
+        const itemMedia = serializeMediaSupport(q.media, forPreview);
+        return {
+          id: q.id || generateUuid(),
+          prompt: q.prompt.trim(),
+          rubric: q.rubric.trim() || undefined,
+          maxLength: q.maxLength ? parseInt(q.maxLength, 10) : 2000,
+          ...(itemMedia ? { media: itemMedia } : {}),
+        };
+      }),
       prompt: firstQ.prompt.trim(),
       rubric: firstQ.rubric.trim() || undefined,
       maxLength: firstQ.maxLength ? parseInt(firstQ.maxLength, 10) : 2000,
@@ -1239,23 +1357,41 @@ export function buildActivityPayload(
     config = {
       prompt: trimmedPrompt,
       exampleUrl: trimmedUrl || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       rubric: trimmedRubric || undefined,
+      structuredRubric: input.spStructuredRubric ?? null,
       showRubricToStudent: Boolean(input.spShowRubricToStudent),
       minDurationSeconds: 2,
       maxDurationSeconds: maxDur,
     };
     answerKey = null;
   } else if (input.type === ActivityType.exam) {
-    const { items: itemsPayload, answerKeyItems } = buildExamPayloadItems(input.examItems);
+    const { items: itemsPayload, answerKeyItems } = buildExamPayloadItems(
+      input.examItems,
+      forPreview,
+    );
     const totalWeight = itemsPayload.reduce((acc, it) => acc + it.weight, 0);
     if (totalWeight <= 0) {
       throw new Error('La suma de pesos del examen debe ser mayor a 0 %');
     }
     config = {
       instructions: input.fbInstructions.trim() || undefined,
+      ...(serializedHeaderMedia ? { media: serializedHeaderMedia } : {}),
       items: itemsPayload,
     };
     answerKey = { items: answerKeyItems };
+  } else if (input.type === ActivityType.listening) {
+    const built = buildListeningPayload({
+      instructions: input.listeningInstructions ?? '',
+      headerMedia: serializedHeaderMedia,
+      maxPlays: input.listeningMaxPlays ?? '',
+      transcript: input.listeningTranscript ?? '',
+      showTranscriptAfterClose: Boolean(input.listeningShowTranscriptAfterClose),
+      questions: input.listeningQuestions ?? [],
+      forPreview,
+    });
+    config = built.config;
+    answerKey = built.answerKey;
   } else if (input.type === ActivityType.game) {
     const gameResult = buildGamePayload(input, Boolean(options?.forPreview));
     config = gameResult.config;
@@ -1270,5 +1406,213 @@ export function buildActivityPayload(
     answerKey,
     expectedDurationSeconds: expDur,
     minPlausibleSeconds: minPlaus,
+  };
+}
+
+const DEFAULT_LISTENING_Q1_ID = '30000000-0000-4000-8000-000000000001';
+const DEFAULT_LISTENING_OPT1_ID = '30000000-0000-4000-8000-000000000002';
+const DEFAULT_LISTENING_OPT2_ID = '30000000-0000-4000-8000-000000000003';
+
+export function parseInitialListeningData(
+  cfg: unknown,
+  ak: unknown,
+): {
+  instructions: string;
+  maxPlays: string;
+  transcript: string;
+  showTranscriptAfterClose: boolean;
+  questions: ListeningFormQuestion[];
+} {
+  const rec = asRecord(cfg);
+  const akRec = asRecord(ak);
+  const akQuestions = asRecord(akRec ? akRec['questions'] : null) ?? {};
+  const instructions = rec && typeof rec['instructions'] === 'string' ? rec['instructions'] : '';
+  const maxPlaysVal = rec ? rec['maxPlays'] : null;
+  const maxPlays =
+    typeof maxPlaysVal === 'number' && Number.isInteger(maxPlaysVal) && maxPlaysVal >= 1 && maxPlaysVal <= 10
+      ? String(maxPlaysVal)
+      : '';
+  const transcript = rec && typeof rec['transcript'] === 'string' ? rec['transcript'] : '';
+  const showTranscriptAfterClose = Boolean(rec && rec['showTranscriptAfterClose'] === true);
+
+  const questions: ListeningFormQuestion[] = [];
+  if (rec && Array.isArray(rec['questions'])) {
+    for (const rawQ of rec['questions']) {
+      const qRec = asRecord(rawQ);
+      if (!qRec) continue;
+      const qId = typeof qRec['id'] === 'string' && qRec['id'] ? qRec['id'] : generateUuid();
+      const kind: 'multiple_choice' | 'true_false' =
+        qRec['kind'] === 'true_false' ? 'true_false' : 'multiple_choice';
+      const prompt = typeof qRec['prompt'] === 'string' ? qRec['prompt'] : '';
+      const explanation = typeof qRec['explanation'] === 'string' ? qRec['explanation'] : '';
+      const media = parseMediaSupport(qRec['media']);
+      const options: FormOption[] = [];
+      if (Array.isArray(qRec['options'])) {
+        for (const rawOpt of qRec['options']) {
+          const optRec = asRecord(rawOpt);
+          if (!optRec) continue;
+          const optId =
+            typeof optRec['id'] === 'string' && optRec['id'] ? optRec['id'] : generateUuid();
+          const text = typeof optRec['text'] === 'string' ? optRec['text'] : '';
+          options.push({ id: optId, text });
+        }
+      }
+      if (kind === 'true_false' && options.length !== 2) {
+        const trueId = options[0]?.id ?? generateUuid();
+        const falseId = options[1]?.id ?? generateUuid();
+        options.splice(0, options.length, { id: trueId, text: 'True' }, { id: falseId, text: 'False' });
+      }
+      while (options.length < 2) {
+        options.push({ id: generateUuid(), text: '' });
+      }
+      const keyOpt = akQuestions[qId];
+      const correctOptionId =
+        typeof keyOpt === 'string' && options.some((o) => o.id === keyOpt)
+          ? keyOpt
+          : (options[0]?.id ?? '');
+
+      questions.push({
+        id: qId,
+        kind,
+        prompt,
+        options,
+        correctOptionId,
+        explanation,
+        ...(media ? { media } : {}),
+      });
+    }
+  }
+
+  if (questions.length === 0) {
+    questions.push({
+      id: DEFAULT_LISTENING_Q1_ID,
+      kind: 'multiple_choice',
+      prompt: '',
+      options: [
+        { id: DEFAULT_LISTENING_OPT1_ID, text: '' },
+        { id: DEFAULT_LISTENING_OPT2_ID, text: '' },
+      ],
+      correctOptionId: DEFAULT_LISTENING_OPT1_ID,
+      explanation: '',
+    });
+  }
+
+  return {
+    instructions,
+    maxPlays,
+    transcript,
+    showTranscriptAfterClose,
+    questions,
+  };
+}
+
+export function buildListeningPayload(input: {
+  instructions: string;
+  headerMedia?: ActivityMediaSupport;
+  maxPlays: string;
+  transcript: string;
+  showTranscriptAfterClose: boolean;
+  questions: ListeningFormQuestion[];
+  forPreview?: boolean;
+}): { config: unknown; answerKey: { questions: Record<string, string> } } {
+  const forPreview = Boolean(input.forPreview);
+  if (input.questions.length < 1 || input.questions.length > 30) {
+    throw new Error('Una actividad de Listening debe tener entre 1 y 30 preguntas');
+  }
+
+  const parsedMaxPlays = input.maxPlays.trim() ? parseInt(input.maxPlays, 10) : null;
+  if (
+    parsedMaxPlays !== null &&
+    (Number.isNaN(parsedMaxPlays) || parsedMaxPlays < 1 || parsedMaxPlays > 10)
+  ) {
+    throw new Error('El límite de reproducciones debe estar entre 1 y 10');
+  }
+
+  const questionsPayload: Array<{
+    id: string;
+    kind: 'multiple_choice' | 'true_false';
+    prompt: string;
+    options: Array<{ id: string; text: string }>;
+    explanation?: string;
+    media?: { imageAssetId?: string; imageAlt?: string; imageUrl?: string };
+  }> = [];
+  const answerKeyQuestions: Record<string, string> = {};
+
+  for (let i = 0; i < input.questions.length; i += 1) {
+    const q = input.questions[i];
+    if (!q) continue;
+    const prompt = q.prompt.trim();
+    if (!prompt) {
+      throw new Error(`La pregunta ${i + 1} no puede tener un enunciado vacío`);
+    }
+    const minOpts = 2;
+    const maxOpts = q.kind === 'true_false' ? 2 : 6;
+    if (q.options.length < minOpts || q.options.length > maxOpts) {
+      throw new Error(
+        q.kind === 'true_false'
+          ? `La pregunta ${i + 1} de Verdadero / Falso debe tener exactamente 2 opciones`
+          : `La pregunta ${i + 1} debe tener entre 2 y 6 opciones`,
+      );
+    }
+
+    const seenTexts = new Set<string>();
+    const optionsPayload: Array<{ id: string; text: string }> = [];
+    for (let oIdx = 0; oIdx < q.options.length; oIdx += 1) {
+      const opt = q.options[oIdx];
+      if (!opt) continue;
+      const text = opt.text.trim();
+      if (!text) {
+        throw new Error(`La opción ${oIdx + 1} de la pregunta ${i + 1} no puede estar vacía`);
+      }
+      const norm = text.toLowerCase();
+      if (seenTexts.has(norm)) {
+        throw new Error(`Las opciones de la pregunta ${i + 1} deben ser diferentes entre sí`);
+      }
+      seenTexts.add(norm);
+      optionsPayload.push({ id: opt.id || generateUuid(), text });
+    }
+
+    const matchedCorrect =
+      optionsPayload.find((o) => o.id === q.correctOptionId) ?? optionsPayload[0];
+    if (!matchedCorrect) {
+      throw new Error(`Selecciona la respuesta correcta para la pregunta ${i + 1}`);
+    }
+
+    const qId = q.id || generateUuid();
+    const explanation = q.explanation.trim();
+    const qMediaSerialized = serializeMediaSupport(q.media, forPreview);
+    const qImageOnly =
+      qMediaSerialized?.imageAssetId
+        ? {
+            imageAssetId: qMediaSerialized.imageAssetId,
+            ...(qMediaSerialized.imageAlt ? { imageAlt: qMediaSerialized.imageAlt } : {}),
+            ...(forPreview && qMediaSerialized.imageUrl ? { imageUrl: qMediaSerialized.imageUrl } : {}),
+          }
+        : undefined;
+
+    questionsPayload.push({
+      id: qId,
+      kind: q.kind,
+      prompt,
+      options: optionsPayload,
+      ...(explanation ? { explanation } : {}),
+      ...(qImageOnly ? { media: qImageOnly } : {}),
+    });
+    answerKeyQuestions[qId] = matchedCorrect.id;
+  }
+
+  const trimmedInstructions = input.instructions.trim();
+  const trimmedTranscript = input.transcript.trim();
+
+  return {
+    config: {
+      ...(trimmedInstructions ? { instructions: trimmedInstructions } : {}),
+      ...(input.headerMedia ? { media: input.headerMedia } : {}),
+      maxPlays: parsedMaxPlays,
+      ...(trimmedTranscript ? { transcript: trimmedTranscript } : {}),
+      showTranscriptAfterClose: Boolean(input.showTranscriptAfterClose),
+      questions: questionsPayload,
+    },
+    answerKey: { questions: answerKeyQuestions },
   };
 }

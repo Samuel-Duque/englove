@@ -27,10 +27,20 @@
 | [SPEC-13](./SPEC-13-inicio-de-sesion-con-google.md) | Inicio de sesión con Google | Implementada | 14 — Inicio de sesión con Google | ENG-180 a ENG-184 |
 | [SPEC-14](./SPEC-14-experiencia-audiovisual-y-multimedia-de-microjuegos.md) | Experiencia audiovisual y multimedia de microjuegos | Implementada | 15 — Experiencia audiovisual y multimedia de microjuegos | ENG-190 a ENG-195 |
 | [SPEC-15](./SPEC-15-diseno-visual-kids-panel-docente.md) | Diseño visual Kids para el panel docente | Implementada | 16 — Diseño visual Kids para el panel docente | ENG-200 a ENG-206 |
+| [SPEC-16](./SPEC-16-avisos-de-clase.md) | Avisos de clase | Implementada | 17 — Avisos de clase | ENG-210 a ENG-216 |
+| [SPEC-17](./SPEC-17-aula-de-grupo-y-sabana-de-calificaciones.md) | Aula de grupo y sábana de calificaciones | Implementada | 18 — Aula de grupo y sábana de calificaciones | ENG-220 a ENG-225 |
+| [SPEC-18](./SPEC-18-unidades-curriculares.md) | Unidades curriculares | Implementada | 19 — Unidades curriculares | ENG-230 a ENG-236 |
+| [SPEC-19](./SPEC-19-feedback-por-nota-de-voz-docente.md) | Feedback por nota de voz docente | Implementada | 20 — Feedback por nota de voz docente | ENG-240 a ENG-246 |
+| [SPEC-20](./SPEC-20-revision-agil-y-diagnostico-por-item.md) | Revisión ágil y diagnóstico por ítem | Implementada | 21 — Revisión ágil y diagnóstico por ítem | ENG-250 a ENG-256 |
+| [SPEC-21](./SPEC-21-productividad-microjuegos-repaso-y-toolkit.md) | Productividad de microjuegos, repaso inteligente y toolkit en vivo | Implementada | 22 — Productividad de microjuegos, repaso inteligente y toolkit en vivo | ENG-260 a ENG-266 |
+| [SPEC-22](./SPEC-22-apoyo-multimedia-actividades-y-calendario.md) | Apoyo multimedia en actividades y calendario de entregas | Implementada | 23 — Apoyo multimedia en actividades y calendario de entregas | ENG-270 a ENG-276 |
+| [SPEC-23](./SPEC-23-actividad-listening.md) | Tipo de actividad Listening dedicado | Implementada | 24 — Tipo de actividad Listening dedicado | ENG-280 a ENG-285 |
+| [SPEC-24](./SPEC-24-mapa-de-habilidades-y-portafolio-de-voz.md) | Mapa de dominio por habilidades y portafolio de voz | Implementada | 25 — Mapa de dominio por habilidades y portafolio de voz | ENG-290 a ENG-295 |
+| [SPEC-25](./SPEC-25-resumenes-semanales-a-acudientes.md) | Resúmenes semanales opcionales por correo a acudientes | Implementada | 26 — Resúmenes semanales opcionales por correo a acudientes | ENG-300 a ENG-305 |
 
 ## Especificaciones planificadas (sin redactar)
 
-- Ninguna pendiente de redacción a la fecha (`SPEC-13`, `SPEC-14` y `SPEC-15` en `Implementada`, pendientes de validación manual en producción/dispositivos reales para promoverlas a `Verificada`; `SPEC-15` implementada con `ENG-200`–`ENG-206` bajo la Decisión 158 y [`planning/bocetos-spec-15-panel-docente.md`](../planning/bocetos-spec-15-panel-docente.md)).
+- Ninguna pendiente de redacción dentro del backlog evolutivo (`SPEC-17` a `SPEC-25` redactadas e implementadas; plan maestro cerrado y conservado en Git). `SPEC-13` a `SPEC-25` permanecen `Implementada` pendientes de validación manual en dispositivos reales, Excel `es-CO` para `SPEC-17` y correo real para `SPEC-25`. Ver propuestas diferidas en [`planning/backlog-funcionalidades-futuras.md`](../planning/backlog-funcionalidades-futuras.md).
 
 [SPEC-11](./SPEC-11-calidad-y-correcciones.md) es una spec de remediación (CONTEXT §14, decisiones 127 a 137) **Verificada** el 2026-11-08: corrige los hallazgos de `AUDITORIA.md` y de `testing-issues/` y no añade funcionalidades, salvo la excepción única de la decisión 137 (ranking de juegos y panel «Práctica en juegos»). Incorpora las decisiones 130 a 137 (microjuegos abiertos a todos sin `Assignment`, pérdida avisada del nuevo intento al cambiar de grupo, estrellas de práctica, WCAG 2.2 AA, MinIO y Mailpit locales, Serwist real, descarte de intentos de juego de prueba y ranking de juegos), define en su §4.5 los RF de `SPEC-08` que cambian por la decisión 137 y recoge en su §11 las propuestas técnicas y consideraciones de remediación. La totalidad de sus tareas `ENG` y `DOC` se encuentra implementada y verificada.
 

@@ -7,6 +7,8 @@ import { MediaService } from '../media/media.service';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { PendingSummaryService } from '../dashboard/pending-summary.service';
 import { MailService } from '../mail/mail.service';
+import { AnnouncementAttachmentsService } from '../announcements/announcement-attachments.service';
+import { WeeklySummaryService } from '../weekly-summaries/weekly-summary.service';
 import {
   JobRunStatus,
   AttemptStatus,
@@ -41,6 +43,7 @@ const BOGOTA_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
 @Injectable()
 export class MaintenanceService {
   private readonly logger = new Logger(MaintenanceService.name);
+  private readonly MAINTENANCE_BATCH_LIMIT = 200;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,6 +53,8 @@ export class MaintenanceService {
     private readonly pendingSummaryService: PendingSummaryService,
     private readonly mailService: MailService,
     @Optional() private readonly observability?: ObservabilityService,
+    @Optional() private readonly announcementAttachmentsService?: AnnouncementAttachmentsService,
+    @Optional() private readonly weeklySummaryService?: WeeklySummaryService,
   ) {}
 
   @Cron('0 0 0 * * *', { timeZone: 'America/Bogota' })
@@ -197,6 +202,7 @@ export class MaintenanceService {
               assignment: true,
               previous_attempt: true,
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const att of inProgressAttempts) {
@@ -248,6 +254,7 @@ export class MaintenanceService {
                 { status: MediaAssetStatus.pending_upload, created_at: { lt: pendingUploadCutoff } },
               ],
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const media of mediaToPurge) {
@@ -279,6 +286,7 @@ export class MaintenanceService {
                 },
               ],
             },
+            take: this.MAINTENANCE_BATCH_LIMIT,
           });
 
           for (const asset of gameMediaToPurge) {
@@ -609,6 +617,7 @@ export class MaintenanceService {
                   {
                     status: MediaAssetStatus.ready,
                     retention_until: { lt: now },
+                    is_portfolio_highlight: false,
                   },
                   {
                     status: MediaAssetStatus.pending_upload,
@@ -619,6 +628,7 @@ export class MaintenanceService {
                   },
                 ],
               },
+              take: this.MAINTENANCE_BATCH_LIMIT,
             });
 
             for (const media of mediaToPurge) {
@@ -644,6 +654,121 @@ export class MaintenanceService {
                 try {
                   await this.prisma.mediaAsset.update({
                     where: { id: media.id, organization_id: org.id },
+                    data: { status: MediaAssetStatus.pending_delete },
+                  });
+                } catch {
+                  // Ignore secondary failure updating to pending_delete
+                }
+              }
+            }
+          }
+
+          // SPEC-19 RF-6 (decisión 162): purga de ReviewAudioAsset vencidos, pending_delete,
+          // pending_upload caducados y ready sin vincular > 24 h.
+          if (this.prisma.reviewAudioAsset) {
+            const orphanCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+            const reviewAudiosToPurge = await this.prisma.reviewAudioAsset.findMany({
+              where: {
+                organization_id: org.id,
+                OR: [
+                  {
+                    status: MediaAssetStatus.ready,
+                    retention_until: { lt: now },
+                  },
+                  {
+                    status: MediaAssetStatus.pending_delete,
+                  },
+                  {
+                    status: MediaAssetStatus.pending_upload,
+                    created_at: { lt: pendingUploadCutoff },
+                  },
+                  {
+                    status: MediaAssetStatus.ready,
+                    review_id: null,
+                    created_at: { lt: orphanCutoff },
+                  },
+                ],
+              },
+              take: this.MAINTENANCE_BATCH_LIMIT,
+            });
+
+            for (const audio of reviewAudiosToPurge) {
+              try {
+                if (this.mediaService) {
+                  await this.mediaService.deleteFile(audio.key);
+                  if (audio.converted_key) {
+                    await this.mediaService.deleteFile(audio.converted_key);
+                  }
+                }
+
+                await this.prisma.reviewAudioAsset.update({
+                  where: { id: audio.id, organization_id: org.id },
+                  data: {
+                    status: MediaAssetStatus.deleted,
+                    deleted_at: now,
+                  },
+                });
+              } catch (err: unknown) {
+                this.logger.error(
+                  `[MaintenanceService:audio_retention] Fallo al borrar reviewAudioAsset ${audio.id} de R2: ${getErrorMessage(err)}`,
+                );
+                try {
+                  await this.prisma.reviewAudioAsset.update({
+                    where: { id: audio.id, organization_id: org.id },
+                    data: { status: MediaAssetStatus.pending_delete },
+                  });
+                } catch {
+                  // Ignore secondary failure updating to pending_delete
+                }
+              }
+            }
+          }
+
+          // SPEC-22 RF-4 (decisión 165): purga de ActivityAudioAsset en pending_delete,
+          // pending_upload vencidos o ready sin vincular (activity_id IS NULL) > pending_upload_ttl_days.
+          if (this.prisma.activityAudioAsset) {
+            const activityAudiosToPurge = await this.prisma.activityAudioAsset.findMany({
+              where: {
+                organization_id: org.id,
+                OR: [
+                  { status: MediaAssetStatus.pending_delete },
+                  {
+                    status: MediaAssetStatus.pending_upload,
+                    created_at: { lt: pendingUploadCutoff },
+                  },
+                  {
+                    status: MediaAssetStatus.ready,
+                    activity_id: null,
+                    created_at: { lt: pendingUploadCutoff },
+                  },
+                ],
+              },
+              take: this.MAINTENANCE_BATCH_LIMIT,
+            });
+
+            for (const audio of activityAudiosToPurge) {
+              try {
+                if (this.mediaService) {
+                  await this.mediaService.deleteFile(audio.key);
+                  if (audio.converted_key) {
+                    await this.mediaService.deleteFile(audio.converted_key);
+                  }
+                }
+
+                await this.prisma.activityAudioAsset.update({
+                  where: { id: audio.id, organization_id: org.id },
+                  data: {
+                    status: MediaAssetStatus.deleted,
+                    deleted_at: now,
+                  },
+                });
+              } catch (err: unknown) {
+                this.logger.error(
+                  `[MaintenanceService:audio_retention] Fallo al borrar activityAudioAsset ${audio.id} de R2: ${getErrorMessage(err)}`,
+                );
+                try {
+                  await this.prisma.activityAudioAsset.update({
+                    where: { id: audio.id, organization_id: org.id },
                     data: { status: MediaAssetStatus.pending_delete },
                   });
                 } catch {
@@ -861,6 +986,257 @@ export class MaintenanceService {
           } catch {
             // Ignore failure update if org/table row deleted
           }
+        }
+      });
+    }
+  }
+
+  @Cron('0 30 2 * * *', { timeZone: 'America/Bogota' })
+  async handleAnnouncementAttachmentsCleanup(): Promise<void> {
+    const periodKey = BOGOTA_DATE_FORMATTER.format(new Date());
+    await this.runAnnouncementAttachmentsCleanup(periodKey);
+  }
+
+  /**
+   * SPEC-16 RF-4 (ENG-211, decisión 159):
+   * Limpia en R2 y en BD adjuntos de avisos en estado pending_delete,
+   * pending_upload > 24 h o ready sin aviso > 24 h.
+   */
+  async runAnnouncementAttachmentsCleanup(periodKey: string, asOfDate?: Date): Promise<void> {
+    const orgs = await this.prisma.organization.findMany();
+    const now = asOfDate || new Date();
+    const cutoff24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+    for (const org of orgs) {
+      await TenantContext.run({ organizationId: org.id }, async () => {
+        const existingJob = await this.prisma.scheduledJobRun.findFirst({
+          where: {
+            organization_id: org.id,
+            job_key: 'announcement_attachments_cleanup',
+            period_key: periodKey,
+          },
+        });
+
+        if (existingJob) {
+          if (existingJob.status === JobRunStatus.done) {
+            return;
+          }
+          const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+          if (existingJob.status === JobRunStatus.running && existingJob.started_at > oneHourAgo) {
+            return;
+          }
+          await this.prisma.scheduledJobRun.update({
+            where: { id: existingJob.id, organization_id: org.id },
+            data: { status: JobRunStatus.running, started_at: now },
+          });
+        } else {
+          try {
+            await this.prisma.scheduledJobRun.create({
+              data: {
+                organization_id: org.id,
+                job_key: 'announcement_attachments_cleanup',
+                period_key: periodKey,
+                status: JobRunStatus.running,
+                started_at: now,
+              },
+            });
+          } catch (createErr: unknown) {
+            if (getErrorCode(createErr) === 'P2002') {
+              return;
+            }
+            throw createErr;
+          }
+        }
+
+        try {
+          if (this.prisma.announcementAttachment) {
+            const toPurge = await this.prisma.announcementAttachment.findMany({
+              where: {
+                organization_id: org.id,
+                OR: [
+                  { status: MediaAssetStatus.pending_delete },
+                  {
+                    status: MediaAssetStatus.pending_upload,
+                    created_at: { lt: cutoff24h },
+                  },
+                  {
+                    status: MediaAssetStatus.ready,
+                    announcement_id: null,
+                    created_at: { lt: cutoff24h },
+                  },
+                ],
+              },
+              take: this.MAINTENANCE_BATCH_LIMIT,
+            });
+
+            for (const asset of toPurge) {
+              try {
+                if (this.announcementAttachmentsService) {
+                  await this.announcementAttachmentsService.deleteFile(asset.key);
+                } else if (this.mediaService) {
+                  await this.mediaService.deleteFile(asset.key);
+                }
+                await this.prisma.announcementAttachment.update({
+                  where: { id: asset.id, organization_id: org.id },
+                  data: {
+                    status: MediaAssetStatus.deleted,
+                    deleted_at: now,
+                  },
+                });
+              } catch (err: unknown) {
+                this.logger.error(
+                  `[MaintenanceService:announcement_attachments_cleanup] Fallo al borrar adjunto ${asset.id} de R2: ${getErrorMessage(err)}`,
+                );
+                try {
+                  await this.prisma.announcementAttachment.update({
+                    where: { id: asset.id, organization_id: org.id },
+                    data: { status: MediaAssetStatus.pending_delete },
+                  });
+                } catch {
+                  // Ignore secondary failure updating to pending_delete
+                }
+              }
+            }
+          }
+
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'announcement_attachments_cleanup',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.done, finished_at: new Date() },
+          });
+        } catch (err: unknown) {
+          this.logger.error(
+            `[MaintenanceService:announcement_attachments_cleanup] Error para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'announcement_attachments_cleanup',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.failed, finished_at: new Date() },
+          });
+        }
+      });
+    }
+  }
+
+  @Cron('0 0 17 * * 5', { timeZone: 'America/Bogota' })
+  async handleWeeklySummaryFriday(): Promise<void> {
+    await this.runGuardianWeeklySummary(new Date());
+  }
+
+  @Cron('0 0 10 * * 6,0', { timeZone: 'America/Bogota' })
+  async handleWeeklySummaryWeekend(): Promise<void> {
+    await this.runGuardianWeeklySummary(new Date());
+  }
+
+  /**
+   * SPEC-25 RF-4 (Decisión 168):
+   * Envío escalonado de resúmenes semanales opcionales a acudientes
+   * (viernes 17:00, sábado/domingo 10:00 America/Bogota), respetando daily_cap
+   * e idempotencia estricta vía ScheduledJobRun y WeeklySummaryDelivery.
+   */
+  async runGuardianWeeklySummary(asOfDate?: Date, organizationId?: string): Promise<void> {
+    if (!this.weeklySummaryService || !this.gamificationService) {
+      return;
+    }
+
+    const now = asOfDate || new Date();
+    const isoWeek = this.gamificationService.getBogotaIsoWeekKey(now);
+    const bogotaDay = BOGOTA_DATE_FORMATTER.format(now);
+    const periodKey = `${isoWeek}:${bogotaDay}`;
+
+    const orgs = await this.prisma.organization.findMany({
+      where: organizationId ? { id: organizationId } : undefined,
+    });
+
+    for (const org of orgs) {
+      await TenantContext.run({ organizationId: org.id }, async () => {
+        if (this.featureFlagsService) {
+          try {
+            const config = await this.featureFlagsService.getConfiguration(org.id);
+            if (!config.flags.guardian_summaries) {
+              return;
+            }
+          } catch {
+            return;
+          }
+        }
+
+        const existingJob = await this.prisma.scheduledJobRun.findFirst({
+          where: {
+            organization_id: org.id,
+            job_key: 'guardian_weekly_summary',
+            period_key: periodKey,
+          },
+        });
+
+        if (existingJob) {
+          if (existingJob.status === JobRunStatus.done) {
+            return;
+          }
+          const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+          if (existingJob.status === JobRunStatus.running && existingJob.started_at > oneHourAgo) {
+            return;
+          }
+          await this.prisma.scheduledJobRun.update({
+            where: { id: existingJob.id, organization_id: org.id },
+            data: { status: JobRunStatus.running, started_at: now },
+          });
+        } else {
+          try {
+            await this.prisma.scheduledJobRun.create({
+              data: {
+                organization_id: org.id,
+                job_key: 'guardian_weekly_summary',
+                period_key: periodKey,
+                status: JobRunStatus.running,
+                started_at: now,
+              },
+            });
+          } catch (createErr: unknown) {
+            if (getErrorCode(createErr) === 'P2002') {
+              return;
+            }
+            throw createErr;
+          }
+        }
+
+        try {
+          const result = await this.weeklySummaryService!.processOrganizationWeeklySummaries(
+            org.id,
+            now,
+          );
+          const nextStatus = result.failed > 0 ? JobRunStatus.failed : JobRunStatus.done;
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'guardian_weekly_summary',
+              period_key: periodKey,
+            },
+            data: { status: nextStatus, finished_at: new Date() },
+          });
+        } catch (err: unknown) {
+          this.logger.error(
+            `[MaintenanceService:guardian_weekly_summary] Error para organización ${org.id}: ${getErrorMessage(err)}`,
+          );
+          this.observability?.captureOperationalAlert(
+            'maintenance',
+            'guardian_weekly_summary_failed',
+            { organizationId: org.id, periodKey },
+          );
+          await this.prisma.scheduledJobRun.updateMany({
+            where: {
+              organization_id: org.id,
+              job_key: 'guardian_weekly_summary',
+              period_key: periodKey,
+            },
+            data: { status: JobRunStatus.failed, finished_at: new Date() },
+          });
         }
       });
     }

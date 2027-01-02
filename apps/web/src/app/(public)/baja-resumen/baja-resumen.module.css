@@ -1,0 +1,77 @@
+.container {
+  display: grid;
+  gap: 20px;
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 2.5px solid #2b150a;
+  border-radius: 14px;
+  background: #c6470b;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: #a53706;
+}
+
+.primaryButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.primaryButton:focus-visible,
+.secondaryLink:focus-visible {
+  outline: 3px solid #2b150a;
+  outline-offset: 2px;
+}
+
+.successBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 2px solid #86efac;
+  border-radius: 14px;
+  background: #e6f5ea;
+  color: #166534;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.successBox svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 2px solid #e5cba8;
+  border-radius: 12px;
+  color: #4a2511;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.secondaryLink:hover {
+  background: #fff2d6;
+}

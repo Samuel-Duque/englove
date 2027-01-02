@@ -63,11 +63,13 @@ async function bootstrap() {
 
   const appMinVersion = configService.get<string>('APP_MIN_VERSION');
 
-  // CORS configuration with explicit origin allowlist (Rule G-B11, SPEC-09 RF-7)
+  // CORS configuration with explicit origin allowlist (Rule G-B11, SPEC-09 RF-7, SPEC-17 RF-5)
   app.enableCors({
     origin: [webBaseUrl],
     credentials: true,
-    exposedHeaders: appMinVersion ? ['X-App-Min-Version'] : undefined,
+    exposedHeaders: appMinVersion
+      ? ['X-App-Min-Version', 'Content-Disposition']
+      : ['Content-Disposition'],
   });
 
   // Global prefix /api/v1 with root exceptions for /health and /docs (Rule G-C07, Decision 83)

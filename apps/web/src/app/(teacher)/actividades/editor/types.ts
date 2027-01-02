@@ -2,11 +2,13 @@ import {
   FileText,
   Gamepad2,
   GraduationCap,
+  Headphones,
   Mic,
   PenLine,
 } from 'lucide-react';
 import {
   ActivityEditor,
+  ActivityMediaSupport,
   ActivityStatus,
   ActivityType,
   GameAnswerKey,
@@ -62,6 +64,13 @@ export const activityTypeOptions: Array<{
     description: 'Mínimo 2 oraciones ponderadas con normalización al 100 %.',
     gradingTag: 'Autocalificada',
     icon: GraduationCap,
+  },
+  {
+    value: ActivityType.listening,
+    label: 'Comprensión auditiva (Listening)',
+    description: 'Audio principal con preguntas de opción múltiple o Verdadero/Falso autocalificables.',
+    gradingTag: 'Autocalificada',
+    icon: Headphones,
   },
 ];
 
@@ -185,6 +194,7 @@ export interface FormSentenceItem {
   blanks: FormBlank[];
   weight?: string;
   explanation?: string;
+  media?: ActivityMediaSupport;
 }
 
 export interface OqQuestionItem {
@@ -192,6 +202,17 @@ export interface OqQuestionItem {
   prompt: string;
   rubric: string;
   maxLength: string;
+  media?: ActivityMediaSupport;
+}
+
+export interface ListeningFormQuestion {
+  id: string;
+  kind: 'multiple_choice' | 'true_false';
+  prompt: string;
+  options: FormOption[];
+  correctOptionId: string;
+  explanation: string;
+  media?: ActivityMediaSupport;
 }
 
 export interface TimedQuestionItem {
@@ -280,7 +301,8 @@ export function isActivityType(val: string): val is ActivityType {
     val === ActivityType.open_question ||
     val === ActivityType.speaking ||
     val === ActivityType.game ||
-    val === ActivityType.exam
+    val === ActivityType.exam ||
+    val === ActivityType.listening
   );
 }
 

@@ -1,7 +1,8 @@
 import React from 'react';
 import { ChevronDown, Star } from 'lucide-react';
-import type { StudentFeedbackItemView } from '@upward-english/shared';
+import { ActivityType, type StudentFeedbackItemView } from '@upward-english/shared';
 import { FoxTeensIllustration } from '../../../components/fox-teens-illustration';
+import { FeedbackAudioPlayer } from '../../../components/feedback-audio-player';
 import { AccessibleModal } from '../../../components/ui/modal';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
 import styles from './feedback-teens.module.css';
@@ -82,7 +83,7 @@ export function FeedbackTeens({
         </div>
       )}
 
-      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt, explanations }) => {
+      {items.map(({ assignmentId, activityTitle, activityType, latestAttempt, attempts, hasAvailableRetry, effectiveDueAt, explanations, transcript }) => {
         const titleId = `feedback-title-${assignmentId}`;
         const historyId = `feedback-history-${assignmentId}`;
         const isHistoryOpen = Boolean(expandedHistory[assignmentId]);
@@ -91,6 +92,7 @@ export function FeedbackTeens({
         const explanationEntries = explanations
           ? Object.entries(explanations).filter(([, text]) => text.trim().length > 0)
           : [];
+        const trimmedTranscript = transcript?.trim() || '';
 
         return (
           <article key={assignmentId} className={styles.card} aria-labelledby={titleId}>
@@ -115,6 +117,14 @@ export function FeedbackTeens({
               <p className={styles.meta}>Sin comentario personalizado para esta entrega.</p>
             )}
 
+            {latestAttempt.teacherAudio && (
+              <FeedbackAudioPlayer
+                attemptId={latestAttempt.id}
+                teacherAudio={latestAttempt.teacherAudio}
+                variant="teens"
+              />
+            )}
+
             {latestAttempt.stickers.length > 0 && (
               <div>
                 <h3>Stickers recibidos</h3>
@@ -129,18 +139,67 @@ export function FeedbackTeens({
               </div>
             )}
 
+            {latestAttempt.rubricBreakdown && latestAttempt.rubricBreakdown.length > 0 && (
+              <div
+                className={styles.rubricBreakdownBox}
+                data-testid="student-feedback-rubric-breakdown"
+              >
+                <h3>Desglose de criterios</h3>
+                <ul className={styles.rubricBreakdownList} role="list">
+                  {latestAttempt.rubricBreakdown.map((entry) => (
+                    <li
+                      key={entry.criterionId}
+                      className={styles.rubricBreakdownItem}
+                      data-testid="student-feedback-rubric-criterion"
+                    >
+                      <div className={styles.rubricBreakdownHeader}>
+                        <strong>{entry.criterionTitle}</strong>
+                        <span className={styles.rubricBreakdownBadge}>{entry.levelLabel}</span>
+                      </div>
+                      {entry.levelDescription && (
+                        <p className={styles.rubricBreakdownDesc}>{entry.levelDescription}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {explanationEntries.length > 0 && (
               <div className={styles.explanationsBox}>
                 <h3>¿Por qué? · Explicación de respuestas</h3>
                 <ul className={styles.explanationsList} role="list">
                   {explanationEntries.map(([exItemId, exText], exIdx) => (
                     <li key={exItemId}>
-                      {explanationEntries.length > 1 ? <strong>Oración {exIdx + 1}: </strong> : null}
+                      {explanationEntries.length > 1 ? (
+                        <strong>
+                          {activityType === ActivityType.listening ? 'Pregunta' : 'Oración'}{' '}
+                          {exIdx + 1}:{' '}
+                        </strong>
+                      ) : null}
                       {exText}
                     </li>
                   ))}
                 </ul>
               </div>
+            )}
+
+            {trimmedTranscript && (
+              <details className={styles.explanationsBox}>
+                <summary
+                  data-testid="student-listening-transcript-toggle"
+                  className="cursor-pointer font-bold min-h-12 flex items-center"
+                >
+                  Ver transcripción del audio
+                </summary>
+                <p
+                  data-testid="student-listening-transcript-content"
+                  lang="en"
+                  className="mt-2 whitespace-pre-wrap"
+                >
+                  {trimmedTranscript}
+                </p>
+              </details>
             )}
 
             {hasAvailableRetry && (
@@ -186,6 +245,27 @@ export function FeedbackTeens({
                         </div>
                         <Grade score={attempt.score} stars={attempt.stars} />
                         {attempt.comment && <p className={styles.attemptComment}>{attempt.comment}</p>}
+                        {attempt.rubricBreakdown && attempt.rubricBreakdown.length > 0 && (
+                          <ul className={styles.rubricBreakdownList} role="list">
+                            {attempt.rubricBreakdown.map((entry) => (
+                              <li key={entry.criterionId} className={styles.rubricBreakdownItem}>
+                                <div className={styles.rubricBreakdownHeader}>
+                                  <strong>{entry.criterionTitle}</strong>
+                                  <span className={styles.rubricBreakdownBadge}>
+                                    {entry.levelLabel}
+                                  </span>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {attempt.teacherAudio && (
+                          <FeedbackAudioPlayer
+                            attemptId={attempt.id}
+                            teacherAudio={attempt.teacherAudio}
+                            variant="teens"
+                          />
+                        )}
                       </li>
                     );
                   })}

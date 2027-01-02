@@ -12,16 +12,22 @@ import {
   BadRequestException,
   Inject,
   forwardRef,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
+import { AssignmentItemAnalysisService } from './assignment-item-analysis.service';
 import { AttemptsService } from '../attempts/attempts.service';
+import { RateLimiterService } from '../common/rate-limiting/rate-limiter.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { NoCacheInterceptor } from '../common/interceptors/no-cache.interceptor';
-import { CreateAssignmentDto, AssignmentQueryDto } from './dto/assignments.dto';
+import { CreateAssignmentDto, AssignmentQueryDto, CloneAssignmentsBatchDto } from './dto/assignments.dto';
 import {
   Role,
   AssignmentView,
+  AssignmentItemAnalysisResponse,
+  CloneAssignmentsBatchResponse,
   CreateAssignmentResponse,
   AssignmentListResponse,
 } from '@upward-english/shared';
@@ -44,6 +50,10 @@ export class AssignmentsController {
     private readonly assignmentsService: AssignmentsService,
     @Inject(forwardRef(() => AttemptsService))
     private readonly attemptsService?: AttemptsService,
+    @Optional()
+    private readonly itemAnalysisService?: AssignmentItemAnalysisService,
+    @Optional()
+    private readonly rateLimiterService?: RateLimiterService,
   ) {}
 
   @Post(':id/attempts')
@@ -72,6 +82,16 @@ export class AssignmentsController {
     return this.attemptsService.startAttempt(user.organizationId, user.studentId, id);
   }
 
+  @Post('clone-batch')
+  @HttpCode(HttpStatus.CREATED)
+  async cloneBatch(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CloneAssignmentsBatchDto,
+  ): Promise<CloneAssignmentsBatchResponse> {
+    this.rateLimiterService?.check(`assignment-clone-batch:${user.id}`, 20, 60 * 1000);
+    return this.assignmentsService.cloneBatch(user.organizationId, dto);
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async createAssignments(
@@ -88,6 +108,23 @@ export class AssignmentsController {
     @Query() query: AssignmentQueryDto,
   ): Promise<AssignmentListResponse> {
     return this.assignmentsService.listAssignments(user.organizationId, query);
+  }
+
+  @Get(':id/item-analysis')
+  @Roles(Role.teacher)
+  @HttpCode(HttpStatus.OK)
+  async getItemAnalysis(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', uuidPipe) id: string,
+  ): Promise<AssignmentItemAnalysisResponse> {
+    if (!this.itemAnalysisService) {
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: 'ITEM_ANALYSIS_UNAVAILABLE',
+        message: 'Servicio de diagnóstico por pregunta no disponible',
+      });
+    }
+    return this.itemAnalysisService.getItemAnalysis(user.organizationId, id);
   }
 
   @Get(':id')

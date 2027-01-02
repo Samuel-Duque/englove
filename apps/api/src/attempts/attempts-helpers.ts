@@ -28,6 +28,11 @@ import {
   GameConfigSchema,
   GameMechanic,
   Level,
+  LISTENING_AUDIO_PLAY_ITEM_ID,
+  ListeningAnswerKey,
+  ListeningAnswerKeySchema,
+  ListeningConfig,
+  ListeningConfigSchema,
   RuntimeView,
   getGameMotivationMessage,
   getOpenQuestionItems,
@@ -87,15 +92,21 @@ export function isGameMechanic(val: unknown): val is GameMechanic {
 export function parseAttemptPayload(payload: unknown): {
   answers: Record<string, unknown>;
   processedEventIds: string[];
+  audioPlayCount: number;
 } {
   if (!isRecord(payload)) {
-    return { answers: {}, processedEventIds: [] };
+    return { answers: {}, processedEventIds: [], audioPlayCount: 0 };
   }
   const answers = isRecord(payload.answers) ? { ...payload.answers } : {};
   const processedEventIds = Array.isArray(payload.processedEventIds)
     ? payload.processedEventIds.filter((id): id is string => typeof id === 'string')
     : [];
-  return { answers, processedEventIds };
+  const rawPlayCount = payload.audioPlayCount;
+  const audioPlayCount =
+    typeof rawPlayCount === 'number' && Number.isInteger(rawPlayCount) && rawPlayCount >= 0
+      ? rawPlayCount
+      : 0;
+  return { answers, processedEventIds, audioPlayCount };
 }
 
 export interface AttemptTokenPayload {
@@ -117,9 +128,11 @@ export interface ActivityEntityLike {
   speaking_detail?: {
     prompt: string;
     example_url?: string | null;
+    media?: unknown;
     min_duration_seconds: number;
     max_duration_seconds: number;
     rubric?: string | null;
+    structured_rubric?: unknown;
     show_rubric_to_student?: boolean;
   } | null;
   game_detail?: {
@@ -128,6 +141,7 @@ export interface ActivityEntityLike {
     answer_key?: unknown;
   } | null;
   exam_detail?: { config: unknown } | null;
+  listening_detail?: { config: unknown } | null;
 }
 
 export interface AttemptEntityLike {
@@ -246,6 +260,20 @@ export function extractValidItemIds(act: ActivityEntityLike): Set<string> {
   } else if (act.type === ActivityType.speaking) {
     validItemIds.add(act.id);
     validItemIds.add('audio');
+  } else if (act.type === ActivityType.listening) {
+    validItemIds.add(LISTENING_AUDIO_PLAY_ITEM_ID);
+    const rawConfig = act.listening_detail?.config;
+    const parsed = ListeningConfigSchema.safeParse(rawConfig);
+    const rawQuestions = parsed.success
+      ? parsed.data.questions
+      : isRecord(rawConfig) && Array.isArray(rawConfig.questions)
+        ? rawConfig.questions
+        : [];
+    for (const q of rawQuestions) {
+      if (isRecord(q) && typeof q.id === 'string') {
+        validItemIds.add(q.id);
+      }
+    }
   }
   return validItemIds;
 }
@@ -413,7 +441,10 @@ export function mapAttemptView(
 }
 
 export function extractItemExplanations(
-  activity: Pick<ActivityEntityLike, 'type' | 'fill_blank_detail' | 'exam_detail'>,
+  activity: Pick<
+    ActivityEntityLike,
+    'type' | 'fill_blank_detail' | 'exam_detail' | 'listening_detail'
+  >,
 ): Record<string, string> | undefined {
   let rawItems: unknown[] = [];
   if (activity.type === ActivityType.fill_blank && activity.fill_blank_detail?.config) {
@@ -436,6 +467,16 @@ export function extractItemExplanations(
     ) {
       rawItems = activity.exam_detail.config.items;
     }
+  } else if (activity.type === ActivityType.listening && activity.listening_detail?.config) {
+    const parsed = ListeningConfigSchema.safeParse(activity.listening_detail.config);
+    if (parsed.success) {
+      rawItems = parsed.data.questions;
+    } else if (
+      isRecord(activity.listening_detail.config) &&
+      Array.isArray(activity.listening_detail.config.questions)
+    ) {
+      rawItems = activity.listening_detail.config.questions;
+    }
   }
 
   const explanations: Record<string, string> = {};
@@ -451,6 +492,23 @@ export function extractItemExplanations(
   }
 
   return Object.keys(explanations).length > 0 ? explanations : undefined;
+}
+
+export function extractListeningTranscript(
+  activity: Pick<ActivityEntityLike, 'type' | 'listening_detail'>,
+): string | undefined {
+  if (activity.type !== ActivityType.listening || !activity.listening_detail?.config) {
+    return undefined;
+  }
+  const raw = activity.listening_detail.config;
+  if (!isRecord(raw) || raw.showTranscriptAfterClose !== true) {
+    return undefined;
+  }
+  if (typeof raw.transcript !== 'string') {
+    return undefined;
+  }
+  const trimmed = raw.transcript.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export function resolveClosedExplanations(params: {
@@ -473,7 +531,8 @@ export function resolveClosedExplanations(params: {
   if (attemptStatus !== AttemptStatus.graded) return undefined;
   if (
     activity.type !== ActivityType.fill_blank &&
-    activity.type !== ActivityType.exam
+    activity.type !== ActivityType.exam &&
+    activity.type !== ActivityType.listening
   ) {
     return undefined;
   }
@@ -487,6 +546,37 @@ export function resolveClosedExplanations(params: {
   if (now.getTime() <= closedDeadline) return undefined;
 
   return extractItemExplanations(activity);
+}
+
+export function resolveClosedTranscript(params: {
+  activity: ActivityEntityLike;
+  attemptStatus: AttemptStatus;
+  assignment: { due_at: Date; cancelled_at?: Date | null } | null | undefined;
+  completeUntil: Date;
+  hasUnconsumedRetryOrInProgress: boolean;
+  now?: Date;
+}): string | undefined {
+  const {
+    activity,
+    attemptStatus,
+    assignment,
+    completeUntil,
+    hasUnconsumedRetryOrInProgress,
+    now = new Date(),
+  } = params;
+
+  if (attemptStatus !== AttemptStatus.graded) return undefined;
+  if (activity.type !== ActivityType.listening) return undefined;
+  if (!assignment || hasUnconsumedRetryOrInProgress) return undefined;
+
+  const closedDeadline =
+    assignment.cancelled_at !== null && assignment.cancelled_at !== undefined
+      ? Math.max(completeUntil.getTime(), assignment.due_at.getTime() + 24 * 60 * 60 * 1000)
+      : completeUntil.getTime();
+
+  if (now.getTime() <= closedDeadline) return undefined;
+
+  return extractListeningTranscript(activity);
 }
 
 export function evaluateUnconsumedRetryOrInProgress(
@@ -552,6 +642,7 @@ export function buildRuntimeView(
   token: string | null,
   gameAnswerKey?: unknown,
   explanations?: Record<string, string>,
+  transcript?: string,
 ): RuntimeView {
   const activity = assignment.activity;
   let rawConfig: unknown = {};
@@ -564,16 +655,25 @@ export function buildRuntimeView(
   } else if (activity.type === ActivityType.speaking) {
     const exampleUrl = activity.speaking_detail?.example_url?.trim() || undefined;
     const rubric = activity.speaking_detail?.rubric?.trim() || undefined;
+    const speakingMedia = isRecord(activity.speaking_detail?.media)
+      ? activity.speaking_detail.media
+      : undefined;
     rawConfig = {
       prompt: activity.speaking_detail?.prompt || '',
       ...(exampleUrl ? { exampleUrl } : {}),
+      ...(speakingMedia ? { media: speakingMedia } : {}),
       minDurationSeconds: activity.speaking_detail?.min_duration_seconds || 2,
       maxDurationSeconds: activity.speaking_detail?.max_duration_seconds || 120,
       ...(rubric ? { rubric } : {}),
+      ...(activity.speaking_detail?.structured_rubric
+        ? { structuredRubric: activity.speaking_detail.structured_rubric }
+        : {}),
       showRubricToStudent: Boolean(activity.speaking_detail?.show_rubric_to_student),
     };
   } else if (activity.type === ActivityType.exam) {
     rawConfig = activity.exam_detail?.config || {};
+  } else if (activity.type === ActivityType.listening) {
+    rawConfig = activity.listening_detail?.config || {};
   } else if (activity.type === ActivityType.game) {
     rawConfig = activity.game_detail?.config || {};
     answerKey = gameAnswerKey ?? activity.game_detail?.answer_key;
@@ -595,6 +695,10 @@ export function buildRuntimeView(
     mediaId: null,
     correction: null,
     ...(explanations ? { explanations } : {}),
+    ...(transcript ? { transcript } : {}),
+    ...(activity.type === ActivityType.listening
+      ? { audioPlayCount: currentPayload.audioPlayCount }
+      : {}),
     attemptToken: token,
   };
 }
@@ -669,6 +773,30 @@ export async function buildExistingCompletionView(
         );
         correction = res.correction;
       }
+    } else if (activity.type === ActivityType.listening) {
+      const detailWithKey = await prismaClient.listeningDetail.findFirst({
+        where: { organization_id: organizationId, activity_id: activity.id },
+        // guardrails-ignore G-C04: lectura de answer_key en el servidor para reconstruccion de correction
+        select: { config: true, answer_key: true },
+      });
+      if (detailWithKey?.answer_key) {
+        const parsedCfg = ListeningConfigSchema.safeParse(
+          detailWithKey.config ?? activity.listening_detail?.config,
+        );
+        const config: ListeningConfig = parsedCfg.success
+          ? parsedCfg.data
+          : { questions: [], showTranscriptAfterClose: false };
+        const parsedKey = ListeningAnswerKeySchema.safeParse(detailWithKey.answer_key);
+        const ak: ListeningAnswerKey = parsedKey.success ? parsedKey.data : { questions: {} };
+        const res = scoringService.calculateListening(
+          config,
+          ak,
+          answers,
+          durationSeconds,
+          activity.min_plausible_seconds ?? undefined,
+        );
+        correction = res.correction;
+      }
     } else if (activity.type === ActivityType.game) {
       const detailWithKey = await prismaClient.gameDetail.findFirst({
         where: { organization_id: organizationId, activity_id: activity.id },
@@ -693,12 +821,15 @@ export async function buildExistingCompletionView(
   }
 
   let explanations: Record<string, string> | undefined;
+  let transcript: string | undefined;
   if (
     activity &&
     attempt.status === AttemptStatus.graded &&
     attempt.assignment_id &&
     attempt.assignment &&
-    (activity.type === ActivityType.fill_blank || activity.type === ActivityType.exam)
+    (activity.type === ActivityType.fill_blank ||
+      activity.type === ActivityType.exam ||
+      activity.type === ActivityType.listening)
   ) {
     const studentId =
       'student_id' in attempt && typeof attempt.student_id === 'string'
@@ -721,12 +852,20 @@ export async function buildExistingCompletionView(
       completeUntil,
       hasUnconsumedRetryOrInProgress: hasPending,
     });
+    transcript = resolveClosedTranscript({
+      activity,
+      attemptStatus: attempt.status,
+      assignment: attempt.assignment,
+      completeUntil,
+      hasUnconsumedRetryOrInProgress: hasPending,
+    });
   }
 
   return {
     attempt: mapAttemptView(attempt, effectiveDueAt, completeUntil),
     correction,
     ...(explanations ? { explanations } : {}),
+    ...(transcript ? { transcript } : {}),
     newBadges: [],
   };
 }

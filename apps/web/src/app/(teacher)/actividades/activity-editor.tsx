@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
   ArrowLeft,
@@ -13,17 +13,32 @@ import {
   Eye,
   Info,
   RotateCcw,
+  Shuffle,
+  X,
 } from 'lucide-react';
 import {
+  ActivityMediaSupport,
   ActivityType,
   ActivityStatus,
   Level,
   ActivityEditor,
   ActivityEditorSchema,
+  SkillTag,
+  StructuredRubric,
+  UnitListResponseSchema,
   normalizeExamWeights,
+  type UnitListResponse,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
 import { mapActivityImageErrorMessage } from '../../../lib/activity-image-upload';
+import { mapActivityAudioErrorMessage } from '../../../lib/activity-audio-upload';
+import { mapUnitErrorMessage } from '../../../lib/unit-errors';
+import {
+  clearConversionWarnings,
+  getConversionWarnings,
+  isConvertibleGameMechanic,
+} from '../../../lib/game-conversion-ui';
+import { ConvertGameModal } from './convert-game-modal';
 import { TeacherStatusBadge } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../lib/activity-labels';
 import {
@@ -32,6 +47,7 @@ import {
   FormOption,
   FormSentenceItem,
   GameMechanicType,
+  ListeningFormQuestion,
   OqQuestionItem,
   OrderWordsSentenceItem,
   getStringProp,
@@ -45,22 +61,27 @@ import {
   buildExamPayloadItems,
   buildFillBlankPayloadItems,
   buildSentencePromptWithMarkers,
+  countNonGameActivityMedia,
   generateUuid,
   parseInitialDragDrop,
   parseInitialExamItems,
   parseInitialFillBlankItems,
   parseInitialGameInstructions,
+  parseInitialHeaderMedia,
+  parseInitialListeningData,
   parseInitialMatchPairs,
   parseInitialMemory,
   parseInitialOqQuestions,
   parseInitialOrderWordsSentences,
   parseInitialShowRubricToStudent,
+  parseInitialStructuredRubric,
   parseInitialTimedChoice,
   removeBlankFromFriendlyPrompt,
   toFriendlyBlankPrompt,
 } from './editor/activity-editor-helpers';
 import { FillBlankExamEditor } from './editor/FillBlankExamEditor';
 import { OpenQuestionEditor, SpeakingEditor } from './editor/OpenQuestionSpeakingEditor';
+import { ListeningEditor } from './editor/ListeningEditor';
 import { GameEditor } from './editor/GameEditor';
 import { ActivityPreviewModal } from './editor/ActivityPreviewModal';
 import {
@@ -95,6 +116,8 @@ interface MutationPayload {
   title: string;
   type: ActivityType;
   level: Level;
+  unitId: string | null;
+  skillTags: SkillTag[];
   config: unknown;
   answerKey: unknown;
   expectedDurationSeconds: number | null;
@@ -116,14 +139,39 @@ export function ActivityEditorComponent({
   // Core metadata
   const [title, setTitle] = useState(initialActivity?.title ?? '');
   const [level, setLevel] = useState<Level>(initialActivity?.level ?? Level.A1);
+  const [unitId, setUnitId] = useState<string | null>(initialActivity?.unit?.id ?? null);
+  const [skillTags, setSkillTags] = useState<SkillTag[]>(initialActivity?.skillTags ?? []);
+  const [unitClearedNotice, setUnitClearedNotice] = useState<string | null>(null);
   const [type, setType] = useState<ActivityType>(
     initialActivity?.type ?? ActivityType.fill_blank,
   );
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'active', level],
+    queryFn: ({ signal }) =>
+      apiFetch<UnitListResponse>(`/api/v1/units?level=${encodeURIComponent(level)}`, {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
+  });
+  const unitOptions = unitsQuery.data?.items ?? [];
+
+  const handleLevelChange = (nextLevel: Level) => {
+    setLevel(nextLevel);
+    if (nextLevel !== level && unitId !== null) {
+      setUnitId(null);
+      setUnitClearedNotice('Se quitó la unidad porque pertenece al nivel anterior.');
+    }
+  };
   const [currentStatus, setCurrentStatus] = useState<ActivityStatus>(
     initialActivity?.status ?? ActivityStatus.draft,
   );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<'kids' | 'teens'>('kids');
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [conversionWarnings, setConversionWarnings] = useState<string[]>(() =>
+    initialActivity?.id ? getConversionWarnings(initialActivity.id) : [],
+  );
   const [gameMechanic, setGameMechanic] = useState<GameMechanicType>(
     initialActivity?.type === ActivityType.game ? initialMechanic : 'order_words',
   );
@@ -139,6 +187,11 @@ export function ActivityEditorComponent({
   // Fill Blank / Exam
   const [fbInstructions, setFbInstructions] = useState(
     getStringProp(initialCfg, 'instructions', ''),
+  );
+  const [headerMedia, setHeaderMedia] = useState<ActivityMediaSupport | undefined>(() =>
+    initialActivity?.type !== ActivityType.game
+      ? parseInitialHeaderMedia(initialCfg)
+      : undefined,
   );
   const [fbItems, setFbItems] = useState<FormSentenceItem[]>(() =>
     parseInitialFillBlankItems(initialCfg, initialAk),
@@ -242,6 +295,16 @@ export function ActivityEditorComponent({
     );
   };
 
+  const handleSentenceMediaChange = (
+    itemIdx: number,
+    media: ActivityMediaSupport | undefined,
+    isExam: boolean,
+  ) => {
+    updateSentenceList(isExam, (prev) =>
+      prev.map((it, idx) => (idx === itemIdx ? { ...it, media } : it)),
+    );
+  };
+
   // Open Question
   const [oqInstructions, setOqInstructions] = useState(
     getStringProp(initialCfg, 'instructions', ''),
@@ -249,10 +312,46 @@ export function ActivityEditorComponent({
   const [oqQuestions, setOqQuestions] = useState<OqQuestionItem[]>(() =>
     parseInitialOqQuestions(initialCfg),
   );
+  // Listening (SPEC-23)
+  const initialListening = parseInitialListeningData(initialCfg, initialAk);
+  const [listeningInstructions, setListeningInstructions] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.instructions : '',
+  );
+  const [listeningMaxPlays, setListeningMaxPlays] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.maxPlays : '',
+  );
+  const [listeningTranscript, setListeningTranscript] = useState(
+    initialActivity?.type === ActivityType.listening ? initialListening.transcript : '',
+  );
+  const [listeningShowTranscript, setListeningShowTranscript] = useState(
+    initialActivity?.type === ActivityType.listening
+      ? initialListening.showTranscriptAfterClose
+      : false,
+  );
+  const [listeningQuestions, setListeningQuestions] = useState<ListeningFormQuestion[]>(
+    () => initialListening.questions,
+  );
+  const [showListeningAudioWarning, setShowListeningAudioWarning] = useState(false);
+
+  const activeMediaCounts =
+    type === ActivityType.fill_blank
+      ? countNonGameActivityMedia(headerMedia, fbItems)
+      : type === ActivityType.exam
+        ? countNonGameActivityMedia(headerMedia, examItems)
+        : type === ActivityType.open_question
+          ? countNonGameActivityMedia(headerMedia, oqQuestions)
+          : type === ActivityType.listening
+            ? countNonGameActivityMedia(headerMedia, listeningQuestions)
+            : countNonGameActivityMedia(headerMedia, []);
   const [oqShowRubricToStudent, setOqShowRubricToStudent] = useState(() =>
     initialActivity?.type === ActivityType.open_question
       ? parseInitialShowRubricToStudent(initialCfg)
       : false,
+  );
+  const [oqStructuredRubric, setOqStructuredRubric] = useState<StructuredRubric | null>(() =>
+    initialActivity?.type === ActivityType.open_question
+      ? parseInitialStructuredRubric(initialCfg)
+      : null,
   );
 
   // Speaking
@@ -268,6 +367,11 @@ export function ActivityEditorComponent({
     getStringProp(initialCfg, 'maxDurationSeconds', '120'),
   );
   const [spRubric, setSpRubric] = useState(getStringProp(initialCfg, 'rubric', ''));
+  const [spStructuredRubric, setSpStructuredRubric] = useState<StructuredRubric | null>(() =>
+    initialActivity?.type === ActivityType.speaking
+      ? parseInitialStructuredRubric(initialCfg)
+      : null,
+  );
   const [spShowRubricToStudent, setSpShowRubricToStudent] = useState(() =>
     initialActivity?.type === ActivityType.speaking
       ? parseInitialShowRubricToStudent(initialCfg)
@@ -306,8 +410,8 @@ export function ActivityEditorComponent({
     }
   }, [error]);
 
-  const buildPayload = (options?: { allowFallbackTitle?: boolean; forPreview?: boolean }) =>
-    buildActivityPayload(
+  const buildPayload = (options?: { allowFallbackTitle?: boolean; forPreview?: boolean }) => ({
+    ...buildActivityPayload(
       {
         title,
         type,
@@ -315,16 +419,24 @@ export function ActivityEditorComponent({
         expectedDuration,
         minPlausible,
         fbInstructions,
+        headerMedia,
         fbItems,
         examItems,
         oqInstructions,
         oqQuestions,
+        oqStructuredRubric,
         oqShowRubricToStudent,
         spPrompt,
         spExampleUrl,
         spMaxDuration,
         spRubric,
+        spStructuredRubric,
         spShowRubricToStudent,
+        listeningInstructions,
+        listeningMaxPlays,
+        listeningTranscript,
+        listeningShowTranscriptAfterClose: listeningShowTranscript,
+        listeningQuestions,
         gameMechanic,
         gameInstructions,
         orderWordsSentences,
@@ -336,12 +448,17 @@ export function ActivityEditorComponent({
         timedQuestions,
       },
       options,
-    );
+    ),
+    unitId,
+    skillTags,
+  });
 
   const patchPayloadBody = (payload: MutationPayload) =>
     JSON.stringify({
       title: payload.title,
       level: payload.level,
+      unitId: payload.unitId,
+      skillTags: payload.skillTags,
       config: payload.config,
       answerKey: payload.answerKey,
       expectedDurationSeconds: payload.expectedDurationSeconds,
@@ -367,8 +484,11 @@ export function ActivityEditorComponent({
     onSuccess: (data) => {
       setDraftId(data.id);
       setCurrentStatus(data.status);
+      setUnitId(data.unit?.id ?? null);
+      setUnitClearedNotice(null);
       onActivityUpdated?.(data);
       queryClient.invalidateQueries({ queryKey: ['teacher', 'activities'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher', 'units'] });
       queryClient.setQueryData(['teacher', 'activity', data.id], data);
       if (initialActivity?.id) {
         setSuccess('Actividad guardada correctamente');
@@ -382,12 +502,17 @@ export function ActivityEditorComponent({
       if (err instanceof ApiError) {
         setHasAttemptsConflict(err.code === 'ACTIVITY_HAS_ATTEMPTS');
         setError(
-          err.code === 'INVALID_MEDIA_REFERENCE' ||
-            err.code === 'IMAGE_FILE_TOO_LARGE' ||
-            err.code === 'INVALID_MEDIA_FORMAT' ||
-            err.code === 'MEDIA_NOT_AVAILABLE'
-            ? mapActivityImageErrorMessage(err.code, err.message)
-            : err.message,
+          err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED' ||
+            err.code === 'LISTENING_AUDIO_REQUIRED'
+            ? mapActivityAudioErrorMessage(err.code, err.message)
+            : err.code === 'INVALID_MEDIA_REFERENCE' ||
+                err.code === 'IMAGE_FILE_TOO_LARGE' ||
+                err.code === 'INVALID_MEDIA_FORMAT' ||
+                err.code === 'MEDIA_NOT_AVAILABLE'
+              ? mapActivityImageErrorMessage(err.code, err.message)
+              : err.code.startsWith('UNIT_')
+                ? mapUnitErrorMessage(err.code, err.message)
+                : err.message,
         );
       } else if (err instanceof Error) {
         setHasAttemptsConflict(false);
@@ -456,15 +581,21 @@ export function ActivityEditorComponent({
     },
     onError: (err: unknown) => {
       if (err instanceof ApiError) {
+        if (err.code === 'LISTENING_AUDIO_REQUIRED') {
+          setShowListeningAudioWarning(true);
+        }
         setError(
           err.code === 'EXAM_MIN_ITEMS'
             ? 'Un examen debe tener al menos 2 oraciones para ser publicado.'
-            : err.code === 'INVALID_MEDIA_REFERENCE' ||
-                err.code === 'IMAGE_FILE_TOO_LARGE' ||
-                err.code === 'INVALID_MEDIA_FORMAT' ||
-                err.code === 'MEDIA_NOT_AVAILABLE'
-              ? mapActivityImageErrorMessage(err.code, err.message)
-              : err.message,
+            : err.code === 'LISTENING_AUDIO_REQUIRED' ||
+                err.code === 'ACTIVITY_MEDIA_LIMIT_EXCEEDED'
+              ? mapActivityAudioErrorMessage(err.code, err.message)
+              : err.code === 'INVALID_MEDIA_REFERENCE' ||
+                  err.code === 'IMAGE_FILE_TOO_LARGE' ||
+                  err.code === 'INVALID_MEDIA_FORMAT' ||
+                  err.code === 'MEDIA_NOT_AVAILABLE'
+                ? mapActivityImageErrorMessage(err.code, err.message)
+                : err.message,
         );
       } else if (err instanceof Error) {
         setError(err.message);
@@ -552,6 +683,11 @@ export function ActivityEditorComponent({
         setError('Un examen debe tener al menos 2 oraciones para ser publicado.');
         return;
       }
+      if (type === ActivityType.listening && !headerMedia?.audioAssetId) {
+        setShowListeningAudioWarning(true);
+        setError(mapActivityAudioErrorMessage('LISTENING_AUDIO_REQUIRED'));
+        return;
+      }
       publishMutation.mutate(undefined);
       return;
     }
@@ -559,6 +695,11 @@ export function ActivityEditorComponent({
       const payload = buildPayload();
       if (type === ActivityType.exam && examItems.length < 2) {
         setError('Un examen debe tener al menos 2 oraciones para ser publicado.');
+        return;
+      }
+      if (type === ActivityType.listening && !headerMedia?.audioAssetId) {
+        setShowListeningAudioWarning(true);
+        setError(mapActivityAudioErrorMessage('LISTENING_AUDIO_REQUIRED'));
         return;
       }
       publishMutation.mutate(payload);
@@ -740,6 +881,57 @@ export function ActivityEditorComponent({
         </div>
       )}
 
+      {conversionWarnings.length > 0 && (
+        <div
+          role="status"
+          data-testid="teacher-game-convert-warnings"
+          className={styles.calloutBanner}
+        >
+          <div className={styles.bannerLead}>
+            <Info size={18} strokeWidth={1.75} aria-hidden="true" />
+            <div className={styles.bannerText}>
+              <p className="font-bold">Revisa estos ajustes antes de publicar el borrador:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+                {conversionWarnings.map((warning, idx) => (
+                  <li key={`${idx}-${warning.slice(0, 24)}`}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className={styles.bannerActions}>
+            <button
+              type="button"
+              onClick={() => {
+                if (initialActivity?.id) clearConversionWarnings(initialActivity.id);
+                setConversionWarnings([]);
+              }}
+              aria-label="Cerrar avisos de conversión"
+              className={styles.secondaryButton}
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isEditing &&
+        initialActivity?.id &&
+        type === ActivityType.game &&
+        isConvertibleGameMechanic(gameMechanic) && (
+          <div className="mb-4 flex justify-end">
+            <button
+              type="button"
+              data-testid="teacher-game-convert-trigger"
+              onClick={() => setIsConvertModalOpen(true)}
+              className={styles.secondaryButton}
+            >
+              <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" />
+              Crear otro juego con este contenido
+            </button>
+          </div>
+        )}
+
       <fieldset disabled={isArchived} className={styles.editorFieldset}>
         <ActivityMetadataSection
           isEditing={isEditing}
@@ -753,11 +945,21 @@ export function ActivityEditorComponent({
           title={title}
           onTitleChange={setTitle}
           level={level}
-          onLevelChange={setLevel}
+          onLevelChange={handleLevelChange}
+          unitId={unitId}
+          onUnitChange={(nextUnitId) => {
+            setUnitId(nextUnitId);
+            setUnitClearedNotice(null);
+          }}
+          unitOptions={unitOptions}
+          initialUnit={initialActivity?.unit ?? null}
+          unitClearedNotice={unitClearedNotice}
           expectedDuration={expectedDuration}
           onExpectedDurationChange={setExpectedDuration}
           minPlausible={minPlausible}
           onMinPlausibleChange={setMinPlausible}
+          skillTags={skillTags}
+          onSkillTagsChange={setSkillTags}
         />
 
         <section className={styles.card} aria-labelledby="editor-activity-content">
@@ -792,6 +994,14 @@ export function ActivityEditorComponent({
               onExplanationChange={(itemIdx, explanation) =>
                 handleExplanationChange(itemIdx, explanation, false)
               }
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              onItemMediaChange={(itemIdx, next) =>
+                handleSentenceMediaChange(itemIdx, next, false)
+              }
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -834,6 +1044,14 @@ export function ActivityEditorComponent({
               onExplanationChange={(itemIdx, explanation) =>
                 handleExplanationChange(itemIdx, explanation, true)
               }
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              onItemMediaChange={(itemIdx, next) =>
+                handleSentenceMediaChange(itemIdx, next, true)
+              }
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -843,8 +1061,15 @@ export function ActivityEditorComponent({
               onInstructionsChange={setOqInstructions}
               questions={oqQuestions}
               onQuestionsChange={setOqQuestions}
+              structuredRubric={oqStructuredRubric}
+              onStructuredRubricChange={setOqStructuredRubric}
               showRubricToStudent={oqShowRubricToStudent}
               onShowRubricToStudentChange={setOqShowRubricToStudent}
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
             />
           )}
 
@@ -858,8 +1083,39 @@ export function ActivityEditorComponent({
               onMaxDurationChange={setSpMaxDuration}
               rubric={spRubric}
               onRubricChange={setSpRubric}
+              structuredRubric={spStructuredRubric}
+              onStructuredRubricChange={setSpStructuredRubric}
               showRubricToStudent={spShowRubricToStudent}
               onShowRubricToStudentChange={setSpShowRubricToStudent}
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={setHeaderMedia}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
+            />
+          )}
+
+          {type === ActivityType.listening && (
+            <ListeningEditor
+              activityId={draftId ?? initialActivity?.id ?? undefined}
+              instructions={listeningInstructions}
+              onInstructionsChange={setListeningInstructions}
+              headerMedia={headerMedia}
+              onHeaderMediaChange={(next) => {
+                setHeaderMedia(next);
+                if (next?.audioAssetId) setShowListeningAudioWarning(false);
+              }}
+              maxPlays={listeningMaxPlays}
+              onMaxPlaysChange={setListeningMaxPlays}
+              transcript={listeningTranscript}
+              onTranscriptChange={setListeningTranscript}
+              showTranscriptAfterClose={listeningShowTranscript}
+              onShowTranscriptAfterCloseChange={setListeningShowTranscript}
+              questions={listeningQuestions}
+              onQuestionsChange={setListeningQuestions}
+              totalImagesCount={activeMediaCounts.images}
+              totalAudiosCount={activeMediaCounts.audios}
+              showAudioMissingWarning={showListeningAudioWarning}
             />
           )}
 
@@ -980,9 +1236,28 @@ export function ActivityEditorComponent({
         oqQuestions={oqQuestions}
         spPrompt={spPrompt}
         spMaxDuration={spMaxDuration}
+        headerMedia={headerMedia}
+        listeningInstructions={listeningInstructions}
+        listeningMaxPlays={listeningMaxPlays ? parseInt(listeningMaxPlays, 10) : null}
+        listeningQuestions={listeningQuestions}
         gameMechanic={gameMechanic}
         buildPreviewPayload={() => buildPayload({ allowFallbackTitle: true, forPreview: true })}
       />
+
+      {isEditing &&
+        initialActivity?.id &&
+        type === ActivityType.game &&
+        isConvertibleGameMechanic(gameMechanic) && (
+          <ConvertGameModal
+            isOpen={isConvertModalOpen}
+            onClose={() => setIsConvertModalOpen(false)}
+            sourceActivity={{
+              id: initialActivity.id,
+              title: title || initialActivity.title,
+              mechanic: gameMechanic,
+            }}
+          />
+        )}
     </div>
   );
 }

@@ -500,7 +500,7 @@ test.describe('SPEC-03 & SPEC-04: Panel Docente, Gestor de Contenidos y Asignaci
     // Edición de ficha
     await page.getByRole('button', { name: 'Editar datos' }).click();
     await page.getByLabel('Nombre del acudiente').fill('Mamá Actualizada');
-    await page.getByLabel('Contacto del acudiente (teléfono o correo)').fill('+57 300 1234567');
+    await page.getByLabel('Contacto del acudiente (teléfono o WhatsApp)').fill('+57 300 1234567');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Ficha del alumno actualizada.')).toBeVisible();
 

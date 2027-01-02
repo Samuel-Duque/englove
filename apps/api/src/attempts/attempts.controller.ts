@@ -69,7 +69,7 @@ export class AttemptsController {
     @Param('id', uuidPipe) id: string,
     @Headers('x-attempt-token') token: string,
     @Body() dto: SubmitEventsDto,
-  ): Promise<{ acceptedEventIds: string[] }> {
+  ): Promise<{ acceptedEventIds: string[]; audioPlayCount?: number }> {
     if (!user.studentId) {
       throw new BadRequestException({
         statusCode: 400,

@@ -1,0 +1,160 @@
+.card {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+}
+
+.cardKids {
+  background: #fff9e6;
+  border: 2px solid #4a2511;
+  box-shadow: 0 3px 0 #4a2511;
+  color: #3b2314;
+}
+
+.cardTeens {
+  background: var(--surface, #f8fafc);
+  border: 1px solid var(--border, #cbd5e1);
+  color: var(--text, #0f172a);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.durationMeta {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.playButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.playButtonKids {
+  background: #ffd95a;
+  color: #3b2314;
+  border: 2px solid #4a2511;
+  box-shadow: 0 3px 0 #4a2511;
+}
+
+.playButtonKids:hover:not(:disabled) {
+  background: #ffcd2b;
+}
+
+.playButtonTeens {
+  background: #0f172a;
+  color: #ffffff;
+  border: 2px solid #0f172a;
+}
+
+.playButton:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.playButton:focus-visible,
+.retryButton:focus-visible,
+.progressInput:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.progressWrap {
+  flex: 1 1 160px;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.progressInput {
+  width: 100%;
+  min-height: 28px;
+  accent-color: #d97706;
+  cursor: pointer;
+}
+
+.timeRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusText {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.expiredCard {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #ffffff;
+  color: #3b2314;
+  border: 2px solid #4a2511;
+}
+
+.spinner {
+  animation: feedbackAudioSpin 1s linear infinite;
+}
+
+@keyframes feedbackAudioSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

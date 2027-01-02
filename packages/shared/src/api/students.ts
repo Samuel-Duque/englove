@@ -13,6 +13,10 @@ export const StudentViewSchema = z.object({
   approvalStatus: z.nativeEnum(ApprovalStatus).optional(),
   guardianName: z.string().nullable().optional(),
   guardianContact: z.string().nullable().optional(),
+  guardianEmail: z.string().nullable().optional(),
+  guardianSummaryEnabled: z.boolean().optional(),
+  // guardrails-ignore G-C03: timestamp de solo lectura devuelto por el servidor (SPEC-25)
+  guardianSummaryUnsubscribedAt: z.string().nullable().optional(),
   groupId: z.string().nullable().optional(),
   // guardrails-ignore G-C03: timestamps de solo lectura devueltos por el servidor
   lockedUntil: z.string().nullable().optional(),
@@ -36,6 +40,7 @@ export interface ApproveStudentInput {
   ageSegment?: AgeSegment;
   guardianName?: string;
   guardianContact?: string;
+  guardianEmail?: string | null;
 }
 
 export interface UpdateStudentInput {
@@ -45,6 +50,9 @@ export interface UpdateStudentInput {
   ageSegment?: AgeSegment;
   guardianName?: string;
   guardianContact?: string;
+  guardianEmail?: string | null;
+  guardianSummaryEnabled?: boolean;
+  confirmResubscribe?: boolean;
 }
 
 export interface StudentListQuery {

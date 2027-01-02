@@ -48,6 +48,8 @@ test('Plan 6 Teens: feedback responsive, historial, estado vacío y reintento ac
       { code: 'grammar_star', label: 'Grammar star!', emoji: '🏅' },
       { code: 'super_effort', label: 'Super effort!', emoji: '💪' },
     ],
+    teacherAudio: null,
+    rubricBreakdown: null,
   };
   const payload: StudentFeedbackListResponse = {
     items: [{
@@ -58,7 +60,7 @@ test('Plan 6 Teens: feedback responsive, historial, estado vacío y reintento ac
       effectiveDueAt: '2026-12-01T02:00:00.000Z',
       latestAttempt,
       attempts: [
-        { id: 'graded-1', attemptNumber: 1, score: 0, stars: 0, gradedAt: '', stickers: [] },
+        { id: 'graded-1', attemptNumber: 1, score: 0, stars: 0, gradedAt: '', stickers: [], teacherAudio: null, rubricBreakdown: null },
         latestAttempt,
       ],
     }, {
@@ -67,7 +69,7 @@ test('Plan 6 Teens: feedback responsive, historial, estado vacío y reintento ac
       activityTitle: 'Reading check',
       hasAvailableRetry: false,
       effectiveDueAt: '',
-      latestAttempt: { ...latestAttempt, id: 'graded-3', comment: null, stickers: [] },
+      latestAttempt: { ...latestAttempt, id: 'graded-3', comment: null, stickers: [], teacherAudio: null, rubricBreakdown: null },
       attempts: [],
     }],
   };

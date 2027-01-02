@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, CheckCircle2, Info, Plus, X } from 'lucide-react';
+import { CircleAlert, CheckCircle2, FolderKanban, Info, Plus, X } from 'lucide-react';
 import {
   ActivitySummary,
   ActivitySummarySchema,
@@ -13,8 +13,14 @@ import {
   ActivityType,
   ActivityStatus,
   Level,
+  SKILL_TAGS,
+  SKILL_TAG_DISPLAY_LABELS,
+  UnitListResponse,
+  UnitListResponseSchema,
+  type ConvertibleGameMechanic,
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../lib/api';
+import { isConvertibleGameMechanic } from '../../../lib/game-conversion-ui';
 import { ErrorState } from '../../../components/error-state';
 import { FoxExplorerIllustration } from '../../../components/fox-explorer-illustration';
 import {
@@ -23,6 +29,8 @@ import {
   TeacherStatusBadge,
 } from '../../../components/teacher-editorial';
 import { ACTIVITY_TYPE_LABELS as typeLabels } from '../../../lib/activity-labels';
+import { UnitsManagerModal } from './units-manager-modal';
+import { ConvertGameModal } from './convert-game-modal';
 import styles from './actividades.module.css';
 
 const statusBadgeKinds = {
@@ -42,10 +50,41 @@ export function ActividadesClient() {
   const [statusFilter, setStatusFilter] = useState<'active' | 'archived'>('active');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [levelFilter, setLevelFilter] = useState<string>('all');
+  const [unitFilter, setUnitFilter] = useState<string>('all');
+  const [skillFilter, setSkillFilter] = useState<string>('all');
+  const [isUnitsModalOpen, setIsUnitsModalOpen] = useState(false);
   const [deletingActivity, setDeletingActivity] = useState<ActivitySummary | null>(null);
+  const [convertingActivity, setConvertingActivity] = useState<{
+    id: string;
+    title: string;
+    mechanic: ConvertibleGameMechanic;
+  } | null>(null);
+
+  const unitsQuery = useQuery({
+    queryKey: ['teacher', 'units', 'all', 'with-archived'],
+    queryFn: ({ signal }) =>
+      apiFetch<UnitListResponse>('/api/v1/units?includeArchived=true', {
+        schema: UnitListResponseSchema,
+        signal,
+      }),
+  });
+
+  const allUnits = unitsQuery.data?.items ?? [];
+  const filteredUnitOptions =
+    levelFilter === 'all'
+      ? allUnits
+      : allUnits.filter((unit) => unit.level === levelFilter);
 
   const activitiesQuery = useQuery({
-    queryKey: ['teacher', 'activities', statusFilter, typeFilter, levelFilter],
+    queryKey: [
+      'teacher',
+      'activities',
+      statusFilter,
+      typeFilter,
+      levelFilter,
+      unitFilter,
+      skillFilter,
+    ],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (statusFilter === 'archived') {
@@ -56,6 +95,12 @@ export function ActividadesClient() {
       }
       if (levelFilter !== 'all') {
         params.set('level', levelFilter);
+      }
+      if (unitFilter !== 'all') {
+        params.set('unitId', unitFilter);
+      }
+      if (skillFilter !== 'all') {
+        params.set('skillTag', skillFilter);
       }
       params.set('limit', '100');
       return apiFetch<ActivityListResponse>(`/api/v1/activities?${params.toString()}`, {
@@ -165,7 +210,12 @@ export function ActividadesClient() {
     deleteMutation.isPending;
   const activities: ActivitySummary[] = activitiesQuery.data?.items || [];
   const total = activitiesQuery.data?.total || 0;
-  const hasFilters = statusFilter !== 'active' || typeFilter !== 'all' || levelFilter !== 'all';
+  const hasFilters =
+    statusFilter !== 'active' ||
+    typeFilter !== 'all' ||
+    levelFilter !== 'all' ||
+    unitFilter !== 'all' ||
+    skillFilter !== 'all';
 
   return (
     <div className={styles.page}>
@@ -178,10 +228,21 @@ export function ActividadesClient() {
             Diseña y gestiona actividades pedagógicas y microjuegos (niveles MCER A1–B2).
           </p>
         </div>
-        <Link href="/actividades/nueva" className={styles.createButton}>
-          <Plus size={18} strokeWidth={2} aria-hidden="true" />
-          Crear actividad
-        </Link>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            data-testid="teacher-units-open"
+            className={styles.unitsButton}
+            onClick={() => setIsUnitsModalOpen(true)}
+          >
+            <FolderKanban size={18} strokeWidth={2} aria-hidden="true" />
+            Unidades
+          </button>
+          <Link href="/actividades/nueva" className={styles.createButton}>
+            <Plus size={18} strokeWidth={2} aria-hidden="true" />
+            Crear actividad
+          </Link>
+        </div>
       </header>
 
       {actionError && (
@@ -261,6 +322,7 @@ export function ActividadesClient() {
               <option value={ActivityType.speaking}>{typeLabels[ActivityType.speaking]}</option>
               <option value={ActivityType.game}>{typeLabels[ActivityType.game]}</option>
               <option value={ActivityType.exam}>{typeLabels[ActivityType.exam]}</option>
+              <option value={ActivityType.listening}>{typeLabels[ActivityType.listening]}</option>
             </select>
           </div>
 
@@ -272,7 +334,16 @@ export function ActividadesClient() {
               id="filter-level"
               name="filter-level"
               value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value)}
+              onChange={(e) => {
+                const nextLevel = e.target.value;
+                setLevelFilter(nextLevel);
+                if (unitFilter !== 'all' && unitFilter !== 'none' && nextLevel !== 'all') {
+                  const selectedUnit = allUnits.find((u) => u.id === unitFilter);
+                  if (selectedUnit && selectedUnit.level !== nextLevel) {
+                    setUnitFilter('all');
+                  }
+                }
+              }}
               className={styles.select}
             >
               <option value="all">Todos los niveles</option>
@@ -280,6 +351,51 @@ export function ActividadesClient() {
               <option value={Level.A2}>A2</option>
               <option value={Level.B1}>B1</option>
               <option value={Level.B2}>B2</option>
+            </select>
+          </div>
+
+          <div className={styles.filterField}>
+            <label htmlFor="filter-unit" className={styles.filterLabel}>
+              Unidad
+            </label>
+            <select
+              id="filter-unit"
+              name="filter-unit"
+              data-testid="teacher-activities-unit-filter"
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value)}
+              className={styles.select}
+            >
+              <option value="all">Todas las unidades</option>
+              <option value="none">Sin unidad</option>
+              {filteredUnitOptions.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {levelFilter === 'all' ? `${unit.level} · ` : ''}
+                  {unit.title}
+                  {unit.archivedAt ? ' (Archivada)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className={styles.filterField}>
+            <label htmlFor="filter-skill" className={styles.filterLabel}>
+              Habilidad
+            </label>
+            <select
+              id="filter-skill"
+              name="filter-skill"
+              data-testid="teacher-activities-skill-filter"
+              value={skillFilter}
+              onChange={(e) => setSkillFilter(e.target.value)}
+              className={styles.select}
+            >
+              <option value="all">Todas las habilidades</option>
+              {SKILL_TAGS.map((skill) => (
+                <option key={skill} value={skill}>
+                  {SKILL_TAG_DISPLAY_LABELS[skill]}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -344,6 +460,8 @@ export function ActividadesClient() {
                     setStatusFilter('active');
                     setTypeFilter('all');
                     setLevelFilter('all');
+                    setUnitFilter('all');
+                    setSkillFilter('all');
                   }}
                   className={styles.secondaryButton}
                 >
@@ -374,9 +492,17 @@ export function ActividadesClient() {
               {activities.map((act) => (
                 <tr key={act.id} role="row">
                   <th scope="row" role="rowheader">
-                    <span lang="en" className={styles.activityTitle}>
-                      {act.title}
-                    </span>
+                    <div className={styles.titleStack}>
+                      <span lang="en" className={styles.activityTitle}>
+                        {act.title}
+                      </span>
+                      {act.unit && (
+                        <span className={styles.unitBadge}>
+                          <span lang="en">{act.unit.title}</span>
+                          {act.unit.archivedAt ? ' (Archivada)' : ''}
+                        </span>
+                      )}
+                    </div>
                   </th>
                   <td role="cell" className={styles.activityType}>
                     <span className={styles.mobileLabel} aria-hidden="true">
@@ -429,6 +555,27 @@ export function ActividadesClient() {
                       >
                         Duplicar
                       </button>
+                      {act.type === ActivityType.game &&
+                        isConvertibleGameMechanic(act.mechanic) && (
+                          <button
+                            type="button"
+                            data-testid="teacher-game-convert-trigger"
+                            disabled={isMutatingRow}
+                            onClick={() => {
+                              const mechanic = act.mechanic;
+                              if (!isConvertibleGameMechanic(mechanic)) return;
+                              setConvertingActivity({
+                                id: act.id,
+                                title: act.title,
+                                mechanic,
+                              });
+                            }}
+                            aria-label={`Crear otro juego con este contenido: ${act.title}`}
+                            className={styles.actionNeutral}
+                          >
+                            Crear otro juego con este contenido
+                          </button>
+                        )}
                       {act.status === ActivityStatus.archived ? (
                         <button
                           type="button"
@@ -484,6 +631,25 @@ export function ActividadesClient() {
         isPending={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeletingActivity(null)}
+      />
+
+      <UnitsManagerModal
+        isOpen={isUnitsModalOpen}
+        initialLevel={
+          levelFilter === Level.A1 ||
+          levelFilter === Level.A2 ||
+          levelFilter === Level.B1 ||
+          levelFilter === Level.B2
+            ? levelFilter
+            : Level.A1
+        }
+        onClose={() => setIsUnitsModalOpen(false)}
+      />
+
+      <ConvertGameModal
+        isOpen={convertingActivity !== null}
+        sourceActivity={convertingActivity}
+        onClose={() => setConvertingActivity(null)}
       />
     </div>
   );

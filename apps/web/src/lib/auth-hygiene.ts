@@ -172,6 +172,31 @@ export async function clearSharedDeviceSession(
     }
   }
 
+  // Stop any playing audio or speech synthesis on shared tablets (SPEC-19 RF-10)
+  if (typeof document !== "undefined") {
+    try {
+      const audioNodes = document.querySelectorAll("audio");
+      for (const node of audioNodes) {
+        if (typeof node.pause === "function") node.pause();
+        try {
+          node.removeAttribute("src");
+          if (typeof node.load === "function") node.load();
+        } catch {
+          // Ignore media reset errors in non-browser DOMs
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      // Ignore
+    }
+  }
+
   // Clear session storage & session indicators (RF-5, RF-18, P0-05)
   if (typeof window !== "undefined") {
     try {

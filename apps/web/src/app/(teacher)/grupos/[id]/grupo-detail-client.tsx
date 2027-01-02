@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   GroupView,
@@ -12,11 +12,26 @@ import {
 } from '@upward-english/shared';
 import { apiFetch, ApiError } from '../../../../lib/api';
 import { ConfirmDialog } from '../../../../components/ui/modal';
+import { GroupTasksTab } from './components/GroupTasksTab';
+import { GroupGradebookTab } from './components/GroupGradebookTab';
+import { GroupAnnouncementsTab } from './components/GroupAnnouncementsTab';
+import { GroupToolkitTab } from './components/GroupToolkitTab';
+import { parseGroupDetailTab, type GroupDetailTab } from './group-detail-tab';
 import styles from './grupo-detail.module.css';
+
+export { parseGroupDetailTab, type GroupDetailTab };
 
 const MEMBERS_LIMIT = 100;
 const archiveBlockedMessage =
   'Para archivar este grupo, traslada primero a sus alumnos activos a otro grupo desde la ficha de cada alumno.';
+
+const GROUP_DETAIL_TABS: ReadonlyArray<{ id: GroupDetailTab; label: string }> = [
+  { id: 'alumnos', label: 'Alumnos' },
+  { id: 'tareas', label: 'Tareas' },
+  { id: 'calificaciones', label: 'Calificaciones' },
+  { id: 'avisos', label: 'Avisos' },
+  { id: 'herramientas', label: 'Herramientas' },
+];
 
 export function groupMembersPageQueryKey(groupId: string, limit: number, offset: number) {
   return ['teacher', 'group', groupId, 'members', 'page', limit, offset] as const;
@@ -32,17 +47,70 @@ export function GroupDetailLoading() {
   );
 }
 
-export function GrupoDetailClient({ id }: { id: string }) {
+export function GrupoDetailClient({
+  id,
+  initialTab = 'alumnos',
+}: {
+  id: string;
+  initialTab?: GroupDetailTab;
+}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const groupHeading = useRef<HTMLHeadingElement>(null);
   const renameButton = useRef<HTMLButtonElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Record<GroupDetailTab, HTMLButtonElement | null>>({
+    alumnos: null,
+    tareas: null,
+    calificaciones: null,
+    avisos: null,
+    herramientas: null,
+  });
+
+  const urlTabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<GroupDetailTab>(
+    urlTabParam ? parseGroupDetailTab(urlTabParam) : initialTab,
+  );
   const [newName, setNewName] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<'archive' | 'delete' | null>(null);
   const [membersOffset, setMembersOffset] = useState(0);
+
+  useEffect(() => {
+    if (urlTabParam !== null) {
+      setActiveTab(parseGroupDetailTab(urlTabParam));
+    }
+  }, [urlTabParam]);
+
+  function selectTab(nextTab: GroupDetailTab, moveFocus = false) {
+    setActiveTab(nextTab);
+    if (moveFocus) {
+      tabRefs.current[nextTab]?.focus();
+    }
+    router.replace(`/grupos/${encodeURIComponent(id)}?tab=${nextTab}`, { scroll: false });
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    const lastIndex = GROUP_DETAIL_TABS.length - 1;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = lastIndex;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = GROUP_DETAIL_TABS[nextIndex];
+    if (nextTab) {
+      selectTab(nextTab.id, true);
+    }
+  }
 
   const groupQuery = useQuery({
     queryKey: ['teacher', 'group', id],
@@ -56,7 +124,7 @@ export function GrupoDetailClient({ id }: { id: string }) {
         `/api/v1/groups/${id}/members?limit=${MEMBERS_LIMIT}${membersOffset ? `&offset=${membersOffset}` : ''}`,
         { schema: StudentListResponseSchema },
       ),
-    enabled: Boolean(groupQuery.data),
+    enabled: Boolean(groupQuery.data) && activeTab === 'alumnos',
   });
 
   const isRenaming = newName !== null;
@@ -241,6 +309,15 @@ export function GrupoDetailClient({ id }: { id: string }) {
           <Link href={`/asignaciones?groupId=${encodeURIComponent(id)}`} className={styles.button}>
             Ver asignaciones
           </Link>
+          {!isArchived && (
+            <Link
+              href={`/anuncios?new=1&groupId=${encodeURIComponent(id)}`}
+              className={styles.button}
+              data-testid="teacher-group-new-announcement"
+            >
+              Publicar aviso a este grupo
+            </Link>
+          )}
           <Link href="/estadisticas?tab=groups" className={styles.button}>
             Ver estadísticas
           </Link>
@@ -329,91 +406,163 @@ export function GrupoDetailClient({ id }: { id: string }) {
         </aside>
       )}
 
-      <section aria-labelledby="group-members-title" className={styles.card}>
-        <h2 id="group-members-title" className={styles.sectionHeading}>
-          Alumnos miembros vigentes ({memberCount})
-        </h2>
+      <div className={styles.tablistScroll}>
+        <div
+          role="tablist"
+          aria-label="Secciones del grupo"
+          className={styles.tablist}
+          data-testid="teacher-group-tablist"
+        >
+          {GROUP_DETAIL_TABS.map((tab, index) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`group-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={`group-panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                data-testid={`teacher-group-tab-${tab.id}`}
+                className={styles.tabButton}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-        {membersQuery.isLoading && <GroupDetailLoading />}
-        {membersError && (
-          <div role="alert" className={styles.error}>
-            {membersError}
-          </div>
-        )}
-        {membersQuery.isSuccess && members.length === 0 && membersOffset === 0 && (
-          <p className={styles.empty}>
-            {isArchived
-              ? 'Este grupo archivado no tiene miembros vigentes.'
-              : 'Este grupo no tiene miembros vigentes. Puedes archivarlo si ya no lo vas a usar.'}
-          </p>
-        )}
-        {members.length > 0 && (
-          <div
-            className={styles.tableScroll}
-            role="region"
-            aria-labelledby="group-members-title"
-            tabIndex={0}
-          >
-            <table aria-labelledby="group-members-title">
-              <thead>
-                <tr>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Correo</th>
-                  <th scope="col">Nivel MCER</th>
-                  <th scope="col">Segmento</th>
-                  <th scope="col">Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((member) => (
-                  <tr key={member.id}>
-                    <th scope="row">
-                      <Link href={`/alumnos/${member.id}`} className={styles.link}>
-                        {member.name}
-                      </Link>
-                    </th>
-                    <td data-label="Correo">{member.email ?? '—'}</td>
-                    <td data-label="Nivel MCER">{member.level ?? 'Sin nivel'}</td>
-                    <td data-label="Segmento" className={styles.segment}>{member.ageSegment ?? '—'}</td>
-                    <td className={styles.actionCell}>
-                      <Link
-                        href={`/alumnos/${member.id}`}
-                        className={styles.link}
-                        aria-label={`Ver ficha de ${member.name}`}
-                      >
-                        Ver ficha <span aria-hidden="true">→</span>
-                      </Link>
-                    </td>
+      {activeTab === 'alumnos' && (
+        <section
+          id="group-panel-alumnos"
+          role="tabpanel"
+          aria-labelledby="group-tab-alumnos"
+          className={styles.card}
+        >
+          <h2 id="group-members-title" className={styles.sectionHeading}>
+            Alumnos miembros vigentes ({memberCount})
+          </h2>
+
+          {membersQuery.isLoading && <GroupDetailLoading />}
+          {membersError && (
+            <div role="alert" className={styles.error}>
+              {membersError}
+            </div>
+          )}
+          {membersQuery.isSuccess && members.length === 0 && membersOffset === 0 && (
+            <p className={styles.empty}>
+              {isArchived
+                ? 'Este grupo archivado no tiene miembros vigentes.'
+                : 'Este grupo no tiene miembros vigentes. Puedes archivarlo si ya no lo vas a usar.'}
+            </p>
+          )}
+          {members.length > 0 && (
+            <div
+              className={styles.tableScroll}
+              role="region"
+              aria-labelledby="group-members-title"
+              tabIndex={0}
+            >
+              <table aria-labelledby="group-members-title">
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Nivel MCER</th>
+                    <th scope="col">Segmento</th>
+                    <th scope="col">Acción</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {(memberCount > MEMBERS_LIMIT || membersOffset > 0) && (
-          <nav
-            aria-label="Paginación de miembros"
-            className={`${styles.actions} ${styles.pagination}`}
-          >
-            <button
-              type="button"
-              className={styles.button}
-              disabled={membersOffset === 0}
-              onClick={() => setMembersOffset(membersOffset - MEMBERS_LIMIT)}
+                </thead>
+                <tbody>
+                  {members.map((member) => (
+                    <tr key={member.id}>
+                      <th scope="row">
+                        <Link href={`/alumnos/${member.id}`} className={styles.link}>
+                          {member.name}
+                        </Link>
+                      </th>
+                      <td data-label="Correo">{member.email ?? '—'}</td>
+                      <td data-label="Nivel MCER">{member.level ?? 'Sin nivel'}</td>
+                      <td data-label="Segmento" className={styles.segment}>
+                        {member.ageSegment ?? '—'}
+                      </td>
+                      <td className={styles.actionCell}>
+                        <Link
+                          href={`/alumnos/${member.id}`}
+                          className={styles.link}
+                          aria-label={`Ver ficha de ${member.name}`}
+                        >
+                          Ver ficha <span aria-hidden="true">→</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {(memberCount > MEMBERS_LIMIT || membersOffset > 0) && (
+            <nav
+              aria-label="Paginación de miembros"
+              className={`${styles.actions} ${styles.pagination}`}
             >
-              Anterior
-            </button>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={membersOffset + MEMBERS_LIMIT >= memberCount || membersQuery.isLoading}
-              onClick={() => setMembersOffset(membersOffset + MEMBERS_LIMIT)}
-            >
-              Siguiente
-            </button>
-          </nav>
-        )}
-      </section>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={membersOffset === 0}
+                onClick={() => setMembersOffset(membersOffset - MEMBERS_LIMIT)}
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={membersOffset + MEMBERS_LIMIT >= memberCount || membersQuery.isLoading}
+                onClick={() => setMembersOffset(membersOffset + MEMBERS_LIMIT)}
+              >
+                Siguiente
+              </button>
+            </nav>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'tareas' && (
+        <GroupTasksTab groupId={id} isArchived={isArchived} isActive={activeTab === 'tareas'} />
+      )}
+
+      {activeTab === 'calificaciones' && (
+        <div className={styles.card}>
+          <GroupGradebookTab
+            groupId={id}
+            groupName={group.name}
+            isActive={activeTab === 'calificaciones'}
+          />
+        </div>
+      )}
+
+      {activeTab === 'avisos' && (
+        <GroupAnnouncementsTab
+          groupId={id}
+          isArchived={isArchived}
+          isActive={activeTab === 'avisos'}
+        />
+      )}
+
+      {activeTab === 'herramientas' && (
+        <GroupToolkitTab
+          groupId={id}
+          groupName={group.name}
+          isActive={activeTab === 'herramientas'}
+        />
+      )}
 
       <div className={styles.dialog}>
         <ConfirmDialog

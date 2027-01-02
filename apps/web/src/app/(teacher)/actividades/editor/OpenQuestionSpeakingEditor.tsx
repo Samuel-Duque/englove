@@ -2,7 +2,10 @@
 
 import React from 'react';
 import { Info, Plus, Trash2 } from 'lucide-react';
+import type { ActivityMediaSupport, StructuredRubric } from '@upward-english/shared';
 import { generateUuid } from './activity-editor-helpers';
+import { ActivityMediaSupportPicker } from './ActivityMediaSupportPicker';
+import { StructuredRubricBuilder } from './StructuredRubricBuilder';
 import { OqQuestionItem } from './types';
 import styles from '../activity-editor.module.css';
 
@@ -11,8 +14,15 @@ interface OpenQuestionEditorProps {
   onInstructionsChange: (value: string) => void;
   questions: OqQuestionItem[];
   onQuestionsChange: React.Dispatch<React.SetStateAction<OqQuestionItem[]>>;
+  structuredRubric?: StructuredRubric | null;
+  onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
+  activityId?: string;
+  headerMedia?: ActivityMediaSupport;
+  onHeaderMediaChange?: (next: ActivityMediaSupport | undefined) => void;
+  totalImagesCount?: number;
+  totalAudiosCount?: number;
 }
 
 export function OpenQuestionEditor({
@@ -20,8 +30,15 @@ export function OpenQuestionEditor({
   onInstructionsChange,
   questions,
   onQuestionsChange,
+  structuredRubric = null,
+  onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
+  activityId,
+  headerMedia,
+  onHeaderMediaChange,
+  totalImagesCount = 0,
+  totalAudiosCount = 0,
 }: OpenQuestionEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -39,6 +56,19 @@ export function OpenQuestionEditor({
           className={styles.input}
         />
       </div>
+
+      {onHeaderMediaChange && (
+        <ActivityMediaSupportPicker
+          idPrefix="oq-header"
+          label="Apoyo multimedia de la actividad (opcional)"
+          activityId={activityId}
+          value={headerMedia}
+          onChange={onHeaderMediaChange}
+          totalImagesCount={totalImagesCount}
+          totalAudiosCount={totalAudiosCount}
+          showGlobalCounter={true}
+        />
+      )}
 
       {onShowRubricToStudentChange && (
         <div className={styles.field}>
@@ -163,8 +193,37 @@ export function OpenQuestionEditor({
               />
             </div>
           </div>
+
+          {onHeaderMediaChange && (
+            <ActivityMediaSupportPicker
+              idPrefix={`oq-item-${idx}`}
+              label={`Apoyo multimedia para pregunta ${idx + 1} (opcional)`}
+              activityId={activityId}
+              value={q.media}
+              onChange={(next) =>
+                onQuestionsChange((prev) =>
+                  prev.map((item, i) => (i === idx ? { ...item, media: next } : item)),
+                )
+              }
+              totalImagesCount={totalImagesCount}
+              totalAudiosCount={totalAudiosCount}
+            />
+          )}
         </div>
       ))}
+
+      {onStructuredRubricChange && (
+        <StructuredRubricBuilder
+          idPrefix="oq-rubric"
+          value={structuredRubric}
+          onChange={onStructuredRubricChange}
+          freeTextSlot={
+            <p className={styles.helperText}>
+              Actualmente usas la rúbrica en texto libre definida dentro de cada pregunta. Puedes activar una rúbrica clicable sin perder el texto anterior.
+            </p>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -178,8 +237,15 @@ interface SpeakingEditorProps {
   onMaxDurationChange: (value: string) => void;
   rubric?: string;
   onRubricChange?: (value: string) => void;
+  structuredRubric?: StructuredRubric | null;
+  onStructuredRubricChange?: (next: StructuredRubric | null) => void;
   showRubricToStudent?: boolean;
   onShowRubricToStudentChange?: (checked: boolean) => void;
+  activityId?: string;
+  headerMedia?: ActivityMediaSupport;
+  onHeaderMediaChange?: (next: ActivityMediaSupport | undefined) => void;
+  totalImagesCount?: number;
+  totalAudiosCount?: number;
 }
 
 export function SpeakingEditor({
@@ -191,8 +257,15 @@ export function SpeakingEditor({
   onMaxDurationChange,
   rubric = '',
   onRubricChange,
+  structuredRubric = null,
+  onStructuredRubricChange,
   showRubricToStudent = false,
   onShowRubricToStudentChange,
+  activityId,
+  headerMedia,
+  onHeaderMediaChange,
+  totalImagesCount = 0,
+  totalAudiosCount = 0,
 }: SpeakingEditorProps) {
   return (
     <div className={styles.sectionBody}>
@@ -221,9 +294,22 @@ export function SpeakingEditor({
         />
       </div>
 
+      {onHeaderMediaChange && (
+        <ActivityMediaSupportPicker
+          idPrefix="sp-header"
+          label="Apoyo multimedia (imagen y/o audio modelo en la plataforma)"
+          activityId={activityId}
+          value={headerMedia}
+          onChange={onHeaderMediaChange}
+          totalImagesCount={totalImagesCount}
+          totalAudiosCount={totalAudiosCount}
+          showGlobalCounter={true}
+        />
+      )}
+
       <div className={styles.field}>
         <label htmlFor="sp-url" className={styles.label}>
-          URL de audio de ejemplo (HTTPS, opcional)
+          URL externa de audio de ejemplo (HTTPS, opcional / respaldo legacy)
         </label>
         <input
           id="sp-url"
@@ -236,6 +322,9 @@ export function SpeakingEditor({
           placeholder="https://assets.upwardenglish.edu/samples/intro.mp3"
           className={styles.input}
         />
+        <p className={styles.helperText}>
+          Si subes o grabas un audio arriba, tus estudiantes escucharán ese audio con prioridad sobre esta URL externa.
+        </p>
       </div>
 
       <div className={styles.gridTwo}>
@@ -276,7 +365,32 @@ export function SpeakingEditor({
         </div>
       </div>
 
-      {onRubricChange && (
+      {onRubricChange && onStructuredRubricChange ? (
+        <StructuredRubricBuilder
+          idPrefix="sp-rubric"
+          value={structuredRubric}
+          onChange={onStructuredRubricChange}
+          freeTextSlot={
+            <div className={styles.field}>
+              <label htmlFor="sp-rubric" className={styles.label}>
+                Criterios de evaluación (rúbrica, opcional)
+              </label>
+              <textarea
+                id="sp-rubric"
+                rows={3}
+                maxLength={2000}
+                value={rubric}
+                onChange={(e) => onRubricChange(e.target.value)}
+                placeholder="Ej. Pronunciación clara, vocabulario de la unidad y uso del tiempo verbal."
+                className={styles.textarea}
+              />
+              <p className={styles.helperText}>
+                La profesora siempre verá esta rúbrica en /revision.
+              </p>
+            </div>
+          }
+        />
+      ) : onRubricChange ? (
         <div className={styles.field}>
           <label htmlFor="sp-rubric" className={styles.label}>
             Criterios de evaluación (rúbrica, opcional)
@@ -294,7 +408,7 @@ export function SpeakingEditor({
             La profesora siempre verá esta rúbrica en /revision.
           </p>
         </div>
-      )}
+      ) : null}
 
       {onShowRubricToStudentChange && (
         <div className={styles.field}>

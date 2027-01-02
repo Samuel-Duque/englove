@@ -36,6 +36,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
           // guardrails-ignore G-C04: configuracion de omit global de answer_key en PrismaService (decision 75)
           answer_key: true,
         },
+        listeningDetail: {
+          // guardrails-ignore G-C04: configuracion de omit global de answer_key en PrismaService (decisiones 75 y 166)
+          answer_key: true,
+        },
       },
     });
     this.pool = pool;

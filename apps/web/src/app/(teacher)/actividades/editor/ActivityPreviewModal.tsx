@@ -2,15 +2,18 @@
 
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
+import { ActivityMediaSupport, ActivityType, GamePublicConfig, Level } from '@upward-english/shared';
 import { formatBlankPrompt } from '../../../../lib/blank-prompt';
 import { ACTIVITY_TYPE_LABELS as activityTypeLabels } from '../../../../lib/activity-labels';
+import { ActivityMediaBlock } from '../../../../components/activity-media-block';
+import { ActivityAudioPlayer } from '../../../../components/activity-audio-player';
 import { AccessibleModal } from '../../../../components/ui/modal';
 
 const GameRenderer = lazy(() => import('../../../../components/activities/GameRenderer'));
 import {
   FormSentenceItem,
   GameMechanicType,
+  ListeningFormQuestion,
   OqQuestionItem,
   isGameAnswerKey,
   isGamePublicConfig,
@@ -31,6 +34,10 @@ interface ActivityPreviewModalProps {
   oqQuestions: OqQuestionItem[];
   spPrompt: string;
   spMaxDuration: string;
+  headerMedia?: ActivityMediaSupport;
+  listeningInstructions?: string;
+  listeningMaxPlays?: number | null;
+  listeningQuestions?: ListeningFormQuestion[];
   gameMechanic: GameMechanicType;
   buildPreviewPayload: () => { config: unknown; answerKey: unknown };
 }
@@ -49,10 +56,16 @@ export function ActivityPreviewModal({
   oqQuestions,
   spPrompt,
   spMaxDuration,
+  headerMedia,
+  listeningInstructions,
+  listeningMaxPlays = null,
+  listeningQuestions = [],
   gameMechanic,
   buildPreviewPayload,
 }: ActivityPreviewModalProps) {
   const [previewSoundEnabled, setPreviewSoundEnabled] = useState(previewTheme === 'kids');
+  const [previewPlaysUsed, setPreviewPlaysUsed] = useState(0);
+  const [previewListeningAnswers, setPreviewListeningAnswers] = useState<Record<string, string>>({});
   const userToggledSoundRef = useRef(false);
   const buildPreviewPayloadRef = useRef(buildPreviewPayload);
   buildPreviewPayloadRef.current = buildPreviewPayload;
@@ -151,11 +164,25 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.fill_blank && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p className={`${styles.labelCompact} ${styles.tabular}`}>
                 Oraciones con huecos ({fbItems.length})
               </p>
               {fbItems.map((it, idx) => (
                 <div key={it.id || idx} className={styles.previewItemRow}>
+                  {it.media && (
+                    <ActivityMediaBlock
+                      media={it.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}
                   </p>
@@ -184,6 +211,13 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.speaking && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p lang="en" className={styles.itemTitle}>
                 {spPrompt || 'Pronuncia la frase en voz alta'}
               </p>
@@ -195,6 +229,13 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.open_question && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               {oqInstructions && (
                 <div className={styles.calloutBanner}>
                   <p className={styles.bannerText}>
@@ -207,6 +248,13 @@ export function ActivityPreviewModal({
                   <p className={styles.itemTitle}>
                     {oqQuestions.length > 1 ? `Pregunta ${idx + 1}:` : 'Consigna:'}
                   </p>
+                  {q.media && (
+                    <ActivityMediaBlock
+                      media={q.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {q.prompt || 'Sin consigna'}
                   </p>
@@ -227,11 +275,25 @@ export function ActivityPreviewModal({
 
           {type === ActivityType.exam && (
             <div className={styles.previewContentBox}>
+              {headerMedia && (
+                <ActivityMediaBlock
+                  media={headerMedia}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
               <p className={`${styles.labelCompact} ${styles.tabular}`}>
                 Ítems ponderados del examen ({examItems.length})
               </p>
               {examItems.map((it, idx) => (
                 <div key={it.id || idx} className={styles.previewItemRow}>
+                  {it.media && (
+                    <ActivityMediaBlock
+                      media={it.media}
+                      isKids={previewTheme === 'kids'}
+                      previewMode={true}
+                    />
+                  )}
                   <p lang="en" className={styles.bannerText}>
                     {idx + 1}. {formatBlankPrompt(it.prompt, it.blanks)}{' '}
                     <span className={`${styles.versionText} ${styles.tabular}`}>
@@ -258,6 +320,99 @@ export function ActivityPreviewModal({
                   ))}
                 </div>
               ))}
+            </div>
+          )}
+
+          {type === ActivityType.listening && (
+            <div className={styles.previewContentBox}>
+              {listeningInstructions && (
+                <div className={styles.calloutBanner}>
+                  <p className={styles.bannerText}>{listeningInstructions}</p>
+                </div>
+              )}
+              {headerMedia?.imageUrl && (
+                <ActivityMediaBlock
+                  media={{ imageAssetId: headerMedia.imageAssetId, imageAlt: headerMedia.imageAlt, imageUrl: headerMedia.imageUrl }}
+                  isKids={previewTheme === 'kids'}
+                  previewMode={true}
+                />
+              )}
+              {headerMedia?.audioAssetId && (
+                <div className="space-y-2">
+                  <ActivityAudioPlayer
+                    assetId={headerMedia.audioAssetId}
+                    initialUrl={headerMedia.audioUrl}
+                    durationSeconds={headerMedia.audioDurationSeconds}
+                    isConverted={headerMedia.audioIsConverted ?? true}
+                    transcodeFailed={headerMedia.audioTranscodeFailed ?? false}
+                    isKids={previewTheme === 'kids'}
+                    previewMode={true}
+                    maxPlays={listeningMaxPlays}
+                    playsUsed={previewPlaysUsed}
+                    onPlayStart={() => setPreviewPlaysUsed((prev) => prev + 1)}
+                  />
+                  {listeningMaxPlays !== null && (
+                    <div className={styles.previewControlsRow}>
+                      <span className={styles.helperText} role="status" aria-live="polite">
+                        Reproducciones usadas: {previewPlaysUsed} de {listeningMaxPlays}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="teacher-listening-preview-reset-plays"
+                        onClick={() => setPreviewPlaysUsed(0)}
+                        className={styles.secondaryButton}
+                      >
+                        Reiniciar contador
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!headerMedia?.audioAssetId && (
+                <p className={styles.helperText}>
+                  Agrega un audio principal en el editor para probar la reproducción.
+                </p>
+              )}
+              <div className="space-y-3 mt-2">
+                {listeningQuestions.map((q, qIdx) => (
+                  <fieldset key={q.id || qIdx} className={styles.itemCard}>
+                    <legend className={`${styles.itemTitle} rounded-lg bg-white px-2`} lang="en">
+                      {qIdx + 1}. {q.prompt || 'Pregunta sin enunciado'}
+                    </legend>
+                    {q.media?.imageUrl && (
+                      <ActivityMediaBlock
+                        media={q.media}
+                        isKids={previewTheme === 'kids'}
+                        previewMode={true}
+                      />
+                    )}
+                    <div className="space-y-1.5 mt-2">
+                      {q.options.map((opt) => {
+                        const checked = previewListeningAnswers[q.id] === opt.id;
+                        return (
+                          <label
+                            key={opt.id}
+                            className="flex items-center gap-2 min-h-12 px-3 rounded-xl border border-amber-200 bg-white cursor-pointer"
+                          >
+                            <input
+                              type="radio"
+                              name={`preview-listening-${q.id}`}
+                              checked={checked}
+                              onChange={() =>
+                                setPreviewListeningAnswers((prev) => ({
+                                  ...prev,
+                                  [q.id]: opt.id,
+                                }))
+                              }
+                            />
+                            <span lang="en">{opt.text || 'Opción sin texto'}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+              </div>
             </div>
           )}
 

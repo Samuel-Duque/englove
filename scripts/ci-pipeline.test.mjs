@@ -166,8 +166,9 @@ test('B3-02 (PERF-MEM-01): Dockerfile fija digest sha256, heap 256MB, HEALTHCHEC
   }
 
   const renderConfig = parse(readFileSync(new URL('../render.yaml', import.meta.url), 'utf8'));
-  assert.equal(renderConfig.services.length, 2);
+  assert.equal(renderConfig.services.length, 1);
   for (const svc of renderConfig.services) {
+    assert.equal(svc.plan, 'free');
     assert.equal(svc.numInstances, 1);
     assert.equal(svc.autoDeployTrigger, 'off');
     assert.equal(svc.healthCheckPath, '/health');

@@ -3,6 +3,9 @@
 # Instancia unica, sin autoescalado (decisiones 64 y 82 de CONTEXT §14)
 # Presupuesto 512 MB: NODE_OPTIONS="--max-old-space-size=256" en Dockerfile,
 # cola serial de transcodificacion ffmpeg y semaforo max=2 en probeDuration (B3-02).
+# Decisiones 149 y 150: upward-english-api-staging (plan: free) es el unico servicio
+# activo consolidado como produccion. Se retiro el servicio separado de pago
+# para evitar aprovisionamiento involuntario mediante Blueprint sync.
 services:
   - type: web
     name: upward-english-api-staging
@@ -44,54 +47,6 @@ services:
       - key: SENTRY_DSN
         sync: false
       # Google OAuth 2.0 + PKCE (SPEC-13). Callback: https://api-staging.upwardenglish.app/api/v1/auth/google/callback
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_CALLBACK_URL
-        sync: false
-
-  # Produccion (ENG-138, decision 82: Render Starter 512 MB, instancia unica siempre activa, sin autoescalado)
-  - type: web
-    name: upward-english-api-production
-    region: virginia
-    env: docker
-    dockerfilePath: ./apps/api/Dockerfile
-    dockerContext: .
-    plan: starter
-    numInstances: 1
-    autoDeployTrigger: 'off'
-    healthCheckPath: /health
-    envVars:
-      - key: APP_ENV
-        value: production
-      - key: PORT
-        value: 10000
-      - key: DATABASE_URL
-        sync: false
-      - key: R2_ACCOUNT_ID
-        sync: false
-      - key: R2_ACCESS_KEY_ID
-        sync: false
-      - key: R2_SECRET_ACCESS_KEY
-        sync: false
-      - key: R2_BUCKET_NAME
-        sync: false
-      - key: COOKIE_DOMAIN
-        value: .upwardenglish.app
-      - key: COOKIE_PREFIX
-        value: upward_english_
-      - key: WEB_BASE_URL
-        value: https://app.upwardenglish.app
-      - key: MAIL_FROM
-        value: notificaciones@upwardenglish.app
-      - key: RESEND_API_KEY
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: SENTRY_DSN
-        sync: false
-      # Google OAuth 2.0 + PKCE (SPEC-13). Callback: https://api.upwardenglish.app/api/v1/auth/google/callback
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
